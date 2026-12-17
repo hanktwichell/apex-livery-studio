@@ -146,9 +146,11 @@ export function ColorPanel() {
               R {r} G {g} B {b}
             </span>
           </div>
-          <div className="row small muted">{iracing ? 'Spec map finishes' : 'Region colours'}</div>
+          {editor.doc?.game !== 'image' && <div className="row small muted">{iracing ? 'Spec map finishes' : 'Region colours'}</div>}
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            {iracing
+            {editor.doc?.game === 'image'
+              ? null
+              : iracing
               ? SPEC_PRESETS.slice(0, 8).map((p) => (
                   <div
                     key={p.id}

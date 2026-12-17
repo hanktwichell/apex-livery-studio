@@ -31,7 +31,11 @@ const defaults: AppSettings = {
   lastIracingExport: null,
   showGrid: false,
   gridSize: 128,
-  snapToGrid: false
+  snapToGrid: false,
+  autoSelect: 'off',
+  showTransformControls: true,
+  smartGuides: true,
+  pixelGrid: true
 }
 
 let file = ''

@@ -58,6 +58,11 @@ export class History {
     return this.future.length > 0
   }
 
+  /** The step Undo would take back. */
+  get top(): HistoryEntry | null {
+    return this.past[this.past.length - 1] ?? null
+  }
+
   get undoLabel(): string | null {
     return this.past[this.past.length - 1]?.label ?? null
   }

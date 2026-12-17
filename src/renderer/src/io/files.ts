@@ -1,12 +1,14 @@
 import { LiveryDocument, createCanvas, ctx2d, makeGroup, makePixelLayer } from '../doc/document'
 import { REGION_COLORS, type Layer } from '../doc/types'
-import { importPsd } from './psdImport'
+import { importPsd, guessGame } from './psdImport'
 import { readTga, writeTga, type RGBAImage } from './tga'
 
 // Opening files as documents or layers, and encoding exports.
 
 export const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tga']
-export const DOC_EXTS = ['psd', 'psb', ...IMAGE_EXTS]
+/** Files placed as logo layers (dropped on an open document, or File > Place). */
+export const LOGO_EXTS = ['svg', ...IMAGE_EXTS, 'psd', 'psb']
+export const DOC_EXTS = ['psd', 'psb', 'svg', ...IMAGE_EXTS]
 export const MODEL_EXTS = ['glb', 'gltf', 'obj', 'fbx']
 
 export function extOf(path: string): string {
@@ -84,7 +86,8 @@ export async function openDocument(path: string, data: Uint8Array): Promise<Live
     }
   }
   doc.root.children = children
-  doc.path = ext === 'tga' ? null : null
+  doc.path = null
+  doc.game = guessGame(doc)
   doc.dirty = false
   return doc
 }

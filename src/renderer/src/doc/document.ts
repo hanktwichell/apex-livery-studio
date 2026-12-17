@@ -29,7 +29,8 @@ export function layerRev(layer: Layer): number {
 
 export type ChangeKind = 'pixels' | 'structure' | 'props' | 'region'
 
-export type Game = 'lmu' | 'iracing'
+/** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
+export type Game = 'lmu' | 'iracing' | 'image'
 
 /** Metadata from the source PSD kept for a faithful save. */
 export interface PsdExtras {

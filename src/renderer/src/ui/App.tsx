@@ -13,6 +13,7 @@ type Tab = 'color' | 'materials' | 'car' | 'history'
 // A key picks its group's tool; with Shift it steps to the group's next tool, as in Photoshop.
 const KEY_TOOLS: Record<string, ToolId[]> = {
   v: ['move'],
+  c: ['crop'],
   m: ['marquee', 'ellipse-marquee'],
   l: ['lasso', 'poly-lasso'],
   w: ['magic-wand'],
@@ -80,9 +81,11 @@ function onKeyDown(e: KeyboardEvent): void {
       e.preventDefault()
       return void editor.command(editor.selection ? 'clear' : 'delete-layer')
     case 'Escape':
+      if (editor.tool === 'crop') return editor.cancelCrop()
       return editor.deselect()
     case 'Enter':
       if (editor.tool === 'move') editor.beginTransform()
+      if (editor.tool === 'crop') editor.applyCrop()
       return
     case 'Tab':
       return
@@ -112,7 +115,7 @@ function onKeyDown(e: KeyboardEvent): void {
       return
     }
     editor.nudge(l, dx, dy)
-    editor.moveWithHistory(l, dx, dy)
+    editor.moveWithHistory(l, dx, dy, 'Nudge')
   }
 }
 
@@ -127,7 +130,10 @@ function filePaths(e: React.DragEvent): string[] {
 
 export default function App() {
   useEditor()
-  const [tab, setTab] = useState<Tab>('color')
+  const [tabPicked, setTab] = useState<Tab>('color')
+  // A plain image has no materials or car: those tabs go.
+  const image = editor.doc?.game === 'image'
+  const tab: Tab = image && (tabPicked === 'materials' || tabPicked === 'car') ? 'color' : tabPicked
   const [split, setSplit] = useState(0.5)
   const [panelsW, setPanelsW] = useState(330)
   const [drag, setDrag] = useState(false)
@@ -203,7 +209,7 @@ export default function App() {
             <View3D />
           </div>
         )}
-        {drag && <div className="drop-hint">Drop a .psd or .tga to open it, an image to place it as a layer, or a .glb / .fbx / .obj car model</div>}
+        {drag && <div className="drop-hint">Drop a .psd, image or .svg to open it (or place it as a layer when a file is open), or a .glb / .fbx / .obj car model</div>}
       </div>
       <div className="panels">
         <div className="panel-resize" onPointerDown={startPanels} />
@@ -212,12 +218,16 @@ export default function App() {
             <button className={`tab${tab === 'color' ? ' on' : ''}`} onClick={() => setTab('color')}>
               Colour
             </button>
-            <button className={`tab${tab === 'materials' ? ' on' : ''}`} onClick={() => setTab('materials')}>
-              Materials
-            </button>
-            <button className={`tab${tab === 'car' ? ' on' : ''}`} onClick={() => setTab('car')}>
-              Car
-            </button>
+            {!image && (
+              <button className={`tab${tab === 'materials' ? ' on' : ''}`} onClick={() => setTab('materials')}>
+                Materials
+              </button>
+            )}
+            {!image && (
+              <button className={`tab${tab === 'car' ? ' on' : ''}`} onClick={() => setTab('car')}>
+                Car
+              </button>
+            )}
             <button className={`tab${tab === 'history' ? ' on' : ''}`} onClick={() => setTab('history')}>
               History
             </button>

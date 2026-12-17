@@ -29,6 +29,7 @@ export const Icons = {
   eyedropper: svg([<path key="a" d="M14 6l4 4M4 20l2-1 9-9-4-4-9 9z" />, <path key="b" d="M15.5 4.5a2.1 2.1 0 013 3L17 9l-2-2z" />]),
   hand: svg(<path d="M8 13V6.5a1.5 1.5 0 013 0V12m0-6.5a1.5 1.5 0 013 0V12m0-5a1.5 1.5 0 013 0v6.5c0 4-2.5 7-6 7-3 0-4.5-1.5-6-4l-1.6-2.8a1.4 1.4 0 012.3-1.6L8 13" />),
   zoom: svg([<circle key="a" cx="10.5" cy="10.5" r="6" />, <path key="b" d="M15 15l5 5M8 10.5h5M10.5 8v5" />]),
+  crop: svg(<path d="M7 3v14h14M3 7h14v14" />),
   eye: svg([<path key="a" d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />, <circle key="b" cx="12" cy="12" r="2.8" />]),
   eyeOff: svg(<path d="M4 4l16 16" strokeOpacity="0.35" />),
   folder: svg(<path d="M3 7.5V18a1 1 0 001 1h16a1 1 0 001-1V9a1 1 0 00-1-1h-8l-2-2.5H4a1 1 0 00-1 1z" />),

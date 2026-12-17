@@ -7,6 +7,7 @@ import type { CursorInfo } from './CanvasView'
 
 const TOOLS: [ToolId, string, string][] = [
   ['move', 'Move', 'V'],
+  ['crop', 'Crop', 'C'],
   ['marquee', 'Rectangular Marquee', 'M'],
   ['ellipse-marquee', 'Elliptical Marquee', 'Shift+M'],
   ['lasso', 'Lasso', 'L'],
@@ -126,6 +127,293 @@ function Slider({ label, value, min, max, step = 1, unit = '', onChange, title }
   )
 }
 
+/** Works out + - * / and brackets; NaN for anything else. */
+export function calc(text: string): number {
+  const src = text.replace(/[%px°\s]/gi, '').replace(/,/g, '.')
+  let i = 0
+  const num = (): number => {
+    if (src[i] === '(') {
+      i++
+      const v = sum()
+      if (src[i++] !== ')') return NaN
+      return v
+    }
+    if (src[i] === '-') {
+      i++
+      return -num()
+    }
+    if (src[i] === '+') {
+      i++
+      return num()
+    }
+    const m = /^\d*\.?\d+(e[+-]?\d+)?|^\d+\.?/i.exec(src.slice(i))
+    if (!m) return NaN
+    i += m[0].length
+    return parseFloat(m[0])
+  }
+  const prod = (): number => {
+    let v = num()
+    while (src[i] === '*' || src[i] === '/') {
+      const op = src[i++]
+      const r = num()
+      v = op === '*' ? v * r : v / r
+    }
+    return v
+  }
+  const sum = (): number => {
+    let v = prod()
+    while (src[i] === '+' || src[i] === '-') {
+      const op = src[i++]
+      const r = prod()
+      v = op === '+' ? v + r : v - r
+    }
+    return v
+  }
+  const v = sum()
+  return i === src.length ? v : NaN
+}
+
+/** A number field that applies on Enter or when it loses focus; arrow keys step it (Shift: x10). */
+function NumField({ label, value, onSet, unit, step = 1, digits = 1, width = 58, title }: { label: string; value: number; onSet: (v: number) => void; unit?: string; step?: number; digits?: number; width?: number; title?: string }) {
+  const shown = String(Math.round(value * 10 ** digits) / 10 ** digits)
+  const [text, setText] = useState(shown)
+  const [focus, setFocus] = useState(false)
+  useEffect(() => {
+    if (!focus) setText(shown)
+  }, [shown, focus])
+  const apply = (): void => {
+    // Sums like 512+16 or 300/2 are worked out.
+    const v = calc(text)
+    if (Number.isFinite(v)) onSet(v)
+    else setText(shown)
+  }
+  return (
+    <label className="num-field" title={title}>
+      <span>{label}</span>
+      <input
+        type="text"
+        style={{ width }}
+        value={focus ? text : shown}
+        onFocus={(e) => {
+          setFocus(true)
+          setText(shown)
+          e.target.select()
+        }}
+        onBlur={() => {
+          setFocus(false)
+          apply()
+        }}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            apply()
+            ;(e.target as HTMLInputElement).select()
+          } else if (e.key === 'Escape') {
+            setText(shown)
+            ;(e.target as HTMLInputElement).blur()
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault()
+            const v = value + (e.key === 'ArrowUp' ? 1 : -1) * step * (e.shiftKey ? 10 : 1)
+            onSet(v)
+            setText(String(Math.round(v * 10 ** digits) / 10 ** digits))
+          }
+          e.stopPropagation()
+        }}
+      />
+      {unit && <span className="unit">{unit}</span>}
+    </label>
+  )
+}
+
+/** The 3x3 reference point picker: where the box turns about and scales from with Alt. */
+function RefPicker() {
+  const t = editor.transform!
+  return (
+    <span className="ref-picker" title="Reference point: what the box turns about and what typed sizes keep in place (drag the pivot on the canvas to put it anywhere)">
+      {[-0.5, 0, 0.5].map((fy) =>
+        [-0.5, 0, 0.5].map((fx) => (
+          <button key={`${fx},${fy}`} className={t.ref[0] === fx && t.ref[1] === fy ? 'on' : ''} onClick={() => editor.setTransformRef(fx, fy)} />
+        ))
+      )}
+    </span>
+  )
+}
+
+/** Small alignment icons: a bar for the target edge or centre line, two boxes lined up on it. */
+function AlignIcon({ edge }: { edge: string }) {
+  const v = edge === 'left' || edge === 'hcenter' || edge === 'right'
+  const pos = { left: 2, hcenter: 8, right: 14, top: 2, vcenter: 8, bottom: 14 }[edge] ?? 8
+  // Box offsets so the boxes touch the line the way the command puts them.
+  const place = (len: number): number => (edge === 'left' || edge === 'top' ? pos : edge === 'right' || edge === 'bottom' ? pos - len : pos - len / 2)
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      {v ? (
+        <>
+          <rect x={pos - 0.5} y="1" width="1" height="14" fill="currentColor" />
+          <rect x={place(10)} y="3" width="10" height="4" fill="currentColor" opacity="0.65" />
+          <rect x={place(6)} y="9" width="6" height="4" fill="currentColor" opacity="0.65" />
+        </>
+      ) : (
+        <>
+          <rect x="1" y={pos - 0.5} width="14" height="1" fill="currentColor" />
+          <rect x="3" y={place(10)} width="4" height="10" fill="currentColor" opacity="0.65" />
+          <rect x="9" y={place(6)} width="4" height="6" fill="currentColor" opacity="0.65" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+const ALIGN_EDGES: [string, string][] = [
+  ['left', 'Align left edges'],
+  ['hcenter', 'Align horizontal centres'],
+  ['right', 'Align right edges'],
+  ['top', 'Align top edges'],
+  ['vcenter', 'Align vertical centres'],
+  ['bottom', 'Align bottom edges']
+]
+
+const CROP_RATIOS: [string, number | null][] = [
+  ['Free', null],
+  ['Original', -1],
+  ['1:1', 1],
+  ['4:3', 4 / 3],
+  ['3:2', 3 / 2],
+  ['16:9', 16 / 9],
+  ['4:5', 4 / 5],
+  ['9:16', 9 / 16]
+]
+
+function CropBar() {
+  const r = editor.cropRect
+  const doc = editor.doc
+  if (!r || !doc) return <span className="muted small">Open an image to crop it.</span>
+  const ratio = editor.cropRatio
+  const pick = (v: number | null): void => {
+    const k = v === -1 ? doc.width / doc.height : v
+    editor.cropRatio = k
+    if (k) {
+      // Fit the box to the ratio about its centre, inside its current size.
+      let w = r.w
+      let h = w / k
+      if (h > r.h) {
+        h = r.h
+        w = h * k
+      }
+      editor.setCropRect({ x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h })
+    } else editor.emit()
+  }
+  const sel = CROP_RATIOS.findIndex(([, v]) => (v === -1 ? ratio !== null && Math.abs(ratio - doc.width / doc.height) < 1e-9 : v === ratio))
+  const set = (f: 'w' | 'h') => (v: number) => {
+    const w = f === 'w' ? v : ratio ? v * ratio : r.w
+    const h = f === 'h' ? v : ratio ? v / ratio : r.h
+    editor.setCropRect({ x: r.x, y: r.y, w, h })
+  }
+  return (
+    <>
+      <span className="slider" title="Keep the box to this width-to-height ratio. Shift keeps the box's own while dragging.">
+        <span>Ratio</span>
+        <select value={sel < 0 ? 0 : sel} onChange={(e) => pick(CROP_RATIOS[+e.target.value][1])}>
+          {CROP_RATIOS.map(([label], i) => (
+            <option key={label} value={i}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </span>
+      <NumField label="X" value={r.x} onSet={(v) => editor.setCropRect({ ...r, x: v })} unit="px" digits={0} />
+      <NumField label="Y" value={r.y} onSet={(v) => editor.setCropRect({ ...r, y: v })} unit="px" digits={0} />
+      <NumField label="W" value={r.w} onSet={set('w')} unit="px" digits={0} />
+      <NumField label="H" value={r.h} onSet={set('h')} unit="px" digits={0} />
+      <button onClick={() => editor.cancelCrop()} title="Back to the whole canvas (Esc)">
+        Reset
+      </button>
+      <button className="primary" onClick={() => editor.applyCrop()} title="Crop to the box (Enter, or double-click inside it)">
+        Crop
+      </button>
+      <span className="muted small">Drag to draw a box, drag its handles to change it. Outside the canvas adds transparent space.</span>
+    </>
+  )
+}
+
+function MoveBar() {
+  const target = editor.selection ? 'the selection' : 'the canvas'
+  return (
+    <>
+      <span className="slider" title="Pick the layer under the pointer when you click. Ctrl-click does it once while this is off.">
+        <span>Auto-select</span>
+        <select value={editor.autoSelect} onChange={(e) => editor.setMoveOptions({ autoSelect: e.target.value as 'off' })}>
+          <option value="off">Off</option>
+          <option value="layer">Layer</option>
+          <option value="group">Group</option>
+        </select>
+      </span>
+      <label title="The active layer's box, with handles that start Free Transform">
+        <input type="checkbox" checked={editor.showTransformControls} onChange={(e) => editor.setMoveOptions({ showTransformControls: e.target.checked })} />
+        Transform controls
+      </label>
+      <label title="Snap to the canvas, the selection and other layers' edges and centres. Hold Ctrl to move freely.">
+        <input type="checkbox" checked={editor.smartGuides} onChange={(e) => editor.setMoveOptions({ smartGuides: e.target.checked })} />
+        Smart guides
+      </label>
+      <span className="align-btns" title={`Line the layer up with ${target}`}>
+        {ALIGN_EDGES.map(([edge, label]) => (
+          <button key={edge} className="icon-btn" title={`${label} (to ${target})`} disabled={!editor.activeLayer} onClick={() => editor.alignLayer(edge as 'left')}>
+            <AlignIcon edge={edge} />
+          </button>
+        ))}
+      </span>
+      <span className="muted small">Alt-drag copies. Shift keeps to one axis. Arrows nudge 1 px, Shift+arrows 10 px.</span>
+    </>
+  )
+}
+
+function TransformBar() {
+  const t = editor.transform!
+  const [px, py] = t.pivot()
+  const size = t.size()
+  const set = (f: Parameters<typeof editor.setTransformValue>[0]) => (v: number) => editor.setTransformValue(f, v)
+  return (
+    <>
+      <RefPicker />
+      <NumField label="X" value={px} onSet={set('x')} unit="px" title="Where the reference point sits" />
+      <NumField label="Y" value={py} onSet={set('y')} unit="px" />
+      <NumField label="W" value={size.w} onSet={set('w')} unit="px" />
+      <button className={'icon-btn link' + (editor.transformLink ? ' on' : '')} title="Keep the proportions" onClick={() => ((editor.transformLink = !editor.transformLink), editor.emit())}>
+        {editor.transformLink ? '🔗' : '↔'}
+      </button>
+      <NumField label="H" value={size.h} onSet={set('h')} unit="px" />
+      <NumField label="" value={Math.abs(t.xf.sx) * 100} onSet={set('sx')} unit="%" width={52} title="Width as a percentage of the original" />
+      <NumField label="" value={Math.abs(t.xf.sy) * 100} onSet={set('sy')} unit="%" width={52} title="Height as a percentage of the original" />
+      <NumField label="∠" value={t.xf.rot} onSet={set('rot')} unit="°" step={1} digits={2} width={52} title="Angle (drag outside the box; Shift snaps to 15°)" />
+      <NumField label="Skew" value={t.xf.skew} onSet={set('skew')} unit="°" digits={2} width={46} title="Horizontal skew (Ctrl+drag a side handle)" />
+      <button title="Flip horizontal" onClick={() => editor.flip('h')}>
+        Flip H
+      </button>
+      <button title="Flip vertical" onClick={() => editor.flip('v')}>
+        Flip V
+      </button>
+      <button title="Rotate 90° counter-clockwise" onClick={() => editor.rotate90(-1)}>
+        ↶
+      </button>
+      <button title="Rotate 90° clockwise" onClick={() => editor.rotate90(1)}>
+        ↷
+      </button>
+      <button title="Back to the original's size, unturned" onClick={() => editor.resetTransform()}>
+        Reset
+      </button>
+      <span className="spacer" />
+      <button className="primary" onClick={() => editor.commitTransform()} title="Enter">
+        Apply
+      </button>
+      <button onClick={() => editor.cancelTransform()} title="Esc">
+        Cancel
+      </button>
+    </>
+  )
+}
+
 export function OptionsBar() {
   useEditor()
   const s = editor.settings
@@ -141,16 +429,7 @@ export function OptionsBar() {
       <span className="tool-name">{TOOL_NAMES[t]}</span>
       <div className="opts-tool">
         {editor.transform ? (
-          <>
-            <span className="group">
-              W {Math.round(Math.abs(editor.transform.xf.sx) * 100)}% H {Math.round(Math.abs(editor.transform.xf.sy) * 100)}% Angle {Math.round((editor.transform.xf.rot * 180) / Math.PI)}°
-            </span>
-            <span className="muted small">Drag corners to scale (Shift for free), outside to rotate (Shift snaps). Enter applies, Esc cancels.</span>
-            <button className="primary" onClick={() => editor.commitTransform()}>
-              Apply
-            </button>
-            <button onClick={() => editor.cancelTransform()}>Cancel</button>
-          </>
+          <TransformBar />
         ) : (
           <>
             {brushy && (
@@ -248,7 +527,8 @@ export function OptionsBar() {
             {t === 'poly-lasso' && <span className="muted small">Click the corners. Click the first point, double-click or press Enter to close. Backspace removes a point, Esc cancels.</span>}
             {t === 'magic-wand' && s.wandSample === 'islands' && <span className="muted small">Click a panel of the car to select it, using the template's export mask (or the loaded model's UVs).</span>}
             {t === 'text' && <span className="muted small">Click to place text. Edit it in the Layers panel.</span>}
-            {t === 'move' && <span className="muted small">Drag to move the layer. Arrow keys nudge (Shift for 10 px). Ctrl+T to scale and rotate.</span>}
+            {t === 'move' && <MoveBar />}
+            {t === 'crop' && <CropBar />}
             {t === 'eyedropper' && <span className="muted small">Click in 2D or on the car. Alt-click with the brush does the same.</span>}
             {editor.doc && ['brush', 'eraser', 'fill', 'gradient', 'clone'].includes(t) && (
               <span className="chip" style={{ marginLeft: 4 }}>
@@ -258,24 +538,32 @@ export function OptionsBar() {
           </>
         )}
       </div>
-      <div className="seg" title="Ctrl+1, Ctrl+2, Ctrl+3">
-        <button className={editor.layout === '2d' ? 'on' : ''} onClick={() => editor.setLayout('2d')}>
-          2D
+      {editor.doc?.game !== 'image' && (
+        <>
+          <div className="seg" title="Ctrl+1, Ctrl+2, Ctrl+3">
+            <button className={editor.layout === '2d' ? 'on' : ''} onClick={() => editor.setLayout('2d')}>
+              2D
+            </button>
+            <button className={editor.layout === 'split' ? 'on' : ''} onClick={() => editor.setLayout('split')}>
+              2D + 3D
+            </button>
+            <button className={editor.layout === '3d' ? 'on' : ''} onClick={() => editor.setLayout('3d')}>
+              3D
+            </button>
+          </div>
+          <button className={editor.showWire ? 'on' : ''} onClick={() => editor.toggleWire()} title="Show the template's UV wireframe in 2D">
+            Wire
+          </button>
+          <button className={editor.showExportMask ? 'on' : ''} onClick={() => editor.toggleExportMask()} title="Show the template's export mask in 2D">
+            Mask
+          </button>
+        </>
+      )}
+      {editor.doc?.game === 'image' ? (
+        <button className="primary" onClick={() => void editor.exportQuick()} title="Save a flat PNG, JPG, WebP or TGA (Ctrl+E). File > Save keeps the layers as a .psd.">
+          Export Image
         </button>
-        <button className={editor.layout === 'split' ? 'on' : ''} onClick={() => editor.setLayout('split')}>
-          2D + 3D
-        </button>
-        <button className={editor.layout === '3d' ? 'on' : ''} onClick={() => editor.setLayout('3d')}>
-          3D
-        </button>
-      </div>
-      <button className={editor.showWire ? 'on' : ''} onClick={() => editor.toggleWire()} title="Show the template's UV wireframe in 2D">
-        Wire
-      </button>
-      <button className={editor.showExportMask ? 'on' : ''} onClick={() => editor.toggleExportMask()} title="Show the template's export mask in 2D">
-        Mask
-      </button>
-      {editor.doc?.game === 'iracing' ? (
+      ) : editor.doc?.game === 'iracing' ? (
         <button className="primary" onClick={() => void editor.exportIracingQuick()} title="Write car_<id>.tga and the spec map to iRacing's paint folder (Ctrl+E)">
           Export to iRacing
         </button>
@@ -301,8 +589,8 @@ export function StatusBar() {
   return (
     <div className="status">
       {d && (
-        <button className={`game-chip ${d.game}`} onClick={() => void editor.command('toggle-game')} title="Which sim this file is for. Click to switch.">
-          {d.game === 'iracing' ? 'iRacing' : 'LMU'}
+        <button className={`game-chip ${d.game}`} onClick={() => void editor.command('toggle-game')} title="What this file is for: an LMU livery, an iRacing paint or a plain image. Click to switch.">
+          {d.game === 'iracing' ? 'iRacing' : d.game === 'image' ? 'Image' : 'LMU'}
         </button>
       )}
       <span>{d ? `${d.name}  ${d.width} x ${d.height}` : 'No document'}</span>
@@ -328,7 +616,7 @@ export function StatusBar() {
         <span className={`dot${ls?.clients ? ' on' : ''}`} />
         Photoshop link {ls?.listening ? (ls.clients ? `connected (${ls.lastClientName ?? 'plugin'})` : `ready on port ${ls.port}`) : 'off'}
       </span>
-      {d?.game === 'iracing' ? (
+      {d?.game === 'image' ? null : d?.game === 'iracing' ? (
         <span>{editor.app?.iracingCustomerId ? `iRacing ID ${editor.app.iracingCustomerId}${editor.app.lastIracingExport?.carFolder ? ` → paint\\${editor.app.lastIracingExport.carFolder}` : ''}` : 'iRacing ID not set'}</span>
       ) : (
         <span>{editor.app?.exportFolder ? `Export: ${editor.app.lastExportName ?? ''} → ${editor.app.exportFolder}` : 'Export folder not set'}</span>

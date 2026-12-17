@@ -3,6 +3,7 @@ import { editor } from '../editor/Editor'
 import { joinPath, type ImageFormat } from '../io/files'
 import { useEditor } from './useEditor'
 import { ExtraDialogs, TemplateGallery } from './DialogsExtra'
+import { ImageDialogs } from './DialogsImage'
 import type { Game } from '../../../shared/ipc'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
@@ -179,30 +180,51 @@ function ExportImageDialog() {
   )
 }
 
+/** Sizes offered for a new plain image. */
+const IMAGE_PRESETS: [string, number, number][] = [
+  ['Full HD 1920 x 1080', 1920, 1080],
+  ['4K UHD 3840 x 2160', 3840, 2160],
+  ['Square 1080 x 1080', 1080, 1080],
+  ['Portrait post 1080 x 1350', 1080, 1350],
+  ['Story 1080 x 1920', 1080, 1920],
+  ['Banner 1500 x 500', 1500, 500],
+  ['Square 2048 x 2048', 2048, 2048],
+  ['Square 4096 x 4096', 4096, 4096],
+  ['A4 at 300 dpi 2480 x 3508', 2480, 3508],
+  ['US Letter at 300 dpi 2550 x 3300', 2550, 3300]
+]
+
 function NewDialog() {
-  const [game, setGame] = useState<Game>(editor.app?.defaultGame ?? 'lmu')
+  const [game, setGame] = useState<Game>(editor.newDialogGame ?? editor.doc?.game ?? editor.app?.defaultGame ?? 'lmu')
   const [size, setSize] = useState(game === 'iracing' ? 2048 : 4096)
   const [color, setColor] = useState('#1b3a6b')
+  const [iw, setIw] = useState(1920)
+  const [ih, setIh] = useState(1080)
+  const [bg, setBg] = useState<'white' | 'black' | 'transparent' | 'colour'>('white')
+  const [bgColor, setBgColor] = useState('#ffffff')
+  const image = game === 'image'
+  const preset = IMAGE_PRESETS.findIndex(([, w, h]) => w === iw && h === ih)
+  const create = async (): Promise<void> => {
+    close()
+    if (!(await editor.confirmDiscard())) return
+    if (image) {
+      const c = bg === 'white' ? '#ffffff' : bg === 'black' ? '#000000' : bg === 'transparent' ? 'transparent' : bgColor
+      editor.newBlank(Math.max(1, Math.min(16384, Math.round(iw))), Math.max(1, Math.min(16384, Math.round(ih))), c, 'image')
+    } else editor.newBlank(size, size, color, game)
+  }
   return (
     <Modal
-      title="New Blank Livery"
+      title="New"
       onClose={close}
       foot={
         <>
           <button onClick={close}>Cancel</button>
-          <button
-            className="primary"
-            onClick={async () => {
-              close()
-              if (await editor.confirmDiscard()) editor.newBlank(size, size, color, game)
-            }}
-          >
+          <button className="primary" onClick={() => void create()}>
             Create
           </button>
         </>
       }
     >
-      <p>For a real car, start from its template instead (File &gt; New From Template): it carries the car's UV wireframe and masks.</p>
       <div className="row">
         <span className="lbl">For</span>
         <div className="seg">
@@ -224,22 +246,83 @@ function NewDialog() {
           >
             iRacing
           </button>
+          <button className={image ? 'on' : ''} onClick={() => setGame('image')}>
+            Image
+          </button>
         </div>
       </div>
       <p className="small muted">
-        {game === 'iracing' ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing.' : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU.'}
+        {image
+          ? 'A plain image for photos, logos and graphics. Export it as PNG, JPG, WebP or TGA, or save the layers as a .psd.'
+          : game === 'iracing'
+            ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing. For a real car, start from its template (File > New From Template).'
+            : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
       </p>
-      <div className="row">
-        <span className="lbl">Size</span>
-        <select value={size} onChange={(e) => setSize(+e.target.value)}>
-          <option value={4096}>4096 x 4096</option>
-          <option value={2048}>2048 x 2048</option>
-        </select>
-      </div>
-      <div className="row">
-        <span className="lbl">Base colour</span>
-        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-      </div>
+      {image ? (
+        <>
+          <div className="row">
+            <span className="lbl">Preset</span>
+            <select
+              value={preset}
+              onChange={(e) => {
+                const p = IMAGE_PRESETS[+e.target.value]
+                if (p) {
+                  setIw(p[1])
+                  setIh(p[2])
+                }
+              }}
+            >
+              {preset < 0 && <option value={-1}>Custom</option>}
+              {IMAGE_PRESETS.map(([label], i) => (
+                <option key={label} value={i}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="row">
+            <span className="lbl">Size</span>
+            <input type="number" min={1} max={16384} value={iw} onChange={(e) => setIw(+e.target.value)} style={{ width: 90 }} />
+            <span>x</span>
+            <input type="number" min={1} max={16384} value={ih} onChange={(e) => setIh(+e.target.value)} style={{ width: 90 }} />
+            <span className="muted">px</span>
+            <button
+              title="Swap width and height"
+              onClick={() => {
+                setIw(ih)
+                setIh(iw)
+              }}
+            >
+              ⇄
+            </button>
+          </div>
+          <div className="row">
+            <span className="lbl">Background</span>
+            <div className="seg">
+              {(['white', 'black', 'transparent', 'colour'] as const).map((k) => (
+                <button key={k} className={bg === k ? 'on' : ''} onClick={() => setBg(k)}>
+                  {k[0].toUpperCase() + k.slice(1)}
+                </button>
+              ))}
+            </div>
+            {bg === 'colour' && <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="row">
+            <span className="lbl">Size</span>
+            <select value={size} onChange={(e) => setSize(+e.target.value)}>
+              <option value={4096}>4096 x 4096</option>
+              <option value={2048}>2048 x 2048</option>
+            </select>
+          </div>
+          <div className="row">
+            <span className="lbl">Base colour</span>
+            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+          </div>
+        </>
+      )}
     </Modal>
   )
 }
@@ -372,6 +455,9 @@ function SettingsDialog() {
           </button>
           <button className={defaultGame === 'iracing' ? 'on' : ''} onClick={() => setDefaultGame('iracing')}>
             iRacing
+          </button>
+          <button className={defaultGame === 'image' ? 'on' : ''} onClick={() => setDefaultGame('image')}>
+            Image
           </button>
         </div>
       </div>
@@ -506,9 +592,13 @@ export function Welcome() {
             <b>Demo car</b>
             <span>A made-up prototype with its own template, to try the tools and the 3D view.</span>
           </button>
+          <button className="card" onClick={() => void editor.command('new-image')}>
+            <b>New image</b>
+            <span>A blank canvas for photos, logos and graphics, at any size. Exports .png, .jpg, .webp, .tga or .psd.</span>
+          </button>
           <button className="card" onClick={() => void editor.command('open')}>
             <b>Open file</b>
-            <span>A saved .psd, or a livery .tga, .png or .jpg (its _region file comes with it).</span>
+            <span>A .psd, .tga, .png, .jpg, .webp or .svg. A livery's _region file comes with it.</span>
           </button>
           <button className="card" onClick={() => void editor.command('import-model')}>
             <b>Load car model</b>
@@ -536,6 +626,7 @@ export function Overlays() {
     <>
       <Dialogs />
       <ExtraDialogs />
+      <ImageDialogs />
       {editor.busy && (
         <div className="busy">
           <div className="box">

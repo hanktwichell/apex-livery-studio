@@ -37,6 +37,12 @@ const api = {
     cancelId?: number
   }): Promise<{ response: number }> => ipcRenderer.invoke('dialog:message', opts),
   readFile: (path: string): Promise<OpenFileResult> => ipcRenderer.invoke('fs:read', path),
+  /** Puts a PNG on the system clipboard (so other apps can paste it). */
+  writeClipboardImage: (png: Uint8Array): Promise<void> => ipcRenderer.invoke('clipboard:writeImage', png),
+  /** What the system clipboard holds: SVG markup, an image, copied files, or this app's own copy. */
+  readClipboard: (): Promise<
+    { kind: 'none' } | { kind: 'own' } | { kind: 'svg'; data: Uint8Array } | { kind: 'image'; data: Uint8Array } | { kind: 'files'; paths: string[] }
+  > => ipcRenderer.invoke('clipboard:read'),
   exists: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:exists', path),
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
   listFiles: (folder: string, exts: string[]): Promise<{ path: string; name: string; size: number }[]> =>

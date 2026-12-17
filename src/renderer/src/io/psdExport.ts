@@ -1,6 +1,8 @@
-import { writePsd, type Layer as PsdLayer, type Psd } from 'ag-psd'
+import { writePsd, type Layer as PsdLayer, type LinkedFile, type PlacedLayer, type Psd } from 'ag-psd'
 import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
-import type { Layer, LayerMask } from '../doc/types'
+import type { Layer, LayerMask, PixelLayer } from '../doc/types'
+import { corners, gridXf } from '../editor/layerSource'
+import { sourceFileData } from './sourceFile'
 
 // Saves the document as a layered PSD that Photoshop opens with the same layers, masks,
 // blend modes, adjustment layers and effects. Fields the app doesn't edit (smart objects,
@@ -29,7 +31,52 @@ function isEmptyCanvas(c: HTMLCanvasElement): boolean {
   return c.width <= 1 && c.height <= 1
 }
 
-function convertLayer(l: Layer, doc: LiveryDocument): PsdLayer {
+function uuid(): string {
+  return crypto.randomUUID()
+}
+
+/** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
+function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<string, LinkedFile>): PlacedLayer {
+  const s = l.source!
+  // The file's id stays with the original, so copies of a logo share one embedded file.
+  if (!s.uid) s.uid = uuid()
+  if (!files.has(s.uid)) {
+    const f = sourceFileData(s)
+    files.set(s.uid, { id: s.uid, name: s.fileName || `${l.name}.${s.kind === 'svg' ? 'svg' : 'png'}`, type: f.type, data: f.data })
+  }
+  const transform = corners(gridXf(s.xf, s.width, s.height, false), s.width, s.height).flat()
+  const out: PlacedLayer = {
+    ...(prev ?? {}),
+    id: prev?.placed === s.uid && prev.id ? prev.id : uuid(),
+    placed: s.uid,
+    type: s.kind === 'svg' ? 'vector' : 'raster',
+    transform,
+    width: s.width,
+    height: s.height
+  }
+  delete out.nonAffineTransform
+  // No warp, written as Photoshop writes it: left out, ag-psd would write a custom mesh.
+  out.warp = {
+    style: 'none',
+    value: 0,
+    perspective: 0,
+    perspectiveOther: 0,
+    rotate: 'horizontal',
+    bounds: {
+      top: { value: 0, units: 'Pixels' },
+      left: { value: 0, units: 'Pixels' },
+      bottom: { value: s.height, units: 'Pixels' },
+      right: { value: s.width, units: 'Pixels' }
+    },
+    uOrder: 4,
+    vOrder: 4
+  }
+  delete out.filter
+  delete out.external
+  return out
+}
+
+function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFile>): PsdLayer {
   const extra: Record<string, unknown> = { ...(l.psdExtra ?? {}) }
   const edited = !!extra.__pixelsEdited
   const wasPixel = !!extra.__wasPixelLayer
@@ -63,7 +110,7 @@ function convertLayer(l: Layer, doc: LiveryDocument): PsdLayer {
   }
   switch (l.kind) {
     case 'group':
-      out.children = l.children.map((c) => convertLayer(c, doc))
+      out.children = l.children.map((c) => convertLayer(c, doc, files))
       out.opened = l.open
       break
     case 'pixel':
@@ -74,6 +121,8 @@ function convertLayer(l: Layer, doc: LiveryDocument): PsdLayer {
         out.right = l.x + l.canvas.width
         out.bottom = l.y + l.canvas.height
       }
+      if (l.source?.placed) out.placedLayer = smartObject(l, extra.placedLayer as PlacedLayer | undefined, files)
+      else if (l.source) delete out.placedLayer
       break
     case 'fill': {
       // Photoshop draws fill layers from their colour, but other programs read the
@@ -107,11 +156,14 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     channels: 3,
     bitsPerChannel: 8,
     colorMode: 3,
-    children: doc.root.children.map((c) => convertLayer(c, doc)),
+    children: [],
     canvas: composite,
     imageResources: res as Psd['imageResources']
   }
-  if (doc.extras.linkedFiles) psd.linkedFiles = doc.extras.linkedFiles as Psd['linkedFiles']
+  const files = new Map<string, LinkedFile>()
+  for (const f of (doc.extras.linkedFiles ?? []) as LinkedFile[]) files.set(f.id, f)
+  psd.children = doc.root.children.map((c) => convertLayer(c, doc, files))
+  if (files.size) psd.linkedFiles = [...files.values()]
   if (doc.extras.globalLayerMaskInfo) psd.globalLayerMaskInfo = doc.extras.globalLayerMaskInfo as Psd['globalLayerMaskInfo']
   const buf = writePsd(psd, { generateThumbnail: true, noBackground: true, compress: false })
   return new Uint8Array(buf)

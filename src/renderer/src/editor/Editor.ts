@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
-import type { AdjustmentLayer, GroupLayer, Layer, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
@@ -12,11 +12,15 @@ import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, t
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { guessGame } from '../io/psdImport'
-import { TransformSession, alphaBounds } from './transform'
+import { TransformSession, alphaBounds, applySnap, renderInto, snapLayer, type LayerSnap } from './transform'
+import { describeXf, recolorSvg, scaling, svgColors, svgSource, translation } from './layerSource'
+import { keepContentRect, layerBox, pickLayerAt } from './bounds'
+import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
 import { defaultText, renderText, updateTextLayer } from './text'
-import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, IMAGE_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
+import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
+import { sourceFromFile } from '../io/sourceFile'
 import { writeTga } from '../io/tga'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { buildDemoSetup } from '../three/demoTemplate'
@@ -43,6 +47,7 @@ export type ToolId =
   | 'poly-lasso'
   | 'magic-wand'
   | 'clone'
+  | 'crop'
 
 export type Layout = '2d' | 'split' | '3d'
 export type DialogId =
@@ -61,6 +66,9 @@ export type DialogId =
   | 'grid'
   | 'color-range'
   | 'save-template'
+  | 'svg-colors'
+  | 'image-size'
+  | 'canvas-size'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 export type Symmetry = 'off' | 'x' | 'y' | 'xy'
@@ -159,6 +167,11 @@ export class Editor {
   showGrid = false
   gridSize = 128
   snapToGrid = false
+  /** Move tool options (kept in the app's settings). */
+  autoSelect: 'off' | 'layer' | 'group' = 'off'
+  showTransformControls = true
+  smartGuides = true
+  pixelGrid = true
   /** Clone stamp: where Alt+click set the source, and the offset once painting starts. */
   cloneSource: { x: number; y: number } | null = null
   cloneOffset: { dx: number; dy: number } | null = null
@@ -179,6 +192,8 @@ export class Editor {
   transform: TransformSession | null = null
   history = new History()
   dialog: DialogId = null
+  /** The kind of file the New dialog starts on, when something other than the open document's asks for it. */
+  newDialogGame: Game | null = null
   busy: string | null = null
   toasts: Toast[] = []
   followPath: string | null = null
@@ -209,7 +224,7 @@ export class Editor {
   private gradientEdit: { edit: PixelEdit; x0: number; y0: number } | null = null
   private pendingModel: { object: THREE.Object3D; flipY: boolean; uvChannel: 0 | 1; roles?: Record<string, PartRole> } | null = null
   private propCoalesce: { layer: Layer; label: string; time: number; before: Record<string, unknown>; entry: HistoryEntry & { after: Record<string, unknown> } } | null = null
-  private clipboard: { canvas: HTMLCanvasElement; x: number; y: number } | null = null
+  private clipboard: { canvas: HTMLCanvasElement; x: number; y: number; source?: LayerSource; name?: string } | null = null
   private smooth: { x: number; y: number; p: number; tx: number; ty: number; tp: number } | null = null
   private filterTimer: number | null = null
   private toastId = 0
@@ -285,6 +300,10 @@ export class Editor {
     this.showGrid = a.showGrid ?? false
     this.gridSize = a.gridSize ?? 128
     this.snapToGrid = a.snapToGrid ?? false
+    this.autoSelect = a.autoSelect ?? 'off'
+    this.showTransformControls = a.showTransformControls ?? true
+    this.smartGuides = a.smartGuides ?? true
+    this.pixelGrid = a.pixelGrid ?? true
     this.setTexSize(a.textureResolution3D ?? 2048)
     window.api.onMenuCommand((cmd) => void this.command(cmd))
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
@@ -309,29 +328,19 @@ export class Editor {
 
   setDocument(doc: LiveryDocument, keepView = false): void {
     this.cancelTransform()
+    this.recolor = null
     this.unsubDoc?.()
     this.doc = doc
     this.demoDoc = false
-    this.compositor = new Compositor(doc)
-    this.liveryCanvas = createCanvas(doc.width, doc.height)
-    this.regionCanvas = createCanvas(doc.width, doc.height)
-    this.overlayCanvas = null
-    this.lastLivery = -1
-    this.lastRegion = -1
-    this.selection = null
+    this.attachSize(doc)
+    this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
     this.editMask = false
     this.history.clear()
     this.cancelFilter()
-    this.cloneSource = null
-    this.cloneOffset = null
     this.templateOrigin = null
-    this.symmetryX = doc.width / 2
-    this.symmetryY = doc.height / 2
-    if (this.viewer) {
-      this.viewer.docWidth = doc.width
-      this.viewer.docHeight = doc.height
-      this.viewer.setSpecMode(doc.game === 'iracing')
-    }
+    this.viewer?.setSpecMode(doc.game === 'iracing')
+    // A plain image is edited in 2D; a livery opens in the layout last used.
+    this.layout = doc.game === 'image' ? '2d' : (this.app?.layout ?? this.layout)
     this.unsubDoc = doc.subscribe((kind) => this.onDocChanged(kind))
     // Select the top design layer, as Photoshop selects the top layer.
     this.activeId = null
@@ -347,6 +356,25 @@ export class Editor {
     void window.api.setDirty(doc.dirty)
     if (!keepView) setTimeout(() => this.viewCommand('fit'), 0)
     this.emit()
+  }
+
+  /** Everything sized to the document: the composite buffers, the selection, symmetry axes, the 3D link. */
+  private attachSize(doc: LiveryDocument): void {
+    this.compositor = new Compositor(doc)
+    this.liveryCanvas = createCanvas(doc.width, doc.height)
+    this.regionCanvas = createCanvas(doc.width, doc.height)
+    this.overlayCanvas = null
+    this.lastLivery = -1
+    this.lastRegion = -1
+    this.selection = null
+    this.cloneSource = null
+    this.cloneOffset = null
+    this.symmetryX = doc.width / 2
+    this.symmetryY = doc.height / 2
+    if (this.viewer) {
+      this.viewer.docWidth = doc.width
+      this.viewer.docHeight = doc.height
+    }
   }
 
   private onDocChanged(kind: ChangeKind): void {
@@ -511,6 +539,32 @@ export class Editor {
   setTool(t: ToolId): void {
     if (this.transform && t !== 'move') this.commitTransform()
     this.tool = t
+    // The Crop tool starts from the whole canvas, as in Photoshop.
+    this.cropRect = t === 'crop' && this.doc ? { x: 0, y: 0, w: this.doc.width, h: this.doc.height } : null
+    this.emit()
+  }
+
+  /** The Crop tool's box (document pixels), or null when the tool isn't in use. */
+  cropRect: { x: number; y: number; w: number; h: number } | null = null
+  /** Width over height the Crop tool keeps, or null for free. */
+  cropRatio: number | null = null
+
+  setCropRect(r: { x: number; y: number; w: number; h: number }): void {
+    this.cropRect = { x: Math.round(r.x), y: Math.round(r.y), w: Math.max(1, Math.round(r.w)), h: Math.max(1, Math.round(r.h)) }
+    this.emit()
+  }
+
+  applyCrop(): void {
+    const r = this.cropRect
+    const doc = this.doc
+    if (!r || !doc) return
+    if (r.x === 0 && r.y === 0 && r.w === doc.width && r.h === doc.height) return
+    this.cropTo(r, 'Crop')
+  }
+
+  cancelCrop(): void {
+    const doc = this.doc
+    this.cropRect = doc && this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
     this.emit()
   }
 
@@ -528,7 +582,8 @@ export class Editor {
   setLayout(l: Layout): void {
     this.layout = l
     this.emit()
-    void this.saveAppSettings({ layout: l })
+    // Plain images open in 2D whatever is picked for them; liveries keep the choice.
+    if (this.doc?.game !== 'image') void this.saveAppSettings({ layout: l })
   }
 
   toggleWire(on = !this.showWire): void {
@@ -722,6 +777,9 @@ export class Editor {
     if (!doc || !a) return
     const clone = (l: Layer): Layer => {
       const base = { ...l, id: newLayerId(), psdExtra: l.psdExtra ? { ...l.psdExtra } : undefined }
+      // A copy of a smart object is a new instance of the same embedded file.
+      const placed = base.psdExtra?.placedLayer as Record<string, unknown> | undefined
+      if (placed) base.psdExtra!.placedLayer = { ...placed, id: undefined }
       if (l.mask) base.mask = { ...l.mask, canvas: cloneCanvas(l.mask.canvas) }
       if (l.kind === 'pixel') return { ...(base as PixelLayer), canvas: cloneCanvas(l.canvas) }
       if (l.kind === 'group') return { ...(base as GroupLayer), children: l.children.map(clone) }
@@ -811,6 +869,7 @@ export class Editor {
       below.mask = undefined
       below.effects = undefined
       below.textData = undefined
+      below.source = undefined
       if (below.psdExtra) below.psdExtra.__pixelsEdited = true
       this.activeId = below.id
     })
@@ -825,7 +884,14 @@ export class Editor {
       this.setProps(a, { textData: undefined } as Partial<Layer>, 'Rasterize Type')
       return
     }
-    if (a.kind !== 'fill') return this.toast('Only fill and text layers can be rasterized.', 'info')
+    if (a.kind === 'pixel' && a.source) {
+      // The pixels stay as rendered; the original and its placement are let go.
+      const label = a.source.placed ? 'Rasterize Logo' : 'Rasterize Transform'
+      this.setProps(a, { source: undefined } as Partial<Layer>, label)
+      if (a.psdExtra) a.psdExtra.__pixelsEdited = true
+      return
+    }
+    if (a.kind !== 'fill') return this.toast('Only fill, text and logo layers can be rasterized.', 'info')
     const c = createCanvas(doc.width, doc.height)
     const g = ctx2d(c)
     g.fillStyle = `rgb(${a.color.r},${a.color.g},${a.color.b})`
@@ -883,7 +949,15 @@ export class Editor {
     if (!a.visible) return fail(`"${a.name}" is hidden. Show it to paint on it.`)
     if (a.locked) return fail(`"${a.name}" is locked.`)
     if (this.editMask && a.mask) return { layer: a, which: 'mask' }
+    if (a.kind === 'pixel' && a.source?.placed) return fail(`"${a.name}" is a placed logo, kept sharp at any size. Add a mask to hide parts of it, or use Layer > Rasterize Logo to paint on it.`)
     if (a.kind === 'pixel') return { layer: a, which: 'pixels' }
+    // A pixel layer of one colour, kept as a fill while it stays that way: pixels again when painted on.
+    if (a.kind === 'fill' && a.psdExtra?.__wasPixelLayer) {
+      if (silent) return { layer: a, which: 'pixels' }
+      this.rasterize()
+      const px = this.activeLayer
+      return px?.kind === 'pixel' ? { layer: px, which: 'pixels' } : null
+    }
     if (a.mask) return { layer: a, which: 'mask' }
     if (a.kind === 'fill') return fail(`"${a.name}" is a colour fill. Add a mask to paint where it shows, or rasterize it.`)
     if (a.kind === 'group') return fail('Select a layer inside the group to paint on.')
@@ -1223,10 +1297,13 @@ export class Editor {
 
   /** Moves a layer (and everything in a group) by whole pixels, live. */
   nudge(layer: Layer, dx: number, dy: number): void {
-    const visit = (l: Layer): void => {
+    const visit = (l: Layer): void => keepContentRect(l, () => move(l))
+    const move = (l: Layer): void => {
       if (l.kind === 'pixel') {
         l.x += dx
         l.y += dy
+        // The original moves with the pixels; a new object, so undo steps keep the old one.
+        if (l.source) l.source = { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + dx, ty: l.source.xf.ty + dy } }
       }
       if (l.mask) {
         l.mask.x += dx
@@ -1238,14 +1315,100 @@ export class Editor {
     visit(layer)
   }
 
-  moveWithHistory(layer: Layer, dx: number, dy: number): void {
+  private lastNudge: { layer: Layer; entry: HistoryEntry; d: { x: number; y: number }; time: number } | null = null
+
+  /** Records a move already made. Arrow-key nudges in a row on one layer are one step. */
+  moveWithHistory(layer: Layer, dx: number, dy: number, label = 'Move'): void {
     if (!dx && !dy) return
-    this.history.push({
-      label: 'Move',
+    this.refreshClipped(layer)
+    const now = performance.now()
+    const ln = this.lastNudge
+    if (label === 'Nudge' && ln && ln.layer === layer && now - ln.time < 1500 && this.history.undoLabel === 'Nudge' && this.history.top === ln.entry) {
+      ln.d.x += dx
+      ln.d.y += dy
+      ln.time = now
+      return
+    }
+    const d = { x: dx, y: dy }
+    const entry: HistoryEntry = {
+      label,
       bytes: 100,
-      undo: () => this.nudge(layer, -dx, -dy),
-      redo: () => this.nudge(layer, dx, dy)
-    })
+      undo: () => {
+        this.nudge(layer, -d.x, -d.y)
+        this.refreshClipped(layer)
+      },
+      redo: () => {
+        this.nudge(layer, d.x, d.y)
+        this.refreshClipped(layer)
+      }
+    }
+    this.history.push(entry)
+    this.lastNudge = label === 'Nudge' ? { layer, entry, d, time: now } : null
+  }
+
+  /** Lines a layer up with the selection's bounds, or the canvas when nothing is selected. */
+  alignLayer(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom'): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.locked) return this.toast(`"${a.name}" is locked.`, 'error')
+    if (this.transform) {
+      const t = this.transform
+      const r = this.alignTarget()
+      const cs = t.corners()
+      const b = { x: Math.min(...cs.map((c) => c[0])), y: Math.min(...cs.map((c) => c[1])) }
+      const bw = Math.max(...cs.map((c) => c[0])) - b.x
+      const bh = Math.max(...cs.map((c) => c[1])) - b.y
+      const [dx, dy] = alignDelta(edge, { ...b, w: bw, h: bh }, r)
+      t.xf.tx += dx
+      t.xf.ty += dy
+      this.updateTransform()
+      this.emit()
+      return
+    }
+    const box = layerBox(a, doc)
+    if (!box) return this.toast('The layer is empty.', 'error')
+    const [dx, dy] = alignDelta(edge, box.rect, this.alignTarget())
+    if (!dx && !dy) return
+    this.nudge(a, dx, dy)
+    this.moveWithHistory(a, dx, dy, 'Align')
+    this.emit()
+  }
+
+  private alignTarget(): { x: number; y: number; w: number; h: number } {
+    const doc = this.doc!
+    const b = this.selection && !this.selection.inverted ? this.selection.bounds() : null
+    return b && b.w > 0 && b.h > 0 ? b : { x: 0, y: 0, w: doc.width, h: doc.height }
+  }
+
+  /** The move tool's auto-select: makes the layer under a point active. Returns it, or null. */
+  pickAt(x: number, y: number, mode: 'layer' | 'group'): Layer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const l = pickLayerAt(doc, x, y, { region: this.regionView, group: mode === 'group' })
+    if (l && l.id !== this.activeId) this.selectLayer(l.id)
+    return l
+  }
+
+  setMoveOptions(patch: Partial<Pick<AppSettings, 'autoSelect' | 'showTransformControls' | 'smartGuides' | 'pixelGrid'>>): void {
+    Object.assign(this, patch)
+    for (const fn of this.compositeListeners) fn()
+    this.emit()
+    void window.api.setSettings(patch)
+  }
+
+  /** Renders again the layers whose last render was cut short at the document's margin. */
+  refreshClipped(layer: Layer): void {
+    const doc = this.doc
+    if (!doc) return
+    const visit = (l: Layer): void => {
+      if (l.kind === 'pixel' && l.source?.clipped) {
+        renderInto(l, l.source, doc)
+        doc.changed('pixels', l)
+      }
+      if (l.kind === 'group') l.children.forEach(visit)
+    }
+    visit(layer)
   }
 
   beginTransform(): boolean {
@@ -1301,21 +1464,221 @@ export class Editor {
     this.emit()
   }
 
+  // ---------------------------------------------------------------- logos
+
+  /** The active layer when it is a placed logo. */
+  get activeLogo(): PixelLayer | null {
+    const a = this.activeLayer
+    return a?.kind === 'pixel' && a.source?.placed ? a : null
+  }
+
+  /** Scale, angle and skew of a logo or transformed layer, for the panel. */
+  describeSource(l: PixelLayer): string {
+    return l.source ? describeXf(l.source) : ''
+  }
+
+  /** Gives a layer a new original (or none), rendered at once, as one undo step. */
+  private setLayerSource(layer: PixelLayer, src: LayerSource | undefined, label: string): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const before = snapLayer(layer)
+    if (src) renderInto(layer, src, doc)
+    else layer.source = undefined
+    this.pushSnapEntry(layer, before, label)
+  }
+
+  private pushSnapEntry(layer: PixelLayer, before: LayerSnap, label: string): void {
+    const doc = this.doc!
+    const after = snapLayer(layer)
+    this.history.push({
+      label,
+      bytes: after.canvas.width * after.canvas.height * 4,
+      undo: () => {
+        applySnap(layer, before)
+        doc.changed('pixels', layer)
+      },
+      redo: () => {
+        applySnap(layer, after)
+        doc.changed('pixels', layer)
+      }
+    })
+    doc.changed('pixels', layer)
+    this.emit()
+  }
+
+  /** Swaps a logo's file for another, fitted into the same box (same centre, turn and skew). */
+  async replaceLogoContents(): Promise<void> {
+    const l = this.activeLayer
+    if (!this.doc || l?.kind !== 'pixel') return this.toast('Select a logo or pixel layer to replace.', 'error')
+    const f = await window.api.openFile('image')
+    if (!f) return
+    await this.run('Replacing contents...', async () => {
+      const fileName = f.path.split(/[\\/]/).pop() || f.path
+      const next = await sourceFromFile(fileName, f.data)
+      const old = l.source
+      let xf: LayerSource['xf']
+      if (old) {
+        const bw = Math.abs(old.xf.sx) * old.width
+        const bh = Math.abs(old.xf.sy) * old.height
+        const k = Math.min(bw / next.width, bh / next.height)
+        xf = { ...old.xf, sx: (old.xf.sx < 0 ? -1 : 1) * k, sy: (old.xf.sy < 0 ? -1 : 1) * k }
+      } else {
+        const b = this.contentBounds(l) ?? { x: l.x, y: l.y, w: l.canvas.width, h: l.canvas.height }
+        const k = Math.min(b.w / next.width, b.h / next.height)
+        xf = { tx: b.x + b.w / 2, ty: b.y + b.h / 2, sx: k, sy: k, rot: 0, skew: 0 }
+      }
+      this.setLayerSource(l, { ...next, xf }, 'Replace Contents')
+    })
+  }
+
+  /** Back to the logo's own size, unturned and unskewed, about its centre. */
+  resetLogoTransform(): void {
+    const l = this.activeLayer
+    if (l?.kind !== 'pixel' || !l.source) return
+    const s = l.source
+    let xf = { ...s.xf, sx: 1, sy: 1, rot: 0, skew: 0 }
+    xf = { ...xf, tx: Math.round(xf.tx - s.width / 2) + s.width / 2, ty: Math.round(xf.ty - s.height / 2) + s.height / 2 }
+    this.setLayerSource(l, { ...s, xf }, 'Reset Transform')
+  }
+
+  private recolor: { layer: PixelLayer; before: LayerSnap; source: LayerSource; seq: number; colors: string[] } | null = null
+
+  /** The colours of the logo whose colours are being edited. */
+  get recolorColors(): string[] {
+    return this.recolor?.colors ?? []
+  }
+
+  /** Opens the SVG colour editor for the active logo; returns its colours, most used first. */
+  beginRecolor(): string[] | null {
+    const l = this.activeLayer
+    if (l?.kind !== 'pixel' || l.source?.kind !== 'svg' || !l.source.svg) {
+      this.toast('Select an SVG logo to change its colours.', 'error')
+      return null
+    }
+    this.commitTransform()
+    const colors = svgColors(l.source.svg)
+    this.recolor = { layer: l, before: snapLayer(l), source: l.source, seq: 0, colors }
+    return colors
+  }
+
+  /** Shows the logo with colours swapped (old #rrggbb to new). */
+  async previewRecolor(map: Record<string, string>): Promise<void> {
+    const r = this.recolor
+    const doc = this.doc
+    if (!r || !doc) return
+    const seq = ++r.seq
+    const changed = Object.entries(map).filter(([a, b]) => a !== b.toLowerCase())
+    const src = changed.length
+      ? { ...(await svgSource(recolorSvg(r.source.svg!, Object.fromEntries(changed)), r.source.fileName ?? 'logo.svg', r.source.xf)), uid: undefined }
+      : r.source
+    if (seq !== r.seq || this.recolor !== r) return
+    renderInto(r.layer, src, doc)
+    doc.changed('pixels', r.layer)
+  }
+
+  endRecolor(apply: boolean): void {
+    const r = this.recolor
+    this.recolor = null
+    if (!r) return
+    if (apply && r.layer.source !== r.source) this.pushSnapEntry(r.layer, r.before, 'Logo Colours')
+    else {
+      applySnap(r.layer, r.before)
+      this.doc?.changed('pixels', r.layer)
+    }
+    this.emit()
+  }
+
+  /** Keep the width and height in proportion when one is typed in the transform bar. */
+  transformLink = true
+
+  /** Sets one transform value from the options bar, the pivot staying where it is. */
+  setTransformValue(field: 'x' | 'y' | 'w' | 'h' | 'sx' | 'sy' | 'rot' | 'skew', v: number): void {
+    const t = this.transform
+    if (!t || !Number.isFinite(v)) return
+    const [px, py] = t.pivot()
+    const xf = t.xf
+    const sign = (n: number): number => (n < 0 ? -1 : 1)
+    const scaleTo = (axis: 'sx' | 'sy', k: number): void => {
+      const mag = Math.max(1e-4, Math.abs(k))
+      const ratio = mag / Math.abs(xf[axis])
+      xf[axis] = sign(xf[axis]) * mag
+      if (this.transformLink) {
+        const other = axis === 'sx' ? 'sy' : 'sx'
+        // The other side keeps the exact ratio (as in Photoshop, the percentages stay linked), so
+        // typing a size and then the old one back gives the logo its old shape exactly.
+        xf[other] = sign(xf[other]) * Math.max(1e-4, Math.abs(xf[other]) * ratio)
+      }
+    }
+    switch (field) {
+      case 'x':
+        t.keep(t.ref[0], t.ref[1], v, py)
+        break
+      case 'y':
+        t.keep(t.ref[0], t.ref[1], px, v)
+        break
+      case 'w':
+        scaleTo('sx', v / t.w)
+        break
+      case 'h':
+        scaleTo('sy', v / t.h)
+        break
+      case 'sx':
+        scaleTo('sx', v / 100)
+        break
+      case 'sy':
+        scaleTo('sy', v / 100)
+        break
+      case 'rot':
+        xf.rot = v
+        break
+      case 'skew':
+        xf.skew = Math.max(-89, Math.min(89, v))
+        break
+    }
+    if (field !== 'x' && field !== 'y') t.keep(t.ref[0], t.ref[1], px, py)
+    this.updateTransform()
+    this.emit()
+  }
+
+  /** Back to the original's own size, unturned and unskewed, about the pivot. */
+  resetTransform(): void {
+    const t = this.transform
+    if (!t) return
+    const [px, py] = t.pivot()
+    t.xf = { ...t.xf, sx: t.xf.sx < 0 ? -1 : 1, sy: t.xf.sy < 0 ? -1 : 1, rot: 0, skew: 0 }
+    t.keep(t.ref[0], t.ref[1], px, py)
+    this.updateTransform()
+    this.emit()
+  }
+
+  setTransformRef(fx: number, fy: number): void {
+    if (!this.transform) return
+    this.transform.ref = [fx, fy]
+    this.emit()
+  }
+
+  /** Flips the layer about its centre; inside Free Transform it flips the box and stays open. */
   flip(axis: 'h' | 'v'): void {
+    const open = !!this.transform
     if (!this.beginTransform()) return
     const t = this.transform!
-    if (axis === 'h') t.xf.sx *= -1
-    else t.xf.sy *= -1
-    t.preview()
-    this.commitTransform()
+    t.flip(axis)
+    this.updateTransform()
+    if (!open) this.commitTransform()
+    else this.emit()
   }
 
   rotate90(dir: 1 | -1): void {
+    const open = !!this.transform
     if (!this.beginTransform()) return
     const t = this.transform!
-    t.xf.rot += (dir * Math.PI) / 2
-    t.preview()
-    this.commitTransform()
+    const [px, py] = t.pivot()
+    t.xf.rot += dir * 90
+    t.keep(t.ref[0], t.ref[1], px, py)
+    this.updateTransform()
+    if (!open) this.commitTransform()
+    else this.emit()
   }
 
   // ---------------------------------------------------------------- selection
@@ -1570,13 +1933,69 @@ export class Editor {
     else return this.toast('Copy needs a pixel layer (or Copy Merged).', 'error')
     g.globalCompositeOperation = 'destination-in'
     g.drawImage(sel.mask(), 0, 0)
-    this.clipboard = { canvas: crop(src, r), x: r.x, y: r.y }
+    // A whole logo layer is copied with its original, so the copy stays sharp too.
+    const whole = !this.selection && !merged && a?.kind === 'pixel' && a.source
+    this.clipboard = { canvas: crop(src, r), x: r.x, y: r.y, source: whole ? a.source : undefined, name: a?.name }
     this.toast(merged ? 'Copied merged' : 'Copied', 'info', 1500)
+    // Other apps get the pixels too.
+    const clip = this.clipboard.canvas
+    clip.toBlob(async (b) => {
+      if (b && this.clipboard?.canvas === clip) await window.api.writeClipboardImage(new Uint8Array(await b.arrayBuffer())).catch(() => undefined)
+    }, 'image/png')
   }
 
-  paste(): void {
+  /**
+   * Pastes what another app copied (an SVG, an image, image files) as a logo, or else the
+   * app's own copy in place. With no document open, a copied image becomes a new one.
+   */
+  async paste(): Promise<void> {
+    let ext: Awaited<ReturnType<typeof window.api.readClipboard>> = { kind: 'none' }
+    try {
+      ext = await window.api.readClipboard()
+    } catch {
+      ext = { kind: 'none' }
+    }
+    if (ext.kind === 'files') {
+      for (const p of ext.paths) {
+        const f = await window.api.readFile(p)
+        if (this.doc && LOGO_EXTS.includes(extOf(p))) await this.placeImage(p, f.data)
+        else if (!this.doc && DOC_EXTS.includes(extOf(p))) await this.openFileData(p, f.data)
+      }
+      return
+    }
+    if (ext.kind === 'svg' || ext.kind === 'image') {
+      const name = ext.kind === 'svg' ? 'Pasted logo.svg' : 'Pasted image.png'
+      if (!this.doc) {
+        if (ext.kind === 'svg') return this.openFileData(name, ext.data)
+        const c = await decodeImage('x.png', ext.data)
+        this.newBlank(c.width, c.height, 'transparent', 'image')
+        const l = this.activeLayer
+        if (l?.kind === 'pixel') {
+          l.canvas = c
+          l.name = 'Pasted image'
+          this.doc!.dirty = false
+          this.doc!.changed('pixels', l)
+        }
+        return
+      }
+      await this.run('Pasting...', async () => {
+        const src = await sourceFromFile(name, ext.data)
+        this.placeSource(src, ext.kind === 'svg' ? 'Pasted logo' : 'Pasted image', { label: 'Paste', transform: true })
+      })
+      return
+    }
     const c = this.clipboard
-    if (!c) return
+    if (!c || !this.doc) return
+    if (c.source) {
+      this.placeSource(c.source, `${c.name ?? 'Logo'} copy`, { at: [c.source.xf.tx, c.source.xf.ty], transform: false, label: 'Paste' })
+      // Same size and turn as the copied logo.
+      const l = this.activeLayer
+      if (l?.kind === 'pixel') {
+        renderInto(l, c.source, this.doc)
+        this.doc.changed('pixels', l)
+      }
+      return
+    }
     this.newLayer('Pasted', cloneCanvas(c.canvas), c.x, c.y, 'Paste')
   }
 
@@ -1636,6 +2055,11 @@ export class Editor {
     if (MODEL_EXTS.includes(ext)) return this.loadModelPath(path)
     if (!DOC_EXTS.includes(ext)) return this.toast(`Can't open .${ext} files.`, 'error')
     if (!(await this.confirmDiscard())) return
+    if (ext === 'svg') {
+      await this.run(`Opening ${baseName(path)}...`, () => this.openSvgDocument(path, data))
+      await window.api.addRecent(path)
+      return
+    }
     await this.run(`Opening ${baseName(path)}...`, async () => {
       const doc = await openDocument(path, data)
       if (ext !== 'psd' && ext !== 'psb') doc.path = null
@@ -1670,26 +2094,86 @@ export class Editor {
   async placeImage(path: string, data: Uint8Array): Promise<void> {
     const doc = this.doc
     if (!doc) return
-    await this.run('Placing image...', async () => {
-      let canvas: HTMLCanvasElement
-      if (extOf(path) === 'psd') {
-        const sub = await openDocument(path, data)
-        canvas = createCanvas(sub.width, sub.height)
-        new Compositor(sub).renderLivery(canvas)
-      } else canvas = await decodeImage(path, data)
-      // Big images come in scaled to half the document, like Photoshop's Place.
-      const fit = Math.min(1, (doc.width * 0.5) / canvas.width, (doc.height * 0.5) / canvas.height)
-      if (fit < 1) canvas = scaledCanvas(canvas, Math.round(canvas.width * fit), Math.round(canvas.height * fit))
-      const layer = this.newLayer(baseName(path), canvas, Math.round((doc.width - canvas.width) / 2), Math.round((doc.height - canvas.height) / 2), 'Place')
-      if (layer) this.beginTransform()
+    const fileName = path.split(/[\\/]/).pop() || path
+    await this.run(`Placing ${fileName}...`, async () => {
+      const src = await sourceFromFile(fileName, data)
+      this.placeSource(src, baseName(fileName))
     })
+  }
+
+  /**
+   * Adds a logo layer that keeps its original. A raster file comes in at 100% (fitted inside
+   * the document if it is bigger); an SVG at its own size, scaled up to a quarter of the
+   * document if it is small. With a selection, the logo is fitted into it.
+   */
+  placeSource(src: LayerSource, name: string, opts: { at?: [number, number]; transform?: boolean; label?: string } = {}): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    this.commitTransform()
+    const w = src.width
+    const h = src.height
+    let k = 1
+    const sel = this.selection?.bounds()
+    if (sel && sel.w >= 4 && sel.h >= 4 && !opts.at) {
+      k = Math.min(sel.w / w, sel.h / h)
+      if (src.kind !== 'svg') k = Math.min(1, k)
+    } else {
+      const short = Math.min(doc.width, doc.height)
+      if (src.kind === 'svg' && Math.max(w, h) < short * 0.25) k = (short * 0.25) / Math.max(w, h)
+      const fit = Math.min((doc.width * 0.9) / w, (doc.height * 0.9) / h)
+      if (fit < k) k = fit
+    }
+    // An SVG gets a whole number of pixels on its long side.
+    if (src.kind === 'svg' && k !== 1) {
+      const long = Math.max(w, h)
+      k = Math.max(1, Math.round(long * k)) / long
+    }
+    const [cx, cy] = opts.at ?? (sel && sel.w >= 4 && sel.h >= 4 ? [sel.x + sel.w / 2, sel.y + sel.h / 2] : [doc.width / 2, doc.height / 2])
+    // The box's top-left corner sits on a pixel corner.
+    const bw = w * k
+    const bh = h * k
+    const placed: LayerSource = { ...src, xf: { tx: Math.round(cx - bw / 2) + bw / 2, ty: Math.round(cy - bh / 2) + bh / 2, sx: k, sy: k, rot: 0, skew: 0 } }
+    const layer = makePixelLayer(name || 'Logo', createCanvas(1, 1))
+    renderInto(layer, placed, doc)
+    this.structural(opts.label ?? 'Place Logo', () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    doc.changed('pixels', layer)
+    if (k !== 1) this.toast(`Placed at ${Math.round(k * 1000) / 10}%. ${src.kind === 'svg' ? 'SVG logos stay sharp at any size.' : 'Scale it up to 100% and back as often as you like: it keeps its original pixels.'}`, 'info', 3500)
+    if (opts.transform !== false) this.beginTransform()
+    return layer
+  }
+
+  /** Opens an SVG as a new document the size of the drawing (at least 1024 px on its long side). */
+  private async openSvgDocument(path: string, data: Uint8Array): Promise<void> {
+    const fileName = path.split(/[\\/]/).pop() || path
+    const src = await sourceFromFile(fileName, data)
+    const k = Math.max(1, 1024 / Math.max(src.width, src.height))
+    const w = Math.max(1, Math.ceil(src.width * k))
+    const h = Math.max(1, Math.ceil(src.height * k))
+    const doc = new LiveryDocument(w, h, baseName(fileName))
+    doc.game = 'image'
+    const layer = makePixelLayer(baseName(fileName), createCanvas(1, 1))
+    renderInto(layer, { ...src, xf: { tx: w / 2, ty: h / 2, sx: (w / src.width), sy: (h / src.height), rot: 0, skew: 0 } }, doc)
+    doc.root.children = [layer]
+    doc.dirty = false
+    this.setDocument(doc)
+    this.activeId = layer.id
+    this.layout = '2d'
+    this.emit()
   }
 
   async dropFiles(paths: string[]): Promise<void> {
     for (const p of paths) {
       const ext = extOf(p)
       if (MODEL_EXTS.includes(ext)) await this.loadModelPath(p)
-      else if (this.doc && IMAGE_EXTS.includes(ext)) {
+      else if (this.doc && LOGO_EXTS.includes(ext)) {
         const f = await window.api.readFile(p)
         await this.placeImage(p, f.data)
       } else if (DOC_EXTS.includes(ext)) await this.openPath(p)
@@ -1709,6 +2193,23 @@ export class Editor {
   newBlank(w: number, h: number, color: string, game: Game = 'lmu'): void {
     const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : 'Untitled')
     doc.game = game
+    if (game === 'image') {
+      // A plain image: a Background layer of the colour (none when transparent) and an empty layer.
+      const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
+      doc.root.children = [layer]
+      if (color !== 'transparent') {
+        const bgc = createCanvas(w, h)
+        const g = ctx2d(bgc)
+        g.fillStyle = color
+        g.fillRect(0, 0, w, h)
+        doc.root.children.unshift(makePixelLayer('Background', bgc))
+      }
+      doc.dirty = false
+      this.setDocument(doc)
+      this.activeId = layer.id
+      this.emit()
+      return
+    }
     const [r, g, b] = parseColor(color)
     const base = makeFill('Base colour', r, g, b)
     let material: GroupLayer
@@ -2245,6 +2746,112 @@ export class Editor {
     this.toast(a.lockAlpha ? `Alpha lock on: painting on "${a.name}" stays inside its pixels.` : 'Alpha lock off.', 'info', 2500)
   }
 
+  // ---------------------------------------------------------------- image and canvas size
+
+  /** Runs a change to the whole document (its size or orientation) as one undo step. */
+  private docOp(label: string, fn: (doc: LiveryDocument) => boolean | void): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    this.cancelFilter()
+    const before = captureDoc(doc)
+    if (fn(doc) === false) return
+    const after = captureDoc(doc)
+    const refresh = (): void => {
+      this.attachSize(doc)
+      if (this.tool === 'crop') this.cropRect = { x: 0, y: 0, w: doc.width, h: doc.height }
+      doc.changed('structure')
+      this.compositeNow()
+      this.invalidateOverlay()
+      setTimeout(() => this.viewCommand('fit'), 0)
+      this.emit()
+    }
+    refresh()
+    this.history.push({
+      label,
+      bytes: stateBytes(after),
+      undo: () => {
+        restoreDoc(doc, before)
+        refresh()
+      },
+      redo: () => {
+        restoreDoc(doc, after)
+        refresh()
+      }
+    })
+  }
+
+  /** Scales the whole image. Logos and other originals are rendered again from their sources. */
+  imageSize(w: number, h: number): void {
+    w = Math.round(w)
+    h = Math.round(h)
+    const doc = this.doc
+    if (!doc || w < 1 || h < 1 || (w === doc.width && h === doc.height)) return
+    if (w > 16384 || h > 16384) return this.toast('The largest size is 16384 px a side.', 'error')
+    this.docOp('Image Size', (d) => transformDocument(d, scaling(w / d.width, h / d.height), w, h))
+  }
+
+  /** Changes the canvas around the image. ax, ay: where the image stays, 0 (left/top) to 1 (right/bottom). */
+  canvasSize(w: number, h: number, ax: number, ay: number, fill: string | null): void {
+    w = Math.round(w)
+    h = Math.round(h)
+    const doc = this.doc
+    if (!doc || w < 1 || h < 1 || (w === doc.width && h === doc.height)) return
+    if (w > 16384 || h > 16384) return this.toast('The largest size is 16384 px a side.', 'error')
+    const ox = Math.round((w - doc.width) * ax)
+    const oy = Math.round((h - doc.height) * ay)
+    this.docOp('Canvas Size', (d) => {
+      const old = { x: ox, y: oy, w: d.width, h: d.height }
+      transformDocument(d, translation(ox, oy), w, h)
+      cropToDocument(d)
+      extendBackground(d, old, fill)
+    })
+  }
+
+  /** Crops the canvas to a rectangle (whole pixels). */
+  cropTo(r: { x: number; y: number; w: number; h: number }, label = 'Crop'): void {
+    const doc = this.doc
+    if (!doc) return
+    const x = Math.round(r.x)
+    const y = Math.round(r.y)
+    const w = Math.round(r.w)
+    const h = Math.round(r.h)
+    if (w < 1 || h < 1) return
+    if (x === 0 && y === 0 && w === doc.width && h === doc.height) return
+    this.docOp(label, (d) => {
+      transformDocument(d, translation(-x, -y), w, h)
+      cropToDocument(d)
+    })
+  }
+
+  cropToSelection(): void {
+    const sel = this.selection
+    if (!sel || sel.inverted) return this.toast('Make a selection first.', 'error')
+    const b = sel.bounds()
+    if (b.w < 1 || b.h < 1) return this.toast('The selection is empty.', 'error')
+    this.cropTo(b, 'Crop to Selection')
+  }
+
+  /** Crops away the transparent edges of the visible image. */
+  trim(): void {
+    const doc = this.doc
+    if (!doc) return
+    this.compositeNow()
+    const b = alphaBounds(this.liveryCanvas, 0)
+    if (!b) return this.toast('The image is empty.', 'error')
+    if (b.w === doc.width && b.h === doc.height) return this.toast('No transparent edges to trim.', 'info')
+    this.cropTo(b, 'Trim')
+  }
+
+  /** Turns or mirrors the whole canvas. Pixels move exactly; nothing is resampled. */
+  turnCanvas(kind: 'cw' | 'ccw' | '180' | 'flip-h' | 'flip-v'): void {
+    const doc = this.doc
+    if (!doc) return
+    const t = canvasTurn(kind, doc.width, doc.height)
+    const label = kind === 'flip-h' ? 'Flip Canvas Horizontal' : kind === 'flip-v' ? 'Flip Canvas Vertical' : 'Rotate Canvas'
+    this.docOp(label, (d) => transformDocument(d, t.m, t.w, t.h))
+  }
+
   // ---------------------------------------------------------------- grid, symmetry, view
 
   setGrid(patch: { showGrid?: boolean; gridSize?: number; snapToGrid?: boolean }): void {
@@ -2292,12 +2899,16 @@ export class Editor {
   setGame(game: Game): void {
     const doc = this.doc
     if (!doc || doc.game === game) return
+    const was = doc.game
     doc.game = game
     doc.regionVersion++
     this.lastRegion = -1
     this.viewer?.setSpecMode(game === 'iracing')
     this.compositeNow()
+    if (game === 'image') this.layout = '2d'
+    else if (was === 'image') this.layout = this.app?.layout ?? 'split'
     if (game === 'iracing' && !doc.specRoot()) this.toast('iRacing mode. Add a spec map with Layer > Create Spec Map Group (iRacing) to set metallic, roughness and clear coat.', 'info', 7000)
+    else if (game === 'image') this.toast('Image mode: plain image editing. Ctrl+E exports a PNG, JPG, WebP or TGA.', 'info', 4000)
     else this.toast(game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
     this.emit()
   }
@@ -2401,6 +3012,11 @@ export class Editor {
 
   /** Ctrl+E: export for the game this file is for. */
   async exportQuick(): Promise<void> {
+    if (this.doc?.game === 'image') {
+      this.dialog = 'export-image'
+      this.emit()
+      return
+    }
     if (this.doc?.game === 'iracing') return this.exportIracingQuick()
     return this.exportLmuQuick()
   }
@@ -2485,6 +3101,11 @@ export class Editor {
       case 'new-demo':
         return this.newDemo()
       case 'new-blank':
+        this.newDialogGame = null
+        this.dialog = 'new'
+        return this.emit()
+      case 'new-image':
+        this.newDialogGame = 'image'
         this.dialog = 'new'
         return this.emit()
       case 'open':
@@ -2520,8 +3141,11 @@ export class Editor {
         return this.newIracing()
       case 'create-spec-map':
         return this.createSpecMapGroup()
-      case 'toggle-game':
-        return this.setGame(this.doc?.game === 'iracing' ? 'lmu' : 'iracing')
+      case 'toggle-game': {
+        const order: Game[] = ['lmu', 'iracing', 'image']
+        const g = this.doc?.game ?? 'lmu'
+        return this.setGame(order[(order.indexOf(g) + 1) % order.length])
+      }
       case 'select-color-range':
         if (!this.doc) return
         this.dialog = 'color-range'
@@ -2617,6 +3241,46 @@ export class Editor {
       case 'free-transform':
         this.beginTransform()
         return
+      case 'logo-replace':
+        return this.replaceLogoContents()
+      case 'logo-reset':
+        return this.resetLogoTransform()
+      case 'align-left':
+      case 'align-hcenter':
+      case 'align-right':
+      case 'align-top':
+      case 'align-vcenter':
+      case 'align-bottom':
+        return this.alignLayer(cmd.slice(6) as 'left')
+      case 'image-size':
+      case 'canvas-size':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = cmd
+        this.emit()
+        return
+      case 'crop-selection':
+        return this.cropToSelection()
+      case 'trim':
+        return this.trim()
+      case 'canvas-rot-cw':
+        return this.turnCanvas('cw')
+      case 'canvas-rot-ccw':
+        return this.turnCanvas('ccw')
+      case 'canvas-rot-180':
+        return this.turnCanvas('180')
+      case 'canvas-flip-h':
+        return this.turnCanvas('flip-h')
+      case 'canvas-flip-v':
+        return this.turnCanvas('flip-v')
+      case 'toggle-pixel-grid':
+        return this.setMoveOptions({ pixelGrid: !this.pixelGrid })
+      case 'logo-colors':
+        if (this.beginRecolor()) {
+          this.dialog = 'svg-colors'
+          this.emit()
+        }
+        return
       case 'duplicate-layer':
         return this.selection ? this.layerViaCopy() : this.duplicateLayer()
       case 'cut':
@@ -2630,7 +3294,7 @@ export class Editor {
           return
         }
         if (cmd === 'copy') return this.copy(false)
-        if (cmd === 'paste') return this.paste()
+        if (cmd === 'paste') return void this.paste()
         if (cmd === 'select-all') return this.selectAll()
         this.copy(false)
         return this.editSelection('clear')
@@ -2733,3 +3397,21 @@ export function templateKey(name: string): string {
 }
 
 export const editor = new Editor()
+
+/** How far to move a box so one of its edges, or its centre, lines up with a target's. */
+function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom', b: { x: number; y: number; w: number; h: number }, r: { x: number; y: number; w: number; h: number }): [number, number] {
+  switch (edge) {
+    case 'left':
+      return [Math.round(r.x - b.x), 0]
+    case 'right':
+      return [Math.round(r.x + r.w - (b.x + b.w)), 0]
+    case 'hcenter':
+      return [Math.round(r.x + r.w / 2 - (b.x + b.w / 2)), 0]
+    case 'top':
+      return [0, Math.round(r.y - b.y)]
+    case 'bottom':
+      return [0, Math.round(r.y + r.h - (b.y + b.h))]
+    case 'vcenter':
+      return [0, Math.round(r.y + r.h / 2 - (b.y + b.h / 2))]
+  }
+}

@@ -2,6 +2,8 @@
 
 A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
 
+It also works as a plain image editor: **File > New Image** gives a blank canvas of any size for photos, logos and graphics, exported as .png, .jpg, .webp, .tga or a layered .psd.
+
 Built as a proof of concept with Studio 397's permission, for the LMU livery community.
 
 ## Download
@@ -31,6 +33,24 @@ xattr -cr "/Applications/LMU Paint Booth.app"
 5. **File > Save** (Ctrl+S) keeps your work as a layered .psd that opens in Photoshop.
 
 To try the 3D view right away, click **Demo car** on the start screen: a made-up prototype with its own template.
+
+## Logos (SVG and PNG)
+
+- **Place** a logo with File > Place Logo or Image (Ctrl+Shift+P), by dropping files on the window, or by pasting (Ctrl+V) what Illustrator, Inkscape, Figma, a browser or another app copied: SVG markup, an image, or image files.
+- A placed logo keeps its original file. Scaling, rotating, skewing and flipping are always worked out from that original, never from the last result, so a logo turned 10° twenty times is exactly as sharp as one turned 200° once, and scaling a PNG down to 5% and back to 100% gives back its original pixels. **Layer > Logo > Reset Transform** returns it to 100% and 0°.
+- An SVG is drawn from its vector shapes at whatever size it is shown, so it stays sharp at any scale. A PNG or JPG is sharp up to 100% of its own pixels.
+- What you see stays on the pixel grid: a logo at 100% (or turned by 90°) is an exact pixel copy, a box square to the grid has its edges on pixel edges, and drag handles land on whole pixels (hold Ctrl to place them freely). The stored size and position stay exact, so nothing drifts when you go back and forth.
+- **Layer > Logo > Change SVG Colours** lists an SVG's colours, most used first, and swaps them, previewed live on the canvas and the car.
+- **Layer > Logo > Replace Contents** puts a new file in the same place, size and angle.
+- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects). Opened again in this app, or in Photoshop, they are still logos.
+- To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask to hide parts of it without losing the original.
+
+## Image editor
+
+- **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a colour or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
+- **Image > Image Size** (Ctrl+Alt+I) in pixels or percent, **Canvas Size** (Ctrl+Alt+C) with an anchor and a colour for the new area, **Crop to Selection**, **Trim Transparent Edges**, **Rotate Canvas** (90°, 180°, flip). Logos and text are redrawn at the new size rather than resampled, and turning or flipping the canvas moves pixels exactly.
+- **Crop tool** (C): drag a box, move it or drag its handles, pick a ratio (1:1, 4:3, 16:9 and others) or hold Shift to keep the current one, type exact values in the options bar, then press Enter or double-click. Esc resets. Dragging outside the canvas adds transparent space.
+- **File > Export Image** (Ctrl+Alt+Shift+E) writes .png, .jpg, .webp or .tga.
 
 ## Templates
 
@@ -96,13 +116,14 @@ If you'd rather keep painting in Photoshop, the app can follow it:
 
 ## Tools
 
-Move (V), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type (T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
+Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type (T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
 
 - Brush size `[` `]`, hardness `Shift+[` `Shift+]`, opacity with the number keys. Pen pressure changes the size.
 - Paint directly on the car in 3D with the brush, eraser, bucket or eyedropper (Paint on car in the 3D toolbar).
 - Click a layer's mask thumbnail to paint on the mask (black hides, white shows).
-- Free Transform (Ctrl+T) scales and rotates; drag a corner, Shift to unlock the proportions, drag outside the box to rotate.
-- Place an image as a new layer: File > Place Image as Layer (Ctrl+Shift+P), or drop it on the window.
+- **Move tool**: drag to move, Shift keeps to one axis, Alt+drag moves a copy, arrow keys nudge 1 px and Shift+arrows 10 px (a run of nudges is one undo step). **Auto-select** picks the layer or group under the pointer (Ctrl+click does it once when it's off). With **Transform controls** on, the layer's box has handles: dragging one starts Free Transform. **Smart guides** snap the layer's edges and centre to the canvas, the selection and other layers, shown in magenta; hold Ctrl to move freely. The align buttons (and Edit > Align Layer) line the layer up with the selection, or with the canvas when there is none.
+- **Free Transform** (Ctrl+T) scales, rotates and skews: drag a corner (Shift unlocks the proportions, Alt scales about the pivot), drag outside the box to rotate (Shift in 15° steps), Ctrl+drag a side to skew. The options bar takes exact X, Y, W, H, scale, angle and skew, and simple sums such as `250/2`. W and H stay in proportion while the link is on.
+- **Pixel grid** (View > Pixel Grid): pixel edges drawn from 800% zoom up.
 - Undo and redo (Ctrl+Z, Ctrl+Y or Cmd+Shift+Z) cover painting, layer changes and transforms.
 - Layouts: 2D only, 2D + 3D, 3D only (Ctrl+1, Ctrl+2, Ctrl+3).
 
@@ -138,14 +159,16 @@ On macOS use Cmd where this page says Ctrl.
 | --- | --- | --- |
 | Photoshop .psd | Yes, with layers | Yes, with layers |
 | .tga | Yes (with its `_region.tga`) | Livery and region map, 32-bit uncompressed |
-| .png, .jpg, .webp | Yes | Yes (File > Export Livery Image) |
+| .png, .jpg, .webp | Yes | Yes (File > Export Livery Image, or Export Image in image mode) |
+| .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
 | 3D view | | .png screenshot, 3840 x 2160 |
 
 ## Limits of the beta
 
 - Text layers from Photoshop show as they were rendered; editing their text needs Photoshop. Text added in this app stays editable here.
-- Smart objects keep their rendered pixels; vector shapes are kept as long as their layer isn't painted on.
+- Smart objects whose file is an SVG, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (an .ai or .pdf inside, warped or filtered ones) keep their rendered pixels. Vector shapes are kept as long as their layer isn't painted on.
+- SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo.
 - Layer effects supported: Color Overlay, Stroke, Gradient Overlay, Pattern Overlay, Drop Shadow. Others are kept in the file but not drawn.
 - 8-bit RGB documents only, the format LMU's and iRacing's templates use.
 - Adjustment layers from Photoshop other than the four above (Curves, Color Balance and others) are kept in the file but not drawn.

@@ -1254,3 +1254,103 @@ input.num {
 .options .opts-tool > .chip {
   flex: 0 1 auto;
 }
+
+/* Free Transform's numeric fields */
+.num-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text2);
+  white-space: nowrap;
+}
+.num-field input[type='text'] {
+  padding: 3px 5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.num-field .unit {
+  color: var(--text3, var(--text2));
+  font-size: 11px;
+}
+.ref-picker {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 8px);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.ref-picker button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  min-width: 0;
+  border-radius: 1px;
+  background: var(--bg3, #3a3d44);
+  border: 1px solid var(--line);
+}
+.ref-picker button.on {
+  background: #2e8bff;
+  border-color: #2e8bff;
+}
+.opts-tool .spacer {
+  flex: 1 1 auto;
+}
+.icon-btn.link {
+  padding: 2px 6px;
+  min-width: 0;
+}
+.options .opts-tool:has(.ref-picker) {
+  gap: 8px;
+}
+
+.badge.logo {
+  background: rgba(46, 139, 255, 0.18);
+  color: #8fc0ff;
+}
+.logo-props {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.svg-colors .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.svg-colors .swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+.svg-colors code {
+  width: 64px;
+  font-size: 12px;
+}
+
+/* Move tool: align buttons */
+.align-btns {
+  display: inline-flex;
+  gap: 2px;
+}
+.align-btns button {
+  padding: 3px 4px;
+  min-width: 0;
+  line-height: 0;
+}
+.game-chip.image {
+  background: #23302a;
+  color: #9fe0b8;
+  border-color: #2f5a42;
+}
+.ref-picker.anchor-picker {
+  grid-template-columns: repeat(3, 22px);
+  gap: 3px;
+  padding: 3px;
+}
+.ref-picker.anchor-picker button {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+}

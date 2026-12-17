@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
+import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
 import { promises as fsp, existsSync, mkdirSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
@@ -31,8 +32,9 @@ function buildMenu(): void {
     {
       label: 'File',
       submenu: [
-        item('New Blank Livery...', 'new-blank', 'CmdOrCtrl+N'),
+        item('New...', 'new-blank', 'CmdOrCtrl+N'),
         item('New From Template...', 'new-from-template', 'CmdOrCtrl+Alt+N'),
+        item('New Image...', 'new-image'),
         item('New iRacing Paint (2048 x 2048)', 'new-iracing'),
         item('New From Demo Car', 'new-demo'),
         { type: 'separator' },
@@ -46,14 +48,14 @@ function buildMenu(): void {
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
-        item('Export Livery Image (TGA, PNG, JPG, WebP)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
+        item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         { type: 'separator' },
         item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
         item('Stop Following', 'stop-follow'),
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
-        item('Place Image as Layer...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Place Logo or Image (SVG, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
         item('Settings...', 'settings', 'CmdOrCtrl+,'),
@@ -77,12 +79,41 @@ function buildMenu(): void {
         item('Flip Horizontal', 'flip-h'),
         item('Flip Vertical', 'flip-v'),
         item('Rotate 90° Clockwise', 'rotate-cw'),
-        item('Rotate 90° Counter Clockwise', 'rotate-ccw')
+        item('Rotate 90° Counter Clockwise', 'rotate-ccw'),
+        { type: 'separator' },
+        {
+          label: 'Align Layer',
+          submenu: [
+            item('Left Edges', 'align-left'),
+            item('Horizontal Centres', 'align-hcenter'),
+            item('Right Edges', 'align-right'),
+            { type: 'separator' },
+            item('Top Edges', 'align-top'),
+            item('Vertical Centres', 'align-vcenter'),
+            item('Bottom Edges', 'align-bottom')
+          ]
+        }
       ]
     },
     {
       label: 'Image',
       submenu: [
+        item('Image Size...', 'image-size', 'CmdOrCtrl+Alt+I'),
+        item('Canvas Size...', 'canvas-size', 'CmdOrCtrl+Alt+C'),
+        item('Crop to Selection', 'crop-selection'),
+        item('Trim Transparent Edges', 'trim'),
+        {
+          label: 'Rotate Canvas',
+          submenu: [
+            item('90° Clockwise', 'canvas-rot-cw'),
+            item('90° Counter Clockwise', 'canvas-rot-ccw'),
+            item('180°', 'canvas-rot-180'),
+            { type: 'separator' },
+            item('Flip Canvas Horizontal', 'canvas-flip-h'),
+            item('Flip Canvas Vertical', 'canvas-flip-v')
+          ]
+        },
+        { type: 'separator' },
         {
           label: 'Adjust (Destructive)',
           submenu: [
@@ -132,7 +163,15 @@ function buildMenu(): void {
         { type: 'separator' },
         item('Add Layer Mask', 'add-mask'),
         item('Delete Layer Mask', 'delete-mask'),
-        item('Rasterize Layer', 'rasterize'),
+        item('Rasterize Layer / Logo', 'rasterize'),
+        {
+          label: 'Logo',
+          submenu: [
+            item('Replace Contents...', 'logo-replace'),
+            item('Change SVG Colours...', 'logo-colors'),
+            item('Reset Transform (100%, 0°)', 'logo-reset')
+          ]
+        },
         item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+M'),
         { type: 'separator' },
         item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
@@ -180,6 +219,7 @@ function buildMenu(): void {
         item('Reset View Rotation', 'view-rotate-reset', 'CmdOrCtrl+Alt+Up'),
         { type: 'separator' },
         item('Show Grid', 'toggle-grid', "CmdOrCtrl+'"),
+        item('Pixel Grid (when zoomed in)', 'toggle-pixel-grid'),
         item('Snap to Grid', 'toggle-snap', "CmdOrCtrl+Shift+'"),
         item('Grid Size...', 'grid-settings'),
         item('Symmetry Painting (Shift+Y)', 'toggle-symmetry'),
@@ -259,13 +299,19 @@ function filtersFor(kind: string): FileFilter[] {
   switch (kind) {
     case 'livery':
       return [
-        { name: 'Livery files', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg', 'webp', 'bmp'] },
-        { name: 'Photoshop', extensions: ['psd'] },
+        { name: 'All supported', extensions: ['psd', 'psb', 'tga', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'svg'] },
+        { name: 'Photoshop', extensions: ['psd', 'psb'] },
         { name: 'Targa', extensions: ['tga'] },
-        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp'] }
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'] },
+        { name: 'SVG', extensions: ['svg'] }
       ]
     case 'image':
-      return [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'svg', 'gif'] }]
+      return [
+        { name: 'Logos and images', extensions: ['svg', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif', 'psd', 'psb'] },
+        { name: 'SVG', extensions: ['svg'] },
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif'] },
+        { name: 'Photoshop', extensions: ['psd', 'psb'] }
+      ]
     case 'model':
       return [{ name: '3D models', extensions: ['glb', 'gltf', 'obj', 'fbx'] }]
     case 'template':
@@ -275,6 +321,96 @@ function filtersFor(kind: string): FileFilter[] {
     default:
       return []
   }
+}
+
+/** What the app last put on the system clipboard, so a paste can tell its own image from another app's. */
+let ownClipboardHash = ''
+
+function bytesHash(b: Uint8Array): string {
+  let h = 2166136261
+  const step = Math.max(1, Math.floor(b.length / 65536))
+  for (let i = 0; i < b.length; i += step) h = Math.imul(h ^ b[i], 16777619)
+  return `${b.length}:${h >>> 0}`
+}
+
+type ClipboardContent =
+  | { kind: 'none' }
+  | { kind: 'own' }
+  | { kind: 'svg'; data: Uint8Array }
+  | { kind: 'image'; data: Uint8Array }
+  | { kind: 'files'; paths: string[] }
+
+/** A raw OS clipboard format, as Electron names it. */
+const osFormat = (f: string): string => `electron application/osclipboard;format="${f}"`
+
+async function clipboardItems(): Promise<Electron.ClipboardItem[]> {
+  try {
+    return await clipboard.read()
+  } catch {
+    return []
+  }
+}
+
+async function clipboardBytes(items: Electron.ClipboardItem[], type: string): Promise<Uint8Array | null> {
+  for (const it of items) {
+    if (!it.types.includes(type)) continue
+    try {
+      const b = await it.getType(type)
+      if (b instanceof Blob) return new Uint8Array(await b.arrayBuffer())
+    } catch {
+      // Gone or unreadable.
+    }
+  }
+  return null
+}
+
+/** Paths of files copied in Finder, Explorer or a Linux file manager. */
+async function clipboardFilePaths(items: Electron.ClipboardItem[]): Promise<string[]> {
+  const out: string[] = []
+  const urls = async (type: string): Promise<void> => {
+    const b = await clipboardBytes(items, type)
+    if (!b) return
+    for (const line of Buffer.from(b).toString('utf8').split(/\r?\n/)) {
+      const t = line.trim().replace(/\0+$/, '')
+      if (t.startsWith('file://')) out.push(fileURLToPath(t))
+    }
+  }
+  try {
+    await urls('text/uri-list')
+    if (!out.length && process.platform === 'darwin') await urls(osFormat('public.file-url'))
+    if (!out.length && process.platform === 'win32') {
+      const b = await clipboardBytes(items, osFormat('FileNameW'))
+      const p = b ? Buffer.from(b).toString('utf16le').replace(/\0+$/, '') : ''
+      if (p) out.push(p)
+    }
+  } catch {
+    // Not a file list.
+  }
+  return out.filter((p) => existsSync(p))
+}
+
+async function readClipboard(): Promise<ClipboardContent> {
+  const items = await clipboardItems()
+  // SVG markup put there by Illustrator, Inkscape, Figma or a browser.
+  const svg = (await clipboardBytes(items, 'image/svg+xml')) ?? (await clipboardBytes(items, osFormat('public.svg-image')))
+  if (svg?.length) return { kind: 'svg', data: svg }
+  const files = await clipboardFilePaths(items)
+  if (files.length) return { kind: 'files', paths: files }
+  const png = await clipboardBytes(items, 'image/png')
+  if (png?.length) {
+    if (ownClipboardHash && bytesHash(png) === ownClipboardHash) return { kind: 'own' }
+    return { kind: 'image', data: png }
+  }
+  const text = await clipboard.readText().catch(() => '')
+  if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(text)) return { kind: 'svg', data: new Uint8Array(Buffer.from(text, 'utf8')) }
+  return { kind: 'none' }
+}
+
+async function writeClipboardImage(png: Uint8Array): Promise<void> {
+  await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(png)], { type: 'image/png' }) })])
+  // The system may store it differently: remember what reading it back gives.
+  const back = await clipboardBytes(await clipboardItems(), 'image/png')
+  ownClipboardHash = back ? bytesHash(back) : ''
 }
 
 async function readFileResult(path: string): Promise<{ path: string; name: string; data: Uint8Array }> {
@@ -348,6 +484,8 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('fs:read', async (_e, path: string) => readFileResult(path))
+  ipcMain.handle('clipboard:writeImage', async (_e, png: Uint8Array) => writeClipboardImage(png))
+  ipcMain.handle('clipboard:read', async () => readClipboard())
   ipcMain.handle('fs:exists', async (_e, path: string) => existsSync(path))
   ipcMain.handle('fs:write', async (_e, path: string, data: Uint8Array) => {
     mkdirSync(dirname(path), { recursive: true })

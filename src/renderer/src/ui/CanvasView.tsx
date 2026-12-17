@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { editor, type ToolId } from '../editor/Editor'
 import type { TransformSession } from '../editor/transform'
+import { cornersBounds, decompose, normDeg } from '../editor/layerSource'
+import { guideLines, guideTargets, layerBox, snapLines, type LayerBox } from '../editor/bounds'
+import type { Layer, Rect, XForm } from '../doc/types'
 import { normRect, polyShape, type SelMode } from '../editor/selection'
 
 // The 2D document view: zoom and pan, the tools' pointer handling, and screen-space overlays
@@ -23,13 +26,46 @@ type Drag =
   | { kind: 'marquee'; x0: number; y0: number; x1: number; y1: number; mode: SelMode; shiftAtStart: boolean; ellipse: boolean }
   | { kind: 'lasso'; pts: [number, number][]; mode: SelMode }
   | { kind: 'shape'; tool: 'rect' | 'ellipse' | 'line'; x0: number; y0: number; x1: number; y1: number }
-  | { kind: 'move'; lx: number; ly: number; dx: number; dy: number }
+  | { kind: 'move'; layer: Layer; lx: number; ly: number; dx: number; dy: number; box: Rect | null; guides: Guides | null }
   | { kind: 'eyedrop' }
-  | { kind: 'xf-move'; x0: number; y0: number; tx: number; ty: number }
-  | { kind: 'xf-scale'; hx: number; hy: number; anchor: [number, number]; w0: number; h0: number; sx0: number; sy0: number }
-  | { kind: 'xf-rotate'; a0: number; rot0: number }
+  | { kind: 'xf-move'; x0: number; y0: number; tx: number; ty: number; box: Rect; guides: Guides | null }
+  | { kind: 'xf-scale'; fx: number; fy: number; xf0: XForm; grid: boolean; guides: Guides | null }
+  | { kind: 'xf-rotate'; a0: number; rot0: number; px: number; py: number }
+  | { kind: 'xf-skew'; m0: DOMMatrix; x0: number; y0: number; e: [number, number]; n: [number, number]; ax: number; ay: number; d: number }
+  | { kind: 'xf-pivot' }
+  | { kind: 'crop'; mode: string; x0: number; y0: number; r0: Rect }
 
-const HANDLE = 6
+const HANDLE = 7
+
+function rectCorners(r: Rect): [number, number][] {
+  return [
+    [r.x, r.y],
+    [r.x + r.w, r.y],
+    [r.x + r.w, r.y + r.h],
+    [r.x, r.y + r.h]
+  ]
+}
+
+/** Lines smart guides snap to, in document pixels. */
+type Guides = { x: number[]; y: number[] }
+
+/** How close (screen pixels) a box's edge or centre comes to a guide before it snaps. */
+const GUIDE_SNAP = 6
+
+/** Transform handles, as fractions of the box from its centre. */
+const HANDLES: Record<string, [number, number]> = {
+  tl: [-0.5, -0.5],
+  t: [0, -0.5],
+  tr: [0.5, -0.5],
+  r: [0.5, 0],
+  br: [0.5, 0.5],
+  b: [0, 0.5],
+  bl: [-0.5, 0.5],
+  l: [-0.5, 0]
+}
+
+/** The nine reference points a dragged pivot snaps to. */
+const REF_POINTS: [number, number][] = [-0.5, 0, 0.5].flatMap((y) => [-0.5, 0, 0.5].map((x) => [x, y] as [number, number]))
 
 export default function CanvasView() {
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -51,7 +87,11 @@ export default function CanvasView() {
     flip: false,
     /** Polygonal lasso points so far. */
     poly: null as null | { pts: [number, number][]; mode: SelMode },
-    lastTool: '' as string
+    lastTool: '' as string,
+    /** Ctrl (Cmd) held: transform edge handles skew. */
+    ctrl: false,
+    /** Smart guides in use during a drag, drawn as lines. */
+    shown: { x: null as number | null, y: null as number | null }
   })
 
   useEffect(() => {
@@ -144,23 +184,88 @@ export default function CanvasView() {
       })
     }
 
+    type BoxPt = (fx: number, fy: number) => [number, number]
+
+    /** What is under the pointer on the transform box: a handle's name, 'pivot', 'in' or 'rot'. */
     const transformHit = (t: TransformSession, x: number, y: number): string => {
-      const cs = t.corners().map(([a, b]) => toScreen(a, b))
-      const mids = cs.map((c, i) => {
-        const n = cs[(i + 1) % 4]
-        return [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2]
-      })
-      const near = (p: number[]): boolean => Math.abs(p[0] - x) <= HANDLE + 3 && Math.abs(p[1] - y) <= HANDLE + 3
-      const names = ['tl', 'tr', 'br', 'bl']
-      for (let i = 0; i < 4; i++) if (near(cs[i])) return names[i]
-      const mnames = ['t', 'r', 'b', 'l']
-      for (let i = 0; i < 4; i++) if (near(mids[i])) return mnames[i]
-      const [lx, ly] = t.toLocal(...toDoc(x, y))
-      if (Math.abs(lx) <= t.w / 2 && Math.abs(ly) <= t.h / 2) return 'in'
+      const near = (p: [number, number], r: number): boolean => Math.abs(p[0] - x) <= r && Math.abs(p[1] - y) <= r
+      if (near(toScreen(...t.pivot()), 6)) return 'pivot'
+      for (const [name, [fx, fy]] of Object.entries(HANDLES)) if (near(toScreen(...t.boxPoint(fx, fy)), HANDLE / 2 + 4)) return name
+      if (t.inside(...toDoc(x, y))) return 'in'
       return 'rot'
     }
 
-    const handleSigns: Record<string, [number, number]> = { tl: [-1, -1], tr: [1, -1], br: [1, 1], bl: [-1, 1], t: [0, -1], r: [1, 0], b: [0, 1], l: [-1, 0] }
+    /** A point of a box given by its corners (top-left, top-right, bottom-right, bottom-left). */
+    const cornerPt =
+      (cs: [number, number][]): BoxPt =>
+      (fx, fy) => {
+        const [tl, tr, , bl] = cs
+        const u = fx + 0.5
+        const v = fy + 0.5
+        return [tl[0] + u * (tr[0] - tl[0]) + v * (bl[0] - tl[0]), tl[1] + u * (tr[1] - tl[1]) + v * (bl[1] - tl[1])]
+      }
+
+    /**
+     * The move tool's box when Show Transform Controls is on and no transform is open: the
+     * active layer's placement or content bounds. Handles only on layers Free Transform takes.
+     */
+    const moveBox = (): { box: LayerBox; handles: boolean } | null => {
+      const d = editor.doc
+      const a = editor.activeLayer
+      if (!d || !a || editor.tool !== 'move' || !editor.showTransformControls || editor.transform || !a.visible) return null
+      const box = layerBox(a, d)
+      if (!box) return null
+      return { box, handles: a.kind === 'pixel' && !a.locked }
+    }
+
+    /** The move tool's box handle under the pointer, or ''. */
+    const moveBoxHit = (x: number, y: number): string => {
+      const mb = moveBox()
+      if (!mb?.handles) return ''
+      const pt = cornerPt(mb.box.corners)
+      for (const [name, [fx, fy]] of Object.entries(HANDLES)) {
+        const [hx, hy] = toScreen(...pt(fx, fy))
+        if (Math.abs(hx - x) <= HANDLE / 2 + 4 && Math.abs(hy - y) <= HANDLE / 2 + 4) return name
+      }
+      return ''
+    }
+
+    /** The Crop tool's handle under the pointer, 'in' inside its box, or ''. */
+    const cropHit = (x: number, y: number): string => {
+      const r = editor.cropRect
+      if (editor.tool !== 'crop' || !r) return ''
+      const pt = cornerPt(rectCorners(r))
+      for (const [name, [fx, fy]] of Object.entries(HANDLES)) {
+        const [hx, hy] = toScreen(...pt(fx, fy))
+        if (Math.abs(hx - x) <= HANDLE / 2 + 4 && Math.abs(hy - y) <= HANDLE / 2 + 4) return name
+      }
+      const [dx, dy] = toDoc(x, y)
+      return dx >= r.x && dy >= r.y && dx <= r.x + r.w && dy <= r.y + r.h ? 'in' : ''
+    }
+
+    /** A resize cursor that follows the handle's direction on screen. */
+    const handleCursor = (pt: BoxPt, name: string, skew: boolean): string => {
+      const [fx, fy] = HANDLES[name]
+      const [cx, cy] = toScreen(...pt(0, 0))
+      let hx: number
+      let hy: number
+      if (skew && (fx === 0 || fy === 0)) {
+        // Along the edge.
+        const a = toScreen(...pt(fy ? -0.5 : fx, fx ? -0.5 : fy))
+        const b = toScreen(...pt(fy ? 0.5 : fx, fx ? 0.5 : fy))
+        hx = b[0] - a[0]
+        hy = b[1] - a[1]
+      } else {
+        const p = toScreen(...pt(fx, fy))
+        hx = p[0] - cx
+        hy = p[1] - cy
+      }
+      const a = ((Math.atan2(hy, hx) * 180) / Math.PI + 360) % 180
+      if (a < 22.5 || a >= 157.5) return 'ew-resize'
+      if (a < 67.5) return 'nwse-resize'
+      if (a < 112.5) return 'ns-resize'
+      return 'nesw-resize'
+    }
 
     const draw = (): void => {
       const g = canvas.getContext('2d')!
@@ -178,6 +283,39 @@ export default function CanvasView() {
       g.strokeStyle = 'rgba(0,0,0,0.6)'
       g.lineWidth = 1 / s.zoom
       g.strokeRect(-0.5 / s.zoom, -0.5 / s.zoom, d.width + 1 / s.zoom, d.height + 1 / s.zoom)
+
+      // Pixel grid: a line between pixels from 800%, so edges can be checked against it.
+      if (editor.pixelGrid && s.zoom >= 8) {
+        g.save()
+        g.setTransform(dpr, 0, 0, dpr, 0, 0)
+        const vw = canvas.width / dpr
+        const vh = canvas.height / dpr
+        const cs = [toDoc(0, 0), toDoc(vw, 0), toDoc(vw, vh), toDoc(0, vh)]
+        const x0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c[0]))))
+        const x1 = Math.min(d.width, Math.ceil(Math.max(...cs.map((c) => c[0]))))
+        const y0 = Math.max(0, Math.floor(Math.min(...cs.map((c) => c[1]))))
+        const y1 = Math.min(d.height, Math.ceil(Math.max(...cs.map((c) => c[1]))))
+        const straight = s.rot === 0
+        const px = (v: number): number => (straight ? Math.round(v) + 0.5 : v)
+        g.beginPath()
+        for (let x = x0; x <= x1; x++) {
+          const a = toScreen(x, y0)
+          const b = toScreen(x, y1)
+          g.moveTo(px(a[0]), a[1])
+          g.lineTo(px(b[0]), b[1])
+        }
+        for (let y = y0; y <= y1; y++) {
+          const a = toScreen(x0, y)
+          const b = toScreen(x1, y)
+          g.moveTo(a[0], px(a[1]))
+          g.lineTo(b[0], px(b[1]))
+        }
+        g.lineWidth = 1
+        g.strokeStyle = 'rgba(128,128,128,0.45)'
+        g.stroke()
+        g.restore()
+        docMatrix(g)
+      }
 
       // Grid.
       if (editor.showGrid && editor.gridSize * s.zoom >= 5) {
@@ -244,23 +382,127 @@ export default function CanvasView() {
       const t = editor.transform
       if (t) {
         const cs = t.corners().map(([a, b]) => toScreen(a, b))
-        g.strokeStyle = '#2e8bff'
-        g.lineWidth = 1
         g.setLineDash([])
+        g.lineWidth = 1
+        g.strokeStyle = 'rgba(0,0,0,0.5)'
+        g.beginPath()
+        cs.forEach(([x, y], i) => (i ? g.lineTo(x + 1, y + 1) : g.moveTo(x + 1, y + 1)))
+        g.closePath()
+        g.stroke()
+        g.strokeStyle = '#2e8bff'
         g.beginPath()
         cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
         g.closePath()
         g.stroke()
-        const pts = [...cs, ...cs.map((c, i) => [(c[0] + cs[(i + 1) % 4][0]) / 2, (c[1] + cs[(i + 1) % 4][1]) / 2])]
-        for (const [x, y] of pts) {
+        for (const [fx, fy] of Object.values(HANDLES)) {
+          const [x, y] = toScreen(...t.boxPoint(fx, fy))
           g.fillStyle = '#fff'
-          g.fillRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE)
-          g.strokeRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE)
+          g.fillRect(Math.round(x) - HANDLE / 2, Math.round(y) - HANDLE / 2, HANDLE, HANDLE)
+          g.strokeStyle = '#2e8bff'
+          g.strokeRect(Math.round(x) - HANDLE / 2 + 0.5, Math.round(y) - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1)
         }
-        const [cx, cy] = toScreen(t.cx + t.xf.tx, t.cy + t.xf.ty)
+        // Pivot: the point the box turns about and scales from with Alt.
+        const [px, py] = toScreen(...t.pivot())
+        g.strokeStyle = 'rgba(0,0,0,0.7)'
+        g.lineWidth = 3
         g.beginPath()
-        g.arc(cx, cy, 4, 0, Math.PI * 2)
+        g.arc(px, py, 5, 0, Math.PI * 2)
+        g.moveTo(px - 9, py)
+        g.lineTo(px + 9, py)
+        g.moveTo(px, py - 9)
+        g.lineTo(px, py + 9)
         g.stroke()
+        g.strokeStyle = '#fff'
+        g.lineWidth = 1
+        g.stroke()
+      }
+
+      // The move tool's box (Show Transform Controls).
+      const mb = moveBox()
+      if (mb) {
+        const cs = mb.box.corners.map(([a, b]) => toScreen(a, b))
+        g.save()
+        g.lineWidth = 1
+        g.setLineDash(mb.handles ? [] : [4, 3])
+        g.strokeStyle = 'rgba(46,139,255,0.85)'
+        g.beginPath()
+        cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+        g.closePath()
+        g.stroke()
+        if (mb.handles && !(s.drag && s.drag.kind === 'move')) {
+          const pt = cornerPt(mb.box.corners)
+          for (const [fx, fy] of Object.values(HANDLES)) {
+            const [x, y] = toScreen(...pt(fx, fy))
+            g.fillStyle = '#fff'
+            g.fillRect(Math.round(x) - HANDLE / 2, Math.round(y) - HANDLE / 2, HANDLE, HANDLE)
+            g.strokeStyle = '#2e8bff'
+            g.strokeRect(Math.round(x) - HANDLE / 2 + 0.5, Math.round(y) - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1)
+          }
+        }
+        g.restore()
+      }
+
+      // The Crop tool's box: the part cut away darkened, thirds, handles.
+      if (editor.tool === 'crop' && editor.cropRect) {
+        const r = editor.cropRect
+        const cs = rectCorners(r).map(([a, b]) => toScreen(a, b))
+        g.save()
+        g.beginPath()
+        g.rect(0, 0, canvas.width / dpr, canvas.height / dpr)
+        cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+        g.closePath()
+        g.fillStyle = 'rgba(0,0,0,0.55)'
+        g.fill('evenodd')
+        const pt = cornerPt(rectCorners(r))
+        g.strokeStyle = 'rgba(255,255,255,0.45)'
+        g.lineWidth = 1
+        g.beginPath()
+        for (const f of [-1 / 6, 1 / 6]) {
+          const a = toScreen(...pt(f, -0.5))
+          const b = toScreen(...pt(f, 0.5))
+          g.moveTo(a[0], a[1])
+          g.lineTo(b[0], b[1])
+          const c = toScreen(...pt(-0.5, f))
+          const d = toScreen(...pt(0.5, f))
+          g.moveTo(c[0], c[1])
+          g.lineTo(d[0], d[1])
+        }
+        g.stroke()
+        g.strokeStyle = '#fff'
+        g.beginPath()
+        cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+        g.closePath()
+        g.stroke()
+        for (const [fx, fy] of Object.values(HANDLES)) {
+          const [x, y] = toScreen(...pt(fx, fy))
+          g.fillStyle = '#fff'
+          g.fillRect(Math.round(x) - HANDLE / 2, Math.round(y) - HANDLE / 2, HANDLE, HANDLE)
+          g.strokeStyle = '#222'
+          g.strokeRect(Math.round(x) - HANDLE / 2 + 0.5, Math.round(y) - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1)
+        }
+        g.restore()
+      }
+
+      // Smart guides in use.
+      if (s.drag && (s.shown.x !== null || s.shown.y !== null)) {
+        g.save()
+        g.lineWidth = 1
+        g.strokeStyle = '#ff2ed1'
+        g.beginPath()
+        if (s.shown.x !== null) {
+          const a = toScreen(s.shown.x, -1e5)
+          const b = toScreen(s.shown.x, 1e5)
+          g.moveTo(a[0], a[1])
+          g.lineTo(b[0], b[1])
+        }
+        if (s.shown.y !== null) {
+          const a = toScreen(-1e5, s.shown.y)
+          const b = toScreen(1e5, s.shown.y)
+          g.moveTo(a[0], a[1])
+          g.lineTo(b[0], b[1])
+        }
+        g.stroke()
+        g.restore()
       }
 
       // Lasso previews, in document space.
@@ -416,14 +658,22 @@ export default function CanvasView() {
 
     const cursorFor = (tool: ToolId): string => {
       if (s.space || (s.drag && s.drag.kind === 'pan')) return s.drag ? 'grabbing' : 'grab'
-      if (editor.transform) {
+      const t = editor.transform
+      if (t) {
         const h = s.hoverHandle
-        if (h === 'in') return 'move'
-        if (h === 'rot') return 'alias'
-        if (h === 'tl' || h === 'br') return 'nwse-resize'
-        if (h === 'tr' || h === 'bl') return 'nesw-resize'
-        if (h === 't' || h === 'b') return 'ns-resize'
-        if (h === 'l' || h === 'r') return 'ew-resize'
+        const dk = s.drag?.kind
+        if (dk === 'xf-rotate') return 'grabbing'
+        if (h === 'in' || dk === 'xf-move') return 'move'
+        if (h === 'pivot') return 'crosshair'
+        if (h === 'rot') return 'grab'
+        if (HANDLES[h]) return handleCursor((fx, fy) => t.boxPoint(fx, fy), h, s.ctrl)
+      } else if (tool === 'crop' && !s.drag?.kind.startsWith('pan')) {
+        const h = s.drag?.kind === 'crop' ? s.drag.mode : s.hoverHandle
+        if (HANDLES[h] && editor.cropRect) return handleCursor(cornerPt(rectCorners(editor.cropRect)), h, false)
+        return h === 'in' || h === 'move' ? 'move' : 'crosshair'
+      } else if (tool === 'move' && HANDLES[s.hoverHandle] && !s.drag) {
+        const mb = moveBox()
+        if (mb) return handleCursor(cornerPt(mb.box.corners), s.hoverHandle, false)
       }
       switch (tool) {
         case 'brush':
@@ -455,6 +705,50 @@ export default function CanvasView() {
       return [e.clientX - r.left, e.clientY - r.top]
     }
 
+    /** Snaps a moved box's edges and centre to the nearest guides (Ctrl: no snapping) and notes them for drawing. */
+    const guideSnap = (guides: Guides | null, box: Rect | null, mx: number, my: number, e: PointerEvent): { dx: number; dy: number } => {
+      s.shown = { x: null, y: null }
+      if (!guides || !box || e.ctrlKey || e.metaKey) return { dx: 0, dy: 0 }
+      const l = guideLines({ x: box.x + mx, y: box.y + my, w: box.w, h: box.h })
+      const sn = snapLines(l.x, l.y, guides.x, guides.y, GUIDE_SNAP / s.zoom)
+      s.shown = { x: sn.gx, y: sn.gy }
+      return { dx: sn.dx, dy: sn.dy }
+    }
+
+    /** Starts a drag on the transform box: move, pivot, rotate, skew or scale. */
+    const startXfDrag = (t: TransformSession, h: string, rx: number, ry: number, e: PointerEvent): void => {
+      s.hoverHandle = h
+      const guides = editor.smartGuides ? guideTargets(editor.doc!, t.layer, { region: editor.regionView, selection: editor.selection?.bounds() ?? null }) : null
+      if (h === 'in') s.drag = { kind: 'xf-move', x0: rx, y0: ry, tx: t.xf.tx, ty: t.xf.ty, box: cornersBounds(t.corners()), guides }
+      else if (h === 'pivot') s.drag = { kind: 'xf-pivot' }
+      else if (h === 'rot') {
+        const [px, py] = t.pivot()
+        s.drag = { kind: 'xf-rotate', a0: Math.atan2(ry - py, rx - px), rot0: t.xf.rot, px, py }
+      } else {
+        const [fx, fy] = HANDLES[h]
+        const ctrl = e.ctrlKey || e.metaKey
+        if (ctrl && (fx === 0 || fy === 0)) {
+          // Skew along the edge, the opposite edge staying put.
+          const a = t.boxPoint(fy ? -0.5 : fx, fx ? -0.5 : fy)
+          const b = t.boxPoint(fy ? 0.5 : fx, fx ? 0.5 : fy)
+          const el = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+          const ex = (b[0] - a[0]) / el
+          const ey = (b[1] - a[1]) / el
+          const H = t.boxPoint(fx, fy)
+          const A = t.boxPoint(-fx, -fy)
+          let nx = H[0] - A[0]
+          let ny = H[1] - A[1]
+          const along = nx * ex + ny * ey
+          nx -= along * ex
+          ny -= along * ey
+          const nl = Math.hypot(nx, ny) || 1
+          s.drag = { kind: 'xf-skew', m0: t.matrix(), x0: rx, y0: ry, e: [ex, ey], n: [nx / nl, ny / nl], ax: A[0], ay: A[1], d: nl }
+        } else s.drag = { kind: 'xf-scale', fx, fy, xf0: { ...t.xf }, grid: t.axisAligned(), guides }
+      }
+      updateCursor()
+      invalidate()
+    }
+
     const onDown = (e: PointerEvent): void => {
       if (!editor.doc) return
       canvas.setPointerCapture(e.pointerId)
@@ -471,19 +765,16 @@ export default function CanvasView() {
       if (e.button !== 0) return
       const t = editor.transform
       if (t) {
-        const h = transformHit(t, x, y)
-        if (h === 'in') s.drag = { kind: 'xf-move', x0: dx, y0: dy, tx: t.xf.tx, ty: t.xf.ty }
-        else if (h === 'rot') {
-          const cx = t.cx + t.xf.tx
-          const cy = t.cy + t.xf.ty
-          s.drag = { kind: 'xf-rotate', a0: Math.atan2(dy - cy, dx - cx), rot0: t.xf.rot }
-        } else {
-          const [hx, hy] = handleSigns[h]
-          const m = t.matrix()
-          const a = m.transformPoint(new DOMPoint((-hx * t.w) / 2, (-hy * t.h) / 2))
-          s.drag = { kind: 'xf-scale', hx, hy, anchor: [a.x, a.y], w0: t.w * Math.abs(t.xf.sx), h0: t.h * Math.abs(t.xf.sy), sx0: t.xf.sx, sy0: t.xf.sy }
-        }
+        startXfDrag(t, transformHit(t, x, y), rx, ry, e)
         return
+      }
+      if (tool === 'move') {
+        // A handle of the move tool's box starts Free Transform with that handle.
+        const h = moveBoxHit(x, y)
+        if (h && editor.beginTransform() && editor.transform) {
+          startXfDrag(editor.transform, h, rx, ry, e)
+          return
+        }
       }
       if ((tool === 'brush' || tool === 'eraser') && e.altKey) {
         editor.eyedrop(dx, dy)
@@ -543,11 +834,33 @@ export default function CanvasView() {
         case 'zoom':
           zoomAt(e.altKey ? 1 / 1.6 : 1.6, x, y)
           break
+        case 'crop': {
+          const r = editor.cropRect
+          if (!r) break
+          const h = cropHit(x, y)
+          // While the box is still the whole canvas, a drag inside it draws a new one.
+          const whole = r.x === 0 && r.y === 0 && r.w === editor.doc!.width && r.h === editor.doc!.height
+          const mode = h === 'in' ? (whole ? 'new' : 'move') : h || 'new'
+          s.drag = { kind: 'crop', mode, x0: Math.round(rx), y0: Math.round(ry), r0: { ...r } }
+          break
+        }
         case 'move': {
-          const a = editor.activeLayer
+          // Auto-select picks the layer under the pointer; Ctrl does it for one click when it's off.
+          const ctrl = e.ctrlKey || e.metaKey
+          const auto = editor.autoSelect !== 'off' ? (ctrl ? 'off' : editor.autoSelect) : ctrl ? 'layer' : 'off'
+          if (auto !== 'off' && !editor.pickAt(rx, ry, auto)) return
+          let a = editor.activeLayer
           if (!a) return
           if (a.locked) return editor.toast(`"${a.name}" is locked.`, 'error')
-          s.drag = { kind: 'move', lx: Math.round(dx), ly: Math.round(dy), dx: 0, dy: 0 }
+          // Alt drags a copy, as in Photoshop.
+          if (e.altKey) {
+            editor.duplicateLayer()
+            a = editor.activeLayer
+            if (!a) return
+          }
+          const d = editor.doc
+          const guides = editor.smartGuides ? guideTargets(d, a, { region: editor.regionView, selection: editor.selection?.bounds() ?? null }) : null
+          s.drag = { kind: 'move', layer: a, lx: Math.round(rx), ly: Math.round(ry), dx: 0, dy: 0, box: layerBox(a, d)?.rect ?? null, guides }
           break
         }
       }
@@ -586,12 +899,10 @@ export default function CanvasView() {
       if (d) publishCursor({ x: dx, y: dy, source: '2d' })
       const dr = s.drag
       if (!dr) {
-        if (editor.transform) {
-          const h = transformHit(editor.transform, x, y)
-          if (h !== s.hoverHandle) {
-            s.hoverHandle = h
-            updateCursor()
-          }
+        const h = editor.transform ? transformHit(editor.transform, x, y) : editor.tool === 'move' ? moveBoxHit(x, y) : editor.tool === 'crop' ? cropHit(x, y) : ''
+        if (h !== s.hoverHandle) {
+          s.hoverHandle = h
+          updateCursor()
         }
         invalidate()
         return
@@ -629,11 +940,17 @@ export default function CanvasView() {
           ;[dr.x1, dr.y1] = e.shiftKey ? constrain(dr.x0, dr.y0, dx, dy, dr.tool === 'line') : [dx, dy]
           break
         case 'move': {
-          const a = editor.activeLayer
-          if (!a) break
-          let nx = Math.round(dx) - dr.lx
-          let ny = Math.round(dy) - dr.ly
+          const a = dr.layer
+          let nx = Math.round(rx) - dr.lx
+          let ny = Math.round(ry) - dr.ly
+          if (e.shiftKey) {
+            if (Math.abs(nx) > Math.abs(ny)) ny = 0
+            else nx = 0
+          }
           if (editor.snapToGrid) [nx, ny] = editor.snap(nx, ny)
+          const sn = guideSnap(dr.guides, dr.box, nx, ny, e)
+          nx += Math.round(sn.dx)
+          ny += Math.round(sn.dy)
           const stepX = nx - dr.dx
           const stepY = ny - dr.dy
           if (stepX || stepY) {
@@ -643,60 +960,172 @@ export default function CanvasView() {
           }
           break
         }
+        case 'crop': {
+          const px = Math.round(rx)
+          const py = Math.round(ry)
+          const r0 = dr.r0
+          const ratio = e.shiftKey && !editor.cropRatio ? r0.w / r0.h : editor.cropRatio
+          let r: Rect
+          if (dr.mode === 'move') r = { ...r0, x: r0.x + px - dr.x0, y: r0.y + py - dr.y0 }
+          else if (dr.mode === 'new') {
+            let w = px - dr.x0
+            let h = py - dr.y0
+            if (ratio) {
+              if (Math.abs(w) / ratio > Math.abs(h)) h = Math.sign(h || 1) * Math.abs(w) / ratio
+              else w = Math.sign(w || 1) * Math.abs(h) * ratio
+            }
+            r = normRect(dr.x0, dr.y0, dr.x0 + w, dr.y0 + h)
+          } else {
+            const [fx, fy] = HANDLES[dr.mode]
+            let x0 = r0.x
+            let y0 = r0.y
+            let x1 = r0.x + r0.w
+            let y1 = r0.y + r0.h
+            if (fx < 0) x0 = px
+            if (fx > 0) x1 = px
+            if (fy < 0) y0 = py
+            if (fy > 0) y1 = py
+            if (ratio) {
+              // Keep the ratio from the side that moved most; the opposite corner or edge stays.
+              let w = x1 - x0
+              let h = y1 - y0
+              if (fx && (!fy || Math.abs(w) / ratio >= Math.abs(h))) h = (Math.sign(h || 1) * Math.abs(w)) / ratio
+              else w = Math.sign(w || 1) * Math.abs(h) * ratio
+              if (fx < 0) x0 = x1 - w
+              else if (fx > 0) x1 = x0 + w
+              else {
+                const c = r0.x + r0.w / 2
+                x0 = c - w / 2
+                x1 = c + w / 2
+              }
+              if (fy < 0) y0 = y1 - h
+              else if (fy > 0) y1 = y0 + h
+              else {
+                const c = r0.y + r0.h / 2
+                y0 = c - h / 2
+                y1 = c + h / 2
+              }
+            }
+            r = normRect(x0, y0, x1, y1)
+          }
+          if (r.w >= 1 && r.h >= 1) editor.setCropRect(r)
+          break
+        }
         case 'xf-move': {
           const t = editor.transform
           if (!t) break
-          t.xf.tx = dr.tx + (dx - dr.x0)
-          t.xf.ty = dr.ty + (dy - dr.y0)
-          if (!e.altKey) {
-            t.xf.tx = Math.round(t.xf.tx)
-            t.xf.ty = Math.round(t.xf.ty)
+          let mx = rx - dr.x0
+          let my = ry - dr.y0
+          if (e.shiftKey) {
+            if (Math.abs(mx) > Math.abs(my)) my = 0
+            else mx = 0
           }
+          const sn = guideSnap(dr.guides, dr.box, mx, my, e)
+          mx += sn.dx
+          my += sn.dy
+          // Whole pixels unless Alt: the pixels then move without being resampled.
+          if (!e.altKey) {
+            mx = Math.round(mx)
+            my = Math.round(my)
+          }
+          t.xf.tx = dr.tx + mx
+          t.xf.ty = dr.ty + my
           editor.updateTransform()
+          break
+        }
+        case 'xf-pivot': {
+          const t = editor.transform
+          if (!t) break
+          let ref = t.toFrac(rx, ry)
+          for (const p of REF_POINTS) {
+            const [qx, qy] = toScreen(...t.boxPoint(p[0], p[1]))
+            if (Math.hypot(qx - x, qy - y) < 10) ref = [p[0], p[1]]
+          }
+          t.ref = ref
+          editor.emit()
           break
         }
         case 'xf-rotate': {
           const t = editor.transform
           if (!t) break
-          const cx = t.cx + t.xf.tx
-          const cy = t.cy + t.xf.ty
-          let rot = dr.rot0 + Math.atan2(dy - cy, dx - cx) - dr.a0
-          if (e.shiftKey) rot = Math.round(rot / (Math.PI / 12)) * (Math.PI / 12)
-          t.xf.rot = rot
+          let rot = dr.rot0 + ((Math.atan2(ry - dr.py, rx - dr.px) - dr.a0) * 180) / Math.PI
+          if (e.shiftKey) rot = Math.round(rot / 15) * 15
+          t.xf.rot = normDeg(rot)
+          t.keep(t.ref[0], t.ref[1], dr.px, dr.py)
+          editor.updateTransform()
+          break
+        }
+        case 'xf-skew': {
+          const t = editor.transform
+          if (!t) break
+          const [ex, ey] = dr.e
+          const [nx, ny] = dr.n
+          const k = ((rx - dr.x0) * ex + (ry - dr.y0) * ey) / dr.d
+          // Shear along the edge, growing with the distance from the opposite edge.
+          const na = nx * dr.ax + ny * dr.ay
+          const sh = new DOMMatrix([1 + k * ex * nx, k * ey * nx, k * ex * ny, 1 + k * ey * ny, -k * ex * na, -k * ey * na])
+          t.xf = decompose(sh.multiply(dr.m0), t.w, t.h)
           editor.updateTransform()
           break
         }
         case 'xf-scale': {
           const t = editor.transform
           if (!t) break
-          const rot = t.xf.rot
-          const vx = dx - dr.anchor[0]
-          const vy = dy - dr.anchor[1]
-          const lx = vx * Math.cos(-rot) - vy * Math.sin(-rot)
-          const ly = vx * Math.sin(-rot) + vy * Math.cos(-rot)
-          const sgnX = Math.sign(dr.sx0) || 1
-          const sgnY = Math.sign(dr.sy0) || 1
-          // Handle direction on screen (a flipped layer's handles sit on the other side).
-          const ex = dr.hx * sgnX
-          const ey = dr.hy * sgnY
-          let W = ex ? lx * ex : dr.w0
-          let H = ey ? ly * ey : dr.h0
-          const corner = dr.hx !== 0 && dr.hy !== 0
-          const proportional = corner ? !e.shiftKey : e.shiftKey
-          if (proportional) {
-            const k = corner ? Math.max(W / dr.w0, H / dr.h0) : ex ? W / dr.w0 : H / dr.h0
-            W = dr.w0 * k
-            H = dr.h0 * k
+          const xf0 = dr.xf0
+          // Handles land on whole pixels while the box is square to the grid (Ctrl: free).
+          const free = e.ctrlKey || e.metaKey
+          let [mx, my] = dr.grid && !free ? [Math.round(rx), Math.round(ry)] : [rx, ry]
+          // The dragged edges snap to guides while the box is square to the grid.
+          s.shown = { x: null, y: null }
+          if (dr.grid && dr.guides && !free) {
+            const sn = snapLines(dr.fx ? [mx] : [], dr.fy ? [my] : [], dr.guides.x, dr.guides.y, GUIDE_SNAP / s.zoom)
+            mx = Math.round(mx + sn.dx)
+            my = Math.round(my + sn.dy)
+            s.shown = { x: sn.gx, y: sn.gy }
           }
-          t.xf.sx = (sgnX * W) / t.w || 0.001
-          t.xf.sy = (sgnY * H) / t.h || 0.001
-          // Keep the opposite handle where it was: the centre is half the new size away from it.
-          const clx = (ex * W) / 2
-          const cly = (ey * H) / 2
-          const centreX = dr.anchor[0] + clx * Math.cos(rot) - cly * Math.sin(rot)
-          const centreY = dr.anchor[1] + clx * Math.sin(rot) + cly * Math.cos(rot)
-          t.xf.tx = centreX - t.cx
-          t.xf.ty = centreY - t.cy
+          const [ux, uy] = t.toFrac(mx, my, xf0)
+          // Alt scales about the pivot, otherwise about the opposite handle.
+          const ax = e.altKey ? t.ref[0] : -dr.fx
+          const ay = e.altKey ? t.ref[1] : -dr.fy
+          const [pax, pay] = t.boxPoint(ax, ay, xf0)
+          let kx = dr.fx && dr.fx !== ax ? (ux - ax) / (dr.fx - ax) : 1
+          let ky = dr.fy && dr.fy !== ay ? (uy - ay) / (dr.fy - ay) : 1
+          const corner = dr.fx !== 0 && dr.fy !== 0
+          if (corner ? !e.shiftKey : e.shiftKey) {
+            if (corner) {
+              // Proportional: the pointer projected on the diagonal through the handle.
+              const wx = xf0.sx * t.w
+              const wy = xf0.sy * t.h
+              const vx = (ux - ax) * wx
+              const vy = (uy - ay) * wy
+              const dx = (dr.fx - ax) * wx
+              const dy = (dr.fy - ay) * wy
+              kx = ky = (vx * dx + vy * dy) / (dx * dx + dy * dy || 1)
+            } else kx = ky = dr.fx ? kx : ky
+          }
+          const lim = (v: number): number => (Math.abs(v) < 1e-4 ? (v < 0 ? -1e-4 : 1e-4) : v)
+          let sx = lim(xf0.sx * kx)
+          let sy = lim(xf0.sy * ky)
+          if (dr.grid && !free) {
+            // Whole-pixel sizes on the sides that change, so the edges land on pixel edges.
+            const whole = (v: number, n: number): number => (Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * n))) / n
+            if (kx === ky && kx !== 1) {
+              // In proportion: the long side gets whole pixels and the other keeps the exact ratio,
+              // so scaling down and back up again never changes the logo's shape.
+              if (Math.abs(xf0.sx * t.w) >= Math.abs(xf0.sy * t.h)) {
+                sx = whole(sx, t.w)
+                sy = lim(xf0.sy * (sx / xf0.sx))
+              } else {
+                sy = whole(sy, t.h)
+                sx = lim(xf0.sx * (sy / xf0.sy))
+              }
+            } else {
+              if (kx !== 1) sx = whole(sx, t.w)
+              if (ky !== 1) sy = whole(sy, t.h)
+            }
+          }
+          t.xf = { ...xf0, sx, sy }
+          t.keep(ax, ay, pax, pay)
           editor.updateTransform()
           break
         }
@@ -712,6 +1141,7 @@ export default function CanvasView() {
       } catch {
         /* already released */
       }
+      s.shown = { x: null, y: null }
       if (!dr) return
       switch (dr.kind) {
         case 'paint':
@@ -732,11 +1162,9 @@ export default function CanvasView() {
         case 'shape':
           editor.addShape(dr.tool, dr.x0, dr.y0, dr.x1, dr.y1)
           break
-        case 'move': {
-          const a = editor.activeLayer
-          if (a) editor.moveWithHistory(a, dr.dx, dr.dy)
+        case 'move':
+          editor.moveWithHistory(dr.layer, dr.dx, dr.dy)
           break
-        }
       }
       updateCursor()
       invalidate()
@@ -782,6 +1210,11 @@ export default function CanvasView() {
           return invalidate()
         }
       }
+      const ctrl = e.ctrlKey || e.metaKey
+      if (ctrl !== s.ctrl) {
+        s.ctrl = ctrl
+        updateCursor()
+      }
       if (e.code === 'Space' && !isTyping()) {
         const down = e.type === 'keydown'
         if (down !== s.space) {
@@ -809,8 +1242,12 @@ export default function CanvasView() {
     canvas.addEventListener('pointerleave', onLeave)
     canvas.addEventListener('wheel', onWheel, { passive: false })
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
-    canvas.addEventListener('dblclick', () => {
+    canvas.addEventListener('dblclick', (e) => {
       if (s.poly) finishPoly()
+      else if (editor.tool === 'crop') {
+        const [x, y] = local(e)
+        if (cropHit(x, y) === 'in') editor.applyCrop()
+      }
     })
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKey)

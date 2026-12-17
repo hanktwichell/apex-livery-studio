@@ -47,9 +47,18 @@ export interface AppSettings {
   showGrid: boolean
   gridSize: number
   snapToGrid: boolean
+  /** Move tool: what a click picks (off: the active layer stays). */
+  autoSelect: 'off' | 'layer' | 'group'
+  /** Move tool: the active layer's box and handles, without Ctrl+T. */
+  showTransformControls: boolean
+  /** Moving and scaling snap to the canvas, the selection and other layers' edges and centres. */
+  smartGuides: boolean
+  /** Lines between pixels when zoomed in to 800% and more. */
+  pixelGrid: boolean
 }
 
-export type Game = 'lmu' | 'iracing'
+/** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
+export type Game = 'lmu' | 'iracing' | 'image'
 
 export type IracingPaintKind = 'car' | 'car_num' | 'team' | 'helmet' | 'suit'
 
@@ -120,6 +129,7 @@ export interface LmuExportResult {
 export type MenuCommand =
   | 'new-demo'
   | 'new-blank'
+  | 'new-image'
   | 'open'
   | 'open-template'
   | 'save'
@@ -212,6 +222,26 @@ export type MenuCommand =
   | 'toggle-snap'
   | 'grid-settings'
   | 'view-flip'
+  | 'logo-replace'
+  | 'logo-reset'
+  | 'logo-colors'
+  | 'align-left'
+  | 'align-hcenter'
+  | 'align-right'
+  | 'align-top'
+  | 'align-vcenter'
+  | 'align-bottom'
+  | 'toggle-pixel-grid'
+  | 'new-image'
+  | 'image-size'
+  | 'canvas-size'
+  | 'crop-selection'
+  | 'trim'
+  | 'canvas-rot-cw'
+  | 'canvas-rot-ccw'
+  | 'canvas-rot-180'
+  | 'canvas-flip-h'
+  | 'canvas-flip-v'
   | 'view-rotate-left'
   | 'view-rotate-right'
   | 'view-rotate-reset'

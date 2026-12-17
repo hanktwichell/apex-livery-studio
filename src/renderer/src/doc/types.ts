@@ -52,6 +52,42 @@ interface LayerBase {
   psdExtra?: Record<string, unknown>
 }
 
+/** Where a layer's original sits: centre in document pixels, scale, rotation and skew in degrees. */
+export interface XForm {
+  tx: number
+  ty: number
+  sx: number
+  sy: number
+  rot: number
+  skew: number
+}
+
+/**
+ * The original of a placed logo, or of a layer that has been scaled or rotated. The layer's
+ * pixels are rendered from it, so transforms never lose quality. Treated as immutable: a
+ * change makes a new object, so undo steps can keep the old one.
+ */
+export interface LayerSource {
+  kind: 'raster' | 'svg'
+  /** What is drawn: the original pixels, or the decoded SVG. */
+  image: HTMLCanvasElement | HTMLImageElement
+  /** Size of the original in its own pixels (an SVG's intrinsic size). */
+  width: number
+  height: number
+  xf: XForm
+  /** The SVG markup, for re-colouring and saving. */
+  svg?: string
+  /** The file as imported (PNG, JPEG, SVG...), written into a PSD as the smart object's contents. */
+  data?: Uint8Array
+  fileName?: string
+  /** An imported file (a logo). False when a transform kept the layer's own pixels. */
+  placed: boolean
+  /** Photoshop smart object id, kept when saving again. */
+  uid?: string
+  /** The last render was cut to the area around the document. */
+  clipped?: boolean
+}
+
 export interface PixelLayer extends LayerBase {
   kind: 'pixel'
   canvas: HTMLCanvasElement
@@ -59,6 +95,8 @@ export interface PixelLayer extends LayerBase {
   y: number
   /** Present on layers made with the Text tool; editing re-renders the canvas. */
   textData?: TextData
+  /** Present on placed logos and on layers that have been transformed. */
+  source?: LayerSource
 }
 
 export interface GroupLayer extends LayerBase {

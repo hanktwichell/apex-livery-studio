@@ -1,8 +1,9 @@
-import type { Layer as PsdLayer, Psd, Color } from 'ag-psd'
-import { LiveryDocument, createCanvas, ctx2d, newLayerId } from '../doc/document'
+import type { Layer as PsdLayer, Psd, Color, PlacedLayer } from 'ag-psd'
+import { LiveryDocument, createCanvas, ctx2d, newLayerId, type Game } from '../doc/document'
 import type { Layer, LayerMask, LayerRole, GroupLayer } from '../doc/types'
 import type { WorkerLayerPixels } from './psdWorker'
 import PsdWorker from './psdWorker?worker'
+import { placedSource } from './sourceFile'
 
 /** ag-psd fields the app manages itself; everything else is kept for saving. */
 const MANAGED = new Set([
@@ -206,6 +207,20 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
 
   doc.root.children = (psd.children ?? []).map((c) => convert(c, false))
   markUnnamedWire(doc.root.children)
+  // Smart objects whose files can be drawn here keep their original: transforms stay lossless.
+  const jobs: Promise<void>[] = []
+  for (const { layer } of doc.walk()) {
+    const pl = layer.kind === 'pixel' ? (layer.psdExtra?.placedLayer as PlacedLayer | undefined) : undefined
+    if (layer.kind !== 'pixel' || !pl) continue
+    jobs.push(
+      placedSource(pl, psd.linkedFiles)
+        .then((s) => {
+          if (s) layer.source = s
+        })
+        .catch(() => undefined)
+    )
+  }
+  await Promise.all(jobs)
   doc.game = guessGame(doc)
   doc.dirty = false
   return doc
@@ -213,11 +228,15 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
 
 /**
  * LMU's templates are 4096 px with a Region group; iRacing's are 2048 px (some 1024) with a
- * spec map group or a "Turn off before exporting" group. Files that show neither go by size.
+ * spec map group or a "Turn off before exporting" group. Files that show neither go by size:
+ * a square 4096 is a livery, a square 2048 or 1024 an iRacing paint, anything else an image.
  */
-export function guessGame(doc: LiveryDocument): 'lmu' | 'iracing' {
+export function guessGame(doc: LiveryDocument): Game {
   if (doc.regionRoot()) return 'lmu'
   if (doc.specRoot()) return 'iracing'
   for (const { layer } of doc.walk()) if (/turn\s*off\s*before\s*export|iracing/i.test(layer.name)) return 'iracing'
-  return doc.width <= 2048 && doc.height <= 2048 ? 'iracing' : 'lmu'
+  if (doc.width !== doc.height) return 'image'
+  if (doc.width >= 4096) return 'lmu'
+  if (doc.width === 2048 || doc.width === 1024) return 'iracing'
+  return 'image'
 }

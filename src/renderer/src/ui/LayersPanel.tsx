@@ -44,7 +44,12 @@ function Thumb({ layer, mask, target, onClick }: { layer: Layer; mask?: boolean;
       g.drawImage(tmp, 0, 0)
       return
     }
-    if (layer.kind === 'pixel') {
+    if (layer.kind === 'pixel' && layer.source?.placed) {
+      // A logo fills its thumbnail, so small logos on a big canvas can be told apart.
+      const lc = layer.canvas
+      const k2 = Math.min(T / Math.max(lc.width, lc.height), 8)
+      g.drawImage(lc, (T - lc.width * k2) / 2, (T - lc.height * k2) / 2, lc.width * k2, lc.height * k2)
+    } else if (layer.kind === 'pixel') {
       if (layer.canvas.width > 1 || layer.canvas.height > 1) g.drawImage(layer.canvas, ox + layer.x * k, oy + layer.y * k, layer.canvas.width * k, layer.canvas.height * k)
     } else if (layer.kind === 'fill') {
       g.fillStyle = `rgb(${layer.color.r},${layer.color.g},${layer.color.b})`
@@ -53,7 +58,7 @@ function Thumb({ layer, mask, target, onClick }: { layer: Layer; mask?: boolean;
   }, [rev, layer, mask, m, m?.canvas])
   const icon = !mask && (layer.kind === 'group' ? Icons.folder : layer.kind === 'adjustment' ? Icons.adjust : null)
   return (
-    <div className={`thumb${target ? ' target' : ''}`} onMouseDown={(e) => e.stopPropagation()} onClick={onClick} title={mask ? 'Layer mask: click to paint on it' : 'Layer pixels'}>
+    <div className={`thumb${target ? ' target' : ''}`} onMouseDown={(e) => e.stopPropagation()} onClick={onClick} title={mask ? 'Layer mask: click to paint on it' : layer.kind === 'pixel' && layer.source?.placed ? 'Logo, shown at the size of the thumbnail' : 'Layer pixels'}>
       {icon || <canvas ref={ref} width={T} height={T} />}
     </div>
   )
@@ -150,6 +155,11 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       {layer.role === 'guide' && <span className="badge guide">Wire</span>}
       {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
       {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
+      {layer.kind === 'pixel' && (layer as PixelLayer).source?.placed && (
+        <span className="badge logo" title={`Logo: kept as its original ${(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'image'}, so scaling and turning it never loses quality`}>
+          {(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'Logo'}
+        </span>
+      )}
     </div>
   )
 }
@@ -237,6 +247,35 @@ function LayerProperties() {
         />
         <button className="ghost" onClick={() => editor.setColor('fg', hex)} title="Use as foreground colour">
           Pick
+        </button>
+      </div>
+    )
+  }
+  if (a.kind === 'pixel' && a.source) {
+    const src = a.source
+    return (
+      <div className="layer-props logo-props">
+        <span className="muted" title={src.fileName}>
+          {src.placed ? (src.kind === 'svg' ? 'SVG logo' : 'Logo') : 'Transformed'} {editor.describeSource(a)}
+        </span>
+        <button className="ghost" onClick={() => editor.beginTransform()} title="Free Transform (Ctrl+T)">
+          Transform
+        </button>
+        {src.placed && (
+          <button className="ghost" onClick={() => void editor.replaceLogoContents()} title="Swap the file, keeping the logo's size, place and angle">
+            Replace
+          </button>
+        )}
+        {src.kind === 'svg' && (
+          <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colours">
+            Colours
+          </button>
+        )}
+        <button className="ghost" onClick={() => editor.resetLogoTransform()} title="Back to 100%, unturned">
+          Reset
+        </button>
+        <button className="ghost" onClick={() => editor.rasterize()} title="Keep the pixels as they are now and let go of the original (needed to paint on it)">
+          Rasterize
         </button>
       </div>
     )

@@ -1,5 +1,5 @@
 import { LiveryDocument, createCanvas, ctx2d, ensureFullCanvas, unionRect, intersectRect } from '../doc/document'
-import type { Layer, LayerMask, Rect } from '../doc/types'
+import type { Layer, LayerMask, LayerSource, Rect } from '../doc/types'
 import type { HistoryEntry } from './history'
 
 // A pixel edit on a layer's pixels or its mask. The canvas is grown to cover the document
@@ -35,6 +35,8 @@ export class PixelEdit {
   dirty: Rect | null = null
   private replaced: { canvas: HTMLCanvasElement; x: number; y: number } | null = null
   private oldMask: LayerMask | null = null
+  /** A transformed layer's original: painting bakes the pixels, so it is let go (and back on undo). */
+  private oldSource: LayerSource | undefined
 
   constructor(
     readonly doc: LiveryDocument,
@@ -43,6 +45,8 @@ export class PixelEdit {
   ) {
     if (which === 'pixels') {
       if (layer.kind !== 'pixel') throw new Error('Not a pixel layer')
+      this.oldSource = layer.source
+      layer.source = undefined
       this.replaced = ensureFullCanvas(layer, doc)
       this.canvas = layer.canvas
       this.ox = layer.x
@@ -100,6 +104,7 @@ export class PixelEdit {
       layer.x = this.replaced.x
       layer.y = this.replaced.y
     }
+    if (layer.kind === 'pixel' && this.oldSource) layer.source = this.oldSource
     if (this.oldMask) layer.mask = this.oldMask
   }
 
@@ -115,6 +120,7 @@ export class PixelEdit {
     const after = crop(this.canvas, r)
     const replaced = this.replaced
     const oldMask = this.oldMask
+    const oldSource = this.oldSource
     const newCanvas = this.canvas
     const newMask = layer.mask
     const pos = which === 'pixels' && layer.kind === 'pixel' ? { x: layer.x, y: layer.y } : null
@@ -138,6 +144,7 @@ export class PixelEdit {
           layer.y = replaced.y
         }
         if (oldMask) layer.mask = oldMask
+        if (oldSource && layer.kind === 'pixel') layer.source = oldSource
         notify()
       },
       redo: () => {
@@ -148,6 +155,7 @@ export class PixelEdit {
           layer.y = pos.y
         }
         if (oldMask) layer.mask = newMask
+        if (oldSource && layer.kind === 'pixel') layer.source = undefined
         notify()
       }
     }
