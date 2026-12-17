@@ -1600,9 +1600,6 @@ textarea.roster-text {
 .cmp-bar select {
   max-width: 220px;
 }
-.cmp-hint {
-  margin-left: auto;
-}
 .cmp-main {
   flex: 1;
   min-height: 0;

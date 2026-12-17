@@ -316,7 +316,6 @@ export function CompareDialog() {
               </option>
             ))}
           </select>
-          <span className="muted small cmp-hint">Scroll to zoom, drag to pan, double-click to fit.</span>
         </div>
         <div className="cmp-main">
           <div className="cmp-view" ref={viewEl}>

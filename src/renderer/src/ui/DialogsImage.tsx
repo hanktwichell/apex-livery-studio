@@ -68,7 +68,7 @@ function SvgColorsDialog() {
           </div>
         </>
       ) : (
-        <p className="muted">This SVG has no plain colours to change (it may use gradients or images only).</p>
+        <p className="muted">This SVG has no solid colours.</p>
       )}
     </Modal>
   )
