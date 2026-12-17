@@ -10,6 +10,7 @@ import {
 } from './livery.js';
 import { drawUVWireframe, uvInRangeRatio, exportUVPng, uvAttributeName } from './uv.js';
 import { canvasToTga } from './tga.js';
+import { GameView } from './gameview.js';
 import {
   ShowroomLink, FileWatcher, canWriteFolders, canPickFiles, loadSettings, saveSettings,
   gameState, requestReload, captureWindow,
@@ -575,28 +576,54 @@ $('test-reload').addEventListener('click', async () => {
   }
 });
 
-// Game tab: live capture of the LMU window.
+// Game window pane: live capture of the LMU window, cropped to the car.
 let stream = null;
+const gameView = new GameView({
+  video: $('game-video'),
+  canvas: $('game-canvas'),
+  pane: $('game-view'),
+  box: $('crop-box'),
+  onModeChange: renderGameTools,
+});
+
+function renderGameTools() {
+  const live = Boolean(stream);
+  $('game-canvas').hidden = !live;
+  $('game-empty').hidden = live;
+  $('game-tools').hidden = !live;
+  $('crop-hint').hidden = !gameView.selecting;
+  $('crop').textContent = gameView.selecting ? 'Cancel crop' : gameView.crop ? 'Re-crop' : 'Crop to car';
+  $('full-frame').hidden = gameView.selecting || !gameView.crop;
+}
+
+async function attachStream(s) {
+  stream = s;
+  const video = $('game-video');
+  video.srcObject = s;
+  await video.play();
+  s.getVideoTracks()[0]?.addEventListener('ended', stopCapture);
+  gameView.start();
+  renderGameTools();
+}
+
 function stopCapture() {
+  gameView.stop();
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   $('game-video').srcObject = null;
-  $('game-video').hidden = true;
-  $('game-empty').hidden = false;
-  $('stop-capture').hidden = true;
+  renderGameTools();
 }
+
 $('capture').addEventListener('click', async () => {
   try {
-    stream = await captureWindow($('game-video'));
-    stream.getVideoTracks()[0].addEventListener('ended', stopCapture);
-    $('game-video').hidden = false;
-    $('game-empty').hidden = true;
-    $('stop-capture').hidden = false;
+    await attachStream(await captureWindow());
   } catch (err) {
     if (err.name !== 'NotAllowedError') setStatus(`Capture failed: ${err.message}`);
   }
 });
 $('stop-capture').addEventListener('click', stopCapture);
+$('crop').addEventListener('click', () => (gameView.selecting ? gameView.cancelSelect() : gameView.beginSelect()));
+$('full-frame').addEventListener('click', () => gameView.resetCrop());
 
 async function restoreLink() {
   if (canWriteFolders) linkState = await link.restore().catch(() => 'none');
@@ -614,6 +641,8 @@ if (import.meta.env.DEV) {
     openLivery: (file, handle) => loadLivery(file, handle),
     openRegion: (file, handle) => loadRegion(file, handle),
     send: sendToGame,
+    attachStream,
+    gameView,
     settings,
   };
 }

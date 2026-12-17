@@ -230,9 +230,6 @@ async function stampOf(handle) {
 
 // ---------- game window capture ----------
 
-export async function captureWindow(video) {
-  const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
-  video.srcObject = stream;
-  await video.play();
-  return stream;
+export function captureWindow() {
+  return navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
 }

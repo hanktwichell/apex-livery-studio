@@ -92,12 +92,19 @@
       </div>
       <div id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
       <div id="game-view" hidden>
-        <video id="game-video" muted playsinline hidden></video>
+        <video id="game-video" muted playsinline></video>
+        <canvas id="game-canvas" hidden></canvas>
+        <div id="crop-box" hidden></div>
         <div id="game-empty">
           <p>Show the LMU window here while you paint. Run LMU windowed or borderless, open the car in the showroom, then pick its window.</p>
           <button id="capture">Capture LMU window</button>
         </div>
-        <button id="stop-capture" hidden>Stop capture</button>
+        <p id="crop-hint" hidden>Drag a box around the car. Esc cancels.</p>
+        <div id="game-tools" hidden>
+          <button id="crop">Crop to car</button>
+          <button id="full-frame" hidden>Full frame</button>
+          <button id="stop-capture">Stop capture</button>
+        </div>
       </div>
     </div>
     <div id="status" hidden></div>
