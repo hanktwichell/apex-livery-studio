@@ -43,7 +43,7 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 - `src/renderer/src/io/`: PSD, TGA and image reading and writing.
 - `src/renderer/src/three/`: the 3D view, car models and logos placed on the car.
 - `src/renderer/src/ui/`: the React interface.
-- `photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
+- `resources/photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
 
 `npm run dev` runs the app, `npm run typecheck` checks types, `npm run build` builds it. A push to `main` or a
 `claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
