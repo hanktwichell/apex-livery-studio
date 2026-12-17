@@ -215,7 +215,7 @@ export default function App() {
           </div>
         )}
         {poppedRoot && createPortal(<View3D popped />, poppedRoot)}
-        {drag && <div className="drop-hint">Drop a .psd, image or .svg to open it (or place it as a layer when a file is open), or a .glb / .fbx / .obj car model</div>}
+        {drag && <div className="drop-hint">Drop File</div>}
       </div>
       <div className="panels">
         <div className="panel-resize" onPointerDown={startPanels} />

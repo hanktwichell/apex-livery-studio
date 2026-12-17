@@ -241,8 +241,6 @@ function IracingMaterials() {
         {!spec && <button onClick={() => editor.createSpecMapGroup()}>Create spec map group</button>}
         {spec && <button onClick={paintLayer}>Paint the spec map</button>}
       </div>
-      {!spec && <p className="muted small">No spec map yet: the car previews and exports as plain gloss paint.</p>}
-      {spec && !spec.visible && <p className="muted small">The spec map group is hidden in the layer stack so it doesn't cover the paint. It is still exported and used by the 3D view.</p>}
     </div>
   )
 }
@@ -305,8 +303,6 @@ export function MaterialsPanel() {
           </button>
         )}
       </div>
-      {doc && !region && <p className="muted small">This document has no Region group, so the whole car previews as base paint and no _region.tga is exported.</p>}
-      {region && !region.visible && <p className="muted small">The Region group is hidden in the layer stack, as in LMU's templates. It is still exported and used by the 3D view.</p>}
     </div>
   )
 }
