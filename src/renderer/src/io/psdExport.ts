@@ -53,7 +53,7 @@ function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<st
   if (!s.uid) s.uid = uuid()
   if (!files.has(s.uid)) {
     const f = sourceFileData(s)
-    files.set(s.uid, { id: s.uid, name: s.fileName || `${l.name}.${s.kind === 'svg' ? 'svg' : 'png'}`, type: f.type, data: f.data })
+    files.set(s.uid, { id: s.uid, name: s.fileName || `${l.name}.${s.kind === 'raster' ? 'png' : s.kind}`, type: f.type, data: f.data })
   }
   // A wrapped logo's pixels come from the car, not this box: its exact placement is kept.
   const transform = corners(s.decal ? s.xf : gridXf(s.xf, s.width, s.height, false), s.width, s.height).flat()
@@ -61,7 +61,7 @@ function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<st
     ...(prev ?? {}),
     id: prev?.placed === s.uid && prev.id ? prev.id : uuid(),
     placed: s.uid,
-    type: s.kind === 'svg' ? 'vector' : 'raster',
+    type: s.kind === 'raster' ? 'raster' : 'vector',
     transform,
     width: s.width,
     height: s.height

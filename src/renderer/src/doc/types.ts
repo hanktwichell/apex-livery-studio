@@ -99,8 +99,9 @@ export interface Decal {
  * change makes a new object, so undo steps can keep the old one.
  */
 export interface LayerSource {
-  kind: 'raster' | 'svg'
-  /** What is drawn: the original pixels, or the decoded SVG. */
+  /** pdf: a PDF or Illustrator file, drawn from a picture of its page made at about the size it is used. */
+  kind: 'raster' | 'svg' | 'pdf'
+  /** What is drawn: the original pixels, the decoded SVG, or the picture of a PDF's page. */
   image: HTMLCanvasElement | HTMLImageElement
   /** Size of the original in its own pixels (an SVG's intrinsic size). */
   width: number

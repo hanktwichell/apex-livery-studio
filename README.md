@@ -34,15 +34,16 @@ xattr -cr "/Applications/LMU Paint Booth.app"
 
 Choose a template with a linked model to preview your paint in 3D. You can also load a matching model from the Car panel and click **Link to template**.
 
-## Logos (SVG and PNG)
+## Logos (SVG, PDF, AI and PNG)
 
 - **Place** a logo with File > Place Logo or Image (Ctrl+Shift+P), by dropping files on the window, or by pasting (Ctrl+V) what Illustrator, Inkscape, Figma, a browser or another app copied: SVG markup, an image, or image files.
 - A placed logo keeps its original file, and each scale, rotation, skew or flip is redrawn from it. Twenty turns of 10° give the same pixels as one turn of 200°, and scaling down and back to 100% gives the original pixels. **Layer > Logo > Reset Transform** returns it to 100% and 0°.
-- SVGs are redrawn from their vector shapes at the size shown. PNGs and JPGs have their own pixel resolution as the limit.
+- SVGs are redrawn from their vector shapes at the size shown. PDFs and Illustrator files are drawn from theirs at the size placed, and drawn again whenever the logo is scaled past that. PNGs and JPGs have their own pixel resolution as the limit.
+- A PDF logo shows its first page. An .ai file opens when it was saved with PDF content (Illustrator's Create PDF Compatible File, on by default); one saved without it can't be read here.
 - At 100% or a 90° turn a logo is a pixel copy. An unrotated logo's edges are drawn on pixel edges, and drag handles snap to whole pixels (Ctrl to place them freely).
 - **Layer > Logo > Change SVG Colours** lists an SVG's colours, most used first, and swaps them, previewed live on the canvas and the car.
 - **Layer > Logo > Replace Contents** puts a new file in the same place, size and angle.
-- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects), and open as logos again here or in Photoshop.
+- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVG, PDF and AI files as vector smart objects), and open as logos again here or in Photoshop.
 - To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask.
 
 ## Logos on the car
@@ -241,6 +242,7 @@ On macOS use Cmd where this page says Ctrl.
 | .tga | Yes (with its `_region.tga`) | Livery and region map, 32-bit uncompressed |
 | .png, .jpg, .webp | Yes | Yes (File > Export Livery Image, or Export Image in image mode) |
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
+| .pdf, .ai | Yes (the first page as a new image at 300 ppi, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
 | 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
@@ -249,8 +251,8 @@ On macOS use Cmd where this page says Ctrl.
 ## Limits of the beta
 
 - Text layers from Photoshop show as they were rendered; editing their text needs Photoshop, and roster fields work only in text made here. Text added in this app stays editable here, after a save and reopen too, unless Photoshop changed its size. Painting on a text layer turns it into pixels (undo brings the text back).
-- Smart objects whose file is an SVG, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (an .ai or .pdf inside, warped or filtered ones) keep their rendered pixels. Vector shapes are kept as long as their layer isn't painted on.
-- SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo.
+- Smart objects whose file is an SVG, PDF, AI, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (warped or filtered ones, or other file types) keep their rendered pixels. A PDF that Photoshop placed cropped to its artwork is cropped the same way here. Vector shapes are kept as long as their layer isn't painted on.
+- SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo. The same goes for text in a PDF whose font isn't embedded.
 - Layer effects supported: Color Overlay, Stroke, Gradient Overlay, Pattern Overlay, Drop Shadow. Others are kept in the file but not drawn.
 - 8-bit RGB documents only, the format LMU's and iRacing's templates use.
 - Adjustment layers from Photoshop other than the four above (Curves, Color Balance and others) are kept in the file but not drawn.

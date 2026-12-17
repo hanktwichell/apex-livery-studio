@@ -3,14 +3,27 @@ import { createCanvas } from '../doc/document'
 import type { LayerSource } from '../doc/types'
 import { decompose, matrixFromCorners, PSD_FILE_TYPE, rasterSource, sniffFile, svgSource } from '../editor/layerSource'
 import { decodeImage, extOf } from './files'
+import { isPdf, isPostScript, pdfSource, type PdfOptions } from './pdfLogo'
 
 // Logos as files: what a placed file becomes (its original, kept for lossless transforms),
 // and what a PSD smart object holds.
 
-/** Reads a logo file (SVG, PNG, JPEG, WebP, GIF, BMP, TGA, PSD or PSB) as a placed original. */
-export async function sourceFromFile(fileName: string, data: Uint8Array): Promise<LayerSource> {
+/** Reads a logo file (SVG, PDF, AI, PNG, JPEG, WebP, GIF, BMP, TGA, PSD or PSB) as a placed original. */
+export async function sourceFromFile(fileName: string, data: Uint8Array, opts: { pdf?: PdfOptions } = {}): Promise<LayerSource> {
   const kind = sniffFile(data)
   if (kind === 'svg' || (!kind && extOf(fileName) === 'svg')) return svgSource(new TextDecoder().decode(data), fileName)
+  const ext = extOf(fileName)
+  if (kind === 'pdf' || ((ext === 'pdf' || ext === 'ai') && isPdf(data))) {
+    try {
+      return await pdfSource(data, fileName, opts.pdf)
+    } catch (err) {
+      if ((err as Error).message === 'no pdf content') throw new Error('the file was saved without PDF content')
+      throw err
+    }
+  }
+  if (!kind && (ext === 'ai' || ext === 'pdf')) {
+    throw new Error(isPostScript(data) ? 'the file was saved without PDF content' : 'the file is not a PDF')
+  }
   if (kind === 'psd' || kind === 'psb') {
     const { importPsd } = await import('./psdImport')
     const { Compositor } = await import('../doc/compositor')
@@ -24,6 +37,9 @@ export async function sourceFromFile(fileName: string, data: Uint8Array): Promis
   return rasterSource(c, fileName, true, kind === 'png' || kind === 'jpeg' ? data : undefined)
 }
 
+/** The originals read from a PSD's embedded files, by page and box shape. */
+const readFiles = new WeakMap<Uint8Array, Map<string, Promise<LayerSource>>>()
+
 /**
  * The original of a Photoshop smart object, when its file is one this app can draw (PNG,
  * JPEG, SVG, PSD, PSB...) and its placement is a plain affine one (no warp, perspective or
@@ -36,9 +52,24 @@ export async function placedSource(pl: PlacedLayer, files: LinkedFile[] | undefi
   if (pl.nonAffineTransform && pl.nonAffineTransform.some((v, i) => Math.abs(v - pl.transform[i]) > 1e-3)) return null
   const f = files.find((x) => x.id === pl.placed) ?? files.find((x) => x.id === pl.id)
   if (!f?.data?.length || !sniffFile(f.data)) return null
-  const src = await sourceFromFile(f.name || 'Smart Object', f.data)
-  const w = pl.width || src.width
-  const h = pl.height || src.height
+  const w0 = pl.width
+  const h0 = pl.height
+  const m0 = w0 && h0 ? matrixFromCorners(pl.transform, w0, h0) : null
+  // A PDF's picture is drawn at about the size the smart object is shown.
+  const pdf: PdfOptions = {
+    page: pl.pageNumber,
+    aspect: w0 && h0 ? w0 / h0 : undefined,
+    long: m0 && w0 && h0 ? Math.ceil(Math.max(Math.hypot(m0.a, m0.b), Math.hypot(m0.c, m0.d)) * Math.max(w0, h0) * 1.25) : undefined
+  }
+  // Copies of a logo embed one file: they share one original, as copies made here do.
+  let byKey = readFiles.get(f.data)
+  if (!byKey) readFiles.set(f.data, (byKey = new Map()))
+  const key = `${pl.pageNumber ?? 1}:${pdf.aspect?.toFixed(4) ?? ''}`
+  let read = byKey.get(key)
+  if (!read) byKey.set(key, (read = sourceFromFile(f.name || 'Smart Object', f.data, { pdf })))
+  const src = await read
+  const w = w0 || src.width
+  const h = h0 || src.height
   const m = matrixFromCorners(pl.transform, w, h)
   if (!m) return null
   return { ...src, width: w, height: h, xf: decompose(m, w, h), uid: f.id, placed: true }
@@ -72,6 +103,7 @@ function base64ToBytes(b64: string): Uint8Array {
 /** The file a smart object embeds for a source, and Photoshop's type code for it. */
 export function sourceFileData(s: LayerSource): { data: Uint8Array; type: string } {
   if (s.kind === 'svg') return { data: s.data ?? new TextEncoder().encode(s.svg ?? ''), type: PSD_FILE_TYPE.svg! }
+  if (s.kind === 'pdf' && s.data) return { data: s.data, type: PSD_FILE_TYPE.pdf! }
   const kind = s.data ? sniffFile(s.data) : null
   if (s.data && kind && PSD_FILE_TYPE[kind]) return { data: s.data, type: PSD_FILE_TYPE[kind]! }
   // No file to embed (a paste, a WebP...): the original's pixels as PNG.

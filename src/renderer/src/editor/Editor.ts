@@ -18,8 +18,8 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
-import { TransformSession, alphaBounds, applySnap, renderInto, setDecalProjector, snapLayer, type LayerSnap } from './transform'
-import { describeXf, normDeg, recolorSvg, scaling, svgColors, svgSource, translation, xfMatrix } from './layerSource'
+import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
+import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
@@ -27,6 +27,7 @@ import { defaultText, renderText, setLayerText } from './text'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { sourceFromFile } from '../io/sourceFile'
+import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
@@ -498,7 +499,56 @@ export class Editor {
     } else if (finishDue) this.finishTimer = window.setTimeout(() => this.compositeNow(), 300)
     for (const fn of this.compositeListeners) fn()
     if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
+    if (liveryChanged) this.sharpenVectors()
     this.updateTitle()
+  }
+
+  /**
+   * PDF logos shown bigger than their picture holds: the page is drawn again from the file, at
+   * the new size, and every layer showing it is redrawn. Waits until a transform is done.
+   */
+  private sharpenVectors(): void {
+    const doc = this.doc
+    if (!doc || this.transform) return
+    const maxLong = 2 * Math.max(doc.width, doc.height)
+    for (const { layer } of doc.walk()) {
+      if (layer.kind !== 'pixel' || layer.source?.kind !== 'pdf' || layer.source.decal) continue
+      const s = layer.source
+      const m = sourceMatrix(s)
+      const need = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d))
+      if (need <= pdfScale(s) * 1.01) continue
+      const img = s.image
+      void sharpenPdf(s, need, maxLong).then((ok) => {
+        if (ok && this.doc === doc) this.redrawFrom(img)
+      })
+    }
+  }
+
+  /** Draws again every flat layer placed from this picture, after the picture changed. */
+  private redrawFrom(img: LayerSource['image']): void {
+    const doc = this.doc
+    if (!doc) return
+    for (const { layer } of doc.walk()) {
+      if (layer.kind !== 'pixel' || layer.source?.image !== img || layer.source.decal) continue
+      if (this.transform?.layer === layer) continue
+      const { r } = renderPlaced(layer.source, doc)
+      const c = layer.canvas
+      if (r.x === layer.x && r.y === layer.y && r.canvas.width === c.width && r.canvas.height === c.height) {
+        // In place: undo steps holding this canvas get the sharper pixels too.
+        const g = c.getContext('2d')!
+        g.save()
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.globalAlpha = 1
+        g.globalCompositeOperation = 'copy'
+        g.drawImage(r.canvas, 0, 0)
+        g.restore()
+      } else {
+        layer.canvas = r.canvas
+        layer.x = r.x
+        layer.y = r.y
+      }
+      doc.changed('pixels', layer, false)
+    }
   }
 
   /**
@@ -1708,8 +1758,9 @@ export class Editor {
     if (!f) return
     await this.run('Replacing contents...', async () => {
       const fileName = f.path.split(/[\\/]/).pop() || f.path
-      const next = await sourceFromFile(fileName, f.data)
       const old = l.source
+      const box = old ? { w: Math.abs(old.xf.sx) * old.width, h: Math.abs(old.xf.sy) * old.height } : (this.contentBounds(l) ?? { w: l.canvas.width, h: l.canvas.height })
+      const next = await sourceFromFile(fileName, f.data, { pdf: { long: (w, h) => Math.ceil(Math.min(box.w / w, box.h / h) * Math.max(w, h) * 1.25) } })
       let xf: LayerSource['xf']
       if (old) {
         const bw = Math.abs(old.xf.sx) * old.width
@@ -2228,8 +2279,8 @@ export class Editor {
     if (MODEL_EXTS.includes(ext)) return this.loadModelPath(path)
     if (!DOC_EXTS.includes(ext)) return this.toast(`Can't open .${ext} files.`, 'error')
     if (!(await this.confirmDiscard())) return
-    if (ext === 'svg') {
-      await this.run(`Opening ${baseName(path)}...`, () => this.openSvgDocument(path, data))
+    if (ext === 'svg' || ext === 'pdf' || ext === 'ai') {
+      await this.run(`Opening ${baseName(path)}...`, () => this.openVectorDocument(path, data))
       await window.api.addRecent(path)
       return
     }
@@ -2269,14 +2320,37 @@ export class Editor {
     if (!doc) return
     const fileName = path.split(/[\\/]/).pop() || path
     await this.run(`Placing ${fileName}...`, async () => {
-      const src = await sourceFromFile(fileName, data)
+      const src = await sourceFromFile(fileName, data, { pdf: { long: (w, h) => Math.ceil(this.placeScale(w, h, 'pdf') * Math.max(w, h) * 1.25) } })
       this.placeSource(src, baseName(fileName))
     })
   }
 
+  /** The scale a file of this size is placed at (see placeSource). */
+  private placeScale(w: number, h: number, kind: LayerSource['kind'], at?: [number, number]): number {
+    const doc = this.doc
+    if (!doc) return 1
+    let k = 1
+    const sel = this.selection?.bounds()
+    if (sel && sel.w >= 4 && sel.h >= 4 && !at) {
+      k = Math.min(sel.w / w, sel.h / h)
+      if (kind === 'raster') k = Math.min(1, k)
+    } else {
+      const short = Math.min(doc.width, doc.height)
+      if (kind !== 'raster' && Math.max(w, h) < short * 0.25) k = (short * 0.25) / Math.max(w, h)
+      const fit = Math.min((doc.width * 0.9) / w, (doc.height * 0.9) / h)
+      if (fit < k) k = fit
+    }
+    // A vector file gets a whole number of pixels on its long side.
+    if (kind !== 'raster' && k !== 1) {
+      const long = Math.max(w, h)
+      k = Math.max(1, Math.round(long * k)) / long
+    }
+    return k
+  }
+
   /**
    * Adds a logo layer that keeps its original. A raster file comes in at 100% (fitted inside
-   * the document if it is bigger); an SVG at its own size, scaled up to a quarter of the
+   * the document if it is bigger); an SVG or PDF at its own size, scaled up to a quarter of the
    * document if it is small. With a selection, the logo is fitted into it.
    */
   placeSource(src: LayerSource, name: string, opts: { at?: [number, number]; transform?: boolean; label?: string } = {}): PixelLayer | null {
@@ -2285,22 +2359,8 @@ export class Editor {
     this.commitTransform()
     const w = src.width
     const h = src.height
-    let k = 1
+    const k = this.placeScale(w, h, src.kind, opts.at)
     const sel = this.selection?.bounds()
-    if (sel && sel.w >= 4 && sel.h >= 4 && !opts.at) {
-      k = Math.min(sel.w / w, sel.h / h)
-      if (src.kind !== 'svg') k = Math.min(1, k)
-    } else {
-      const short = Math.min(doc.width, doc.height)
-      if (src.kind === 'svg' && Math.max(w, h) < short * 0.25) k = (short * 0.25) / Math.max(w, h)
-      const fit = Math.min((doc.width * 0.9) / w, (doc.height * 0.9) / h)
-      if (fit < k) k = fit
-    }
-    // An SVG gets a whole number of pixels on its long side.
-    if (src.kind === 'svg' && k !== 1) {
-      const long = Math.max(w, h)
-      k = Math.max(1, Math.round(long * k)) / long
-    }
     const [cx, cy] = opts.at ?? (sel && sel.w >= 4 && sel.h >= 4 ? [sel.x + sel.w / 2, sel.y + sel.h / 2] : [doc.width / 2, doc.height / 2])
     // The box's top-left corner sits on a pixel corner.
     const bw = w * k
@@ -2323,11 +2383,16 @@ export class Editor {
     return layer
   }
 
-  /** Opens an SVG as a new document the size of the drawing (at least 1024 px on its long side). */
-  private async openSvgDocument(path: string, data: Uint8Array): Promise<void> {
+  /**
+   * Opens an SVG, PDF or .ai file as a new document the size of the drawing: an SVG at least
+   * 1024 px on its long side, a PDF's first page at 300 ppi (1024 to 8192 px on the long side).
+   */
+  private async openVectorDocument(path: string, data: Uint8Array): Promise<void> {
     const fileName = path.split(/[\\/]/).pop() || path
-    const src = await sourceFromFile(fileName, data)
-    const k = Math.max(1, 1024 / Math.max(src.width, src.height))
+    const pdfLong = (w: number, h: number): number => Math.round(Math.min(8192, Math.max(1024, (Math.max(w, h) * 300) / 72)))
+    const src = await sourceFromFile(fileName, data, { pdf: { long: pdfLong } })
+    const long = Math.max(src.width, src.height)
+    const k = src.kind === 'pdf' ? pdfLong(src.width, src.height) / long : Math.max(1, 1024 / long)
     const w = Math.max(1, Math.ceil(src.width * k))
     const h = Math.max(1, Math.ceil(src.height * k))
     const doc = new LiveryDocument(w, h, baseName(fileName))
@@ -3733,7 +3798,7 @@ export class Editor {
       const a = surf.toUv(hit.tri, f.right.clone().multiplyScalar(f.width))
       want = Math.hypot(a[0], a[1])
     }
-    const r = bakeDecal(v.renderer, surf, f, { image: source.image, kind: source.kind, width: source.width, height: source.height }, want)
+    const r = bakeDecal(v.renderer, surf, f, { image: source.image, kind: source.kind === 'svg' ? 'svg' : 'raster', width: source.width, height: source.height }, want)
     const decal: Decal = { ...next, xf: { ...xf } }
     delete decal.stale
     return { ...r, source: { ...source, xf, clipped: false, decal } }
