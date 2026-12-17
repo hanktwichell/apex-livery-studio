@@ -67,6 +67,7 @@ export class Viewer {
   private flipY = true
   private radius = 3
   private center = new THREE.Vector3()
+  private bounds = new THREE.Box3()
   /** The last preset view, re-framed on resize until the user moves the camera. */
   private presetView: CameraView | null = 'front34'
   docWidth = 4096
@@ -286,7 +287,14 @@ export class Viewer {
       this.applyRole(this.parts[this.parts.length - 1])
     }
 
-    // Stand the car on the ground, centred.
+    this.fitModel(object)
+    this.modelRoot.add(object)
+    this.setView('front34')
+    return this.partInfo()
+  }
+
+  /** Stands the model on the ground, centred, and sizes lights and camera limits to it. */
+  private fitModel(object: THREE.Object3D): void {
     object.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(object)
     const size = box.getSize(new THREE.Vector3())
@@ -294,6 +302,8 @@ export class Viewer {
     object.position.x -= c.x
     object.position.z -= c.z
     object.position.y -= box.min.y
+    object.updateMatrixWorld(true)
+    this.bounds.setFromObject(object)
     this.radius = Math.max(size.x, size.y, size.z) * 0.62
     this.center.set(0, size.y * 0.4, 0)
     const s = this.radius * 1.6
@@ -312,9 +322,6 @@ export class Viewer {
     this.camera.updateProjectionMatrix()
     this.controls.minDistance = this.radius * 0.3
     this.controls.maxDistance = this.radius * 12
-    this.modelRoot.add(object)
-    this.setView('front34')
-    return this.partInfo()
   }
 
   partInfo(): PartInfo[] {
@@ -382,10 +389,10 @@ export class Viewer {
   }
 
   setView(view: CameraView): void {
-    // Far enough that the car fits the narrower of the two fields of view.
+    // Far enough that every corner of the model's box is inside the view.
     const vfov = THREE.MathUtils.degToRad(this.camera.fov)
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect)
-    const r = (this.radius * 0.68) / Math.sin(Math.min(vfov, hfov) / 2)
+    const tv = Math.tan(vfov / 2)
+    const th = tv * this.camera.aspect
     this.presetView = view
     const c = this.center
     const dirs: Record<CameraView, [number, number, number]> = {
@@ -400,16 +407,44 @@ export class Viewer {
     // The model's front is +x when it follows the demo car's axes. Loaded models are
     // usually -z forward (glTF); the user can rotate them in the parts panel.
     const d = new THREE.Vector3(...dirs[view]).normalize()
+    let r = this.radius * 2.25
+    if (!this.bounds.isEmpty()) {
+      const up0 = Math.abs(d.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)
+      const right = new THREE.Vector3().crossVectors(up0, d).normalize()
+      const up = new THREE.Vector3().crossVectors(d, right).normalize()
+      const b = this.bounds
+      const p = new THREE.Vector3()
+      r = 0
+      for (let i = 0; i < 8; i++) {
+        p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c)
+        const z = p.dot(d)
+        r = Math.max(r, z + Math.abs(p.dot(right)) / th, z + Math.abs(p.dot(up)) / tv)
+      }
+      r *= 1.08
+    }
     this.camera.position.copy(c).addScaledVector(d, r)
     this.controls.target.copy(c)
     this.controls.update()
     this.requestRender()
   }
 
-  rotateModel(degrees: number): void {
-    if (!this.model) return
-    this.model.rotation.y += (degrees * Math.PI) / 180
+  /** Turns the model 90 degrees at a time: around Y to face it forward, X or Z to stand it up. */
+  rotateModel(degrees: number, axis: 'x' | 'y' | 'z' = 'y'): void {
+    const m = this.model
+    if (!m) return
+    // Turn about the parent's axes, so each button always does the same thing on screen.
+    const v = new THREE.Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0)
+    m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(v, (degrees * Math.PI) / 180))
+    m.position.set(0, 0, 0)
+    m.updateMatrixWorld(true)
+    this.fitModel(m)
+    if (this.presetView) this.setView(this.presetView)
     this.requestRender()
+  }
+
+  modelRotation(): [number, number, number] {
+    const r = this.model?.rotation
+    return r ? [r.x, r.y, r.z] : [0, 0, 0]
   }
 
   /** Livery-mapped surface under a client point, in document pixels. */

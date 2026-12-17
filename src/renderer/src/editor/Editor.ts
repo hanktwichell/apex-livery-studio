@@ -1692,7 +1692,7 @@ export class Editor {
       flipV: m.flipY !== (/\.(glb|gltf)$/i.test(m.path) ? false : true),
       uvChannel: m.uvChannel,
       parts: roles,
-      rotation: [0, 0, 0],
+      rotation: this.viewer?.modelRotation() ?? [0, 0, 0],
       scale: 1
     }
     await this.saveAppSettings({ carProfiles: profiles })

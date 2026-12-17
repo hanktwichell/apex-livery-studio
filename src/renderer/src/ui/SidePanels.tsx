@@ -181,11 +181,18 @@ export function CarPanel() {
               <option value={0}>UV 1</option>
               <option value={1}>UV 2</option>
             </select>
-            <span className="lbl" style={{ width: 'auto' }}>
-              Rotate
-            </span>
-            <button onClick={() => v?.rotateModel(-90)}>-90°</button>
-            <button onClick={() => v?.rotateModel(90)}>+90°</button>
+          </div>
+          <div className="row">
+            <span className="lbl">Rotate</span>
+            <button onClick={() => v?.rotateModel(90, 'y')} title="Turn the car 90 degrees">
+              Turn
+            </button>
+            <button onClick={() => v?.rotateModel(90, 'x')} title="Roll 90 degrees around the length (for models lying on their side or upside down)">
+              Roll
+            </button>
+            <button onClick={() => v?.rotateModel(90, 'z')} title="Tip 90 degrees nose to tail (for Z-up models)">
+              Tip
+            </button>
           </div>
           <div className="row">
             <button disabled={!editor.doc} onClick={() => editor.generateGuides()} title="Adds a UV wireframe layer and a mask of the unused area, drawn from the model">
