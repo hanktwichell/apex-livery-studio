@@ -43,3 +43,17 @@ The table gives approximate nearest sampled surface distances in millimeters. Su
 | McLaren 720S 38 and 39 | Display panel | 28 |
 
 The private `LMU-four-rim-fixes.zip` supersedes the earlier two-BMW patch. Extract it over the original 58-model handoff. It updates all four GLBs, the full catalog and SHA256SUMS. The Blender files are unchanged.
+
+## Cockpit follow-up
+
+The Vanwall steering display was already positioned correctly. The steering wheel sat below the floor. Across all 58 original GLBs, five steering wheel meshes had a position that differed from their matching decal node by more than 5 mm on any axis. The original files retain the decal transforms even where the decal has no mesh. Copy that translation to the steering wheel alone. The Vanwall display backing independently matches the decal anchor within 0.003 mm.
+
+| Original configurations | Steering wheel | Source of translation |
+| --- | --- | --- |
+| Cadillac V-Series.R 12, 13, 14 | CADV_SWHEEL_lod0.gmt | CADV_SWHEEL_DECALS.gmt |
+| Glickenhaus 007 32 | SGC007_SWHEEL_lod0.gmt | SGC007_SWHEEL_DECALS.gmt |
+| Vanwall 680 57 | VW680_SWHEEL_lod0.gmt | VW680_SWHEEL_DECALS.gmt |
+
+Run `python tools/align_lmu_cockpit.py original.glb corrected.glb` with a fresh output path. Update the local file and its catalog checksum using the printed SHA-256. Run `LMU_MODELS=/path/to/original-package python tools/test_lmu_cockpit.py` against the extracted package containing catalog.json and models/. Both tests passed. The five outputs had zero glTF validator errors and warnings. The GLB binary chunks were identical. Only the steering wheel node translation changed in each JSON chunk.
+
+The display panel variants in Alpine 01, McLaren 39 and Porsche 52 have identical triangle indices to the corresponding full-size panels in 02, 40 and 53, with positions scaled down and shifted inside the car. McLaren 38 has the same tiny bounds as 39. These appear to be inactive variants. Moving them outside would change the chosen specification. Both Alpine pit light nodes are identical centered 12-triangle boxes. There is no verified alternate mount in these files. Leave all of these nodes intact.
