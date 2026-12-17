@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Car meshes stay local: never commit game-derived models to this public repo
+models/
+*.glb
+*.gltf
