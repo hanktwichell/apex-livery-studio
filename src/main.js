@@ -60,15 +60,16 @@ const liveryMaterial = new THREE.MeshPhysicalMaterial({
 });
 let surfaceTexture = buildSurfaceTexture(null, state.finishes);
 
-// Bare carbon: a tiled twill under the clearcoat wherever the surface map's
-// alpha marks the Carbon finish. Tiled at real scale (one twill repeat, four
-// 3K tows, is about 10 mm), so it resolves up close and averages out to a
-// dark sheen from a distance, as real carbon does.
+// Carbon: black under the clearcoat wherever the surface map's alpha marks
+// the Carbon finish. LMU draws its own weave, so the twill below is off
+// (carbonDetail 0) until it can be matched to the game's. With it on, it is
+// tiled at real scale: one twill repeat, four 3K tows, is about 10 mm.
 const WEAVE_REPEAT_M = 0.01;
 const carbon = {
   carbonWeave: { value: carbonWeaveTexture() },
   carbonRepeat: { value: 100 },
-  carbonColor: { value: new THREE.Color().setScalar(0.04) },
+  carbonColor: { value: new THREE.Color(0x000000) },
+  carbonDetail: { value: 0 },
 };
 liveryMaterial.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, carbon);
@@ -77,6 +78,7 @@ liveryMaterial.onBeforeCompile = (shader) => {
 uniform sampler2D carbonWeave;
 uniform float carbonRepeat;
 uniform vec3 carbonColor;
+uniform float carbonDetail;
 mat3 carbonFrame( vec3 eyePos, vec3 n, vec2 uv ) {
   vec3 q0 = dFdx( eyePos ), q1 = dFdy( eyePos );
   vec2 st0 = dFdx( uv ), st1 = dFdy( uv );
@@ -96,7 +98,7 @@ vec2 carbonUv = vec2( 0.0 );
   carbonUv = vMetalnessMapUv * carbonRepeat;
   carbonTexel = texture2D( carbonWeave, carbonUv );
 #endif
-diffuseColor.rgb = mix( diffuseColor.rgb, carbonColor * carbonTexel.b * 2.0, carbonMask );`)
+diffuseColor.rgb = mix( diffuseColor.rgb, carbonColor * mix( 1.0, carbonTexel.b * 2.0, carbonDetail ), carbonMask );`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef USE_METALNESSMAP
 {
@@ -107,7 +109,7 @@ diffuseColor.rgb = mix( diffuseColor.rgb, carbonColor * carbonTexel.b * 2.0, car
     carbonTbn[ 0 ] *= faceDirection;
     carbonTbn[ 1 ] *= faceDirection;
   #endif
-  normal = normalize( mix( normal, carbonTbn * carbonN, carbonMask ) );
+  normal = normalize( mix( normal, carbonTbn * carbonN, carbonMask * carbonDetail ) );
 }
 #endif`);
 };
