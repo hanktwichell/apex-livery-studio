@@ -1,12 +1,12 @@
 # Showroom link
 
-Uses LMU itself as the 3D preview. The app writes your livery into the game's custom livery slot, asks the showroom to reload, and shows the game window in the **Game** tab.
+Uses LMU itself as the 3D preview. The app writes your livery into the game's custom livery slot, asks the showroom to reload, and shows the game window beside the 3D view.
 
 ## Requirements
 
 - Chrome or Edge. Writing into the game folder and picking up saves use the File System Access API. Other browsers download the two files instead.
 - `npm run dev` (or `npm run preview`) for the reload request: the dev server proxies `/lmu/...` to the game's local API at `http://localhost:6397`. Set `LMU_API` to use another address.
-- LMU running windowed or borderless for the Game tab. Exclusive fullscreen usually captures black.
+- LMU running windowed or borderless for the game window pane. Exclusive fullscreen usually captures black.
 
 ## Workflow
 
@@ -19,6 +19,8 @@ Uses LMU itself as the 3D preview. The app writes your livery into the game's cu
 
    Files are 24-bit uncompressed TGA, rows bottom to top, the format of the files the game reads. Region colours are written exactly as opened, so custom region colours such as `#000400` survive.
 5. Tick **Send when the opened files are saved**. Each save in your paint program then refreshes the 3D preview, writes the files, and (if set up) reloads the showroom. A file counts as saved once its size and time stay the same for one second, so a half-written save is not picked up.
+
+**Game window** (top right) opens a pane beside the 3D or UV view; **Capture LMU window** there and pick the game. Drag the divider to resize, double-click it to reset. The pane and its width are remembered.
 
 The first send in a session copies the files already in `UserData\Liveries` to `UserData\Liveries\Backups\<UTC time>\`. The newest 5 backups are kept.
 

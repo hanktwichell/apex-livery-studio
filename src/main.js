@@ -69,9 +69,22 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitCamera();
   if (state.view === 'uv') drawUVView();
 }
 new ResizeObserver(resize).observe(viewport);
+
+// Keep the whole car in view at the current angle, for any pane shape: fit the
+// bounding sphere to the narrower of the vertical and horizontal fields of view.
+let fitRadius = 0;
+function fitCamera() {
+  if (!fitRadius) return;
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const distance = fitRadius / Math.sin(Math.min(vFov, hFov) / 2);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  camera.position.copy(controls.target).addScaledVector(dir, distance);
+}
 
 renderer.setAnimationLoop(() => {
   controls.update();
@@ -176,9 +189,11 @@ function frame() {
   const radius = size.length() / 2;
   camera.near = radius / 100;
   camera.far = radius * 100;
-  camera.position.set(radius * 1.7, radius * 0.8, radius * 1.7);
   camera.updateProjectionMatrix();
   controls.target.set(0, size.y * 0.4, 0);
+  camera.position.set(1.7, 0.8 + size.y * 0.4, 1.7); // default three-quarter angle
+  fitRadius = radius;
+  fitCamera();
   if (grid) scene.remove(grid);
   grid = new THREE.GridHelper(radius * 6, 24, 0x3a3f4a, 0x2a2e36);
   scene.add(grid);
@@ -260,9 +275,9 @@ function renderFinishList() {
 
 function drawUVView() {
   const canvas = $('uv-canvas');
-  const stage = $('stage');
+  const area = $('main-view');
   const dpr = Math.min(window.devicePixelRatio, 2);
-  const size = Math.floor(Math.min(stage.clientWidth, stage.clientHeight - 48) * dpr);
+  const size = Math.floor(Math.min(area.clientWidth, area.clientHeight) * dpr);
   if (size <= 0) return;
   canvas.width = canvas.height = size;
   canvas.style.width = canvas.style.height = `${size / dpr}px`;
@@ -275,11 +290,60 @@ function setView(view) {
   state.view = view;
   $('viewport').hidden = view !== '3d';
   $('uv-canvas').hidden = view !== 'uv';
-  $('game-view').hidden = view !== 'game';
   $('drop-hint').hidden = view !== '3d' || Boolean(state.model);
-  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.view === view);
+  for (const b of document.querySelectorAll('#tabs button[data-view]')) b.classList.toggle('active', b.dataset.view === view);
   if (view === 'uv') drawUVView(); else resize();
 }
+
+// ---------- game window beside the 3D / UV view ----------
+
+const LAYOUT_KEY = 'paint-booth.layout';
+const layout = { showGame: false, split: 55, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') };
+const saveLayout = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+
+function applyLayout() {
+  $('game-view').hidden = !layout.showGame;
+  $('splitter').hidden = !layout.showGame;
+  $('main-view').style.flex = layout.showGame ? `0 0 ${layout.split}%` : '';
+  $('toggle-game').classList.toggle('active', layout.showGame);
+}
+
+$('toggle-game').addEventListener('click', () => {
+  layout.showGame = !layout.showGame;
+  saveLayout();
+  applyLayout();
+});
+
+// Drag the divider; the main view keeps 20% to 80% of the width.
+$('splitter').addEventListener('pointerdown', (e) => {
+  const splitter = e.currentTarget;
+  const box = $('views').getBoundingClientRect();
+  splitter.setPointerCapture(e.pointerId);
+  splitter.classList.add('dragging');
+  document.body.classList.add('resizing');
+  const move = (ev) => {
+    layout.split = Math.min(80, Math.max(20, ((ev.clientX - box.left) / box.width) * 100));
+    $('main-view').style.flex = `0 0 ${layout.split}%`;
+  };
+  const up = () => {
+    splitter.removeEventListener('pointermove', move);
+    splitter.removeEventListener('pointerup', up);
+    splitter.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    saveLayout();
+  };
+  splitter.addEventListener('pointermove', move);
+  splitter.addEventListener('pointerup', up);
+});
+$('splitter').addEventListener('dblclick', () => {
+  layout.split = 55;
+  saveLayout();
+  applyLayout();
+});
+
+// The UV canvas is sized from its pane, so redraw it when the split moves.
+new ResizeObserver(() => { if (state.view === 'uv') drawUVView(); }).observe($('main-view'));
+applyLayout();
 
 // ---------- file input ----------
 
@@ -576,7 +640,7 @@ $('screenshot').addEventListener('click', () => {
   renderer.render(scene, camera);
   renderer.domElement.toBlob((blob) => download(blob, 'livery_preview.png'), 'image/png');
 });
-for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setView(b.dataset.view));
+for (const b of document.querySelectorAll('#tabs button[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
 
 // Files in the local, gitignored models/ folder can be opened by URL:
 // /?model=/models/car.glb&livery=/models/customskin.tga&region=/models/customskin_region.tga

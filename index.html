@@ -82,19 +82,24 @@
     <nav id="tabs">
       <button data-view="3d" class="active">3D</button>
       <button data-view="uv">UV layout</button>
-      <button data-view="game">Game</button>
+      <button id="toggle-game" class="toggle" title="Show the LMU window beside the 3D view">Game window</button>
     </nav>
-    <div id="viewport"></div>
-    <canvas id="uv-canvas" hidden></canvas>
-    <div id="game-view" hidden>
-      <video id="game-video" muted playsinline hidden></video>
-      <div id="game-empty">
-        <p>Show the LMU window here while you paint. Run LMU windowed or borderless, open the car in the showroom, then pick its window.</p>
-        <button id="capture">Capture LMU window</button>
+    <div id="views">
+      <div id="main-view">
+        <div id="viewport"></div>
+        <canvas id="uv-canvas" hidden></canvas>
+        <div id="drop-hint">Drop a car .glb, a livery and a region map anywhere</div>
       </div>
-      <button id="stop-capture" hidden>Stop capture</button>
+      <div id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
+      <div id="game-view" hidden>
+        <video id="game-video" muted playsinline hidden></video>
+        <div id="game-empty">
+          <p>Show the LMU window here while you paint. Run LMU windowed or borderless, open the car in the showroom, then pick its window.</p>
+          <button id="capture">Capture LMU window</button>
+        </div>
+        <button id="stop-capture" hidden>Stop capture</button>
+      </div>
     </div>
-    <div id="drop-hint">Drop a car .glb, a livery and a region map anywhere</div>
     <div id="status" hidden></div>
   </main>
 

@@ -70,13 +70,21 @@ select {
 #tabs { display: flex; gap: 4px; padding: 8px; height: 48px; }
 #tabs button { width: auto; margin: 0; padding: 6px 14px; text-align: center; }
 #tabs button.active { border-color: var(--accent); }
+#tabs .toggle { margin-left: auto; }
+#views { flex: 1; min-height: 0; display: flex; }
+#main-view { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+#splitter { flex: 0 0 6px; cursor: col-resize; background: var(--line); }
+#splitter:hover, #splitter.dragging { background: var(--accent); }
+#splitter[hidden] { display: none; }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing #views { pointer-events: none; }
 #viewport { flex: 1; min-height: 0; }
 #viewport[hidden], #uv-canvas[hidden] { display: none; }
 #uv-canvas { align-self: center; image-rendering: auto; }
 
 #drop-hint {
   position: absolute;
-  inset: 48px 0 0;
+  inset: 0;
   display: grid;
   place-items: center;
   color: var(--muted);
@@ -113,7 +121,7 @@ details { margin-top: 8px; }
 summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 #watch-info:empty, #game-info:empty { display: none; }
 
-#game-view { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+#game-view { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 8px; }
 #game-view[hidden] { display: none; }
 #game-video { max-width: 100%; max-height: 100%; background: #000; }
 #game-video[hidden] { display: none; }
