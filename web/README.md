@@ -1,5 +1,6 @@
-# le-mans-ultimate-paint-booth
-A livery editing tool for Le Mans Ultimate
+# Browser prototype
+
+A browser version of the 3D preview and showroom link, kept from before the Electron app. Run it from this folder (`cd web`). Its lighting is also in the Electron app's 3D view.
 
 ## Showroom link
 
