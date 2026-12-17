@@ -24,7 +24,7 @@ export interface PickResult {
 }
 
 export interface ViewerModelOptions {
-  /** true for OBJ/FBX/procedural (v up), false for glTF (v down). */
+  /** true for OBJ/FBX (v up), false for glTF (v down). */
   flipY: boolean
   uvChannel: 0 | 1
   roles?: Record<string, PartRole>
