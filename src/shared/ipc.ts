@@ -149,7 +149,6 @@ export interface LmuExportResult {
 }
 
 export type MenuCommand =
-  | 'new-demo'
   | 'new-blank'
   | 'new-image'
   | 'open'

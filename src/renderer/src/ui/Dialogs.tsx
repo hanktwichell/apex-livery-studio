@@ -493,7 +493,7 @@ function AboutDialog() {
       <p>
         Opens and saves layered .psd files, and exports the livery and region map as .tga for LMU, plus .png, .jpg and .webp. Built with Electron, three.js and ag-psd.
       </p>
-      <p className="small">Le Mans Ultimate is a trademark of its owners. Car models and templates belong to their makers; this app ships with a made-up demo car only.</p>
+      <p className="small">Le Mans Ultimate is a trademark of its owners. Car models and templates belong to their makers.</p>
     </Modal>
   )
 }
@@ -587,10 +587,6 @@ export function Welcome() {
           <button className="card" onClick={() => void editor.newIracing()}>
             <b>New iRacing paint</b>
             <span>A blank 2048 x 2048 paint with a spec map. Exports car_&lt;ID&gt;.tga and car_spec_&lt;ID&gt;.tga.</span>
-          </button>
-          <button className="card" onClick={() => void editor.newDemo()}>
-            <b>Demo car</b>
-            <span>A made-up prototype with its own template, to try the tools and the 3D view.</span>
           </button>
           <button className="card" onClick={() => void editor.command('new-image')}>
             <b>New image</b>

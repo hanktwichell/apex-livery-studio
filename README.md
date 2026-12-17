@@ -32,7 +32,7 @@ xattr -cr "/Applications/LMU Paint Booth.app"
 4. In LMU's showroom, press **RELOAD** to see the change.
 5. **File > Save** (Ctrl+S) keeps your work as a layered .psd that opens in Photoshop.
 
-To try the 3D view right away, click **Demo car** on the start screen: a made-up prototype with its own template.
+Choose a template with a linked model to preview your paint in 3D. You can also load a matching model from the Car panel and click **Link to template**.
 
 ## Logos (SVG and PNG)
 
@@ -241,7 +241,7 @@ On macOS use Cmd where this page says Ctrl.
 - Adjustment layers from Photoshop other than the four above (Curves, Color Balance and others) are kept in the file but not drawn.
 - The iRacing export is untested in the sim itself: check the files load before relying on them.
 - The Photoshop plugin is untested on a real Photoshop install.
-- Wrapping is tested on the demo car only. A logo wrapped across a very sharp edge (over 80° from where it was placed) fades out there rather than bending round it.
+- A logo wrapped across a very sharp edge (over 80° from where it was placed) fades out there rather than bending round it.
 
 ## Building from source
 
