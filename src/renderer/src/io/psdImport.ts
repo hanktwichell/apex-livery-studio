@@ -67,8 +67,25 @@ function bitmapToCanvas(b: ImageBitmap): HTMLCanvasElement {
 }
 
 const REGION_NAME = /^\s*regions?\s*$/i
-const GUIDE_NAME = /^\s*(wire|wires|wireframe|uvw|uv|uvs|uv\s*wire.*|uv\s*map|mesh)\s*$/i
+const GUIDE_NAME = /^\s*(wire|wires|wireframe|uvw|uv|uvs|uv[\s_-]*wire.*|uv[\s_-]*map|mesh|[\w ]*[_\s-]uvw?)\s*$/i
 const EXPORT_MASK_NAME = /disable\s*for\s*export|^\s*ma[sk]{2}\s*$/i
+
+/** Blend modes S397's templates use to lay the white-on-black wireframe over the design. */
+const WIRE_BLENDS = new Set(['screen', 'exclusion', 'difference', 'lighten', 'linear dodge'])
+
+/**
+ * Some templates name the wireframe "Background", "Layer 0" and so on. In every one of
+ * them it is a pixel layer above the Region group, blended so its black drops out:
+ * treat such a layer as the wire guide, so it never ends up in the exported livery.
+ */
+export function markUnnamedWire(top: Layer[]): void {
+  const region = top.findIndex((l) => l.role === 'region')
+  if (region < 0) return
+  for (let i = region + 1; i < top.length; i++) {
+    const l = top[i]
+    if (!l.role && (l.kind === 'pixel' || l.kind === 'fill') && WIRE_BLENDS.has(l.blendMode)) l.role = 'guide'
+  }
+}
 
 export function detectRole(name: string): LayerRole | undefined {
   if (REGION_NAME.test(name)) return 'region'
@@ -182,6 +199,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   }
 
   doc.root.children = (psd.children ?? []).map((c) => convert(c, false))
+  markUnnamedWire(doc.root.children)
   doc.dirty = false
   return doc
 }
