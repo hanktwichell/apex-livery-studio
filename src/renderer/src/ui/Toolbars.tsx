@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { editor, type Symmetry, type ToolId } from '../editor/Editor'
 import type { SelMode } from '../editor/selection'
+import { NUMBER_STYLES, type NumberStyleId } from '../editor/numbers'
+import { FONTS } from '../editor/text'
 import { Icons } from './icons'
 import { useEditor } from './useEditor'
 import type { CursorInfo } from './CanvasView'
@@ -22,6 +24,7 @@ const TOOLS: [ToolId, string, string][] = [
   ['ellipse', 'Ellipse', 'Shift+U'],
   ['line', 'Line', 'Shift+U twice'],
   ['text', 'Type', 'T'],
+  ['number', 'Number', 'Shift+T'],
   ['eyedropper', 'Eyedropper', 'I'],
   ['hand', 'Hand', 'H (or hold Space)'],
   ['zoom', 'Zoom', 'Z']
@@ -495,6 +498,28 @@ export function OptionsBar() {
                   </div>
                 )}
                 {(t === 'line' || !s.shapeFill) && <Slider label="Width" value={s.strokeWidth} min={1} max={200} onChange={(v) => set({ strokeWidth: v })} unit="px" />}
+              </>
+            )}
+            {t === 'number' && (
+              <>
+                <label title="Outlines for new numbers, in the background and foreground colours">
+                  Style
+                  <select value={s.numberStyle} onChange={(e) => set({ numberStyle: e.target.value as NumberStyleId })}>
+                    {NUMBER_STYLES.map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {n.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Font
+                  <select value={s.numberFont} onChange={(e) => set({ numberFont: e.target.value })}>
+                    {FONTS.map((f) => (
+                      <option key={f}>{f}</option>
+                    ))}
+                  </select>
+                </label>
               </>
             )}
             {(t === 'marquee' || t === 'ellipse-marquee' || t === 'lasso' || t === 'poly-lasso' || t === 'magic-wand') && <SelModeButtons />}

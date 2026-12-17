@@ -5,6 +5,7 @@ import { REGION_COLORS } from '../doc/types'
 import { FINISHES } from '../three/liveryMaterial'
 import { LIGHTING_DEFAULTS, TIME_PRESETS, WEATHER, formatClock } from '../three/lighting'
 import { toHex, parseColor } from '../editor/pixels'
+import { finishName } from '../editor/finish'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 import type { VersionEntry } from '../editor/versions'
 import { useEditor } from './useEditor'
@@ -182,6 +183,28 @@ export function ColorPanel() {
   )
 }
 
+/** Layers that write a finish into the material map; a click selects one. */
+function LayerFinishList() {
+  const doc = editor.doc
+  if (!doc) return null
+  const rows = [...doc.walk()].filter(({ layer }) => layer.finish && !doc.isInRegion(layer))
+  if (!rows.length) return null
+  return (
+    <>
+      <div className="section-title" style={{ marginTop: 12 }}>
+        Layer Finishes
+      </div>
+      {rows.map(({ layer }) => (
+        <div key={layer.id} className={`finish-row${editor.activeId === layer.id ? ' on' : ''}${layer.visible ? '' : ' off'}`} onClick={() => editor.selectLayer(layer.id)}>
+          <span className="finish-chip" style={{ background: toHex(...layer.finish!) }} />
+          <span className="finish-name">{layer.name}</span>
+          <span className="muted small">{finishName(doc.game, layer.finish!, editor.regionFinishes)}</span>
+        </div>
+      ))}
+    </>
+  )
+}
+
 /** iRacing's spec map: each pixel's red is metallic, green roughness, blue clear coat. */
 function IracingMaterials() {
   const doc = editor.doc!
@@ -200,9 +223,9 @@ function IracingMaterials() {
   }
   return (
     <div className="panel-body">
-      <p className="muted small" style={{ marginTop: 0 }}>
-        The spec map (car_spec_&lt;ID&gt;.tga) sets the finish of every pixel. Red is how metallic, green how rough, blue the clear coat (0 none, 16 shiny, 255 dull). Paint it in the Spec map group with these colours.
-      </p>
+      <div className="section-title" style={{ marginTop: 0 }} title="car_spec_<ID>.tga sets the finish of every pixel: red is how metallic, green how rough, blue the clear coat (0 none, 16 shiny, 255 dull)">
+        Spec Map
+      </div>
       <div className="spec-presets">
         {SPEC_PRESETS.map((p) => (
           <button
@@ -234,6 +257,7 @@ function IracingMaterials() {
         </div>
       ))}
       <div className="muted small">{describeSpec(r, g, b)}</div>
+      <LayerFinishList />
       <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
         <button className={editor.regionView ? 'on' : ''} onClick={() => editor.setRegionView(!editor.regionView)}>
           Show spec map
@@ -258,9 +282,9 @@ export function MaterialsPanel() {
   }
   return (
     <div className="panel-body">
-      <p className="muted small" style={{ marginTop: 0 }}>
-        The region map ({`<name>_region.tga`}) tells LMU which finish each part of the livery gets. Set the finish each colour previews with here; pick the real ones in LMU's showroom.
-      </p>
+      <div className="section-title" style={{ marginTop: 0 }} title="<name>_region.tga tells LMU which finish each part of the livery gets. The finishes here are for the preview; the real ones are picked in LMU's showroom.">
+        Region Colours
+      </div>
       {REGION_COLORS.map((c, i) => (
         <div key={c.key} className="region-row">
           <div
@@ -284,6 +308,7 @@ export function MaterialsPanel() {
           </select>
         </div>
       ))}
+      <LayerFinishList />
       <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
         <button className={editor.regionView ? 'on' : ''} disabled={!doc} onClick={() => editor.setRegionView(!editor.regionView)}>
           Show region map

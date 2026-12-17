@@ -34,15 +34,16 @@ xattr -cr "/Applications/LMU Paint Booth.app"
 
 Choose a template with a linked model to preview your paint in 3D. You can also load a matching model from the Car panel and click **Link to template**.
 
-## Logos (SVG and PNG)
+## Logos (SVG, PDF, AI and PNG)
 
 - **Place** a logo with File > Place Logo or Image (Ctrl+Shift+P), by dropping files on the window, or by pasting (Ctrl+V) what Illustrator, Inkscape, Figma, a browser or another app copied: SVG markup, an image, or image files.
 - A placed logo keeps its original file, and each scale, rotation, skew or flip is redrawn from it. Twenty turns of 10° give the same pixels as one turn of 200°, and scaling down and back to 100% gives the original pixels. **Layer > Logo > Reset Transform** returns it to 100% and 0°.
-- SVGs are redrawn from their vector shapes at the size shown. PNGs and JPGs have their own pixel resolution as the limit.
+- SVGs are redrawn from their vector shapes at the size shown. PDFs and Illustrator files are drawn from theirs at the size placed, and drawn again whenever the logo is scaled past that. PNGs and JPGs have their own pixel resolution as the limit.
+- A PDF logo shows its first page. An .ai file opens when it was saved with PDF content (Illustrator's Create PDF Compatible File, on by default); one saved without it can't be read here.
 - At 100% or a 90° turn a logo is a pixel copy. An unrotated logo's edges are drawn on pixel edges, and drag handles snap to whole pixels (Ctrl to place them freely).
 - **Layer > Logo > Change SVG Colours** lists an SVG's colours, most used first, and swaps them, previewed live on the canvas and the car.
 - **Layer > Logo > Replace Contents** puts a new file in the same place, size and angle.
-- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects), and open as logos again here or in Photoshop.
+- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVG, PDF and AI files as vector smart objects), and open as logos again here or in Photoshop.
 - To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask.
 
 ## Logos on the car
@@ -85,7 +86,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 
 Make a new iRacing paint with **File > New iRacing Paint** (2048 x 2048), open an iRacing template, or switch any open file with the **LMU / iRacing** button at the bottom left of the status bar.
 
-**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
+**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. A layer's **Finish** works here as for LMU's region map (see Materials above), with the same presets or the foreground colour; without a Spec map group, the rest of the car is gloss paint. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
 
 **Export to iRacing** (Ctrl+Alt+E, or Ctrl+E once set up) writes 24-bit TGAs, 2048 or 1024 square:
 
@@ -128,6 +129,8 @@ The region map tells LMU which finish each area gets:
 
 The app reads the template's **Region** group as the region map. The **Materials** tab sets which finish each colour previews with in 3D (gloss, metallic, flake, satin, matte, chrome, brushed metal, carbon, vinyl, sticker); the real finish is still picked in LMU. **Show region map** (Ctrl+R) shows the map in 2D and on the car. On export the region map is snapped to the five pure colours, as LMU expects.
 
+**Layer finishes.** Instead of painting the Region group to match, give a layer a **Finish** in the Layers panel: a chrome stripe, a white sponsor sticker. The layer then writes that colour into the region map wherever it shows, on top of the Region group. A layer above it in Normal mode with no finish covers it there (a logo on the stripe goes back to the Region group's colour), while Multiply, Screen and other blend modes don't. A finish on a group covers everything in it, and a layer clipped to another can have its own. The **Materials** tab lists the layers with one. While you paint, the map catches up a moment after you stop. A file with layer finishes needs no Region group. The finishes are saved in the .psd; other programs ignore them.
+
 ## Before you export
 
 The LMU and iRacing export windows list what to look at before the files go out:
@@ -143,6 +146,18 @@ Ctrl+E exports without the window. When the check finds something, a message aft
 ## Template parts
 
 LMU's guide says the number plates, the Levels layer and the carbon areas must not be changed. When an LMU template opens, those layers (and the class stickers, car stickers and display panel position) are locked and marked **Template** in the Layers panel. The export window says if one has been moved, hidden, deleted or painted on since. If that was on purpose, **The changes are intended** takes the current state as the new reference. The reference is saved in the .psd.
+
+## Update Template
+
+When a car gets a new template, **File > Update Template...** moves the open livery onto it. Pick the new template's .psd (the same size as the open file). The window shows:
+
+- **Swipe**: the livery under the old wire and under the new one, with a divider to drag across.
+- **UV Parts**: the parts of the new layout that moved (green), changed shape (orange) or are new (blue), over the livery. Both files need their Mask layer for this.
+- **Template Layers**: the wire, mask, number plates, carbon and other template layers that changed, are new or are gone. Tick the ones to take from the new template. Your own paint, logos and text are never replaced.
+
+**Move paint with moved parts** takes the paint, logos and text on a part that moved to where the part is now. Paint on a part that changed shape stays where it was: look at those parts in 3D. Logos wrapped on the car stay where they are.
+
+The update is one step to undo. The new template's parts become the reference for the export check, and the .psd remembers which template it is on.
 
 ## Approval sheet
 
@@ -160,6 +175,18 @@ The **Versions** tab lists them with a picture of the car. Pick one to:
 
 The approval sheet takes the newest version's name. Save As to a new name starts a new list; the old folder stays where it is.
 
+## Car numbers
+
+The **Number** tool (Shift+T, with the Type tool) puts a race number where you click.
+
+- Pick a style and a font in the options bar first: Plain, One Outline, Two Outlines, or Three Outlines with a shadow. The fill takes the foreground colour and the outlines alternate the background and foreground colours.
+- The number stays editable in the layer properties: the digits, font, size and fill, **Slant**, **Width**, **Track** (space between the digits), up to four outlines (numbered from the inside out) and a hard **Shadow** with its offset.
+- Outlines keep an even width all round, also on slanted and stretched numbers, and stay that way when the layer is turned or scaled.
+- **Roster** puts the roster's number column in place of the digits (`{number}`), so each car in a [roster set](#roster-sets) gets its own number. A number stays centred where it was placed, however many digits it has.
+- Seven fonts come with the app for numbers and lettering: Saira Condensed Black, Anton, Bebas Neue, Racing Sans One, Russo One, Alfa Slab One and Bungee, all under the SIL Open Font License (the license files are in the app's `fonts` folder). The Type tool can use them too.
+- In the .psd, a number is a pixel layer for Photoshop and stays editable when the file is opened here again.
+
+## Roster sets
 
 One design, a whole grid of cars:
 
@@ -180,7 +207,7 @@ If you'd rather keep painting in Photoshop, the app can follow it:
 
 ## Tools
 
-Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type (T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
+Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type and Number (T, Shift+T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
 
 - Brush size `[` `]`, hardness `Shift+[` `Shift+]`, opacity with the number keys. Pen pressure changes the size.
 - Paint directly on the car in 3D with the brush, eraser, bucket or eyedropper (Paint on car in the 3D toolbar).
@@ -226,6 +253,7 @@ On macOS use Cmd where this page says Ctrl.
 | .tga | Yes (with its `_region.tga`) | Livery and region map, 32-bit uncompressed |
 | .png, .jpg, .webp | Yes | Yes (File > Export Livery Image, or Export Image in image mode) |
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
+| .pdf, .ai | Yes (the first page as a new image at 300 ppi, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
 | 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
@@ -234,8 +262,8 @@ On macOS use Cmd where this page says Ctrl.
 ## Limits of the beta
 
 - Text layers from Photoshop show as they were rendered; editing their text needs Photoshop, and roster fields work only in text made here. Text added in this app stays editable here, after a save and reopen too, unless Photoshop changed its size. Painting on a text layer turns it into pixels (undo brings the text back).
-- Smart objects whose file is an SVG, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (an .ai or .pdf inside, warped or filtered ones) keep their rendered pixels. Vector shapes are kept as long as their layer isn't painted on.
-- SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo.
+- Smart objects whose file is an SVG, PDF, AI, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (warped or filtered ones, or other file types) keep their rendered pixels. A PDF that Photoshop placed cropped to its artwork is cropped the same way here. Vector shapes are kept as long as their layer isn't painted on.
+- SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo. The same goes for text in a PDF whose font isn't embedded.
 - Layer effects supported: Color Overlay, Stroke, Gradient Overlay, Pattern Overlay, Drop Shadow. Others are kept in the file but not drawn.
 - 8-bit RGB documents only, the format LMU's and iRacing's templates use.
 - Adjustment layers from Photoshop other than the four above (Curves, Color Balance and others) are kept in the file but not drawn.
