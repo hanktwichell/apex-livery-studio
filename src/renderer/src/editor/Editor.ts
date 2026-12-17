@@ -3303,6 +3303,7 @@ export class Editor {
         modelMatrix: mm,
         meshRanges: meshRanges(v.liveryMeshes(), m.uvChannel, (mesh) => `${mesh.name} ${v.originalMaterialName(mesh)}`.trim()),
         wheels: carBoxes(root, mm, tyres),
+        name: m.path ?? '',
         style: edits?.style
       })
       c = this.partsCache = { surf, key, base, moves: '', parts: base }

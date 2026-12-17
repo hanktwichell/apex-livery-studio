@@ -64,7 +64,7 @@ export interface AppSettings {
 }
 
 export interface CarPartsEdits {
-  style?: 'gt' | 'prototype'
+  style?: 'gt' | 'ic' | 'prototype'
   /** Surface key to part key ('door:left'). */
   moves: Record<string, string>
 }
