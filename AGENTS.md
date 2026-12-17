@@ -26,6 +26,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - The tools for moving logos have to be exact.
 - No AI-sounding labels in the app's text or the docs. Example of what was removed: "SVG logos stay sharp at any
   size". Write labels, hints and messages plainly.
+- No em dashes in any text you write (app text, docs, comments, commit messages) unless absolutely necessary.
 
 ## Stack and layout
 
