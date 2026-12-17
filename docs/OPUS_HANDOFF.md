@@ -29,3 +29,17 @@ Run the tools from the repository root with Python 3 and NumPy installed. For ea
 Run `python tools/check_lmu_wheels.py models/*.glb` on the resulting fleet. [Audit results](wheel-audit.csv) give maximum absolute rim-to-tire center differences across four wheels per configuration, in millimeters. The checker uses the widest barrel at each wheel and flags offsets above 35 mm laterally or 10 mm vertically or longitudinally. Separate rings and covers can be asymmetric. All 232 main rims passed after correction. Maximum vertical difference was 1.06 mm.
 
 The broader scan checked 3,063 mesh nodes for finite positions, index bounds and isolated parts. Sampling triangle surfaces resolved several apparent rear wing gaps from the vertex-only check. Review the Alpine pit light and display panel, Porsche 963 display panel and Vanwall steering display in context before moving anything. Sparse interior geometry can leave those parts isolated. These checks do not establish exact factory placement.
+
+## Surface checks for review
+
+The table gives approximate nearest sampled surface distances in millimeters. Subdividing large triangles reduced the apparent gaps at the flagged rear wings to under 4 mm. A gap in a display mesh can reflect a missing interior support. No support geometry or new transforms were inferred.
+
+| Configuration | Part | Distance (mm) |
+| --- | --- | ---: |
+| Alpine A424 01 and 02 | Pit light | 135 |
+| Alpine A424 01 | Display panel | 280 |
+| Porsche 963 52 | Display panel | 144 |
+| Vanwall 57 | Steering display | 120 |
+| McLaren 720S 38 and 39 | Display panel | 28 |
+
+The private `LMU-four-rim-fixes.zip` supersedes the earlier two-BMW patch. Extract it over the original 58-model handoff. It updates all four GLBs, the full catalog and SHA256SUMS. The Blender files are unchanged.
