@@ -255,6 +255,8 @@ export class Editor {
   private compositeQueued = false
   private lastLivery = -1
   private lastRegion = -1
+  private lastFinish = -1
+  private finishTimer = 0
   private emitQueued = false
   private lastPixelsEmit = 0
   private texTimer: number | null = null
@@ -435,6 +437,7 @@ export class Editor {
     this.overlayCanvas = null
     this.lastLivery = -1
     this.lastRegion = -1
+    this.lastFinish = -1
     this.selection = null
     this.cloneSource = null
     this.cloneOffset = null
@@ -468,11 +471,12 @@ export class Editor {
     this.compositeQueued = true
     requestAnimationFrame(() => {
       this.compositeQueued = false
-      this.compositeNow()
+      this.compositeNow(false)
     })
   }
 
-  compositeNow(): void {
+  /** Brings the livery and material map up to date. `now` false: paint under layer finishes waits for a pause. */
+  compositeNow(now = true): void {
     const doc = this.doc
     const comp = this.compositor
     if (!doc || !comp) return
@@ -484,11 +488,14 @@ export class Editor {
       liveryChanged = true
       this.renderOverlay()
     }
-    if (doc.regionVersion !== this.lastRegion) {
+    const finishDue = doc.finishVersion !== this.lastFinish
+    window.clearTimeout(this.finishTimer)
+    if (doc.regionVersion !== this.lastRegion || (finishDue && now)) {
       this.hasRegion = comp.renderRegion(this.regionCanvas)
       this.lastRegion = doc.regionVersion
+      this.lastFinish = doc.finishVersion
       regionChanged = true
-    }
+    } else if (finishDue) this.finishTimer = window.setTimeout(() => this.compositeNow(), 300)
     for (const fn of this.compositeListeners) fn()
     if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
     this.updateTitle()
@@ -848,6 +855,12 @@ export class Editor {
       this.propCoalesce = { layer, label, time: now, before, entry }
     }
     doc.changed('props', layer)
+  }
+
+  /** The finish a layer gives the car in the region or spec map; undefined clears it. */
+  setFinish(layer: Layer, rgb: [number, number, number] | undefined): void {
+    if (!this.doc || layer.role || this.doc.isInRegion(layer) || layer.kind === 'adjustment') return
+    this.setProps(layer, { finish: rgb ? [rgb[0], rgb[1], rgb[2]] : undefined }, 'Layer Finish')
   }
 
   /** Visibility isn't an undo step in Photoshop either. */
@@ -2463,12 +2476,11 @@ export class Editor {
     }
     let stale = 0
     for (const { layer } of doc.walk()) if (layer.kind === 'pixel' && layer.source?.decal?.stale && layer.visible) stale++
-    const material = opts.game === 'iracing' ? doc.specRoot() : doc.regionRoot()
     return runExportChecks({
       doc,
       game: opts.game,
       livery: this.liveryCanvas,
-      region: material && this.hasRegion ? this.regionCanvas : null,
+      region: this.hasRegion ? this.regionCanvas : null,
       size: opts.size,
       snap: opts.snap ?? true,
       spec: opts.spec ?? false,
@@ -4406,6 +4418,7 @@ export class Editor {
     doc.game = game
     doc.regionVersion++
     this.lastRegion = -1
+    this.lastFinish = -1
     this.viewer?.setSpecMode(game === 'iracing')
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
@@ -4431,7 +4444,6 @@ export class Editor {
       this.activeId = grp.children[1].id
     })
     if (doc.game !== 'iracing') this.setGame('iracing')
-    this.toast('Paint the spec map with the presets in the Materials panel. Red is metallic, green roughness, blue clear coat.', 'info', 8000)
   }
 
   async newIracing(color = '#d8d8d8'): Promise<void> {
@@ -4466,7 +4478,7 @@ export class Editor {
       const g = ctx2d(spec)
       g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
       g.fillRect(0, 0, s.size, s.size)
-      if (this.hasRegion && this.doc?.specRoot()) {
+      if (this.hasRegion) {
         g.imageSmoothingQuality = 'high'
         g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
       }

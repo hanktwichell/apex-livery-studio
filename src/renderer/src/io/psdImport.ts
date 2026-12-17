@@ -217,6 +217,11 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   doc.templateMarks = app.template
   doc.roster = app.roster
   doc.templateName = app.templateInfo?.name
+  for (const { layer } of doc.walk()) {
+    const id = layer.psdExtra?.id
+    const f = typeof id === 'number' ? app.finishes?.[id] : undefined
+    if (f && f.length === 3 && f.every((v) => typeof v === 'number')) layer.finish = [f[0], f[1], f[2]]
+  }
   // Type set here: text again where the layer is still the size it was saved at.
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id

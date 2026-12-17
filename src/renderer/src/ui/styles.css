@@ -1143,6 +1143,40 @@ a.link {
   color: #9cc8ff;
   border-color: #24406a;
 }
+.finish-chip {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid #888;
+  margin-left: 4px;
+  flex: 0 0 auto;
+}
+.finish-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.finish-row:hover {
+  background: var(--bg3);
+}
+.finish-row.on {
+  background: var(--bg4);
+}
+.finish-row.off {
+  opacity: 0.5;
+}
+.finish-row .finish-chip {
+  margin-left: 0;
+}
+.finish-row .finish-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .layer .badge.spec {
   background: #1f3550;
   color: #b3d4ff;

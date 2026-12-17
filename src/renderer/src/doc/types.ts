@@ -48,6 +48,11 @@ interface LayerBase {
   mask?: LayerMask
   effects?: LayerEffectsInfo
   role?: LayerRole
+  /**
+   * The finish this layer gives the car where it shows: the colour written into LMU's region
+   * map or iRacing's spec map over the material group. Normal layers above without one take it away.
+   */
+  finish?: [number, number, number]
   /** ag-psd fields kept so a PSD saved back keeps what this app doesn't edit. */
   psdExtra?: Record<string, unknown>
 }

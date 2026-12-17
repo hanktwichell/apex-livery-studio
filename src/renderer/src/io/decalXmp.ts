@@ -23,6 +23,8 @@ export interface AppXmp {
   roster?: Roster
   /** The template file the livery was made on, or last updated to. */
   templateInfo?: { name: string }
+  /** Layer finishes (region or spec map colour) by layer id. */
+  finishes?: Record<string, [number, number, number]>
 }
 
 const NS = 'https://github.com/hanktwichell/le-mans-ultimate-paint-booth/ns/1.0/'
@@ -50,6 +52,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.template) parts.push(`<lmupb:template>${encode(JSON.stringify(data.template))}</lmupb:template>`)
   if (data.texts && Object.keys(data.texts).length) parts.push(`<lmupb:texts>${encode(JSON.stringify(data.texts))}</lmupb:texts>`)
   if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
+  if (data.finishes && Object.keys(data.finishes).length) parts.push(`<lmupb:finishes>${encode(JSON.stringify(data.finishes))}</lmupb:finishes>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
   if (!parts.length) return clean
   const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
@@ -74,6 +77,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     template: readField<TemplateMarks>(xmp, 'template'),
     texts: readField<Record<string, SavedText>>(xmp, 'texts'),
     roster: readField<Roster>(xmp, 'roster'),
-    templateInfo: readField<{ name: string }>(xmp, 'templateinfo')
+    templateInfo: readField<{ name: string }>(xmp, 'templateinfo'),
+    finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes')
   }
 }
