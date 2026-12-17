@@ -266,7 +266,7 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
       </div>
       {list !== null && (counts.lmu > 0 || counts.iracing > 0) && (
         <div className="muted small" style={{ marginTop: 6 }}>
-          A template opens as a new, untitled file: saving never changes the template itself.
+          A template opens as a new, untitled file.
           {counts.iracing === 0 && (
             <>
               {' '}

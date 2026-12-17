@@ -949,7 +949,7 @@ export class Editor {
     if (!a.visible) return fail(`"${a.name}" is hidden. Show it to paint on it.`)
     if (a.locked) return fail(`"${a.name}" is locked.`)
     if (this.editMask && a.mask) return { layer: a, which: 'mask' }
-    if (a.kind === 'pixel' && a.source?.placed) return fail(`"${a.name}" is a placed logo, kept sharp at any size. Add a mask to hide parts of it, or use Layer > Rasterize Logo to paint on it.`)
+    if (a.kind === 'pixel' && a.source?.placed) return fail(`"${a.name}" is a logo. Rasterize it to paint on it, or add a mask.`)
     if (a.kind === 'pixel') return { layer: a, which: 'pixels' }
     // A pixel layer of one colour, kept as a fill while it stays that way: pixels again when painted on.
     if (a.kind === 'fill' && a.psdExtra?.__wasPixelLayer) {
@@ -2145,7 +2145,7 @@ export class Editor {
       this.editMask = false
     })
     doc.changed('pixels', layer)
-    if (k !== 1) this.toast(`Placed at ${Math.round(k * 1000) / 10}%. ${src.kind === 'svg' ? 'SVG logos stay sharp at any size.' : 'Scale it up to 100% and back as often as you like: it keeps its original pixels.'}`, 'info', 3500)
+    if (k !== 1) this.toast(`Placed at ${Math.round(k * 1000) / 10}%`, 'info', 2500)
     if (opts.transform !== false) this.beginTransform()
     return layer
   }
@@ -2908,7 +2908,7 @@ export class Editor {
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
     if (game === 'iracing' && !doc.specRoot()) this.toast('iRacing mode. Add a spec map with Layer > Create Spec Map Group (iRacing) to set metallic, roughness and clear coat.', 'info', 7000)
-    else if (game === 'image') this.toast('Image mode: plain image editing. Ctrl+E exports a PNG, JPG, WebP or TGA.', 'info', 4000)
+    else if (game === 'image') this.toast('Image mode. Ctrl+E exports PNG, JPG, WebP or TGA.', 'info', 4000)
     else this.toast(game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
     this.emit()
   }

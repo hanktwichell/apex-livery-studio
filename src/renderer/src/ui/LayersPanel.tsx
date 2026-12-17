@@ -58,7 +58,7 @@ function Thumb({ layer, mask, target, onClick }: { layer: Layer; mask?: boolean;
   }, [rev, layer, mask, m, m?.canvas])
   const icon = !mask && (layer.kind === 'group' ? Icons.folder : layer.kind === 'adjustment' ? Icons.adjust : null)
   return (
-    <div className={`thumb${target ? ' target' : ''}`} onMouseDown={(e) => e.stopPropagation()} onClick={onClick} title={mask ? 'Layer mask: click to paint on it' : layer.kind === 'pixel' && layer.source?.placed ? 'Logo, shown at the size of the thumbnail' : 'Layer pixels'}>
+    <div className={`thumb${target ? ' target' : ''}`} onMouseDown={(e) => e.stopPropagation()} onClick={onClick} title={mask ? 'Layer mask: click to paint on it' : 'Layer pixels'}>
       {icon || <canvas ref={ref} width={T} height={T} />}
     </div>
   )
@@ -156,7 +156,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
       {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
       {layer.kind === 'pixel' && (layer as PixelLayer).source?.placed && (
-        <span className="badge logo" title={`Logo: kept as its original ${(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'image'}, so scaling and turning it never loses quality`}>
+        <span className="badge logo" title={(layer as PixelLayer).source!.fileName || undefined}>
           {(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'Logo'}
         </span>
       )}
@@ -274,7 +274,7 @@ function LayerProperties() {
         <button className="ghost" onClick={() => editor.resetLogoTransform()} title="Back to 100%, unturned">
           Reset
         </button>
-        <button className="ghost" onClick={() => editor.rasterize()} title="Keep the pixels as they are now and let go of the original (needed to paint on it)">
+        <button className="ghost" onClick={() => editor.rasterize()} title="Convert to plain pixels to paint on it">
           Rasterize
         </button>
       </div>

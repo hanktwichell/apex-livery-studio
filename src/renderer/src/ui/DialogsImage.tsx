@@ -39,7 +39,7 @@ function SvgColorsDialog() {
       {colors.length ? (
         <>
           <p className="muted small" style={{ marginTop: 0 }}>
-            Every use of a colour in the SVG changes together. The logo stays a vector, sharp at any size.
+            Each colour changes everywhere it is used in the SVG.
           </p>
           <div className="svg-colors">
             {colors.map((c) => (
@@ -132,7 +132,7 @@ function ImageSizeDialog() {
       }
     >
       <p className="muted small" style={{ marginTop: 0 }}>
-        Now {doc.width} x {doc.height} px. Logos, text and transformed layers are rendered again from their originals, and plain layers keep theirs, so sizing down and back up loses nothing until you paint on a layer.
+        Now {doc.width} x {doc.height} px.
       </p>
       <div className="row">
         <span className="lbl">Width</span>
@@ -157,7 +157,7 @@ function ImageSizeDialog() {
       </div>
       {doc.game !== 'image' && (
         <p className="small" style={{ color: 'var(--warn, #e8a33d)' }}>
-          {doc.game === 'iracing' ? 'iRacing reads 2048 x 2048 paints.' : 'LMU reads square liveries (4096 or 2048).'} The 3D view maps the texture by its UVs, so any size shows on the car.
+          {doc.game === 'iracing' ? 'iRacing reads 2048 x 2048 paints.' : 'LMU reads square liveries (4096 or 2048).'}
         </p>
       )}
     </Modal>
@@ -195,7 +195,7 @@ function CanvasSizeDialog() {
       }
     >
       <p className="muted small" style={{ marginTop: 0 }}>
-        Now {doc.width} x {doc.height} px. Nothing is scaled. Pixels outside the new canvas are cut from plain layers; logos keep their originals.
+        Now {doc.width} x {doc.height} px. Pixels outside the new canvas are deleted from pixel layers.
       </p>
       <div className="row">
         <span className="lbl">Width</span>

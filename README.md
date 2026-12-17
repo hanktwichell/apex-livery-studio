@@ -2,7 +2,7 @@
 
 A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
 
-It also works as a plain image editor: **File > New Image** gives a blank canvas of any size for photos, logos and graphics, exported as .png, .jpg, .webp, .tga or a layered .psd.
+**File > New Image** opens a blank canvas of any size for general image editing, exported as .png, .jpg, .webp, .tga or a layered .psd.
 
 Built as a proof of concept with Studio 397's permission, for the LMU livery community.
 
@@ -37,18 +37,18 @@ To try the 3D view right away, click **Demo car** on the start screen: a made-up
 ## Logos (SVG and PNG)
 
 - **Place** a logo with File > Place Logo or Image (Ctrl+Shift+P), by dropping files on the window, or by pasting (Ctrl+V) what Illustrator, Inkscape, Figma, a browser or another app copied: SVG markup, an image, or image files.
-- A placed logo keeps its original file. Scaling, rotating, skewing and flipping are always worked out from that original, never from the last result, so a logo turned 10° twenty times is exactly as sharp as one turned 200° once, and scaling a PNG down to 5% and back to 100% gives back its original pixels. **Layer > Logo > Reset Transform** returns it to 100% and 0°.
-- An SVG is drawn from its vector shapes at whatever size it is shown, so it stays sharp at any scale. A PNG or JPG is sharp up to 100% of its own pixels.
-- What you see stays on the pixel grid: a logo at 100% (or turned by 90°) is an exact pixel copy, a box square to the grid has its edges on pixel edges, and drag handles land on whole pixels (hold Ctrl to place them freely). The stored size and position stay exact, so nothing drifts when you go back and forth.
+- A placed logo keeps its original file, and each scale, rotation, skew or flip is redrawn from it. Twenty turns of 10° give the same pixels as one turn of 200°, and scaling down and back to 100% gives the original pixels. **Layer > Logo > Reset Transform** returns it to 100% and 0°.
+- SVGs are redrawn from their vector shapes at the size shown. PNGs and JPGs have their own pixel resolution as the limit.
+- At 100% or a 90° turn a logo is a pixel copy. An unrotated logo's edges are drawn on pixel edges, and drag handles snap to whole pixels (Ctrl to place them freely).
 - **Layer > Logo > Change SVG Colours** lists an SVG's colours, most used first, and swaps them, previewed live on the canvas and the car.
 - **Layer > Logo > Replace Contents** puts a new file in the same place, size and angle.
-- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects). Opened again in this app, or in Photoshop, they are still logos.
-- To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask to hide parts of it without losing the original.
+- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects), and open as logos again here or in Photoshop.
+- To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask.
 
 ## Image editor
 
 - **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a colour or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
-- **Image > Image Size** (Ctrl+Alt+I) in pixels or percent, **Canvas Size** (Ctrl+Alt+C) with an anchor and a colour for the new area, **Crop to Selection**, **Trim Transparent Edges**, **Rotate Canvas** (90°, 180°, flip). Logos and text are redrawn at the new size rather than resampled, and turning or flipping the canvas moves pixels exactly.
+- **Image > Image Size** (Ctrl+Alt+I) in pixels or percent, **Canvas Size** (Ctrl+Alt+C) with an anchor and a colour for the new area, **Crop to Selection**, **Trim Transparent Edges**, **Rotate Canvas** (90°, 180°, flip). Logos and text are redrawn at the new size. Turning or flipping the canvas doesn't resample.
 - **Crop tool** (C): drag a box, move it or drag its handles, pick a ratio (1:1, 4:3, 16:9 and others) or hold Shift to keep the current one, type exact values in the options bar, then press Enter or double-click. Esc resets. Dragging outside the canvas adds transparent space.
 - **File > Export Image** (Ctrl+Alt+Shift+E) writes .png, .jpg, .webp or .tga.
 

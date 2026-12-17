@@ -253,7 +253,7 @@ function NewDialog() {
       </div>
       <p className="small muted">
         {image
-          ? 'A plain image for photos, logos and graphics. Export it as PNG, JPG, WebP or TGA, or save the layers as a .psd.'
+          ? 'Exports PNG, JPG, WebP or TGA. File > Save keeps the layers as a .psd.'
           : game === 'iracing'
             ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing. For a real car, start from its template (File > New From Template).'
             : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
@@ -594,7 +594,7 @@ export function Welcome() {
           </button>
           <button className="card" onClick={() => void editor.command('new-image')}>
             <b>New image</b>
-            <span>A blank canvas for photos, logos and graphics, at any size. Exports .png, .jpg, .webp, .tga or .psd.</span>
+            <span>Blank canvas, any size. Exports .png, .jpg, .webp, .tga or .psd.</span>
           </button>
           <button className="card" onClick={() => void editor.command('open')}>
             <b>Open file</b>
