@@ -144,6 +144,18 @@ Ctrl+E exports without the window. When the check finds something, a message aft
 
 LMU's guide says the number plates, the Levels layer and the carbon areas must not be changed. When an LMU template opens, those layers (and the class stickers, car stickers and display panel position) are locked and marked **Template** in the Layers panel. The export window says if one has been moved, hidden, deleted or painted on since. If that was on purpose, **The changes are intended** takes the current state as the new reference. The reference is saved in the .psd.
 
+## Update Template
+
+When a car gets a new template, **File > Update Template...** moves the open livery onto it. Pick the new template's .psd (the same size as the open file). The window shows:
+
+- **Swipe**: the livery under the old wire and under the new one, with a divider to drag across.
+- **UV Parts**: the parts of the new layout that moved (green), changed shape (orange) or are new (blue), over the livery. Both files need their Mask layer for this.
+- **Template Layers**: the wire, mask, number plates, carbon and other template layers that changed, are new or are gone. Tick the ones to take from the new template. Your own paint, logos and text are never replaced.
+
+**Move paint with moved parts** takes the paint, logos and text on a part that moved to where the part is now. Paint on a part that changed shape stays where it was: look at those parts in 3D. Logos wrapped on the car stay where they are.
+
+The update is one step to undo. The new template's parts become the reference for the export check, and the .psd remembers which template it is on.
+
 ## Approval sheet
 
 **File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
@@ -160,6 +172,7 @@ The **Versions** tab lists them with a picture of the car. Pick one to:
 
 The approval sheet takes the newest version's name. Save As to a new name starts a new list; the old folder stays where it is.
 
+## Roster sets
 
 One design, a whole grid of cars:
 

@@ -13,6 +13,7 @@ import { joinPath } from '../io/files'
 import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
+import { TemplateUpdateDialog } from './TemplateUpdateDialog'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
@@ -1217,6 +1218,8 @@ export function ExtraDialogs() {
       return <CompareDialog />
     case 'roster':
       return <RosterDialog />
+    case 'update-template':
+      return <TemplateUpdateDialog />
     default:
       return null
   }

@@ -189,7 +189,7 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   }
   nextTextId = maxId + 1
   psd.children = doc.root.children.map((c) => convertLayer(c, doc, files))
-  const xmp = writeAppXmp(res.xmpMetadata as string | undefined, { decals, template: doc.templateMarks, texts, roster: doc.roster })
+  const xmp = writeAppXmp(res.xmpMetadata as string | undefined, { decals, template: doc.templateMarks, texts, roster: doc.roster, templateInfo: doc.templateName ? { name: doc.templateName } : undefined })
   texts = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata

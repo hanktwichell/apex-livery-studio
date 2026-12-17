@@ -1735,3 +1735,60 @@ textarea.roster-text {
 .cmp-path {
   word-break: break-word;
 }
+
+/* Update Template */
+.tu-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-left: 2px solid var(--bg4);
+  padding-left: 6px;
+}
+.tu-row.changed {
+  border-color: #ff2bd6;
+}
+.tu-row.new {
+  border-color: var(--ok);
+}
+.tu-row.removed {
+  border-color: var(--err);
+}
+.tu-row.same {
+  color: var(--text2);
+}
+.tu-name {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+.tu-status {
+  font-size: 11px;
+  color: var(--text2);
+}
+.tu-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tu-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+.tu-key.moved {
+  background: rgb(70, 200, 110);
+}
+.tu-key.changed {
+  background: rgb(240, 150, 40);
+}
+.tu-key.new {
+  background: rgb(70, 150, 240);
+}

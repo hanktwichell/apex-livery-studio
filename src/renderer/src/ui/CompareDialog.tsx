@@ -12,7 +12,7 @@ type Mode = 'side' | 'swipe' | 'diff'
 type Show = 'flat' | CameraView
 
 /** Image pixels per screen pixel and the image point at the pane's centre; null fits the image. */
-interface View {
+export interface View {
   k: number
   cx: number
   cy: number
@@ -46,7 +46,7 @@ interface PaneProps {
   setSplit?: (s: number) => void
 }
 
-function Pane({ images, labels, view, setView, split, setSplit }: PaneProps) {
+export function Pane({ images, labels, view, setView, split, setSplit }: PaneProps) {
   const wrap = useRef<HTMLDivElement>(null)
   const cv = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ w: 1, h: 1 })

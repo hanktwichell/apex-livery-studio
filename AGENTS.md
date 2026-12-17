@@ -15,6 +15,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
+- Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout.
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
