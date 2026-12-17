@@ -6,11 +6,11 @@ import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 // Finish presets. Values feed MeshPhysicalMaterial maps:
 // R = clearcoat, G = roughness, B = metalness.
 export const FINISHES = {
-  gloss: { label: 'Gloss paint', metal: 0.0, rough: 0.35, coat: 1.0 },
-  metallic: { label: 'Metallic paint', metal: 0.6, rough: 0.35, coat: 1.0 },
+  gloss: { label: 'Gloss Paint', metal: 0.0, rough: 0.35, coat: 1.0 },
+  metallic: { label: 'Metallic Paint', metal: 0.6, rough: 0.35, coat: 1.0 },
   pearl: { label: 'Pearl', metal: 0.35, rough: 0.25, coat: 1.0 },
-  satin: { label: 'Satin wrap', metal: 0.15, rough: 0.5, coat: 0.25 },
-  matte: { label: 'Matte wrap', metal: 0.0, rough: 0.85, coat: 0.0 },
+  satin: { label: 'Satin Wrap', metal: 0.15, rough: 0.5, coat: 0.25 },
+  matte: { label: 'Matte Wrap', metal: 0.0, rough: 0.85, coat: 0.0 },
   chrome: { label: 'Chrome', metal: 1.0, rough: 0.06, coat: 0.0 },
   carbon: { label: 'Carbon', metal: 0.15, rough: 0.3, coat: 1.0 },
   sticker: { label: 'Sticker', metal: 0.0, rough: 0.45, coat: 0.6 },
@@ -19,11 +19,11 @@ export const FINISHES = {
 // LMU region map colours (customskin_region.tga). Pixels are classified by
 // thresholding each channel at 50%, so anti-aliased edges snap to a region.
 export const REGIONS = [
-  { id: 'base', label: 'Base (black)', bits: 0b000, finish: 'metallic' },
-  { id: 'carbon', label: 'Carbon (red)', bits: 0b100, finish: 'carbon' },
-  { id: 'option1', label: 'Option 1 (green)', bits: 0b010, finish: 'chrome' },
-  { id: 'option2', label: 'Option 2 (blue)', bits: 0b001, finish: 'matte' },
-  { id: 'stickers', label: 'Stickers (white)', bits: 0b111, finish: 'sticker' },
+  { id: 'base', label: 'Base (Black)', bits: 0b000, finish: 'metallic' },
+  { id: 'carbon', label: 'Carbon (Red)', bits: 0b100, finish: 'carbon' },
+  { id: 'option1', label: 'Option 1 (Green)', bits: 0b010, finish: 'chrome' },
+  { id: 'option2', label: 'Option 2 (Blue)', bits: 0b001, finish: 'matte' },
+  { id: 'stickers', label: 'Stickers (White)', bits: 0b111, finish: 'sticker' },
 ];
 
 const tga = new TGALoader();
@@ -33,12 +33,20 @@ export async function decodeImage(file) {
   const name = (file.name || '').toLowerCase();
   let canvas;
   if (name.endsWith('.tga')) {
-    const { data, width, height } = tga.parse(await file.arrayBuffer());
+    let parsed;
+    try {
+      parsed = tga.parse(await file.arrayBuffer());
+    } catch {
+      throw new Error('it is not a valid TGA file');
+    }
+    const { data, width, height } = parsed;
     canvas = makeCanvas(width, height);
     const pixels = new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength);
     canvas.getContext('2d').putImageData(new ImageData(opaque(pixels), width, height), 0, 0);
   } else {
-    const bitmap = await createImageBitmap(file, { premultiplyAlpha: 'none' });
+    const bitmap = await createImageBitmap(file, { premultiplyAlpha: 'none' }).catch(() => {
+      throw new Error('it is not a supported image file');
+    });
     canvas = makeCanvas(bitmap.width, bitmap.height);
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#000';

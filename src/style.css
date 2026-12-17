@@ -82,15 +82,6 @@ body.resizing #views { pointer-events: none; }
 #viewport[hidden], #uv-canvas[hidden] { display: none; }
 #uv-canvas { align-self: center; image-rendering: auto; }
 
-#drop-hint {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  pointer-events: none;
-}
-#drop-hint[hidden] { display: none; }
 body.dragging #stage { outline: 2px dashed var(--accent); outline-offset: -8px; }
 
 #status {
@@ -119,7 +110,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 details { margin-top: 8px; }
 summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
-#watch-info:empty, #game-info:empty { display: none; }
+#watch-info:empty, #game-info:empty, #model-info:empty { display: none; }
+#track-controls[hidden] { display: none; }
+.slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin-bottom: 8px; }
+.slider output { font-variant-numeric: tabular-nums; color: var(--muted); }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; }
 
 #game-view { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: grid; place-items: center; padding: 8px; }
 #game-view[hidden] { display: none; }
@@ -130,13 +125,10 @@ summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
 #game-canvas.selecting { cursor: crosshair; }
 #crop-box { position: absolute; border: 2px solid var(--accent); background: rgba(225, 6, 0, 0.12); pointer-events: none; }
 #crop-box[hidden] { display: none; }
-#crop-hint { position: absolute; top: 8px; left: 8px; margin: 0; padding: 6px 10px; background: #2e323b; border-radius: 6px; }
-#crop-hint[hidden] { display: none; }
 #game-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
 #game-tools[hidden] { display: none; }
 #game-tools button { width: auto; margin: 0; text-align: center; }
 #game-tools button[hidden] { display: none; }
-#game-empty { max-width: 420px; text-align: center; color: var(--muted); }
-#game-empty[hidden] { display: none; }
-#game-empty button { text-align: center; }
+#capture { width: auto; text-align: center; }
+#capture[hidden] { display: none; }
 #status.ok { background: #1d3a26; border-color: #2b6b3d; }

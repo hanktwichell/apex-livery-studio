@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   FINISHES, REGIONS, decodeImage, canvasTexture, classifyRegions,
   buildSurfaceCanvas, checkerCanvas,
@@ -11,6 +10,7 @@ import {
 import { drawUVWireframe, uvInRangeRatio, exportUVPng, uvAttributeName } from './uv.js';
 import { canvasToTga } from './tga.js';
 import { GameView } from './gameview.js';
+import { Lighting, TIME_PRESETS, WEATHER, formatClock } from './lighting.js';
 import {
   ShowroomLink, FileWatcher, canWriteFolders, canPickFiles, loadSettings, saveSettings,
   gameState, requestReload, captureWindow,
@@ -47,17 +47,13 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 viewport.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1b1d22);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-sun.position.set(3, 6, 4);
-scene.add(sun, state.rig);
+scene.add(state.rig);
+const lighting = new Lighting(renderer, scene);
 
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
 camera.position.set(6, 2.5, 6);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-let grid = null;
 
 const liveryMaterial = new THREE.MeshPhysicalMaterial({
   metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.06,
@@ -89,6 +85,7 @@ function fitCamera() {
 
 renderer.setAnimationLoop(() => {
   controls.update();
+  lighting.autoExpose(camera);
   renderer.render(scene, camera);
 });
 
@@ -133,13 +130,15 @@ async function loadModel(file) {
   }
   state.model = gltf.scene;
   state.modelName = file.name;
+  state.model.traverse((o) => {
+    if (o.isMesh) o.castShadow = o.receiveShadow = true;
+  });
   state.rig.add(state.model);
   collectGroups();
   fillUVChannels();
   applyMaterials();
   frame();
   renderModelInfo();
-  $('drop-hint').hidden = true;
 }
 
 function collectGroups() {
@@ -195,9 +194,7 @@ function frame() {
   camera.position.set(1.7, 0.8 + size.y * 0.4, 1.7); // default three-quarter angle
   fitRadius = radius;
   fitCamera();
-  if (grid) scene.remove(grid);
-  grid = new THREE.GridHelper(radius * 6, 24, 0x3a3f4a, 0x2a2e36);
-  scene.add(grid);
+  lighting.fit(radius, controls.target, size);
 }
 
 // ---------- side panel ----------
@@ -206,7 +203,7 @@ function renderModelInfo() {
   let tris = 0;
   for (const g of state.groups.values()) tris += g.tris;
   $('model-info').textContent =
-    `${state.modelName}: ${Math.round(tris).toLocaleString()} triangles, ${state.groups.size} materials`;
+    `${state.modelName}\n${Math.round(tris).toLocaleString()} tris, ${state.groups.size} materials`;
 }
 
 function renderMaterialList() {
@@ -236,7 +233,7 @@ function fillUVChannels() {
     }
   }
   if (!found.size) found.add(0);
-  for (const c of [...found].sort()) select.add(new Option(`UV set ${c}`, c));
+  for (const c of [...found].sort()) select.add(new Option(`UV${c}`, c));
   state.uvChannel = Math.min(...found);
   select.value = state.uvChannel;
   applyUVSettings();
@@ -246,14 +243,16 @@ function renderUVInfo() {
   const meshes = liveryMeshes();
   if (!meshes.length) { $('uv-info').textContent = ''; return; }
   const ratio = uvInRangeRatio(meshes, state.uvChannel);
-  $('uv-info').textContent = `${(ratio * 100).toFixed(1)}% of livery UVs inside the template square (0 to 1)`;
+  $('uv-info').textContent = `In 0-1 Space: ${(ratio * 100).toFixed(1)}%`;
   $('uv-info').classList.toggle('warn', ratio < 0.98);
 }
 
 function renderLiveryInfo() {
-  const parts = [`Paint: ${state.liveryName} (${state.liveryCanvas.width}×${state.liveryCanvas.height})`];
-  parts.push(state.regions ? `Regions: ${state.regionName}` : 'Regions: none, whole livery uses the base finish');
-  $('livery-info').textContent = parts.join('\n');
+  const { width, height } = state.liveryCanvas;
+  $('livery-info').textContent = [
+    state.liveryLoaded ? `Livery: ${state.liveryName} (${width} × ${height})` : 'Livery: None',
+    `Region Map: ${state.regions ? state.regionName : 'None'}`,
+  ].join('\n');
 }
 
 function renderFinishList() {
@@ -291,7 +290,6 @@ function setView(view) {
   state.view = view;
   $('viewport').hidden = view !== '3d';
   $('uv-canvas').hidden = view !== 'uv';
-  $('drop-hint').hidden = view !== '3d' || Boolean(state.model);
   for (const b of document.querySelectorAll('#tabs button[data-view]')) b.classList.toggle('active', b.dataset.view === view);
   if (view === 'uv') drawUVView(); else resize();
 }
@@ -376,12 +374,18 @@ async function openFile(file, handle) {
     if (/\.(glb|gltf)$/.test(name)) await loadModel(file);
     else if (/region/.test(name)) await loadRegion(file, handle);
     else if (/\.(tga|png|jpe?g|webp)$/.test(name)) await loadLivery(file, handle);
-    else throw new Error('unsupported file type');
+    else throw new Error('it is not a supported file type');
     setStatus('');
   } catch (err) {
     console.error(err);
-    setStatus(`Could not open ${file.name}: ${err.message}`);
+    setStatus(`Could not open "${file.name}" because ${because(err)}.`);
   }
+}
+
+// "Could not X because <reason>." with the reason as a lower-case clause.
+function because(err) {
+  const msg = String(err?.message || err || 'of an unknown error').replace(/\.$/, '');
+  return /^[A-Z][a-z]/.test(msg) ? msg[0].toLowerCase() + msg.slice(1) : msg;
 }
 
 let statusTimer = 0;
@@ -409,8 +413,9 @@ function bindFileInput(id, handler) {
 }
 
 bindFileInput('file-model', openFile);
-bindFileInput('file-livery', (f) => loadLivery(f).catch((err) => setStatus(`Could not open ${f.name}: ${err.message}`)));
-bindFileInput('file-region', (f) => loadRegion(f).catch((err) => setStatus(`Could not open ${f.name}: ${err.message}`)));
+bindFileInput('file-livery', (f) => loadLivery(f).catch((err) => setStatus(`Could not open "${f.name}" because ${because(err)}.`)));
+bindFileInput('file-region', (f) => loadRegion(f).catch((err) => setStatus(`Could not open "${f.name}" because ${because(err)}.`)));
+$('open-model').addEventListener('click', () => $('file-model').click());
 
 // Chrome and Edge: open through the file picker to keep a handle for watching.
 // Other browsers fall back to a plain file input (no watching).
@@ -429,7 +434,7 @@ function bindOpenButton(id, inputId, load) {
       await load(file, handle);
       setStatus('');
     } catch (err) {
-      setStatus(`Could not open ${file.name}: ${err.message}`);
+      setStatus(`Could not open "${file.name}" because ${because(err)}.`);
     }
   });
 }
@@ -465,37 +470,36 @@ const watcher = new FileWatcher(async (changed) => {
       if (key === 'livery') await loadLivery(file);
       else await loadRegion(file);
     } catch (err) {
-      return setStatus(`Could not reload ${file.name}: ${err.message}`);
+      return setStatus(`Could not update "${file.name}" because ${because(err)}.`);
     }
   }
   if (settings.autoSend && linkState === 'ready') await sendToGame();
-  else setStatus(`Reloaded ${changed.map(([, f]) => f.name).join(' and ')}`, true);
+  else setStatus(`Updated ${changed.map(([, f]) => f.name).join(', ')}`, true);
 });
 
 async function sendToGame() {
   if (sending) return;
-  if (!state.liveryLoaded) return setStatus('Open a livery first.');
+  if (!state.liveryLoaded) return setStatus('Could not send to LMU because no livery is open.');
   if (!canWriteFolders) return downloadGameFiles();
-  if (linkState !== 'ready') return setStatus('Choose the LMU folder first.');
+  if (linkState !== 'ready') return setStatus('Could not send to LMU because no LMU folder is set.');
   sending = true;
   renderShowroom();
   try {
     const { files, backup } = await link.send(state.liveryCanvas, state.regionCanvas);
     await watcher.resync(); // our own write is not a new save
-    let msg = `Sent ${files.join(' and ')} to LMU`;
-    if (backup) msg += ` (previous files in Backups\\${backup})`;
+    const msg = backup ? `Sent to LMU (backup: Backups\\${backup})` : 'Sent to LMU';
     if (settings.autoReload && settings.reloadRequest) {
       try {
         await requestReload(settings);
-        setStatus(`${msg}, showroom reloaded.`, true);
+        setStatus(`${msg}, reloaded`, true);
       } catch (err) {
-        setStatus(`${msg}, but the reload request failed: ${err.message}`);
+        setStatus(`${msg}. Could not reload because ${because(err)}.`);
       }
     } else {
-      setStatus(`${msg}. Press RELOAD in the showroom.`, true);
+      setStatus(msg, true);
     }
   } catch (err) {
-    setStatus(`Send failed: ${err.message}`);
+    setStatus(`Could not send to LMU because ${because(err)}.`);
   } finally {
     sending = false;
     renderShowroom();
@@ -506,25 +510,23 @@ async function sendToGame() {
 function downloadGameFiles() {
   download(new Blob([canvasToTga(state.liveryCanvas)]), 'customskin.tga');
   if (state.regionCanvas) download(new Blob([canvasToTga(state.regionCanvas)]), 'customskin_region.tga');
-  setStatus('Copy the downloaded files into UserData\\Liveries, then press RELOAD in the showroom.', true);
+  setStatus(state.regionCanvas ? 'Downloaded customskin.tga, customskin_region.tga' : 'Downloaded customskin.tga', true);
 }
 
 function renderShowroom() {
   const info = $('folder-info');
-  if (!canWriteFolders) info.textContent = 'Writing into the game folder needs Chrome or Edge. Here the files download instead.';
-  else if (linkState === 'ready') info.textContent = `LMU folder: ${link.label}`;
-  else if (linkState === 'needs-permission') info.textContent = `LMU folder: ${link.label} (needs access again)`;
-  else info.textContent = 'LMU folder: not set';
+  if (!canWriteFolders) info.textContent = 'LMU Folder: Not Available';
+  else if (linkState === 'ready') info.textContent = `LMU Folder: ${link.label}`;
+  else if (linkState === 'needs-permission') info.textContent = `LMU Folder: ${link.label} (Disconnected)`;
+  else info.textContent = 'LMU Folder: None';
   const choose = $('choose-folder');
   choose.hidden = !canWriteFolders;
-  choose.textContent = { ready: 'Change LMU folder', 'needs-permission': 'Reconnect LMU folder' }[linkState] || 'Choose LMU folder';
-  $('send').textContent = canWriteFolders ? 'Send to LMU' : 'Download game files';
+  choose.textContent = linkState === 'needs-permission' ? 'Reconnect LMU Folder' : 'Set LMU Folder...';
+  $('send').textContent = canWriteFolders ? 'Send to LMU' : 'Download Game Files';
   $('send').disabled = sending || !state.liveryLoaded || (canWriteFolders && linkState !== 'ready');
   $('auto-send').disabled = !canWriteFolders;
   const watched = watcher.names();
-  $('watch-info').textContent = watched.length
-    ? `Watching ${watched.join(' and ')} for saves`
-    : canPickFiles ? '' : 'Saves are picked up automatically only in Chrome or Edge.';
+  $('watch-info').textContent = watched.length ? `Watching: ${watched.join(', ')}` : '';
 }
 
 $('choose-folder').addEventListener('click', async () => {
@@ -534,9 +536,8 @@ $('choose-folder').addEventListener('click', async () => {
       await link.choose();
       linkState = 'ready';
     }
-    setStatus(`LMU folder: ${link.label}`, true);
   } catch (err) {
-    if (err.name !== 'AbortError') setStatus(`Could not use that folder: ${err.message}`);
+    if (err.name !== 'AbortError') setStatus(`Could not use the folder because ${because(err)}.`);
   }
   renderShowroom();
 });
@@ -560,19 +561,19 @@ bindSetting('reload-body', 'reloadBody');
 if (settings.reloadRequest) $('reload-settings').open = true;
 
 $('test-game').addEventListener('click', async () => {
-  $('game-info').textContent = 'Asking LMU...';
+  $('game-info').textContent = 'Connecting...';
   try {
-    const s = await gameState();
-    $('game-info').textContent = `LMU answered.\n${JSON.stringify(s).slice(0, 240)}`;
+    await gameState();
+    $('game-info').textContent = 'Connected';
   } catch (err) {
-    $('game-info').textContent = `No answer from LMU (${err.message}). Is the game running, and is this page served by npm run dev?`;
+    $('game-info').textContent = `Could not connect to LMU because ${because(err)}.`;
   }
 });
 $('test-reload').addEventListener('click', async () => {
   try {
-    $('game-info').textContent = `Reload request sent (HTTP ${await requestReload(settings)}).`;
+    $('game-info').textContent = `Reloaded (HTTP ${await requestReload(settings)})`;
   } catch (err) {
-    $('game-info').textContent = `Reload request failed: ${err.message}`;
+    $('game-info').textContent = `Could not reload because ${because(err)}.`;
   }
 });
 
@@ -589,10 +590,9 @@ const gameView = new GameView({
 function renderGameTools() {
   const live = Boolean(stream);
   $('game-canvas').hidden = !live;
-  $('game-empty').hidden = live;
+  $('capture').hidden = live;
   $('game-tools').hidden = !live;
-  $('crop-hint').hidden = !gameView.selecting;
-  $('crop').textContent = gameView.selecting ? 'Cancel crop' : gameView.crop ? 'Re-crop' : 'Crop to car';
+  $('crop').textContent = gameView.selecting ? 'Cancel' : 'Crop';
   $('full-frame').hidden = gameView.selecting || !gameView.crop;
 }
 
@@ -618,10 +618,52 @@ $('capture').addEventListener('click', async () => {
   try {
     await attachStream(await captureWindow());
   } catch (err) {
-    if (err.name !== 'NotAllowedError') setStatus(`Capture failed: ${err.message}`);
+    if (err.name !== 'NotAllowedError') setStatus(`Could not capture the game window because ${because(err)}.`);
   }
 });
 $('stop-capture').addEventListener('click', stopCapture);
+window.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'c' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest?.('input, select, textarea') || !stream || $('game-view').hidden) return;
+  if (gameView.selecting) gameView.cancelSelect();
+  else gameView.beginSelect();
+});
+
+// ---------- lighting panel ----------
+
+const presetSelect = $('light-preset');
+presetSelect.add(new Option('Custom', ''));
+for (const p of TIME_PRESETS) presetSelect.add(new Option(`${p.label} (${formatClock(p.time)})`, p.time));
+for (const w of WEATHER) $('light-weather').add(new Option(w.label, w.id));
+
+function renderLighting() {
+  const s = lighting.settings;
+  $('light-mode').value = s.mode;
+  $('track-controls').hidden = s.mode !== 'track';
+  $('light-time').value = s.time;
+  $('time-out').textContent = formatClock(s.time);
+  const preset = TIME_PRESETS.find((p) => Math.abs(p.time - s.time) < 0.01);
+  presetSelect.value = preset ? String(preset.time) : '';
+  $('light-heading').value = s.heading;
+  $('heading-out').textContent = `${Math.round(s.heading)}°`;
+  $('light-weather').value = s.weather;
+  $('light-exposure').value = s.exposure;
+  $('exposure-out').textContent = `${s.exposure >= 0 ? '+' : ''}${s.exposure.toFixed(2)}`;
+}
+
+function setLighting(patch) {
+  lighting.update(patch);
+  renderLighting();
+}
+
+$('light-mode').addEventListener('change', (e) => setLighting({ mode: e.target.value }));
+presetSelect.addEventListener('change', (e) => { if (e.target.value) setLighting({ time: Number(e.target.value) }); });
+$('light-time').addEventListener('input', (e) => setLighting({ time: Number(e.target.value) }));
+$('light-heading').addEventListener('input', (e) => setLighting({ heading: Number(e.target.value) }));
+$('light-weather').addEventListener('change', (e) => setLighting({ weather: e.target.value }));
+$('light-exposure').addEventListener('input', (e) => setLighting({ exposure: Number(e.target.value) }));
+$('light-exposure').addEventListener('dblclick', () => setLighting({ exposure: 0 }));
+renderLighting();
 $('crop').addEventListener('click', () => (gameView.selecting ? gameView.cancelSelect() : gameView.beginSelect()));
 $('full-frame').addEventListener('click', () => gameView.resetCrop());
 
@@ -643,6 +685,8 @@ if (import.meta.env.DEV) {
     send: sendToGame,
     attachStream,
     gameView,
+    lighting,
+    camera,
     settings,
   };
 }
@@ -661,7 +705,7 @@ $('double-sided').addEventListener('change', (e) => {
 });
 $('export-uv').addEventListener('click', async () => {
   const meshes = liveryMeshes();
-  if (!meshes.length) return setStatus('Load a model first.');
+  if (!meshes.length) return setStatus('Could not export the UV layout because no model is open.');
   const base = state.modelName.replace(/\.[^.]+$/, '') || 'model';
   download(await exportUVPng(meshes, { channel: state.uvChannel, flipV: state.flipV }), `${base}_uv.png`);
 });
@@ -686,7 +730,7 @@ async function openFromQuery() {
       else if (key === 'livery') await loadLivery(file);
       else await loadRegion(file);
     } catch (err) {
-      setStatus(`Could not open ${url}: ${err.message}`);
+      setStatus(`Could not open "${url}" because ${because(err)}.`);
     }
   }
 }

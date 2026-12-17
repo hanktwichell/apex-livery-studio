@@ -3,22 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LMU Paint Booth: 3D preview</title>
+  <title>LMU Paint Booth</title>
 </head>
 <body>
   <aside id="panel">
     <h1>LMU Paint Booth</h1>
 
     <section>
-      <h2>Car model</h2>
-      <label class="file">Open .glb<input type="file" id="file-model" accept=".glb,.gltf" /></label>
-      <p id="model-info" class="muted">No model loaded. Put meshes in <code>models/</code>, never in git.</p>
+      <h2>Model</h2>
+      <button id="open-model">Open Model...</button>
+      <input type="file" id="file-model" accept=".glb,.gltf" hidden />
+      <p id="model-info" class="muted pre"></p>
     </section>
 
     <section>
       <h2>Livery</h2>
-      <button id="open-livery">Open livery (customskin)</button>
-      <button id="open-region">Open region map (customskin_region)</button>
+      <button id="open-livery">Open Livery...</button>
+      <button id="open-region">Open Region Map...</button>
       <input type="file" id="file-livery" accept=".tga,.png,.jpg,.jpeg,.webp" hidden />
       <input type="file" id="file-region" accept=".tga,.png,.webp" hidden />
       <p id="livery-info" class="muted pre"></p>
@@ -26,54 +27,70 @@
     </section>
 
     <section>
-      <h2>Showroom link</h2>
-      <p id="folder-info" class="muted">LMU folder: not set</p>
-      <button id="choose-folder">Choose LMU folder</button>
-      <button id="send" class="primary" disabled>Send to LMU</button>
-      <label class="check"><input type="checkbox" id="auto-send" /><span>Send when the opened files are saved</span></label>
+      <h2>Showroom Link</h2>
+      <p id="folder-info" class="muted"></p>
+      <button id="choose-folder">Set LMU Folder...</button>
+      <button id="send" class="primary" title="Send to LMU (Ctrl+Enter)" disabled>Send to LMU</button>
+      <label class="check"><input type="checkbox" id="auto-send" /><span>Send on Save</span></label>
       <details id="reload-settings">
-        <summary>Showroom reload</summary>
-        <label class="stack"><span>Reload request</span><input id="reload-request" placeholder="POST /rest/..." spellcheck="false" /></label>
-        <label class="stack"><span>Body (optional JSON)</span><input id="reload-body" spellcheck="false" /></label>
-        <label class="check"><input type="checkbox" id="auto-reload" /><span>Call it after each send</span></label>
+        <summary>Reload Request</summary>
+        <label class="stack"><span>Request</span><input id="reload-request" placeholder="POST /rest/..." spellcheck="false" /></label>
+        <label class="stack"><span>Body</span><input id="reload-body" spellcheck="false" /></label>
+        <label class="check"><input type="checkbox" id="auto-reload" /><span>Reload After Send</span></label>
         <div class="buttons">
-          <button id="test-game">Test connection</button>
-          <button id="test-reload">Reload now</button>
+          <button id="test-game">Test Connection</button>
+          <button id="test-reload">Reload Now</button>
         </div>
         <p id="game-info" class="muted pre"></p>
       </details>
     </section>
 
     <section>
-      <h2>Livery materials</h2>
-      <div id="material-list" class="list"></div>
-      <p class="muted">Tick the materials that use the livery texture.</p>
+      <h2>Lighting</h2>
+      <label class="row"><span>Mode</span>
+        <select id="light-mode"><option value="showroom">Studio</option><option value="track">Circuit de la Sarthe</option></select>
+      </label>
+      <div id="track-controls">
+        <label class="row"><span>Preset</span><select id="light-preset"></select></label>
+        <label class="slider"><span>Time</span><output id="time-out"></output>
+          <input type="range" id="light-time" min="0" max="23.75" step="0.25" /></label>
+        <label class="slider"><span>Heading</span><output id="heading-out"></output>
+          <input type="range" id="light-heading" min="0" max="359" step="1" /></label>
+        <label class="row"><span>Weather</span><select id="light-weather"></select></label>
+      </div>
+      <label class="slider"><span>Exposure</span><output id="exposure-out"></output>
+        <input type="range" id="light-exposure" min="-2" max="2" step="0.05" /></label>
     </section>
 
     <section>
-      <h2>UV mapping</h2>
-      <label class="row"><span>UV set</span><select id="uv-channel"><option value="0">UV set 0</option></select></label>
-      <label class="check"><input type="checkbox" id="flip-v" /><span>Flip V</span></label>
+      <h2>Livery Materials</h2>
+      <div id="material-list" class="list"></div>
+    </section>
+
+    <section>
+      <h2>UV Mapping</h2>
+      <label class="row"><span>UV Set</span><select id="uv-channel"><option value="0">UV0</option></select></label>
+      <label class="check"><input type="checkbox" id="flip-v" /><span>Flip Vertical</span></label>
       <p id="uv-info" class="muted"></p>
     </section>
 
     <section>
-      <h2>Region finishes</h2>
+      <h2>Region Finishes</h2>
       <div id="finish-list" class="list"></div>
     </section>
 
     <section>
       <h2>Orientation</h2>
-      <label class="row"><span>Up axis</span><select id="up-axis"><option value="y">Y up</option><option value="z">Z up</option></select></label>
-      <label class="check"><input type="checkbox" id="mirror" /><span>Mirror left/right</span></label>
-      <label class="check"><input type="checkbox" id="double-sided" /><span>Double-sided livery</span></label>
+      <label class="row"><span>Up Axis</span><select id="up-axis"><option value="y">Y Up</option><option value="z">Z Up</option></select></label>
+      <label class="check"><input type="checkbox" id="mirror" /><span>Flip Horizontal</span></label>
+      <label class="check"><input type="checkbox" id="double-sided" /><span>Double-Sided</span></label>
     </section>
 
     <section>
       <h2>Export</h2>
       <div class="buttons">
-        <button id="export-uv">UV layout PNG</button>
-        <button id="screenshot">Screenshot</button>
+        <button id="export-uv">Export UV Layout</button>
+        <button id="screenshot">Export Screenshot</button>
       </div>
     </section>
   </aside>
@@ -81,29 +98,24 @@
   <main id="stage">
     <nav id="tabs">
       <button data-view="3d" class="active">3D</button>
-      <button data-view="uv">UV layout</button>
-      <button id="toggle-game" class="toggle" title="Show the LMU window beside the 3D view">Game window</button>
+      <button data-view="uv">UV Layout</button>
+      <button id="toggle-game" class="toggle">Game Window</button>
     </nav>
     <div id="views">
       <div id="main-view">
         <div id="viewport"></div>
         <canvas id="uv-canvas" hidden></canvas>
-        <div id="drop-hint">Drop a car .glb, a livery and a region map anywhere</div>
       </div>
-      <div id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
+      <div id="splitter" role="separator" aria-orientation="vertical" hidden></div>
       <div id="game-view" hidden>
         <video id="game-video" muted playsinline></video>
         <canvas id="game-canvas" hidden></canvas>
         <div id="crop-box" hidden></div>
-        <div id="game-empty">
-          <p>Show the LMU window here while you paint. Run LMU windowed or borderless, open the car in the showroom, then pick its window.</p>
-          <button id="capture">Capture LMU window</button>
-        </div>
-        <p id="crop-hint" hidden>Drag a box around the car. Esc cancels.</p>
+        <button id="capture">Capture Game Window...</button>
         <div id="game-tools" hidden>
-          <button id="crop">Crop to car</button>
-          <button id="full-frame" hidden>Full frame</button>
-          <button id="stop-capture">Stop capture</button>
+          <button id="crop" title="Crop (C)">Crop</button>
+          <button id="full-frame" hidden>Clear Crop</button>
+          <button id="stop-capture">Stop Capture</button>
         </div>
       </div>
     </div>

@@ -49,7 +49,7 @@ async function resolveLiveries(picked) {
       label: `${picked.name}\\UserData\\Liveries`,
     };
   }
-  throw new Error('no UserData folder there. Pick the Le Mans Ultimate install folder or UserData\\Liveries.');
+  throw new Error('it is not a Le Mans Ultimate folder');
 }
 
 async function writeFile(dir, name, data) {
@@ -104,7 +104,7 @@ export class ShowroomLink {
   // loaded (otherwise the game keeps its current one). The first send of a
   // session copies the files already there to Backups\<UTC time>.
   async send(liveryCanvas, regionCanvas) {
-    if (!this.dir) throw new Error('choose the LMU folder first');
+    if (!this.dir) throw new Error('no LMU folder is set');
     const files = [[SKIN_FILE, canvasToTga(liveryCanvas)]];
     if (regionCanvas) files.push([REGION_FILE, canvasToTga(regionCanvas)]);
     let backup = null;
@@ -141,7 +141,7 @@ export class ShowroomLink {
 
 export async function gameState() {
   const res = await fetch('/lmu/rest/sessions/GetGameState', { cache: 'no-store' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`the game did not respond (HTTP ${res.status})`);
   return res.json();
 }
 
@@ -149,7 +149,7 @@ export async function gameState() {
 // documented by Studio 397; see docs/showroom-link.md for how to find it.
 export async function requestReload({ reloadRequest, reloadBody }) {
   const match = /^\s*(GET|POST|PUT|PATCH)\s+(\/\S*)\s*$/i.exec(reloadRequest || '');
-  if (!match) throw new Error('reload request must look like "POST /rest/..."');
+  if (!match) throw new Error('the request is not in the form "POST /rest/..."');
   const [, method, path] = match;
   const body = reloadBody?.trim() || undefined;
   const res = await fetch(`/lmu${path}`, {
@@ -157,7 +157,7 @@ export async function requestReload({ reloadRequest, reloadBody }) {
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body,
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`the game returned HTTP ${res.status}`);
   return res.status;
 }
 
