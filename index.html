@@ -17,9 +17,31 @@
 
     <section>
       <h2>Livery</h2>
-      <label class="file">Open customskin.tga<input type="file" id="file-livery" accept=".tga,.png,.jpg,.jpeg,.webp" /></label>
-      <label class="file">Open customskin_region.tga<input type="file" id="file-region" accept=".tga,.png,.webp" /></label>
+      <button id="open-livery">Open livery (customskin)</button>
+      <button id="open-region">Open region map (customskin_region)</button>
+      <input type="file" id="file-livery" accept=".tga,.png,.jpg,.jpeg,.webp" hidden />
+      <input type="file" id="file-region" accept=".tga,.png,.webp" hidden />
       <p id="livery-info" class="muted pre"></p>
+      <p id="watch-info" class="muted"></p>
+    </section>
+
+    <section>
+      <h2>Showroom link</h2>
+      <p id="folder-info" class="muted">LMU folder: not set</p>
+      <button id="choose-folder">Choose LMU folder</button>
+      <button id="send" class="primary" disabled>Send to LMU</button>
+      <label class="check"><input type="checkbox" id="auto-send" /><span>Send when the opened files are saved</span></label>
+      <details id="reload-settings">
+        <summary>Showroom reload</summary>
+        <label class="stack"><span>Reload request</span><input id="reload-request" placeholder="POST /rest/..." spellcheck="false" /></label>
+        <label class="stack"><span>Body (optional JSON)</span><input id="reload-body" spellcheck="false" /></label>
+        <label class="check"><input type="checkbox" id="auto-reload" /><span>Call it after each send</span></label>
+        <div class="buttons">
+          <button id="test-game">Test connection</button>
+          <button id="test-reload">Reload now</button>
+        </div>
+        <p id="game-info" class="muted pre"></p>
+      </details>
     </section>
 
     <section>
@@ -60,10 +82,19 @@
     <nav id="tabs">
       <button data-view="3d" class="active">3D</button>
       <button data-view="uv">UV layout</button>
+      <button data-view="game">Game</button>
     </nav>
     <div id="viewport"></div>
     <canvas id="uv-canvas" hidden></canvas>
-    <div id="drop-hint">Drop a car .glb, customskin.tga and customskin_region.tga anywhere</div>
+    <div id="game-view" hidden>
+      <video id="game-video" muted playsinline hidden></video>
+      <div id="game-empty">
+        <p>Show the LMU window here while you paint. Run LMU windowed or borderless, open the car in the showroom, then pick its window.</p>
+        <button id="capture">Capture LMU window</button>
+      </div>
+      <button id="stop-capture" hidden>Stop capture</button>
+    </div>
+    <div id="drop-hint">Drop a car .glb, a livery and a region map anywhere</div>
     <div id="status" hidden></div>
   </main>
 

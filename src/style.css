@@ -95,3 +95,31 @@ body.dragging #stage { outline: 2px dashed var(--accent); outline-offset: -8px; 
   border-radius: 6px;
 }
 #status[hidden] { display: none; }
+
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; text-align: center; }
+button.primary:hover { border-color: #ff4a3d; }
+button:disabled { opacity: 0.45; cursor: default; }
+.stack { display: grid; gap: 4px; margin-bottom: 8px; }
+.stack input {
+  width: 100%;
+  background: #2e323b;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 12px ui-monospace, Consolas, monospace;
+}
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; }
+#watch-info:empty, #game-info:empty { display: none; }
+
+#game-view { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+#game-view[hidden] { display: none; }
+#game-video { max-width: 100%; max-height: 100%; background: #000; }
+#game-video[hidden] { display: none; }
+#game-empty { max-width: 420px; text-align: center; color: var(--muted); }
+#game-empty[hidden] { display: none; }
+#game-empty button { text-align: center; }
+#stop-capture { position: absolute; top: 8px; right: 8px; width: auto; }
+#stop-capture[hidden] { display: none; }
+#status.ok { background: #1d3a26; border-color: #2b6b3d; }

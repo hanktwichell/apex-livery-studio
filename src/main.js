@@ -1,5 +1,5 @@
-// 3D livery preview: load a car mesh (.glb) from disk, paint it with
-// customskin.tga, and use customskin_region.tga to set the finish per area.
+// Paint booth: 3D preview of a livery on a local car mesh (.glb), plus the
+// showroom link that writes the livery into LMU and shows the game window.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,6 +9,11 @@ import {
   buildSurfaceCanvas, checkerCanvas,
 } from './livery.js';
 import { drawUVWireframe, uvInRangeRatio, exportUVPng, uvAttributeName } from './uv.js';
+import { canvasToTga } from './tga.js';
+import {
+  ShowroomLink, FileWatcher, canWriteFolders, canPickFiles, loadSettings, saveSettings,
+  gameState, requestReload, captureWindow,
+} from './showroom.js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +26,9 @@ const state = {
   groups: new Map(),             // material name -> { meshes, tris, livery }
   liveryCanvas: checkerCanvas(),
   liveryName: 'UV checker',
+  liveryLoaded: false,           // false while the UV checker is showing
   regions: null,
+  regionCanvas: null,            // exact region colours, written to the game as-is
   regionName: '',
   finishes: Object.fromEntries(REGIONS.map((r) => [r.id, r.finish])),
   uvChannel: 0,
@@ -268,33 +275,42 @@ function setView(view) {
   state.view = view;
   $('viewport').hidden = view !== '3d';
   $('uv-canvas').hidden = view !== 'uv';
+  $('game-view').hidden = view !== 'game';
+  $('drop-hint').hidden = view !== '3d' || Boolean(state.model);
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('active', b.dataset.view === view);
   if (view === 'uv') drawUVView(); else resize();
 }
 
 // ---------- file input ----------
 
-async function loadLivery(file) {
+// A file handle (from the picker or a drop) lets the watcher see later saves.
+async function loadLivery(file, handle) {
   state.liveryCanvas = await decodeImage(file);
   state.liveryName = file.name;
+  state.liveryLoaded = true;
   refreshTextures();
   renderLiveryInfo();
+  if (handle) await watcher.watch('livery', handle);
+  renderShowroom();
 }
 
-async function loadRegion(file) {
-  state.regions = classifyRegions(await decodeImage(file));
+async function loadRegion(file, handle) {
+  state.regionCanvas = await decodeImage(file);
+  state.regions = classifyRegions(state.regionCanvas);
   state.regionName = file.name;
   rebuildSurface();
   renderLiveryInfo();
+  if (handle) await watcher.watch('region', handle);
+  renderShowroom();
 }
 
 // Route a file by its name: meshes, region maps, then paint.
-async function openFile(file) {
+async function openFile(file, handle) {
   const name = file.name.toLowerCase();
   try {
     if (/\.(glb|gltf)$/.test(name)) await loadModel(file);
-    else if (/region/.test(name)) await loadRegion(file);
-    else if (/\.(tga|png|jpe?g|webp)$/.test(name)) await loadLivery(file);
+    else if (/region/.test(name)) await loadRegion(file, handle);
+    else if (/\.(tga|png|jpe?g|webp)$/.test(name)) await loadLivery(file, handle);
     else throw new Error('unsupported file type');
     setStatus('');
   } catch (err) {
@@ -303,9 +319,13 @@ async function openFile(file) {
   }
 }
 
-function setStatus(text) {
+let statusTimer = 0;
+function setStatus(text, ok = false) {
+  clearTimeout(statusTimer);
   $('status').textContent = text;
   $('status').hidden = !text;
+  $('status').classList.toggle('ok', ok);
+  if (ok && text) statusTimer = setTimeout(() => setStatus(''), 4000);
 }
 
 function download(blob, name) {
@@ -324,18 +344,215 @@ function bindFileInput(id, handler) {
 }
 
 bindFileInput('file-model', openFile);
-bindFileInput('file-livery', loadLivery);
-bindFileInput('file-region', loadRegion);
+bindFileInput('file-livery', (f) => loadLivery(f).catch((err) => setStatus(`Could not open ${f.name}: ${err.message}`)));
+bindFileInput('file-region', (f) => loadRegion(f).catch((err) => setStatus(`Could not open ${f.name}: ${err.message}`)));
+
+// Chrome and Edge: open through the file picker to keep a handle for watching.
+// Other browsers fall back to a plain file input (no watching).
+const IMAGE_TYPES = [{ description: 'Livery images', accept: { 'image/*': ['.tga', '.png', '.jpg', '.jpeg', '.webp'] } }];
+function bindOpenButton(id, inputId, load) {
+  $(id).addEventListener('click', async () => {
+    if (!canPickFiles) return $(inputId).click();
+    let handle;
+    try {
+      [handle] = await window.showOpenFilePicker({ id: 'livery-files', types: IMAGE_TYPES });
+    } catch {
+      return; // picker cancelled
+    }
+    const file = await handle.getFile();
+    try {
+      await load(file, handle);
+      setStatus('');
+    } catch (err) {
+      setStatus(`Could not open ${file.name}: ${err.message}`);
+    }
+  });
+}
+bindOpenButton('open-livery', 'file-livery', loadLivery);
+bindOpenButton('open-region', 'file-region', loadRegion);
 
 window.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
 window.addEventListener('dragleave', () => document.body.classList.remove('dragging'));
 window.addEventListener('drop', async (e) => {
   e.preventDefault();
   document.body.classList.remove('dragging');
+  // Handles must be requested before the first await, while the drop is live.
+  const items = [...e.dataTransfer.items].filter((i) => i.kind === 'file');
+  const handles = items.map((i) => (i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null));
+  const files = items.map((i) => i.getAsFile());
+  const pairs = await Promise.all(files.map(async (f, i) => [f, (await handles[i]) || undefined]));
   // Meshes first so the paint lands on the new model's material list.
-  const files = [...e.dataTransfer.files].sort((a, b) => /\.(glb|gltf)$/i.test(b.name) - /\.(glb|gltf)$/i.test(a.name));
-  for (const f of files) await openFile(f);
+  pairs.sort(([a], [b]) => /\.(glb|gltf)$/i.test(b.name) - /\.(glb|gltf)$/i.test(a.name));
+  for (const [f, h] of pairs) await openFile(f, h?.kind === 'file' ? h : undefined);
 });
+
+// ---------- showroom link ----------
+
+const link = new ShowroomLink();
+const settings = loadSettings();
+let linkState = 'none'; // 'none', 'ready' or 'needs-permission'
+let sending = false;
+
+// Saves of the opened livery or region map: refresh the preview, then send.
+const watcher = new FileWatcher(async (changed) => {
+  for (const [key, file] of changed) {
+    try {
+      if (key === 'livery') await loadLivery(file);
+      else await loadRegion(file);
+    } catch (err) {
+      return setStatus(`Could not reload ${file.name}: ${err.message}`);
+    }
+  }
+  if (settings.autoSend && linkState === 'ready') await sendToGame();
+  else setStatus(`Reloaded ${changed.map(([, f]) => f.name).join(' and ')}`, true);
+});
+
+async function sendToGame() {
+  if (sending) return;
+  if (!state.liveryLoaded) return setStatus('Open a livery first.');
+  if (!canWriteFolders) return downloadGameFiles();
+  if (linkState !== 'ready') return setStatus('Choose the LMU folder first.');
+  sending = true;
+  renderShowroom();
+  try {
+    const { files, backup } = await link.send(state.liveryCanvas, state.regionCanvas);
+    await watcher.resync(); // our own write is not a new save
+    let msg = `Sent ${files.join(' and ')} to LMU`;
+    if (backup) msg += ` (previous files in Backups\\${backup})`;
+    if (settings.autoReload && settings.reloadRequest) {
+      try {
+        await requestReload(settings);
+        setStatus(`${msg}, showroom reloaded.`, true);
+      } catch (err) {
+        setStatus(`${msg}, but the reload request failed: ${err.message}`);
+      }
+    } else {
+      setStatus(`${msg}. Press RELOAD in the showroom.`, true);
+    }
+  } catch (err) {
+    setStatus(`Send failed: ${err.message}`);
+  } finally {
+    sending = false;
+    renderShowroom();
+  }
+}
+
+// Browsers without folder access: hand over the two files to copy by hand.
+function downloadGameFiles() {
+  download(new Blob([canvasToTga(state.liveryCanvas)]), 'customskin.tga');
+  if (state.regionCanvas) download(new Blob([canvasToTga(state.regionCanvas)]), 'customskin_region.tga');
+  setStatus('Copy the downloaded files into UserData\\Liveries, then press RELOAD in the showroom.', true);
+}
+
+function renderShowroom() {
+  const info = $('folder-info');
+  if (!canWriteFolders) info.textContent = 'Writing into the game folder needs Chrome or Edge. Here the files download instead.';
+  else if (linkState === 'ready') info.textContent = `LMU folder: ${link.label}`;
+  else if (linkState === 'needs-permission') info.textContent = `LMU folder: ${link.label} (needs access again)`;
+  else info.textContent = 'LMU folder: not set';
+  const choose = $('choose-folder');
+  choose.hidden = !canWriteFolders;
+  choose.textContent = { ready: 'Change LMU folder', 'needs-permission': 'Reconnect LMU folder' }[linkState] || 'Choose LMU folder';
+  $('send').textContent = canWriteFolders ? 'Send to LMU' : 'Download game files';
+  $('send').disabled = sending || !state.liveryLoaded || (canWriteFolders && linkState !== 'ready');
+  $('auto-send').disabled = !canWriteFolders;
+  const watched = watcher.names();
+  $('watch-info').textContent = watched.length
+    ? `Watching ${watched.join(' and ')} for saves`
+    : canPickFiles ? '' : 'Saves are picked up automatically only in Chrome or Edge.';
+}
+
+$('choose-folder').addEventListener('click', async () => {
+  try {
+    if (linkState === 'needs-permission' && (await link.reconnect())) linkState = 'ready';
+    else {
+      await link.choose();
+      linkState = 'ready';
+    }
+    setStatus(`LMU folder: ${link.label}`, true);
+  } catch (err) {
+    if (err.name !== 'AbortError') setStatus(`Could not use that folder: ${err.message}`);
+  }
+  renderShowroom();
+});
+$('send').addEventListener('click', sendToGame);
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendToGame(); }
+});
+
+function bindSetting(id, key, prop = 'value') {
+  const el = $(id);
+  el[prop] = settings[key];
+  el.addEventListener(prop === 'checked' ? 'change' : 'input', () => {
+    settings[key] = el[prop];
+    saveSettings(settings);
+  });
+}
+bindSetting('auto-send', 'autoSend', 'checked');
+bindSetting('auto-reload', 'autoReload', 'checked');
+bindSetting('reload-request', 'reloadRequest');
+bindSetting('reload-body', 'reloadBody');
+if (settings.reloadRequest) $('reload-settings').open = true;
+
+$('test-game').addEventListener('click', async () => {
+  $('game-info').textContent = 'Asking LMU...';
+  try {
+    const s = await gameState();
+    $('game-info').textContent = `LMU answered.\n${JSON.stringify(s).slice(0, 240)}`;
+  } catch (err) {
+    $('game-info').textContent = `No answer from LMU (${err.message}). Is the game running, and is this page served by npm run dev?`;
+  }
+});
+$('test-reload').addEventListener('click', async () => {
+  try {
+    $('game-info').textContent = `Reload request sent (HTTP ${await requestReload(settings)}).`;
+  } catch (err) {
+    $('game-info').textContent = `Reload request failed: ${err.message}`;
+  }
+});
+
+// Game tab: live capture of the LMU window.
+let stream = null;
+function stopCapture() {
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  $('game-video').srcObject = null;
+  $('game-video').hidden = true;
+  $('game-empty').hidden = false;
+  $('stop-capture').hidden = true;
+}
+$('capture').addEventListener('click', async () => {
+  try {
+    stream = await captureWindow($('game-video'));
+    stream.getVideoTracks()[0].addEventListener('ended', stopCapture);
+    $('game-video').hidden = false;
+    $('game-empty').hidden = true;
+    $('stop-capture').hidden = false;
+  } catch (err) {
+    if (err.name !== 'NotAllowedError') setStatus(`Capture failed: ${err.message}`);
+  }
+});
+$('stop-capture').addEventListener('click', stopCapture);
+
+async function restoreLink() {
+  if (canWriteFolders) linkState = await link.restore().catch(() => 'none');
+  renderShowroom();
+}
+
+// Dev-only hook for browser tests (no native pickers in headless runs).
+if (import.meta.env.DEV) {
+  window.__booth = {
+    async useFolder(dir, label = dir.name) {
+      await link.use({ dir, label });
+      linkState = 'ready';
+      renderShowroom();
+    },
+    openLivery: (file, handle) => loadLivery(file, handle),
+    openRegion: (file, handle) => loadRegion(file, handle),
+    send: sendToGame,
+    settings,
+  };
+}
 
 $('uv-channel').addEventListener('change', (e) => {
   state.uvChannel = Number(e.target.value);
@@ -385,4 +602,5 @@ renderFinishList();
 renderLiveryInfo();
 refreshTextures();
 resize();
+restoreLink();
 openFromQuery();
