@@ -14,6 +14,10 @@ export const Icons = {
   move: svg([<path key="a" d="M12 3v18M3 12h18" />, <path key="b" d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />]),
   marquee: svg(<rect x="4" y="5" width="16" height="14" strokeDasharray="3 2.4" />),
   'ellipse-marquee': svg(<ellipse cx="12" cy="12" rx="8.5" ry="6.5" strokeDasharray="3 2.4" />),
+  lasso: svg([<path key="a" d="M6.5 15.5C3.5 13 3.5 8.5 7 6s9.5-2.5 12 .5 1 8-4 9c-2.6.5-5 .2-6.5-.5" />, <path key="b" d="M8.5 15c-1.5 1-1.6 2.8-.2 3.6 1.2.7 2.2-.2 1.6-1.4" />]),
+  'poly-lasso': svg([<path key="a" d="M5 17L4 7l8-3 8 5-3 9-7-1" />, <path key="b" d="M10 17c-1.3.8-1.4 2.4-.2 3.1 1 .6 2-.2 1.4-1.3" />]),
+  'magic-wand': svg([<path key="a" d="M4 20L15 9" />, <path key="b" d="M15 9l2-2M17 3v2.5M20.5 7H18M19.6 4.4l-1.7 1.7M13 4.4l1.2 1.2" />]),
+  clone: svg([<path key="a" d="M9 21h6M10 21v-3h4v3M8.5 18h7l-.6-3.5H9.1z" />, <path key="b" d="M12 14.5V9" />, <circle key="c" cx="12" cy="6" r="3" />]),
   brush: svg([<path key="a" d="M14.5 4.5l5 5L11 18l-5-5z" />, <path key="b" d="M6 13c-2 0-3 1.5-3 3.5S2 20 2 20s3.5.5 5.5-1.5S8 15 6 13z" />]),
   eraser: svg([<path key="a" d="M4 15l9-9 7 7-6 6H8z" />, <path key="b" d="M9 10l6 6M8 19h12" />]),
   fill: svg([<path key="a" d="M5 11l7-7 7 7-7 7z" />, <path key="b" d="M19 14s2 2.4 2 3.8a2 2 0 01-4 0c0-1.4 2-3.8 2-3.8z" />]),
@@ -35,5 +39,7 @@ export const Icons = {
   mask: svg([<rect key="a" x="3.5" y="4.5" width="17" height="15" rx="1" />, <circle key="b" cx="12" cy="12" r="4.5" />]),
   lock: svg([<rect key="a" x="6" y="11" width="12" height="9" rx="1" />, <path key="b" d="M8.5 11V8a3.5 3.5 0 017 0v3" />]),
   fx: svg(<path d="M10 19c1.5-5 2-10 4.5-13M8 10h7M15 13l4 5M19 13l-4 5" />),
+  alphaLock: svg([<rect key="a" x="4" y="4" width="16" height="16" rx="1" strokeDasharray="2.5 2" />, <path key="b" d="M9.5 13v-2a2.5 2.5 0 015 0v2" />, <rect key="c" x="8.5" y="13" width="7" height="5" rx="0.6" />]),
+  history: svg([<path key="a" d="M4 12a8 8 0 102.3-5.6L4 8.5" />, <path key="b" d="M4 4v4.5h4.5M12 8v4.5l3 2" />]),
   newFolder: svg([<path key="a" d="M3 7.5V18a1 1 0 001 1h16a1 1 0 001-1V9a1 1 0 00-1-1h-8l-2-2.5H4a1 1 0 00-1 1z" />, <path key="b" d="M12 11v5M9.5 13.5h5" />])
 }

@@ -21,7 +21,17 @@ const defaults: AppSettings = {
   background3D: '#2a2c30',
   fg: '#ffffff',
   bg: '#000000',
-  lastModelPath: null
+  lastModelPath: null,
+  defaultGame: 'lmu',
+  iracingCustomerId: '',
+  iracingTeamId: '',
+  iracingPaintFolder: null,
+  iracingTemplatesFolder: null,
+  iracingCarFolders: {},
+  lastIracingExport: null,
+  showGrid: false,
+  gridSize: 128,
+  snapToGrid: false
 }
 
 let file = ''

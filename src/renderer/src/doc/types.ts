@@ -7,8 +7,9 @@ export type { BlendMode }
  * - region: the group (or layer) that holds the material map, exported as <name>_region.tga
  * - guide: the UV wireframe, shown in 2D only
  * - exportMask: the "Mask (Disable for export)" layer, shown in 2D only
+ * - spec: an iRacing spec map group (R metallic, G roughness, B clear coat), exported as car_spec_<id>.tga
  */
-export type LayerRole = 'region' | 'guide' | 'exportMask'
+export type LayerRole = 'region' | 'guide' | 'exportMask' | 'spec'
 
 export interface LayerMask {
   /** Alpha channel holds the mask value (255 = shows the layer). */
@@ -42,6 +43,8 @@ interface LayerBase {
   blendMode: BlendMode
   clipping: boolean
   locked: boolean
+  /** Painting keeps the layer's transparency (Krita's alpha lock, Photoshop's lock transparent pixels). */
+  lockAlpha?: boolean
   mask?: LayerMask
   effects?: LayerEffectsInfo
   role?: LayerRole

@@ -264,7 +264,55 @@ export class Compositor {
     this.pool.release(adj)
   }
 
+  /**
+   * Photoshop's Advanced Blending channel checkboxes (the PSD's channel blending
+   * restrictions): the layer only changes the channels left on. iRacing's templates build
+   * the spec map's red, green and blue this way.
+   */
+  private allowedChannels(layer: Layer): [boolean, boolean, boolean] | null {
+    const r = layer.psdExtra?.channelBlendingRestrictions as number[] | undefined
+    if (!r || !r.length) return null
+    const allowed: [boolean, boolean, boolean] = [!r.includes(0), !r.includes(1), !r.includes(2)]
+    return allowed.every(Boolean) ? null : allowed
+  }
+
+  /** Runs `draw` on `target`, then puts back the channels the layer may not change. */
+  private withChannels(layer: Layer, target: HTMLCanvasElement, draw: () => void): void {
+    const allowed = this.allowedChannels(layer)
+    if (!allowed) return draw()
+    const { width, height } = target
+    const before = this.pool.acquire(width, height)
+    ctx2d(before).drawImage(target, 0, 0)
+    draw()
+    const pick = (src: HTMLCanvasElement, keep: boolean[]): HTMLCanvasElement => {
+      const c = this.pool.acquire(width, height)
+      const g = ctx2d(c)
+      g.drawImage(src, 0, 0)
+      g.globalCompositeOperation = 'multiply'
+      g.fillStyle = `rgb(${keep[0] ? 255 : 0},${keep[1] ? 255 : 0},${keep[2] ? 255 : 0})`
+      g.fillRect(0, 0, width, height)
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(src, 0, 0)
+      g.globalCompositeOperation = 'source-over'
+      return c
+    }
+    const a = pick(target, allowed)
+    const b = pick(before, allowed.map((v) => !v))
+    const tg = ctx2d(target)
+    tg.save()
+    tg.globalCompositeOperation = 'copy'
+    tg.drawImage(a, 0, 0)
+    tg.globalCompositeOperation = 'lighter'
+    tg.drawImage(b, 0, 0)
+    tg.restore()
+    for (const c of [before, a, b]) this.pool.release(c)
+  }
+
   private drawLayer(layer: Layer, target: HTMLCanvasElement, opts: CompositeOptions): void {
+    this.withChannels(layer, target, () => this.drawLayerPlain(layer, target, opts))
+  }
+
+  private drawLayerPlain(layer: Layer, target: HTMLCanvasElement, opts: CompositeOptions): void {
     const g = ctx2d(target)
     switch (layer.kind) {
       case 'adjustment':
@@ -336,12 +384,14 @@ export class Compositor {
         this.pool.release(iso)
       }
       this.pool.release(shape)
-      const g = ctx2d(target)
-      g.save()
-      g.globalAlpha = base.opacity
-      g.globalCompositeOperation = compositeOp(base.blendMode === 'pass through' ? 'normal' : base.blendMode)
-      g.drawImage(baseCanvas, 0, 0)
-      g.restore()
+      this.withChannels(base, target, () => {
+        const g = ctx2d(target)
+        g.save()
+        g.globalAlpha = base.opacity
+        g.globalCompositeOperation = compositeOp(base.blendMode === 'pass through' ? 'normal' : base.blendMode)
+        g.drawImage(baseCanvas, 0, 0)
+        g.restore()
+      })
       this.pool.release(baseCanvas)
     }
   }
@@ -353,10 +403,13 @@ export class Compositor {
     g.globalCompositeOperation = 'source-over'
     g.globalAlpha = 1
     g.clearRect(0, 0, target.width, target.height)
-    this.compositeChildren(this.doc.root.children, target, { skipRoles: new Set(['region', 'guide', 'exportMask']) })
+    this.compositeChildren(this.doc.root.children, target, { skipRoles: new Set(['region', 'guide', 'exportMask', 'spec']) })
   }
 
-  /** The region (material) map. Black where nothing is painted. */
+  /**
+   * The material map: LMU's region map, or iRacing's spec map for an iRacing document.
+   * Black where nothing is painted.
+   */
   renderRegion(target: HTMLCanvasElement): boolean {
     const g = ctx2d(target)
     g.setTransform(1, 0, 0, 1, 0, 0)
@@ -364,7 +417,7 @@ export class Compositor {
     g.globalAlpha = 1
     g.fillStyle = '#000'
     g.fillRect(0, 0, target.width, target.height)
-    const root = this.doc.regionRoot()
+    const root = this.doc.materialRoot()
     if (!root) return false
     const opts: CompositeOptions = { skipRoles: new Set(['guide', 'exportMask']), forceVisible: root }
     if (root.kind === 'group') this.compositeChildren(root.children, target, opts)

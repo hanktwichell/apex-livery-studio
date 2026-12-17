@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { editor, type ToolId } from '../editor/Editor'
 import type { TransformSession } from '../editor/transform'
-import { normRect } from '../editor/selection'
+import { normRect, polyShape, type SelMode } from '../editor/selection'
 
 // The 2D document view: zoom and pan, the tools' pointer handling, and screen-space overlays
 // (brush cursor, selection outline, transform box, drag previews).
@@ -20,7 +20,8 @@ type Drag =
   | { kind: 'pan'; sx: number; sy: number; px: number; py: number }
   | { kind: 'paint' }
   | { kind: 'gradient'; x0: number; y0: number; x1: number; y1: number }
-  | { kind: 'marquee'; x0: number; y0: number; x1: number; y1: number; add: boolean; ellipse: boolean }
+  | { kind: 'marquee'; x0: number; y0: number; x1: number; y1: number; mode: SelMode; shiftAtStart: boolean; ellipse: boolean }
+  | { kind: 'lasso'; pts: [number, number][]; mode: SelMode }
   | { kind: 'shape'; tool: 'rect' | 'ellipse' | 'line'; x0: number; y0: number; x1: number; y1: number }
   | { kind: 'move'; lx: number; ly: number; dx: number; dy: number }
   | { kind: 'eyedrop' }
@@ -44,7 +45,13 @@ export default function CanvasView() {
     antsOffset: 0,
     queued: false,
     hoverHandle: '' as string,
-    lastDoc: null as null | object
+    lastDoc: null as null | object,
+    /** View rotation (radians) and mirror. */
+    rot: 0,
+    flip: false,
+    /** Polygonal lasso points so far. */
+    poly: null as null | { pts: [number, number][]; mode: SelMode },
+    lastTool: '' as string
   })
 
   useEffect(() => {
@@ -60,29 +67,73 @@ export default function CanvasView() {
       invalidate()
     }
 
+    // Screen = pan + R(rot) * (mirror * doc * zoom).
+    const toScreen = (x: number, y: number): [number, number] => {
+      const fx = (s.flip ? -x : x) * s.zoom
+      const fy = y * s.zoom
+      const c = Math.cos(s.rot)
+      const n = Math.sin(s.rot)
+      return [s.panX + c * fx - n * fy, s.panY + n * fx + c * fy]
+    }
+    const toDoc = (x: number, y: number): [number, number] => {
+      const vx = x - s.panX
+      const vy = y - s.panY
+      const c = Math.cos(-s.rot)
+      const n = Math.sin(-s.rot)
+      const fx = (c * vx - n * vy) / s.zoom
+      const fy = (n * vx + c * vy) / s.zoom
+      return [s.flip ? -fx : fx, fy]
+    }
+    /** Moves the view so a document point sits at a screen point. */
+    const pin = (docX: number, docY: number, sx: number, sy: number): void => {
+      s.panX = 0
+      s.panY = 0
+      const [ax, ay] = toScreen(docX, docY)
+      s.panX = sx - ax
+      s.panY = sy - ay
+    }
+    /** Canvas transform for drawing in document space. */
+    const docMatrix = (g: CanvasRenderingContext2D): void => {
+      const c = Math.cos(s.rot) * s.zoom
+      const n = Math.sin(s.rot) * s.zoom
+      const f = s.flip ? -1 : 1
+      g.setTransform(dpr * c * f, dpr * n * f, -dpr * n, dpr * c, dpr * s.panX, dpr * s.panY)
+    }
+
     const fit = (): void => {
       const d = editor.doc
       if (!d) return
       const w = wrap.clientWidth
       const h = wrap.clientHeight
-      s.zoom = Math.min((w - 30) / d.width, (h - 30) / d.height)
-      s.panX = (w - d.width * s.zoom) / 2
-      s.panY = (h - d.height * s.zoom) / 2
+      const c = Math.abs(Math.cos(s.rot))
+      const n = Math.abs(Math.sin(s.rot))
+      const bw = c * d.width + n * d.height
+      const bh = n * d.width + c * d.height
+      s.zoom = Math.min((w - 30) / bw, (h - 30) / bh)
+      pin(d.width / 2, d.height / 2, w / 2, h / 2)
       invalidate()
     }
 
     const zoomAt = (factor: number, cx: number, cy: number): void => {
       const nz = Math.min(32, Math.max(0.02, s.zoom * factor))
-      const dx = (cx - s.panX) / s.zoom
-      const dy = (cy - s.panY) / s.zoom
+      const [dx, dy] = toDoc(cx, cy)
       s.zoom = nz
-      s.panX = cx - dx * nz
-      s.panY = cy - dy * nz
+      pin(dx, dy, cx, cy)
       invalidate()
     }
 
-    const toDoc = (x: number, y: number): [number, number] => [(x - s.panX) / s.zoom, (y - s.panY) / s.zoom]
-    const toScreen = (x: number, y: number): [number, number] => [x * s.zoom + s.panX, y * s.zoom + s.panY]
+    /** Rotates or mirrors the view about its centre. */
+    const turn = (rot: number, flip: boolean): void => {
+      const cx = wrap.clientWidth / 2
+      const cy = wrap.clientHeight / 2
+      const [dx, dy] = toDoc(cx, cy)
+      s.rot = Math.round(rot / (Math.PI / 12)) * (Math.PI / 12)
+      s.rot = Math.atan2(Math.sin(s.rot), Math.cos(s.rot))
+      s.flip = flip
+      pin(dx, dy, cx, cy)
+      window.dispatchEvent(new CustomEvent('lmu-view', { detail: { rot: s.rot, flip: s.flip } }))
+      invalidate()
+    }
 
     const invalidate = (): void => {
       if (s.queued) return
@@ -118,22 +169,61 @@ export default function CanvasView() {
       g.fillRect(0, 0, canvas.width, canvas.height)
       const d = editor.doc
       if (!d) return
-      g.setTransform(dpr * s.zoom, 0, 0, dpr * s.zoom, dpr * s.panX, dpr * s.panY)
+      docMatrix(g)
       g.imageSmoothingEnabled = s.zoom < 1.5
       g.imageSmoothingQuality = 'high'
       g.fillStyle = '#808080'
       g.fillRect(0, 0, d.width, d.height)
       g.drawImage(editor.regionView ? editor.regionCanvas : (editor.overlayCanvas ?? editor.liveryCanvas), 0, 0)
-      g.setTransform(dpr, 0, 0, dpr, 0, 0)
       g.strokeStyle = 'rgba(0,0,0,0.6)'
-      g.lineWidth = 1
-      g.strokeRect(s.panX - 0.5, s.panY - 0.5, d.width * s.zoom + 1, d.height * s.zoom + 1)
+      g.lineWidth = 1 / s.zoom
+      g.strokeRect(-0.5 / s.zoom, -0.5 / s.zoom, d.width + 1 / s.zoom, d.height + 1 / s.zoom)
+
+      // Grid.
+      if (editor.showGrid && editor.gridSize * s.zoom >= 5) {
+        const step = editor.gridSize
+        g.beginPath()
+        for (let x = step; x < d.width; x += step) {
+          g.moveTo(x, 0)
+          g.lineTo(x, d.height)
+        }
+        for (let y = step; y < d.height; y += step) {
+          g.moveTo(0, y)
+          g.lineTo(d.width, y)
+        }
+        g.strokeStyle = 'rgba(0,0,0,0.35)'
+        g.lineWidth = 2 / s.zoom
+        g.stroke()
+        g.strokeStyle = 'rgba(120,200,255,0.55)'
+        g.lineWidth = 1 / s.zoom
+        g.stroke()
+      }
+
+      // Symmetry axes.
+      const sym = editor.settings.symmetry
+      if (sym !== 'off') {
+        g.save()
+        g.setLineDash([10 / s.zoom, 6 / s.zoom])
+        g.lineWidth = 1.5 / s.zoom
+        g.strokeStyle = 'rgba(255,170,40,0.9)'
+        g.beginPath()
+        if (sym === 'x' || sym === 'xy') {
+          g.moveTo(editor.symmetryX, 0)
+          g.lineTo(editor.symmetryX, d.height)
+        }
+        if (sym === 'y' || sym === 'xy') {
+          g.moveTo(0, editor.symmetryY)
+          g.lineTo(d.width, editor.symmetryY)
+        }
+        g.stroke()
+        g.restore()
+      }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       // Selection outline.
       if (editor.selection) {
         g.save()
-        g.translate(s.panX, s.panY)
-        g.scale(s.zoom, s.zoom)
+        docMatrix(g)
         const path = editor.selection.outline()
         g.lineWidth = 1 / s.zoom
         g.setLineDash([4 / s.zoom, 4 / s.zoom])
@@ -173,14 +263,89 @@ export default function CanvasView() {
         g.stroke()
       }
 
+      // Lasso previews, in document space.
+      const lassoPts = s.drag?.kind === 'lasso' ? s.drag.pts : s.poly ? [...s.poly.pts, ...(s.mouse ? [toDoc(s.mouse.x, s.mouse.y)] : [])] : null
+      if (lassoPts && lassoPts.length > 1) {
+        g.save()
+        docMatrix(g)
+        g.beginPath()
+        lassoPts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+        if (s.drag?.kind === 'lasso') g.closePath()
+        g.lineWidth = 1 / s.zoom
+        g.setLineDash([4 / s.zoom, 4 / s.zoom])
+        g.strokeStyle = '#000'
+        g.stroke()
+        g.lineDashOffset = 4 / s.zoom
+        g.strokeStyle = '#fff'
+        g.stroke()
+        g.restore()
+        if (s.poly) {
+          const [fx, fy] = toScreen(...s.poly.pts[0])
+          g.beginPath()
+          g.arc(fx, fy, 5, 0, Math.PI * 2)
+          g.strokeStyle = '#fff'
+          g.stroke()
+        }
+      }
+
+      // Clone source crosshair.
+      if (editor.tool === 'clone' && editor.cloneSource) {
+        let sx = editor.cloneSource.x
+        let sy = editor.cloneSource.y
+        const off = editor.cloneOffset
+        if (off && s.mouse) {
+          const [mx, my] = toDoc(s.mouse.x, s.mouse.y)
+          sx = mx + off.dx
+          sy = my + off.dy
+        }
+        const [cx, cy] = toScreen(sx, sy)
+        g.save()
+        g.lineWidth = 1
+        for (const [col, w] of [
+          ['rgba(0,0,0,0.8)', 3],
+          ['#fff', 1]
+        ] as const) {
+          g.strokeStyle = col
+          g.lineWidth = w
+          g.beginPath()
+          g.moveTo(cx - 9, cy)
+          g.lineTo(cx + 9, cy)
+          g.moveTo(cx, cy - 9)
+          g.lineTo(cx, cy + 9)
+          g.stroke()
+        }
+        g.restore()
+      }
+
       // Drag previews.
       const dr = s.drag
-      if (dr && (dr.kind === 'marquee' || dr.kind === 'shape' || dr.kind === 'gradient')) {
+      if (dr && (dr.kind === 'marquee' || dr.kind === 'shape')) {
+        g.save()
+        docMatrix(g)
+        const r = normRect(dr.x0, dr.y0, dr.x1, dr.y1)
+        g.lineWidth = 1 / s.zoom
+        g.setLineDash(dr.kind === 'marquee' ? [4 / s.zoom, 4 / s.zoom] : [])
+        g.strokeStyle = dr.kind === 'marquee' ? '#fff' : editor.fg
+        g.fillStyle = dr.kind === 'shape' && editor.settings.shapeFill && dr.tool !== 'line' ? editor.fg + '88' : 'transparent'
+        g.beginPath()
+        const shapeKind = dr.kind === 'marquee' ? (dr.ellipse ? 'ellipse' : 'rect') : dr.tool
+        if (shapeKind === 'line') {
+          g.lineWidth = Math.max(1 / s.zoom, editor.settings.strokeWidth)
+          g.lineCap = 'round'
+          g.moveTo(dr.x0, dr.y0)
+          g.lineTo(dr.x1, dr.y1)
+        } else if (shapeKind === 'ellipse') g.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2)
+        else g.rect(r.x, r.y, r.w, r.h)
+        g.fill()
+        g.stroke()
+        g.restore()
+      }
+      if (dr && dr.kind === 'gradient') {
         const [ax, ay] = toScreen(dr.x0, dr.y0)
         const [bx, by] = toScreen(dr.x1, dr.y1)
         g.save()
         g.lineWidth = 1
-        if (dr.kind === 'gradient') {
+        {
           g.strokeStyle = '#fff'
           g.beginPath()
           g.moveTo(ax, ay)
@@ -197,34 +362,36 @@ export default function CanvasView() {
             g.strokeStyle = '#000'
             g.stroke()
           }
-        } else {
-          const r = normRect(ax, ay, bx, by)
-          g.setLineDash(dr.kind === 'marquee' ? [4, 4] : [])
-          g.strokeStyle = dr.kind === 'marquee' ? '#fff' : editor.fg
-          g.fillStyle = dr.kind === 'shape' && editor.settings.shapeFill && dr.tool !== 'line' ? editor.fg + '88' : 'transparent'
-          g.beginPath()
-          const shapeKind = dr.kind === 'marquee' ? (dr.ellipse ? 'ellipse' : 'rect') : dr.tool
-          if (shapeKind === 'line') {
-            g.lineWidth = Math.max(1, editor.settings.strokeWidth * s.zoom)
-            g.lineCap = 'round'
-            g.moveTo(ax, ay)
-            g.lineTo(bx, by)
-          } else if (shapeKind === 'ellipse') g.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2)
-          else g.rect(r.x, r.y, r.w, r.h)
-          g.fill()
-          g.stroke()
         }
         g.restore()
       }
 
       // Brush cursor (also mirrors the 3D view's cursor).
-      const brushy = editor.tool === 'brush' || editor.tool === 'eraser'
+      const brushy = editor.tool === 'brush' || editor.tool === 'eraser' || editor.tool === 'clone'
       const cur = s.mouse ? { x: s.mouse.x, y: s.mouse.y } : s.other ? (() => {
         const [x, y] = toScreen(s.other!.x, s.other!.y)
         return { x, y }
       })() : null
       if (brushy && cur && !s.space && !(s.drag && s.drag.kind === 'pan')) {
         const r = Math.max(1.5, (editor.settings.size * s.zoom) / 2)
+        if (sym !== 'off' && editor.tool !== 'clone') {
+          // Where the mirrored dabs land.
+          const [px, py] = toDoc(cur.x, cur.y)
+          const mirrors: [number, number][] = []
+          if (sym === 'x' || sym === 'xy') mirrors.push([2 * editor.symmetryX - px, py])
+          if (sym === 'y' || sym === 'xy') mirrors.push([px, 2 * editor.symmetryY - py])
+          if (sym === 'xy') mirrors.push([2 * editor.symmetryX - px, 2 * editor.symmetryY - py])
+          g.save()
+          g.strokeStyle = 'rgba(255,170,40,0.85)'
+          g.lineWidth = 1
+          for (const [mx, my] of mirrors) {
+            const [qx, qy] = toScreen(mx, my)
+            g.beginPath()
+            g.arc(qx, qy, r, 0, Math.PI * 2)
+            g.stroke()
+          }
+          g.restore()
+        }
         g.save()
         g.lineWidth = 1
         g.strokeStyle = 'rgba(0,0,0,0.8)'
@@ -261,6 +428,7 @@ export default function CanvasView() {
       switch (tool) {
         case 'brush':
         case 'eraser':
+        case 'clone':
           return 'none'
         case 'move':
           return 'move'
@@ -291,8 +459,10 @@ export default function CanvasView() {
       if (!editor.doc) return
       canvas.setPointerCapture(e.pointerId)
       const [x, y] = local(e)
-      const [dx, dy] = toDoc(x, y)
+      const [rx, ry] = toDoc(x, y)
       const tool = editor.tool
+      const snaps = ['marquee', 'ellipse-marquee', 'rect', 'ellipse', 'line', 'gradient', 'poly-lasso'].includes(tool)
+      const [dx, dy] = snaps ? editor.snap(rx, ry) : [rx, ry]
       if (e.button === 1 || e.button === 2 || s.space || tool === 'hand') {
         s.drag = { kind: 'pan', sx: x, sy: y, px: s.panX, py: s.panY }
         updateCursor()
@@ -337,7 +507,30 @@ export default function CanvasView() {
           break
         case 'marquee':
         case 'ellipse-marquee':
-          s.drag = { kind: 'marquee', x0: dx, y0: dy, x1: dx, y1: dy, add: e.shiftKey, ellipse: tool === 'ellipse-marquee' }
+          s.drag = { kind: 'marquee', x0: dx, y0: dy, x1: dx, y1: dy, mode: editor.selModeFor(e.shiftKey, e.altKey), shiftAtStart: e.shiftKey, ellipse: tool === 'ellipse-marquee' }
+          break
+        case 'lasso':
+          s.drag = { kind: 'lasso', pts: [[dx, dy]], mode: editor.selModeFor(e.shiftKey, e.altKey) }
+          break
+        case 'poly-lasso': {
+          const p = s.poly
+          if (!p) s.poly = { pts: [[dx, dy]], mode: editor.selModeFor(e.shiftKey, e.altKey) }
+          else {
+            const [fx, fy] = toScreen(...p.pts[0])
+            if (p.pts.length > 2 && Math.hypot(fx - x, fy - y) < 9) finishPoly()
+            else p.pts.push([dx, dy])
+          }
+          break
+        }
+        case 'magic-wand':
+          editor.magicWand(dx, dy, editor.selModeFor(e.shiftKey, e.altKey))
+          break
+        case 'clone':
+          if (e.altKey) {
+            editor.setCloneSource(dx, dy)
+            break
+          }
+          if (editor.beginStroke(dx, dy, e.pointerType === 'pen' ? e.pressure : 1, false, true)) s.drag = { kind: 'paint' }
           break
         case 'rect':
         case 'ellipse':
@@ -361,6 +554,16 @@ export default function CanvasView() {
       invalidate()
     }
 
+    const finishPoly = (): void => {
+      const p = s.poly
+      s.poly = null
+      if (!p) return
+      // A double-click adds the same point twice: drop repeats.
+      const pts = p.pts.filter((q, i) => i === 0 || Math.hypot(q[0] - p.pts[i - 1][0], q[1] - p.pts[i - 1][1]) > 0.5)
+      if (pts.length > 2) editor.select(polyShape(pts), p.mode)
+      invalidate()
+    }
+
     const constrain = (x0: number, y0: number, x1: number, y1: number, line: boolean): [number, number] => {
       const w = x1 - x0
       const h = y1 - y0
@@ -376,7 +579,9 @@ export default function CanvasView() {
     const onMove = (e: PointerEvent): void => {
       const [x, y] = local(e)
       s.mouse = { x, y }
-      const [dx, dy] = toDoc(x, y)
+      const [rx, ry] = toDoc(x, y)
+      const snapping = s.drag && (s.drag.kind === 'marquee' || s.drag.kind === 'shape' || s.drag.kind === 'gradient')
+      const [dx, dy] = snapping ? editor.snap(rx, ry) : [rx, ry]
       const d = editor.doc
       if (d) publishCursor({ x: dx, y: dy, source: '2d' })
       const dr = s.drag
@@ -413,16 +618,22 @@ export default function CanvasView() {
           editor.eyedrop(dx, dy)
           break
         case 'marquee':
-          ;[dr.x1, dr.y1] = e.shiftKey && !dr.add ? constrain(dr.x0, dr.y0, dx, dy, false) : [dx, dy]
+          ;[dr.x1, dr.y1] = e.shiftKey && !dr.shiftAtStart ? constrain(dr.x0, dr.y0, dx, dy, false) : [dx, dy]
           break
+        case 'lasso': {
+          const last = dr.pts[dr.pts.length - 1]
+          if (Math.hypot(dx - last[0], dy - last[1]) * s.zoom >= 2) dr.pts.push([dx, dy])
+          break
+        }
         case 'shape':
           ;[dr.x1, dr.y1] = e.shiftKey ? constrain(dr.x0, dr.y0, dx, dy, dr.tool === 'line') : [dx, dy]
           break
         case 'move': {
           const a = editor.activeLayer
           if (!a) break
-          const nx = Math.round(dx) - dr.lx
-          const ny = Math.round(dy) - dr.ly
+          let nx = Math.round(dx) - dr.lx
+          let ny = Math.round(dy) - dr.ly
+          if (editor.snapToGrid) [nx, ny] = editor.snap(nx, ny)
           const stepX = nx - dr.dx
           const stepY = ny - dr.dy
           if (stepX || stepY) {
@@ -511,9 +722,13 @@ export default function CanvasView() {
           break
         case 'marquee': {
           const r = normRect(dr.x0, dr.y0, dr.x1, dr.y1)
-          editor.select({ type: dr.ellipse ? 'ellipse' : 'rect', ...r }, dr.add)
+          editor.select({ type: dr.ellipse ? 'ellipse' : 'rect', ...r }, dr.mode)
           break
         }
+        case 'lasso':
+          if (dr.pts.length > 2) editor.select(polyShape(dr.pts), dr.mode)
+          else if (dr.mode === 'replace') editor.deselect()
+          break
         case 'shape':
           editor.addShape(dr.tool, dr.x0, dr.y0, dr.x1, dr.y1)
           break
@@ -548,6 +763,25 @@ export default function CanvasView() {
     }
 
     const onKey = (e: KeyboardEvent): void => {
+      if (s.poly && e.type === 'keydown' && !isTyping()) {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          return finishPoly()
+        }
+        if (e.key === 'Escape') {
+          e.stopImmediatePropagation()
+          s.poly = null
+          return invalidate()
+        }
+        if (e.key === 'Backspace' || e.key === 'Delete') {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          s.poly.pts.pop()
+          if (!s.poly.pts.length) s.poly = null
+          return invalidate()
+        }
+      }
       if (e.code === 'Space' && !isTyping()) {
         const down = e.type === 'keydown'
         if (down !== s.space) {
@@ -575,6 +809,9 @@ export default function CanvasView() {
     canvas.addEventListener('pointerleave', onLeave)
     canvas.addEventListener('wheel', onWheel, { passive: false })
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+    canvas.addEventListener('dblclick', () => {
+      if (s.poly) finishPoly()
+    })
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKey)
     window.addEventListener('lmu-cursor', onCursor)
@@ -586,10 +823,19 @@ export default function CanvasView() {
       else if (cmd === 'zoom-in') zoomAt(1.4, w, h)
       else if (cmd === 'zoom-out') zoomAt(1 / 1.4, w, h)
       else if (cmd === 'actual') zoomAt(1 / s.zoom, w, h)
+      else if (cmd === 'flip') turn(s.rot, !s.flip)
+      else if (cmd === 'rotate-left') turn(s.rot - Math.PI / 12, s.flip)
+      else if (cmd === 'rotate-right') turn(s.rot + Math.PI / 12, s.flip)
+      else if (cmd === 'rotate-reset') turn(0, false)
     })
     const offEd = editor.subscribe(() => {
       if (editor.doc !== s.lastDoc) {
         s.lastDoc = editor.doc
+        s.poly = null
+      }
+      if (editor.tool !== s.lastTool) {
+        s.lastTool = editor.tool
+        if (editor.tool !== 'poly-lasso') s.poly = null
       }
       updateCursor()
       invalidate()
@@ -601,7 +847,7 @@ export default function CanvasView() {
       }
     }, 110)
     const z = (window as unknown as { __view2d?: unknown })
-    z.__view2d = { get zoom() { return s.zoom }, fit, toDoc, toScreen }
+    z.__view2d = { get zoom() { return s.zoom }, get rot() { return s.rot }, get flip() { return s.flip }, fit, toDoc, toScreen }
     return () => {
       ro.disconnect()
       offComp()

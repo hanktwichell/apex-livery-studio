@@ -17,6 +17,15 @@ export interface BrushOptions {
   mask: boolean
   selection: Selection | null
   pressureSize: boolean
+  /** Keep the layer's transparency: paint only where it has pixels (alpha lock). */
+  lockAlpha?: boolean
+  /** Colour the eraser paints on an alpha-locked layer, as Photoshop does. */
+  eraseColor?: string
+  /** Symmetry axes in document space: each dab is repeated mirrored across them. */
+  mirrorX?: number | null
+  mirrorY?: number | null
+  /** Clone stamp: dabs copy `source` (document space) from `dx, dy` away. */
+  clone?: { source: HTMLCanvasElement; dx: number; dy: number } | null
 }
 
 let strokeBuffer: HTMLCanvasElement | null = null
@@ -50,7 +59,8 @@ export class BrushStroke {
     const key = Math.max(1, Math.round(size * 2) / 2)
     let d = this.dabs.get(key)
     if (!d) {
-      const color = this.o.erase || this.o.mask ? '#ffffff' : this.o.color
+      const lockedErase = this.o.erase && this.o.lockAlpha && !this.o.mask
+      const color = lockedErase ? (this.o.eraseColor ?? '#000000') : this.o.erase || this.o.mask || this.o.clone ? '#ffffff' : this.o.color
       d = makeDab(key, this.o.hardness, color)
       this.dabs.set(key, d)
     }
@@ -58,11 +68,23 @@ export class BrushStroke {
   }
 
   /** Adds a point in document coordinates; returns the document rectangle that changed. */
+  /** The points a dab at (x, y) lands on with symmetry: itself, then its mirror images. */
+  private mirrors(x: number, y: number): [number, number][] {
+    const out: [number, number][] = [[x, y]]
+    if (this.o.clone) return out
+    const mx = this.o.mirrorX
+    const my = this.o.mirrorY
+    if (mx != null) out.push([2 * mx - x, y])
+    if (my != null) out.push([x, 2 * my - y])
+    if (mx != null && my != null) out.push([2 * mx - x, 2 * my - y])
+    return out
+  }
+
   add(x: number, y: number, pressure = 1): Rect | null {
     const p = this.o.pressureSize ? Math.max(0.05, pressure) : 1
-    const changed: Rect[] = []
+    const pts: [number, number, number][] = []
     if (!this.last) {
-      changed.push(this.stamp(x, y, p))
+      pts.push([x, y, p])
       this.last = { x, y, p }
     } else {
       const { x: lx, y: ly, p: lp } = this.last
@@ -73,32 +95,49 @@ export class BrushStroke {
       if (dist > 0) {
         while (t <= dist) {
           const f = t / dist
-          changed.push(this.stamp(lx + (x - lx) * f, ly + (y - ly) * f, lp + (p - lp) * f))
+          pts.push([lx + (x - lx) * f, ly + (y - ly) * f, lp + (p - lp) * f])
           t += spacing
         }
         this.carry = dist - (t - spacing)
       }
       this.last = { x, y, p }
     }
-    if (!changed.length) return null
-    let r = changed[0]
-    for (const c of changed.slice(1)) {
-      const nx = Math.min(r.x, c.x)
-      const ny = Math.min(r.y, c.y)
-      r = { x: nx, y: ny, w: Math.max(r.x + r.w, c.x + c.w) - nx, h: Math.max(r.y + r.h, c.y + c.h) - ny }
+    if (!pts.length) return null
+    // One changed area per mirror image, so symmetry doesn't redraw the space between them.
+    const areas: (Rect | null)[] = []
+    for (const [px, py, pp] of pts) {
+      this.mirrors(px, py).forEach(([mx, my], i) => {
+        const c = this.stamp(mx, my, pp, px, py)
+        areas[i] = areas[i] ? union(areas[i]!, c) : c
+      })
     }
-    this.apply(r)
-    return r
+    let all: Rect | null = null
+    for (const r of areas) {
+      if (!r) continue
+      this.apply(r)
+      all = all ? union(all, r) : r
+    }
+    return all
   }
 
-  private stamp(x: number, y: number, p: number): Rect {
+  private stamp(x: number, y: number, p: number, ox = x, oy = y): Rect {
     const size = Math.max(1, this.o.size * p)
-    const d = this.dab(size)
+    let d = this.dab(size)
     const g = ctx2d(this.stroke)
     const lx = x - this.edit.ox - d.width / 2
     const ly = y - this.edit.oy - d.height / 2
+    const cl = this.o.clone
+    if (cl) {
+      // The dab's shape filled with the pixels at the source offset.
+      const t = createCanvas(d.width, d.height)
+      const tg = ctx2d(t)
+      tg.drawImage(cl.source, -(ox + cl.dx - d.width / 2), -(oy + cl.dy - d.height / 2))
+      tg.globalCompositeOperation = 'destination-in'
+      tg.drawImage(d, 0, 0)
+      d = t
+    }
     g.save()
-    if (this.o.selection) {
+    if (this.o.selection?.canClip) {
       g.translate(-this.edit.ox, -this.edit.oy)
       this.o.selection.clip(g)
       g.translate(this.edit.ox, this.edit.oy)
@@ -122,23 +161,46 @@ export class BrushStroke {
     g.rect(r0.x, r0.y, r0.w, r0.h)
     g.clip()
     const op = Math.min(1, Math.max(0, this.o.opacity))
+    let src: HTMLCanvasElement = this.stroke
+    let sx = 0
+    let sy = 0
+    const sel = this.o.selection
+    if (sel && !sel.canClip) {
+      // Pixel selection: weight this part of the stroke by the selection's alpha.
+      const t = createCanvas(r0.w, r0.h)
+      const tg = ctx2d(t)
+      tg.drawImage(this.stroke, -r0.x, -r0.y)
+      tg.globalCompositeOperation = 'destination-in'
+      tg.drawImage(sel.mask(), -(r0.x + e.ox), -(r0.y + e.oy))
+      src = t
+      sx = r0.x
+      sy = r0.y
+    }
+    const lockAlpha = !!this.o.lockAlpha && !this.o.mask
     if (this.o.mask) {
       g.globalCompositeOperation = 'destination-out'
       g.globalAlpha = op
-      g.drawImage(this.stroke, 0, 0)
+      g.drawImage(src, sx, sy)
       if (this.value > 0) {
         g.globalCompositeOperation = 'lighter'
         g.globalAlpha = op * this.value
-        g.drawImage(this.stroke, 0, 0)
+        g.drawImage(src, sx, sy)
       }
-    } else if (this.o.erase) {
+    } else if (this.o.erase && !lockAlpha) {
       g.globalCompositeOperation = 'destination-out'
       g.globalAlpha = op
-      g.drawImage(this.stroke, 0, 0)
+      g.drawImage(src, sx, sy)
     } else {
+      g.globalCompositeOperation = lockAlpha ? 'source-atop' : 'source-over'
       g.globalAlpha = op
-      g.drawImage(this.stroke, 0, 0)
+      g.drawImage(src, sx, sy)
     }
     g.restore()
   }
+}
+
+function union(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x)
+  const y = Math.min(a.y, b.y)
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }
 }

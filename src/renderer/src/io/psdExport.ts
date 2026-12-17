@@ -46,6 +46,7 @@ function convertLayer(l: Layer, doc: LiveryDocument): PsdLayer {
     clipping: l.clipping
   }
   if (l.locked) out.protected = { all: true }
+  else if (l.lockAlpha) out.protected = { transparency: true }
   if (l.effects) out.effects = l.effects
   if (l.mask) {
     const m = l.mask

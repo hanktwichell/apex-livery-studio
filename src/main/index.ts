@@ -5,7 +5,8 @@ import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
-import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand } from '../shared/ipc'
+import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
+import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, TemplateSource } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
 let documentDirty = false
@@ -30,21 +31,25 @@ function buildMenu(): void {
     {
       label: 'File',
       submenu: [
+        item('New Blank Livery...', 'new-blank', 'CmdOrCtrl+N'),
+        item('New From Template...', 'new-from-template', 'CmdOrCtrl+Alt+N'),
+        item('New iRacing Paint (2048 x 2048)', 'new-iracing'),
         item('New From Demo Car', 'new-demo'),
-        item('New Blank Livery (4096 x 4096)', 'new-blank', 'CmdOrCtrl+N'),
         { type: 'separator' },
         item('Open...', 'open', 'CmdOrCtrl+O'),
-        item('Open LMU Template...', 'open-template', 'CmdOrCtrl+Shift+O'),
+        item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),
         { type: 'separator' },
         item('Save PSD', 'save', 'CmdOrCtrl+S'),
         item('Save PSD As...', 'save-as', 'CmdOrCtrl+Shift+S'),
+        item('Save as Template...', 'save-as-template'),
         { type: 'separator' },
+        item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
-        item('Quick Export to Le Mans Ultimate', 'export-lmu-quick', 'CmdOrCtrl+E'),
+        item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
         item('Export Livery Image (TGA, PNG, JPG, WebP)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         { type: 'separator' },
-        item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+L'),
+        item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
         item('Stop Following', 'stop-follow'),
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
@@ -76,6 +81,46 @@ function buildMenu(): void {
       ]
     },
     {
+      label: 'Image',
+      submenu: [
+        {
+          label: 'Adjust (Destructive)',
+          submenu: [
+            item('Hue / Saturation...', 'filter-hue-saturation', 'CmdOrCtrl+U'),
+            item('Brightness / Contrast...', 'filter-brightness-contrast'),
+            item('Levels...', 'filter-levels', 'CmdOrCtrl+L'),
+            item('Colorize...', 'filter-colorize'),
+            item('Desaturate', 'filter-desaturate', 'CmdOrCtrl+Shift+U'),
+            item('Invert', 'filter-invert', 'CmdOrCtrl+I'),
+            item('Posterize...', 'filter-posterize'),
+            item('Threshold...', 'filter-threshold')
+          ]
+        },
+        {
+          label: 'New Adjustment Layer',
+          submenu: [
+            item('Hue / Saturation', 'adj-hue-saturation'),
+            item('Brightness / Contrast', 'adj-brightness-contrast'),
+            item('Levels', 'adj-levels'),
+            item('Invert', 'adj-invert')
+          ]
+        }
+      ]
+    },
+    {
+      label: 'Filter',
+      submenu: [
+        item('Repeat Last Filter', 'filter-repeat', 'CmdOrCtrl+Alt+F'),
+        { type: 'separator' },
+        item('Gaussian Blur...', 'filter-gaussian-blur'),
+        item('Motion Blur...', 'filter-motion-blur'),
+        item('Sharpen (Unsharp Mask)...', 'filter-sharpen'),
+        item('Add Noise...', 'filter-noise'),
+        item('Pixelate...', 'filter-pixelate'),
+        item('Colour to Alpha...', 'filter-color-to-alpha')
+      ]
+    },
+    {
       label: 'Layer',
       submenu: [
         item('New Layer', 'new-layer', 'CmdOrCtrl+Shift+N'),
@@ -88,12 +133,16 @@ function buildMenu(): void {
         item('Add Layer Mask', 'add-mask'),
         item('Delete Layer Mask', 'delete-mask'),
         item('Rasterize Layer', 'rasterize'),
-        item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+E'),
+        item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+M'),
         { type: 'separator' },
         item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
         { type: 'separator' },
-        item('Create Region Group', 'create-region'),
+        item('New Pattern Layer...', 'new-pattern-layer'),
+        item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
+        { type: 'separator' },
+        item('Create Region Group (LMU)', 'create-region'),
+        item('Create Spec Map Group (iRacing)', 'create-spec-map'),
         item('Generate Wire and Mask Layers From Model', 'generate-guides')
       ]
     },
@@ -102,7 +151,16 @@ function buildMenu(): void {
       submenu: [
         item('All', 'select-all', 'CmdOrCtrl+A'),
         item('Deselect', 'deselect', 'CmdOrCtrl+D'),
-        item('Inverse', 'invert-selection', 'CmdOrCtrl+Shift+I')
+        item('Inverse', 'invert-selection', 'CmdOrCtrl+Shift+I'),
+        { type: 'separator' },
+        item('Colour Range (Whole Image)...', 'select-color-range'),
+        item('Layer Transparency (Alpha to Selection)', 'select-layer-alpha'),
+        { type: 'separator' },
+        item('Feather...', 'select-feather', 'Shift+F6'),
+        item('Grow...', 'select-grow'),
+        item('Shrink...', 'select-shrink'),
+        item('Border...', 'select-border'),
+        item('Smooth...', 'select-smooth')
       ]
     },
     {
@@ -115,6 +173,16 @@ function buildMenu(): void {
         item('Zoom In', 'zoom-in', 'CmdOrCtrl+='),
         item('Zoom Out', 'zoom-out', 'CmdOrCtrl+-'),
         item('Fit on Screen', 'zoom-fit', 'CmdOrCtrl+0'),
+        { type: 'separator' },
+        item('Mirror View', 'view-flip'),
+        item('Rotate View Left', 'view-rotate-left', 'CmdOrCtrl+Alt+Left'),
+        item('Rotate View Right', 'view-rotate-right', 'CmdOrCtrl+Alt+Right'),
+        item('Reset View Rotation', 'view-rotate-reset', 'CmdOrCtrl+Alt+Up'),
+        { type: 'separator' },
+        item('Show Grid', 'toggle-grid', "CmdOrCtrl+'"),
+        item('Snap to Grid', 'toggle-snap', "CmdOrCtrl+Shift+'"),
+        item('Grid Size...', 'grid-settings'),
+        item('Symmetry Painting (Shift+Y)', 'toggle-symmetry'),
         { type: 'separator' },
         item('Show Region Map', 'toggle-region-view', 'CmdOrCtrl+R'),
         item('Show Model UV Wireframe', 'toggle-uv-wire', 'CmdOrCtrl+Shift+W'),
@@ -200,6 +268,8 @@ function filtersFor(kind: string): FileFilter[] {
       return [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'svg', 'gif'] }]
     case 'model':
       return [{ name: '3D models', extensions: ['glb', 'gltf', 'obj', 'fbx'] }]
+    case 'template':
+      return [{ name: 'Templates', extensions: ['psd', 'psb', 'tga', 'png'] }]
     case 'psd':
       return [{ name: 'Photoshop', extensions: ['psd'] }]
     default:
@@ -301,6 +371,39 @@ function registerIpc(): void {
       return []
     }
   })
+  ipcMain.handle('fs:listDirs', async (_e, folder: string) => {
+    try {
+      const entries = await fsp.readdir(folder, { withFileTypes: true })
+      return entries.filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name).sort((a, b) => a.localeCompare(b))
+    } catch {
+      return []
+    }
+  })
+
+  ipcMain.handle('templates:list', async () => {
+    const s = getSettings()
+    const lmuTemplates = s.templatesFolder ?? (s.lmuInstallPath ? join(s.lmuInstallPath, 'Support', 'LiveryTemplates') : null)
+    const folders: { source: TemplateSource; folder: string | null }[] = [
+      { source: 'library', folder: libraryFolder() },
+      { source: 'lmu', folder: lmuTemplates },
+      { source: 'iracing', folder: s.iracingTemplatesFolder }
+    ]
+    return listTemplates(folders)
+  })
+  ipcMain.handle('templates:thumb', (_e, path: string) => templateThumbnail(path))
+  ipcMain.handle('templates:saveThumb', (_e, path: string, png: Uint8Array) => saveTemplateThumbnail(path, png))
+  ipcMain.handle('templates:add', (_e, path: string) => addToLibrary(path))
+  ipcMain.handle('templates:remove', (_e, path: string) => removeFromLibrary(path))
+  ipcMain.handle('templates:library', () => libraryFolder())
+
+  ipcMain.handle('iracing:paintFolder', () => {
+    const s = getSettings()
+    if (s.iracingPaintFolder && existsSync(s.iracingPaintFolder)) return s.iracingPaintFolder
+    const guess = join(app.getPath('documents'), 'iRacing', 'paint')
+    return existsSync(guess) ? guess : null
+  })
+  ipcMain.handle('app:documents', () => app.getPath('documents'))
+
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
 

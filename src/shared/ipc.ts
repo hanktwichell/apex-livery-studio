@@ -33,6 +33,42 @@ export interface AppSettings {
   bg: string
   /** Model used last, kept loaded when a template has no linked model. */
   lastModelPath: string | null
+  /** Game a new document is for when the file doesn't say. */
+  defaultGame: Game
+  iracingCustomerId: string
+  iracingTeamId: string
+  /** Documents\iRacing\paint, found or picked. */
+  iracingPaintFolder: string | null
+  /** Where the user keeps iRacing's paint templates (unzipped from the member site). */
+  iracingTemplatesFolder: string | null
+  /** Car folder (under paint) last used for each template, by template key. */
+  iracingCarFolders: Record<string, string>
+  lastIracingExport: IracingExportSettings | null
+  showGrid: boolean
+  gridSize: number
+  snapToGrid: boolean
+}
+
+export type Game = 'lmu' | 'iracing'
+
+export type IracingPaintKind = 'car' | 'car_num' | 'team' | 'helmet' | 'suit'
+
+export interface IracingExportSettings {
+  kind: IracingPaintKind
+  carFolder: string
+  size: 2048 | 1024
+  spec: boolean
+}
+
+export type TemplateSource = 'lmu' | 'iracing' | 'library'
+
+export interface TemplateEntry {
+  path: string
+  name: string
+  source: TemplateSource
+  folder: string
+  size: number
+  mtime: number
 }
 
 /** How a 3D model maps onto a livery template. Stored per model in settings. */
@@ -139,3 +175,46 @@ export type MenuCommand =
   | 'select-all'
   | 'deselect'
   | 'invert-selection'
+  | 'new-from-template'
+  | 'save-as-template'
+  | 'new-iracing'
+  | 'export-iracing'
+  | 'export-iracing-quick'
+  | 'select-color-range'
+  | 'select-layer-alpha'
+  | 'select-feather'
+  | 'select-grow'
+  | 'select-shrink'
+  | 'select-border'
+  | 'select-smooth'
+  | 'filter-gaussian-blur'
+  | 'filter-motion-blur'
+  | 'filter-sharpen'
+  | 'filter-noise'
+  | 'filter-pixelate'
+  | 'filter-hue-saturation'
+  | 'filter-brightness-contrast'
+  | 'filter-levels'
+  | 'filter-colorize'
+  | 'filter-posterize'
+  | 'filter-threshold'
+  | 'filter-color-to-alpha'
+  | 'filter-desaturate'
+  | 'filter-invert'
+  | 'filter-repeat'
+  | 'adj-hue-saturation'
+  | 'adj-brightness-contrast'
+  | 'adj-levels'
+  | 'adj-invert'
+  | 'new-pattern-layer'
+  | 'lock-alpha'
+  | 'toggle-grid'
+  | 'toggle-snap'
+  | 'grid-settings'
+  | 'view-flip'
+  | 'view-rotate-left'
+  | 'view-rotate-right'
+  | 'view-rotate-reset'
+  | 'toggle-symmetry'
+  | 'create-spec-map'
+  | 'toggle-game'

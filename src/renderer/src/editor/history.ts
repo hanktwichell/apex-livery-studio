@@ -69,4 +69,22 @@ export class History {
   get entries(): string[] {
     return this.past.map((e) => e.label)
   }
+
+  /** Steps that can be redone, next first. */
+  get futureEntries(): string[] {
+    return [...this.future].reverse().map((e) => e.label)
+  }
+
+  /** Undoes or redoes until `count` steps are done (the History panel's click). */
+  goto(count: number): void {
+    const cb = this.onChange
+    this.onChange = undefined
+    try {
+      while (this.past.length > count && this.past.length) this.undo()
+      while (this.past.length < count && this.future.length) this.redo()
+    } finally {
+      this.onChange = cb
+    }
+    this.onChange?.()
+  }
 }

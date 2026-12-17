@@ -7,7 +7,8 @@ import type {
   LmuExportRequest,
   LmuExportResult,
   MenuCommand,
-  OpenFileResult
+  OpenFileResult,
+  TemplateEntry
 } from '../shared/ipc'
 
 function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
@@ -40,6 +41,15 @@ const api = {
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
   listFiles: (folder: string, exts: string[]): Promise<{ path: string; name: string; size: number }[]> =>
     ipcRenderer.invoke('fs:list', folder, exts),
+  listDirs: (folder: string): Promise<string[]> => ipcRenderer.invoke('fs:listDirs', folder),
+  listTemplates: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:list'),
+  templateThumb: (path: string): Promise<string | null> => ipcRenderer.invoke('templates:thumb', path),
+  saveTemplateThumb: (path: string, png: Uint8Array): Promise<void> => ipcRenderer.invoke('templates:saveThumb', path, png),
+  addTemplate: (path: string): Promise<string> => ipcRenderer.invoke('templates:add', path),
+  removeTemplate: (path: string): Promise<boolean> => ipcRenderer.invoke('templates:remove', path),
+  libraryFolder: (): Promise<string> => ipcRenderer.invoke('templates:library'),
+  iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
+  documentsFolder: (): Promise<string> => ipcRenderer.invoke('app:documents'),
   showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
   openPath: (path: string): Promise<string> => ipcRenderer.invoke('shell:openPath', path),
   addRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:add', path),

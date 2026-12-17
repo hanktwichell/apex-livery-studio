@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { joinPath, type ImageFormat } from '../io/files'
 import { useEditor } from './useEditor'
+import { ExtraDialogs, TemplateGallery } from './DialogsExtra'
+import type { Game } from '../../../shared/ipc'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -178,7 +180,8 @@ function ExportImageDialog() {
 }
 
 function NewDialog() {
-  const [size, setSize] = useState(4096)
+  const [game, setGame] = useState<Game>(editor.app?.defaultGame ?? 'lmu')
+  const [size, setSize] = useState(game === 'iracing' ? 2048 : 4096)
   const [color, setColor] = useState('#1b3a6b')
   return (
     <Modal
@@ -191,7 +194,7 @@ function NewDialog() {
             className="primary"
             onClick={async () => {
               close()
-              if (await editor.confirmDiscard()) editor.newBlank(size, size, color)
+              if (await editor.confirmDiscard()) editor.newBlank(size, size, color, game)
             }}
           >
             Create
@@ -199,7 +202,33 @@ function NewDialog() {
         </>
       }
     >
-      <p>For a real car, open its LMU template instead (File &gt; Open LMU Template): it carries the car's UV wireframe, export mask and region layers.</p>
+      <p>For a real car, start from its template instead (File &gt; New From Template): it carries the car's UV wireframe and masks.</p>
+      <div className="row">
+        <span className="lbl">For</span>
+        <div className="seg">
+          <button
+            className={game === 'lmu' ? 'on' : ''}
+            onClick={() => {
+              setGame('lmu')
+              setSize(4096)
+            }}
+          >
+            Le Mans Ultimate
+          </button>
+          <button
+            className={game === 'iracing' ? 'on' : ''}
+            onClick={() => {
+              setGame('iracing')
+              setSize(2048)
+            }}
+          >
+            iRacing
+          </button>
+        </div>
+      </div>
+      <p className="small muted">
+        {game === 'iracing' ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing.' : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU.'}
+      </p>
       <div className="row">
         <span className="lbl">Size</span>
         <select value={size} onChange={(e) => setSize(+e.target.value)}>
@@ -223,8 +252,18 @@ function SettingsDialog() {
   const [tex, setTex] = useState<number>(a?.textureResolution3D ?? 2048)
   const [autoExport, setAutoExport] = useState(a?.autoExportOnSave ?? false)
   const [port, setPort] = useState(a?.liveLinkPort ?? 39797)
+  const [custId, setCustId] = useState(a?.iracingCustomerId ?? '')
+  const [teamId, setTeamId] = useState(a?.iracingTeamId ?? '')
+  const [irPaint, setIrPaint] = useState(a?.iracingPaintFolder ?? '')
+  const [irTemplates, setIrTemplates] = useState(a?.iracingTemplatesFolder ?? '')
+  const [defaultGame, setDefaultGame] = useState<Game>(a?.defaultGame ?? 'lmu')
   const save = async (): Promise<void> => {
     await editor.saveAppSettings({
+      iracingCustomerId: custId.trim(),
+      iracingTeamId: teamId.trim(),
+      iracingPaintFolder: irPaint || null,
+      iracingTemplatesFolder: irTemplates || null,
+      defaultGame,
       lmuInstallPath: install || null,
       exportFolder: exportFolder || null,
       templatesFolder: templates || null,
@@ -290,8 +329,51 @@ function SettingsDialog() {
         <span className="lbl" />
         <label>
           <input type="checkbox" checked={autoExport} onChange={(e) => setAutoExport(e.target.checked)} />
-          Export the TGAs to LMU on every save (Ctrl+S)
+          Export the TGAs on every save (Ctrl+S), to LMU or iRacing as the file is for
         </label>
+      </div>
+      <div className="section-title">iRacing</div>
+      <div className="row">
+        <span className="lbl">Customer ID</span>
+        <input type="text" inputMode="numeric" value={custId} onChange={(e) => setCustId(e.target.value.replace(/\D/g, ''))} style={{ width: 120 }} />
+        <span className="lbl" style={{ width: 'auto' }}>
+          Team ID
+        </span>
+        <input type="text" inputMode="numeric" value={teamId} onChange={(e) => setTeamId(e.target.value.replace(/\D/g, ''))} style={{ width: 120 }} />
+      </div>
+      <div className="row">
+        <span className="lbl">Paint folder</span>
+        <div className="path grow">
+          <input type="text" value={irPaint} onChange={(e) => setIrPaint(e.target.value)} placeholder="...\Documents\iRacing\paint" />
+          <button
+            onClick={async () => {
+              const p = await window.api.iracingPaintFolder()
+              if (p) setIrPaint(p)
+              else editor.toast("Couldn't find Documents\\iRacing\\paint.", 'error')
+            }}
+          >
+            Detect
+          </button>
+          <button onClick={browse(setIrPaint, "iRacing's paint folder", irPaint)}>Browse</button>
+        </div>
+      </div>
+      <div className="row">
+        <span className="lbl">Templates</span>
+        <div className="path grow">
+          <input type="text" value={irTemplates} onChange={(e) => setIrTemplates(e.target.value)} placeholder="Folder with iRacing's .psd paint templates" />
+          <button onClick={browse(setIrTemplates, 'iRacing templates folder', irTemplates)}>Browse</button>
+        </div>
+      </div>
+      <div className="row">
+        <span className="lbl">New files</span>
+        <div className="seg">
+          <button className={defaultGame === 'lmu' ? 'on' : ''} onClick={() => setDefaultGame('lmu')}>
+            Le Mans Ultimate
+          </button>
+          <button className={defaultGame === 'iracing' ? 'on' : ''} onClick={() => setDefaultGame('iracing')}>
+            iRacing
+          </button>
+        </div>
       </div>
       <div className="section-title">3D view</div>
       <div className="row">
@@ -408,13 +490,17 @@ export function Welcome() {
     <div className="welcome">
       <div className="inner">
         <h1>LMU Paint Booth</h1>
-        <div className="sub">
-          Paint on the 2D template and see it on the car as you go. Open a Le Mans Ultimate livery template (.psd) to start, or try the demo car.
-        </div>
+        <div className="sub">Paint on the 2D template and see it on the car as you go. Pick a template to start, or open your own file.</div>
+        <div className="section-title">Start from a template</div>
+        <TemplateGallery limitHeight />
         <div className="cards">
           <button className="card" onClick={() => void editor.command('open-template')}>
-            <b>Open LMU template</b>
-            <span>The car's .psd from Le Mans Ultimate\Support\LiveryTemplates.</span>
+            <b>Open template file</b>
+            <span>Any .psd template, from Le Mans Ultimate\Support\LiveryTemplates or iRacing.</span>
+          </button>
+          <button className="card" onClick={() => void editor.newIracing()}>
+            <b>New iRacing paint</b>
+            <span>A blank 2048 x 2048 paint with a spec map. Exports car_&lt;ID&gt;.tga and car_spec_&lt;ID&gt;.tga.</span>
           </button>
           <button className="card" onClick={() => void editor.newDemo()}>
             <b>Demo car</b>
@@ -449,6 +535,7 @@ export function Overlays() {
   return (
     <>
       <Dialogs />
+      <ExtraDialogs />
       {editor.busy && (
         <div className="busy">
           <div className="box">

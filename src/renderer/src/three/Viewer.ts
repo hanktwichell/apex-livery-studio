@@ -215,6 +215,12 @@ export class Viewer {
     this.requestRender()
   }
 
+  /** iRacing documents: read the material map as a spec map instead of LMU regions. */
+  setSpecMode(on: boolean): void {
+    liveryUniforms(this.liveryMaterial).specMode.value = on ? 1 : 0
+    this.requestRender()
+  }
+
   setShowRegion(on: boolean): void {
     liveryUniforms(this.liveryMaterial).showRegion.value = on ? 1 : 0
     this.requestRender()

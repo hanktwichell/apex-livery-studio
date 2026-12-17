@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { layerRev } from '../doc/document'
-import type { Layer, PixelLayer } from '../doc/types'
+import type { AdjustmentLayer, Layer, PixelLayer } from '../doc/types'
 import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
@@ -144,7 +144,9 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       </div>
       {fx && <span className="fx">fx</span>}
       {layer.locked && <span style={{ width: 14, color: 'var(--text3)' }}>{Icons.lock}</span>}
+      {layer.kind === 'pixel' && layer.lockAlpha && <span style={{ width: 14, color: 'var(--text3)' }} title="Alpha locked">{Icons.alphaLock}</span>}
       {layer.role === 'region' && <span className="badge region">Region</span>}
+      {layer.role === 'spec' && <span className="badge spec">Spec map</span>}
       {layer.role === 'guide' && <span className="badge guide">Wire</span>}
       {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
       {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
@@ -152,9 +154,63 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
   )
 }
 
+function AdjRange({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
+  return (
+    <div className="adj-row">
+      <span className="muted">{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <span className="val">{step < 1 ? value.toFixed(2) : Math.round(value)}</span>
+    </div>
+  )
+}
+
+function AdjustmentProps({ layer }: { layer: AdjustmentLayer }) {
+  const adj = layer.adjustment
+  const set = (patch: Record<string, unknown>): void => editor.setAdjustment(layer, patch)
+  if (adj.type === 'hue/saturation') {
+    const m = adj.master ?? { hue: 0, saturation: 0, lightness: 0 }
+    const put = (k: 'hue' | 'saturation' | 'lightness', v: number): void => set({ master: { ...m, [k]: v } })
+    return (
+      <div className="layer-props adj" style={{ display: 'block' }}>
+        <AdjRange label="Hue" value={m.hue} min={-180} max={180} onChange={(v) => put('hue', v)} />
+        <AdjRange label="Saturation" value={m.saturation} min={-100} max={100} onChange={(v) => put('saturation', v)} />
+        <AdjRange label="Lightness" value={m.lightness} min={-100} max={100} onChange={(v) => put('lightness', v)} />
+      </div>
+    )
+  }
+  if (adj.type === 'brightness/contrast') {
+    return (
+      <div className="layer-props adj" style={{ display: 'block' }}>
+        <AdjRange label="Brightness" value={adj.brightness ?? 0} min={-150} max={150} onChange={(v) => set({ brightness: v })} />
+        <AdjRange label="Contrast" value={adj.contrast ?? 0} min={-50} max={100} onChange={(v) => set({ contrast: v })} />
+      </div>
+    )
+  }
+  if (adj.type === 'levels') {
+    const chs = adj.channels ?? []
+    const c = chs[0] ?? { shadowInput: 0, highlightInput: 255, shadowOutput: 0, highlightOutput: 255, midtoneInput: 1 }
+    const put = (patch: Partial<typeof c>): void => set({ channels: [{ ...c, ...patch }, ...chs.slice(1)] })
+    return (
+      <div className="layer-props adj" style={{ display: 'block' }}>
+        <AdjRange label="Input black" value={c.shadowInput} min={0} max={253} onChange={(v) => put({ shadowInput: Math.min(v, c.highlightInput - 2) })} />
+        <AdjRange label="Midtones" value={c.midtoneInput} min={0.1} max={4} step={0.01} onChange={(v) => put({ midtoneInput: v })} />
+        <AdjRange label="Input white" value={c.highlightInput} min={2} max={255} onChange={(v) => put({ highlightInput: Math.max(v, c.shadowInput + 2) })} />
+        <AdjRange label="Output black" value={c.shadowOutput} min={0} max={255} onChange={(v) => put({ shadowOutput: v })} />
+        <AdjRange label="Output white" value={c.highlightOutput} min={0} max={255} onChange={(v) => put({ highlightOutput: v })} />
+      </div>
+    )
+  }
+  return (
+    <div className="layer-props">
+      <span className="muted small">{describeAdjustment(adj)}: adjusts the layers under it. Paint its mask to limit where.</span>
+    </div>
+  )
+}
+
 function LayerProperties() {
   const a = editor.activeLayer
   if (!a) return null
+  if (a.kind === 'adjustment') return <AdjustmentProps layer={a} />
   if (a.kind === 'fill') {
     const hex = toHex(a.color.r, a.color.g, a.color.b)
     return (
@@ -273,6 +329,9 @@ export default function LayersPanel() {
         <span style={{ width: 32, textAlign: 'right' }}>{Math.round((a?.opacity ?? 1) * 100)}%</span>
         <button className={`ghost${a?.locked ? ' on' : ''}`} disabled={!a} onClick={() => a && editor.setProps(a, { locked: !a.locked }, 'Lock')} title="Lock layer">
           <span style={{ display: 'block', width: 14, height: 14 }}>{Icons.lock}</span>
+        </button>
+        <button className={`ghost${a?.kind === 'pixel' && a.lockAlpha ? ' on' : ''}`} disabled={a?.kind !== 'pixel'} onClick={() => editor.toggleLockAlpha()} title="Lock transparent pixels: paint only where the layer already has pixels (/)">
+          <span style={{ display: 'block', width: 14, height: 14 }}>{Icons.alphaLock}</span>
         </button>
         <button className={`ghost${a?.clipping ? ' on' : ''}`} disabled={!a} onClick={() => a && editor.setProps(a, { clipping: !a.clipping }, 'Clipping Mask')} title="Clip to the layer below">
           ↳

@@ -41,6 +41,8 @@ export interface LiveryUniforms {
   regionMap: { value: THREE.Texture | null }
   useRegion: { value: number }
   showRegion: { value: number }
+  /** 1: the map is an iRacing spec map (R metallic, G roughness, B clear coat). */
+  specMode: { value: number }
   rRough: { value: number[] }
   rMetal: { value: number[] }
   rCoat: { value: number[] }
@@ -67,6 +69,7 @@ export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Textur
     regionMap: { value: region },
     useRegion: { value: 1 },
     showRegion: { value: 0 },
+    specMode: { value: 0 },
     rRough: { value: [0, 0, 0, 0, 0] },
     rMetal: { value: [0, 0, 0, 0, 0] },
     rCoat: { value: [0, 0, 0, 0, 0] },
@@ -91,6 +94,8 @@ export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Textur
 uniform sampler2D regionMap;
 uniform float useRegion;
 uniform float showRegion;
+uniform float specMode;
+vec3 spRgb;
 uniform float rRough[5];
 uniform float rMetal[5];
 uniform float rCoat[5];
@@ -138,6 +143,8 @@ vec3 carbonWeave(vec2 uv) {
   rgW[0] = rgBlack; rgW[1] = rgC.r; rgW[2] = rgC.g; rgW[3] = rgC.b; rgW[4] = rgWhite;
   float rgSum = rgW[0] + rgW[1] + rgW[2] + rgW[3] + rgW[4];
   for (int i = 0; i < 5; i++) rgW[i] = useRegion > 0.5 ? rgW[i] / max(rgSum, 1e-4) : (i == 0 ? 1.0 : 0.0);
+  spRgb = rg;
+  if (specMode > 0.5) { for (int i = 0; i < 5; i++) rgW[i] = 0.0; }
   float rgCarbon = rgPick(rCarbon);
   diffuseColor.rgb = mix(diffuseColor.rgb, carbonWeave(rgUv), clamp(rgCarbon, 0.0, 1.0));
   if (showRegion > 0.5) diffuseColor.rgb = rg * rg;
@@ -154,12 +161,12 @@ vec3 carbonWeave(vec2 uv) {
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-  roughnessFactor = rgPick(rRough);`
+  roughnessFactor = specMode > 0.5 ? clamp(spRgb.g, 0.04, 1.0) : rgPick(rRough);`
       )
       .replace(
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>
-  metalnessFactor = rgPick(rMetal);`
+  metalnessFactor = specMode > 0.5 ? spRgb.r : rgPick(rMetal);`
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -174,12 +181,15 @@ vec3 carbonWeave(vec2 uv) {
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
-  material.clearcoat = saturate(rgPick(rCoat));
-  material.clearcoatRoughness = min(max(rgPick(rCoatRough), 0.045) + geometryRoughness, 1.0);
+  // iRacing's blue channel: 0 no clear coat, 16 very shiny up to 255 very dull.
+  float spB = spRgb.b * 255.0;
+  material.clearcoat = specMode > 0.5 ? (spB < 8.0 ? 0.0 : 1.0) : saturate(rgPick(rCoat));
+  float spCoatRough = 0.03 + clamp((spB - 16.0) / 239.0, 0.0, 1.0) * 0.6;
+  material.clearcoatRoughness = min(max(specMode > 0.5 ? spCoatRough : rgPick(rCoatRough), 0.045) + geometryRoughness, 1.0);
 #endif`
       )
   }
-  mat.customProgramCacheKey = () => 'lmu-livery-v1'
+  mat.customProgramCacheKey = () => 'lmu-livery-v2'
   return mat
 }
 

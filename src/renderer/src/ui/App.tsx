@@ -3,21 +3,24 @@ import { editor, type ToolId } from '../editor/Editor'
 import CanvasView, { isTyping } from './CanvasView'
 import View3D from './View3D'
 import LayersPanel from './LayersPanel'
-import { ColorPanel, MaterialsPanel, CarPanel } from './SidePanels'
+import { ColorPanel, MaterialsPanel, CarPanel, HistoryPanel } from './SidePanels'
 import { OptionsBar, StatusBar, Toolbox } from './Toolbars'
 import { Overlays, Welcome } from './Dialogs'
 import { useEditor } from './useEditor'
 
-type Tab = 'color' | 'materials' | 'car'
+type Tab = 'color' | 'materials' | 'car' | 'history'
 
-const KEY_TOOLS: Record<string, [ToolId, ToolId?]> = {
+// A key picks its group's tool; with Shift it steps to the group's next tool, as in Photoshop.
+const KEY_TOOLS: Record<string, ToolId[]> = {
   v: ['move'],
   m: ['marquee', 'ellipse-marquee'],
+  l: ['lasso', 'poly-lasso'],
+  w: ['magic-wand'],
   b: ['brush'],
   e: ['eraser'],
+  s: ['clone'],
   g: ['fill', 'gradient'],
-  u: ['rect', 'ellipse'],
-  l: ['line'],
+  u: ['rect', 'ellipse', 'line'],
   t: ['text'],
   i: ['eyedropper'],
   h: ['hand'],
@@ -41,11 +44,19 @@ function onKeyDown(e: KeyboardEvent): void {
   if (mod || e.altKey) return
   const s = editor.settings
   if (KEY_TOOLS[k]) {
-    const [a, b] = KEY_TOOLS[k]
-    editor.setTool(e.shiftKey && b ? b : a)
+    const group = KEY_TOOLS[k]
+    const at = group.indexOf(editor.tool)
+    if (e.shiftKey) editor.setTool(group[(at + 1) % group.length])
+    else editor.setTool(at >= 0 ? editor.tool : group[0])
     return
   }
   switch (e.key) {
+    case 'y':
+    case 'Y':
+      if (e.shiftKey) editor.toggleSymmetry()
+      return
+    case '/':
+      return editor.toggleLockAlpha()
     case 'x':
     case 'X':
       return editor.swapColors()
@@ -207,8 +218,12 @@ export default function App() {
             <button className={`tab${tab === 'car' ? ' on' : ''}`} onClick={() => setTab('car')}>
               Car
             </button>
+            <button className={`tab${tab === 'history' ? ' on' : ''}`} onClick={() => setTab('history')}>
+              History
+            </button>
           </div>
           {tab === 'color' && <ColorPanel />}
+          {tab === 'history' && <HistoryPanel />}
           {tab === 'materials' && <MaterialsPanel />}
           {tab === 'car' && <CarPanel />}
         </div>

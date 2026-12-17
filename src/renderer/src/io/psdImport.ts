@@ -67,6 +67,10 @@ function bitmapToCanvas(b: ImageBitmap): HTMLCanvasElement {
 }
 
 const REGION_NAME = /^\s*regions?\s*$/i
+/** iRacing templates' spec map group ("Custom Spec Map", "Spec Map", "Specular"). */
+const SPEC_NAME = /^\s*(custom\s*)?spec(ular)?([\s_-]*map)?s?\s*$/i
+/** iRacing templates keep their wireframe and helper lines in a group named like this. */
+const IRACING_GUIDE_NAME = /turn\s*off\s*before\s*export|^\s*(car\s*)?wireframe\s*$/i
 const GUIDE_NAME = /^\s*(wire|wires|wireframe|uvw|uv|uvs|uv[\s_-]*wire.*|uv[\s_-]*map|mesh|[\w ]*[_\s-]uvw?)\s*$/i
 const EXPORT_MASK_NAME = /disable\s*for\s*export|^\s*ma[sk]{2}\s*$/i
 
@@ -89,7 +93,8 @@ export function markUnnamedWire(top: Layer[]): void {
 
 export function detectRole(name: string): LayerRole | undefined {
   if (REGION_NAME.test(name)) return 'region'
-  if (GUIDE_NAME.test(name)) return 'guide'
+  if (SPEC_NAME.test(name)) return 'spec'
+  if (GUIDE_NAME.test(name) || IRACING_GUIDE_NAME.test(name)) return 'guide'
   if (EXPORT_MASK_NAME.test(name)) return 'exportMask'
   return undefined
 }
@@ -144,6 +149,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
       blendMode: pl.blendMode ?? (pl.children ? 'pass through' : 'normal'),
       clipping: !!pl.clipping,
       locked: !!pl.protected?.all,
+      lockAlpha: !!pl.protected?.transparency && !pl.protected?.all,
       effects: pl.effects,
       role,
       psdExtra: extra
@@ -200,6 +206,18 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
 
   doc.root.children = (psd.children ?? []).map((c) => convert(c, false))
   markUnnamedWire(doc.root.children)
+  doc.game = guessGame(doc)
   doc.dirty = false
   return doc
+}
+
+/**
+ * LMU's templates are 4096 px with a Region group; iRacing's are 2048 px (some 1024) with a
+ * spec map group or a "Turn off before exporting" group. Files that show neither go by size.
+ */
+export function guessGame(doc: LiveryDocument): 'lmu' | 'iracing' {
+  if (doc.regionRoot()) return 'lmu'
+  if (doc.specRoot()) return 'iracing'
+  for (const { layer } of doc.walk()) if (/turn\s*off\s*before\s*export|iracing/i.test(layer.name)) return 'iracing'
+  return doc.width <= 2048 && doc.height <= 2048 ? 'iracing' : 'lmu'
 }

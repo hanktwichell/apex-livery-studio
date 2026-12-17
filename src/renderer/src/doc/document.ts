@@ -29,6 +29,8 @@ export function layerRev(layer: Layer): number {
 
 export type ChangeKind = 'pixels' | 'structure' | 'props' | 'region'
 
+export type Game = 'lmu' | 'iracing'
+
 /** Metadata from the source PSD kept for a faithful save. */
 export interface PsdExtras {
   linkedFiles?: unknown
@@ -49,6 +51,8 @@ export class LiveryDocument {
   /** Pattern pixel data for Pattern Overlay effects, by pattern id. */
   patterns = new Map<string, HTMLCanvasElement>()
   dirty = false
+  /** Which sim the livery is for: decides the material map (region or spec) and the export. */
+  game: Game = 'lmu'
   private listeners = new Set<(kind: ChangeKind) => void>()
 
   constructor(
@@ -114,13 +118,25 @@ export class LiveryDocument {
     return undefined
   }
 
+  /** Inside the material map: LMU's Region group or iRacing's spec map group. */
   isInRegion(layer: Layer): boolean {
-    return this.roleOf(layer) === 'region'
+    const r = this.roleOf(layer)
+    return r === 'region' || r === 'spec'
   }
 
   regionRoot(): Layer | null {
     for (const { layer } of this.walk()) if (layer.role === 'region') return layer
     return null
+  }
+
+  specRoot(): Layer | null {
+    for (const { layer } of this.walk()) if (layer.role === 'spec') return layer
+    return null
+  }
+
+  /** The material map for this document's game. */
+  materialRoot(): Layer | null {
+    return this.game === 'iracing' ? this.specRoot() : this.regionRoot()
   }
 
   insertAbove(layer: Layer, reference: Layer | null): void {
