@@ -11,7 +11,17 @@ const defaults: AppSettings = {
   liveLinkPort: 39797,
   autoExportOnSave: false,
   lastExportName: null,
-  textureResolution3D: 2048
+  textureResolution3D: 2048,
+  regionFinishes: ['gloss', 'carbon', 'chrome', 'vinyl', 'sticker'],
+  exportSize: 4096,
+  snapRegionColors: true,
+  layout: 'split',
+  showWire: true,
+  showExportMask: true,
+  background3D: '#2a2c30',
+  fg: '#ffffff',
+  bg: '#000000',
+  lastModelPath: null
 }
 
 let file = ''

@@ -30,7 +30,7 @@ function buildMenu(): void {
     {
       label: 'File',
       submenu: [
-        item('New From Demo Car', 'new-demo', 'CmdOrCtrl+Shift+N'),
+        item('New From Demo Car', 'new-demo'),
         item('New Blank Livery (4096 x 4096)', 'new-blank', 'CmdOrCtrl+N'),
         { type: 'separator' },
         item('Open...', 'open', 'CmdOrCtrl+O'),
@@ -41,7 +41,7 @@ function buildMenu(): void {
         { type: 'separator' },
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Quick Export to Le Mans Ultimate', 'export-lmu-quick', 'CmdOrCtrl+E'),
-        item('Export Livery Image (TGA, PNG, JPG, WebP)...', 'export-image', 'CmdOrCtrl+Alt+E'),
+        item('Export Livery Image (TGA, PNG, JPG, WebP)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         { type: 'separator' },
         item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+L'),
@@ -61,22 +61,48 @@ function buildMenu(): void {
         item('Undo', 'undo', 'CmdOrCtrl+Z'),
         item('Redo', 'redo', isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y'),
         { type: 'separator' },
-        item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
+        item('Cut', 'cut', 'CmdOrCtrl+X'),
+        item('Copy', 'copy', 'CmdOrCtrl+C'),
+        item('Copy Merged', 'copy-merged', 'CmdOrCtrl+Shift+C'),
+        item('Paste', 'paste', 'CmdOrCtrl+V'),
+        item('Clear', 'clear'),
+        item('Fill With Foreground Colour', 'fill-fg', 'Alt+Backspace'),
         { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' }
+        item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
+        item('Flip Horizontal', 'flip-h'),
+        item('Flip Vertical', 'flip-v'),
+        item('Rotate 90° Clockwise', 'rotate-cw'),
+        item('Rotate 90° Counter Clockwise', 'rotate-ccw')
       ]
     },
     {
       label: 'Layer',
       submenu: [
-        item('New Layer', 'new-layer', 'CmdOrCtrl+Shift+Alt+N'),
-        item('New Group', 'new-group', 'CmdOrCtrl+G'),
-        item('Duplicate Layer', 'duplicate-layer', 'CmdOrCtrl+J'),
-        item('Merge Down', 'merge-down'),
-        item('Delete Layer', 'delete-layer')
+        item('New Layer', 'new-layer', 'CmdOrCtrl+Shift+N'),
+        item('New Fill Layer (Foreground Colour)', 'new-fill'),
+        item('New Group', 'new-group'),
+        item('Group Layer', 'group-layer', 'CmdOrCtrl+G'),
+        item('Duplicate Layer / Layer Via Copy', 'duplicate-layer', 'CmdOrCtrl+J'),
+        item('Delete Layer', 'delete-layer'),
+        { type: 'separator' },
+        item('Add Layer Mask', 'add-mask'),
+        item('Delete Layer Mask', 'delete-mask'),
+        item('Rasterize Layer', 'rasterize'),
+        item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+E'),
+        { type: 'separator' },
+        item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
+        item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
+        { type: 'separator' },
+        item('Create Region Group', 'create-region'),
+        item('Generate Wire and Mask Layers From Model', 'generate-guides')
+      ]
+    },
+    {
+      label: 'Select',
+      submenu: [
+        item('All', 'select-all', 'CmdOrCtrl+A'),
+        item('Deselect', 'deselect', 'CmdOrCtrl+D'),
+        item('Inverse', 'invert-selection', 'CmdOrCtrl+Shift+I')
       ]
     },
     {
@@ -122,7 +148,7 @@ function createWindow(): void {
     show: false,
     backgroundColor: '#16181c',
     title: 'LMU Paint Booth',
-    icon: join(__dirname, '../../resources/icon.png'),
+    icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,

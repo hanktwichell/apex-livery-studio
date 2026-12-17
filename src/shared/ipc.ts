@@ -21,6 +21,18 @@ export interface AppSettings {
   autoExportOnSave: boolean
   lastExportName: string | null
   textureResolution3D: 1024 | 2048 | 4096
+  /** Finish per region (black, red, green, blue, white) for the 3D preview. */
+  regionFinishes: string[]
+  exportSize: 4096 | 2048
+  snapRegionColors: boolean
+  layout: 'split' | '2d' | '3d'
+  showWire: boolean
+  showExportMask: boolean
+  background3D: string
+  fg: string
+  bg: string
+  /** Model used last, kept loaded when a template has no linked model. */
+  lastModelPath: string | null
 }
 
 /** How a 3D model maps onto a livery template. Stored per model in settings. */
@@ -105,3 +117,25 @@ export type MenuCommand =
   | 'new-group'
   | 'merge-down'
   | 'screenshot-3d'
+  | 'cut'
+  | 'copy'
+  | 'copy-merged'
+  | 'paste'
+  | 'clear'
+  | 'fill-fg'
+  | 'flip-h'
+  | 'flip-v'
+  | 'rotate-cw'
+  | 'rotate-ccw'
+  | 'new-fill'
+  | 'group-layer'
+  | 'add-mask'
+  | 'delete-mask'
+  | 'rasterize'
+  | 'bring-forward'
+  | 'send-backward'
+  | 'create-region'
+  | 'generate-guides'
+  | 'select-all'
+  | 'deselect'
+  | 'invert-selection'

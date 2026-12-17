@@ -1,0 +1,469 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { editor } from '../editor/Editor'
+import { joinPath, type ImageFormat } from '../io/files'
+import { useEditor } from './useEditor'
+
+function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={width ? { width } : undefined} onKeyDown={(e) => e.stopPropagation()}>
+        <h2>{title}</h2>
+        <div className="body">{children}</div>
+        <div className="foot">{foot}</div>
+      </div>
+    </div>
+  )
+}
+
+const close = (): void => {
+  editor.dialog = null
+  editor.emit()
+}
+
+function liveriesFolder(install: string): string {
+  return joinPath(joinPath(install, 'UserData'), 'Liveries')
+}
+
+function ExportLmuDialog() {
+  const a = editor.app
+  const [folder, setFolder] = useState(a?.exportFolder ?? '')
+  const [name, setName] = useState(a?.lastExportName ?? editor.lmuDefaultName())
+  const [size, setSize] = useState<number>(a?.exportSize ?? 4096)
+  const [snap, setSnap] = useState(a?.snapRegionColors ?? true)
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (folder) return
+    void (async () => {
+      const install = a?.lmuInstallPath ?? (await window.api.detectLmu())
+      if (install) {
+        setFolder(liveriesFolder(install))
+        setNote('Found Le Mans Ultimate through Steam.')
+      } else setNote("Couldn't find Le Mans Ultimate. Pick its UserData\\Liveries folder.")
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const clean = name.replace(/\.tga$/i, '').replace(/_region$/i, '').trim()
+  const go = async (): Promise<void> => {
+    if (!folder || !clean) return
+    close()
+    await editor.exportLmu(folder, clean, size, snap)
+  }
+  return (
+    <Modal
+      title="Export to Le Mans Ultimate"
+      onClose={close}
+      foot={
+        <>
+          <button onClick={close}>Cancel</button>
+          <button className="primary" disabled={!folder || !clean} onClick={() => void go()}>
+            Export
+          </button>
+        </>
+      }
+    >
+      <p>
+        Writes <code>{clean || 'name'}.tga</code> and <code>{clean || 'name'}_region.tga</code> as 32-bit uncompressed TGA, with the template's mask and wireframe left out. After that, Ctrl+E repeats the export without this window.
+      </p>
+      <div className="row">
+        <span className="lbl">Folder</span>
+        <div className="path grow">
+          <input type="text" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="...\Le Mans Ultimate\UserData\Liveries" />
+          <button
+            onClick={async () => {
+              const p = await window.api.pickFolder('LMU livery folder', folder || undefined)
+              if (p) setFolder(p)
+            }}
+          >
+            Browse
+          </button>
+        </div>
+      </div>
+      {note && <div className="row small muted" style={{ marginLeft: 84 }}>{note}</div>}
+      <div className="row">
+        <span className="lbl">File name</span>
+        <input className="grow" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="row">
+        <span className="lbl">Size</span>
+        <select value={size} onChange={(e) => setSize(+e.target.value)}>
+          <option value={4096}>4096 x 4096 (LMU's size)</option>
+          <option value={2048}>2048 x 2048 (smaller file)</option>
+        </select>
+      </div>
+      <div className="row">
+        <span className="lbl">Region map</span>
+        <label>
+          <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
+          Snap to pure black, red, green, blue and white
+        </label>
+      </div>
+      {!editor.hasRegion && <p className="small">This file has no Region group, so only the livery TGA is written. LMU then treats the whole car as base paint.</p>}
+      <p className="small">
+        In LMU's showroom, apply the livery to the car once, then press RELOAD after each export to see the change. Keep the same file name to overwrite it each time.
+      </p>
+    </Modal>
+  )
+}
+
+function ExportImageDialog() {
+  const d = editor.doc
+  const [which, setWhich] = useState<'livery' | 'region' | 'view'>('livery')
+  const [format, setFormat] = useState<ImageFormat>('png')
+  const [size, setSize] = useState(d?.width ?? 4096)
+  const [quality, setQuality] = useState(92)
+  const go = async (): Promise<void> => {
+    close()
+    await editor.exportImage(which, format, size, quality / 100)
+  }
+  return (
+    <Modal
+      title="Export Image"
+      onClose={close}
+      foot={
+        <>
+          <button onClick={close}>Cancel</button>
+          <button className="primary" onClick={() => void go()}>
+            Export...
+          </button>
+        </>
+      }
+    >
+      <div className="row">
+        <span className="lbl">Image</span>
+        <select value={which} onChange={(e) => setWhich(e.target.value as typeof which)}>
+          <option value="livery">Livery (what LMU uses)</option>
+          <option value="region">Region map</option>
+          <option value="view">Livery with wire and mask, as shown</option>
+        </select>
+      </div>
+      <div className="row">
+        <span className="lbl">Format</span>
+        <select value={format} onChange={(e) => setFormat(e.target.value as ImageFormat)}>
+          <option value="png">PNG</option>
+          <option value="jpg">JPEG</option>
+          <option value="webp">WebP</option>
+          <option value="tga">TGA (32-bit)</option>
+        </select>
+        {(format === 'jpg' || format === 'webp') && (
+          <span className="slider">
+            <span>Quality</span>
+            <input type="range" min={50} max={100} value={quality} onChange={(e) => setQuality(+e.target.value)} />
+            <span className="val">{quality}</span>
+          </span>
+        )}
+      </div>
+      <div className="row">
+        <span className="lbl">Width</span>
+        <select value={size} onChange={(e) => setSize(+e.target.value)}>
+          {[d?.width ?? 4096, 4096, 2048, 1024, 512].filter((v, i, arr) => arr.indexOf(v) === i).map((v) => (
+            <option key={v} value={v}>
+              {v} px
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="small">For a layered file, use File &gt; Save As (.psd). For the 3D view, use the camera button in the 3D pane.</p>
+    </Modal>
+  )
+}
+
+function NewDialog() {
+  const [size, setSize] = useState(4096)
+  const [color, setColor] = useState('#1b3a6b')
+  return (
+    <Modal
+      title="New Blank Livery"
+      onClose={close}
+      foot={
+        <>
+          <button onClick={close}>Cancel</button>
+          <button
+            className="primary"
+            onClick={async () => {
+              close()
+              if (await editor.confirmDiscard()) editor.newBlank(size, size, color)
+            }}
+          >
+            Create
+          </button>
+        </>
+      }
+    >
+      <p>For a real car, open its LMU template instead (File &gt; Open LMU Template): it carries the car's UV wireframe, export mask and region layers.</p>
+      <div className="row">
+        <span className="lbl">Size</span>
+        <select value={size} onChange={(e) => setSize(+e.target.value)}>
+          <option value={4096}>4096 x 4096</option>
+          <option value={2048}>2048 x 2048</option>
+        </select>
+      </div>
+      <div className="row">
+        <span className="lbl">Base colour</span>
+        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+      </div>
+    </Modal>
+  )
+}
+
+function SettingsDialog() {
+  const a = editor.app
+  const [install, setInstall] = useState(a?.lmuInstallPath ?? '')
+  const [exportFolder, setExportFolder] = useState(a?.exportFolder ?? '')
+  const [templates, setTemplates] = useState(a?.templatesFolder ?? '')
+  const [tex, setTex] = useState<number>(a?.textureResolution3D ?? 2048)
+  const [autoExport, setAutoExport] = useState(a?.autoExportOnSave ?? false)
+  const [port, setPort] = useState(a?.liveLinkPort ?? 39797)
+  const save = async (): Promise<void> => {
+    await editor.saveAppSettings({
+      lmuInstallPath: install || null,
+      exportFolder: exportFolder || null,
+      templatesFolder: templates || null,
+      textureResolution3D: tex as 1024 | 2048 | 4096,
+      autoExportOnSave: autoExport,
+      liveLinkPort: port
+    })
+    editor.setTexSize(tex)
+    close()
+  }
+  const browse = (set: (v: string) => void, title: string, cur: string) => async (): Promise<void> => {
+    const p = await window.api.pickFolder(title, cur || undefined)
+    if (p) set(p)
+  }
+  return (
+    <Modal
+      title="Settings"
+      width={600}
+      onClose={close}
+      foot={
+        <>
+          <button onClick={close}>Cancel</button>
+          <button className="primary" onClick={() => void save()}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <div className="section-title">Le Mans Ultimate</div>
+      <div className="row">
+        <span className="lbl">Game folder</span>
+        <div className="path grow">
+          <input type="text" value={install} onChange={(e) => setInstall(e.target.value)} placeholder="...\steamapps\common\Le Mans Ultimate" />
+          <button
+            onClick={async () => {
+              const p = await window.api.detectLmu()
+              if (p) setInstall(p)
+              else editor.toast("Couldn't find Le Mans Ultimate in Steam's libraries.", 'error')
+            }}
+          >
+            Detect
+          </button>
+          <button onClick={browse(setInstall, 'Le Mans Ultimate folder', install)}>Browse</button>
+        </div>
+      </div>
+      <div className="row">
+        <span className="lbl">Export to</span>
+        <div className="path grow">
+          <input type="text" value={exportFolder} onChange={(e) => setExportFolder(e.target.value)} placeholder="...\Le Mans Ultimate\UserData\Liveries" />
+          {install && <button onClick={() => setExportFolder(liveriesFolder(install))}>Use game's</button>}
+          <button onClick={browse(setExportFolder, 'Export folder', exportFolder)}>Browse</button>
+        </div>
+      </div>
+      <div className="row">
+        <span className="lbl">Templates</span>
+        <div className="path grow">
+          <input type="text" value={templates} onChange={(e) => setTemplates(e.target.value)} placeholder="...\Le Mans Ultimate\Support\LiveryTemplates" />
+          {install && <button onClick={() => setTemplates(joinPath(joinPath(install, 'Support'), 'LiveryTemplates'))}>Use game's</button>}
+          <button onClick={browse(setTemplates, 'Templates folder', templates)}>Browse</button>
+        </div>
+      </div>
+      <div className="row">
+        <span className="lbl" />
+        <label>
+          <input type="checkbox" checked={autoExport} onChange={(e) => setAutoExport(e.target.checked)} />
+          Export the TGAs to LMU on every save (Ctrl+S)
+        </label>
+      </div>
+      <div className="section-title">3D view</div>
+      <div className="row">
+        <span className="lbl">Texture</span>
+        <select value={tex} onChange={(e) => setTex(+e.target.value)}>
+          <option value={1024}>1024 (fastest)</option>
+          <option value={2048}>2048 (default)</option>
+          <option value={4096}>4096 (full detail, needs a good GPU)</option>
+        </select>
+      </div>
+      <div className="section-title">Photoshop link</div>
+      <div className="row">
+        <span className="lbl">Port</span>
+        <input type="number" min={1024} max={65535} value={port} onChange={(e) => setPort(+e.target.value)} style={{ width: 90 }} />
+        <span className="muted small">Takes effect after a restart.</span>
+      </div>
+    </Modal>
+  )
+}
+
+function AboutDialog() {
+  const [info, setInfo] = useState<{ version: string; platform: string } | null>(null)
+  useEffect(() => {
+    void window.api.appInfo().then(setInfo)
+  }, [])
+  return (
+    <Modal title="LMU Paint Booth" onClose={close} foot={<button onClick={close}>Close</button>}>
+      <p>
+        Version {info?.version ?? ''} beta ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
+      </p>
+      <p>
+        Opens and saves layered .psd files, and exports the livery and region map as .tga for LMU, plus .png, .jpg and .webp. Built with Electron, three.js and ag-psd.
+      </p>
+      <p className="small">Le Mans Ultimate is a trademark of its owners. Car models and templates belong to their makers; this app ships with a made-up demo car only.</p>
+    </Modal>
+  )
+}
+
+function LiveLinkDialog() {
+  const ls = editor.liveStatus
+  const [dest, setDest] = useState<string | null>(null)
+  return (
+    <Modal
+      title="Work in Photoshop, preview here"
+      width={600}
+      onClose={close}
+      foot={<button onClick={close}>Close</button>}
+    >
+      <div className="section-title">Option 1: follow a file (works with any editor)</div>
+      <ol>
+        <li>In Photoshop, export your livery as TGA (or PNG) next to the PSD, with the region map as <code>name_region.tga</code>.</li>
+        <li>
+          Here, choose <b>File &gt; Follow File</b> and pick that TGA.
+        </li>
+        <li>Each time Photoshop writes the file, the 3D view reloads it. A Photoshop action on a key makes this one keystroke.</li>
+      </ol>
+      <div className="row">
+        <button
+          className="primary"
+          onClick={() => {
+            close()
+            void editor.followDialog()
+          }}
+        >
+          Follow a file...
+        </button>
+      </div>
+      <div className="section-title">Option 2: Photoshop plugin (experimental)</div>
+      <ol>
+        <li>Install the plugin: click below, then load the folder in Adobe's UXP Developer Tool (Add Plugin, pick manifest.json, Load).</li>
+        <li>Open the "LMU Paint Booth" panel in Photoshop (Plugins menu) and press Connect.</li>
+        <li>With Auto on, the panel sends the livery and the Region group each time the document changes.</li>
+      </ol>
+      <div className="row">
+        <button onClick={async () => setDest(await window.api.installPsPlugin())}>Copy the plugin to Documents</button>
+        <span className="muted small">
+          Link: {ls?.listening ? `listening on 127.0.0.1:${ls.port}` : 'off'}
+          {ls?.clients ? `, ${ls.clients} connected` : ''}
+        </span>
+      </div>
+      {dest && (
+        <p className="small">
+          Copied to <code>{dest}</code>
+        </p>
+      )}
+    </Modal>
+  )
+}
+
+export function Dialogs() {
+  useEditor()
+  switch (editor.dialog) {
+    case 'export-lmu':
+      return <ExportLmuDialog />
+    case 'export-image':
+      return <ExportImageDialog />
+    case 'new':
+      return <NewDialog />
+    case 'settings':
+      return <SettingsDialog />
+    case 'about':
+      return <AboutDialog />
+    case 'livelink':
+      return <LiveLinkDialog />
+    default:
+      return null
+  }
+}
+
+export function Welcome() {
+  useEditor()
+  const recent = editor.app?.recentFiles ?? []
+  return (
+    <div className="welcome">
+      <div className="inner">
+        <h1>LMU Paint Booth</h1>
+        <div className="sub">
+          Paint on the 2D template and see it on the car as you go. Open a Le Mans Ultimate livery template (.psd) to start, or try the demo car.
+        </div>
+        <div className="cards">
+          <button className="card" onClick={() => void editor.command('open-template')}>
+            <b>Open LMU template</b>
+            <span>The car's .psd from Le Mans Ultimate\Support\LiveryTemplates.</span>
+          </button>
+          <button className="card" onClick={() => void editor.newDemo()}>
+            <b>Demo car</b>
+            <span>A made-up prototype with its own template, to try the tools and the 3D view.</span>
+          </button>
+          <button className="card" onClick={() => void editor.command('open')}>
+            <b>Open file</b>
+            <span>A saved .psd, or a livery .tga, .png or .jpg (its _region file comes with it).</span>
+          </button>
+          <button className="card" onClick={() => void editor.command('import-model')}>
+            <b>Load car model</b>
+            <span>.glb, .gltf, .obj or .fbx with the template's UVs. Linked to the template, it opens with it next time.</span>
+          </button>
+        </div>
+        {recent.length > 0 && (
+          <div className="recent">
+            <div className="section-title">Recent</div>
+            {recent.slice(0, 8).map((p) => (
+              <button key={p} title={p} onClick={() => void editor.openPath(p)}>
+                {p.split(/[\\/]/).pop()} <span className="muted small">{p}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function Overlays() {
+  useEditor()
+  return (
+    <>
+      <Dialogs />
+      {editor.busy && (
+        <div className="busy">
+          <div className="box">
+            <div className="spinner" />
+            {editor.busy}
+          </div>
+        </div>
+      )}
+      <div className="toasts">
+        {editor.toasts.map((t) => (
+          <div key={t.id} className={`toast ${t.kind}`}>
+            {t.text}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}

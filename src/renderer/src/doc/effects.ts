@@ -143,7 +143,7 @@ export function applyEffects(content: Placed, fx: LayerEffectsInfo, patterns: Ma
         tg.fillStyle = grad
         tg.fillRect(0, 0, w, h)
       },
-      g.blendMode,
+      g.blendMode as BlendMode | undefined,
       g.opacity ?? 1
     )
   }

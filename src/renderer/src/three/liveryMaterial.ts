@@ -1,0 +1,198 @@
+import * as THREE from 'three'
+
+// The car body material. The livery texture gives the colour; the region map (black, red,
+// green, blue, white) picks the finish per pixel, as LMU does: each of the five regions gets
+// its own roughness, metalness, clear coat, metal flake and carbon weave.
+
+export interface Finish {
+  id: string
+  label: string
+  roughness: number
+  metalness: number
+  clearcoat: number
+  clearcoatRoughness: number
+  flake: number
+  /** 1 replaces the livery colour with carbon weave (LMU's carbon region does). */
+  carbon: number
+}
+
+export const FINISHES: Finish[] = [
+  { id: 'gloss', label: 'Gloss paint', roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, flake: 0, carbon: 0 },
+  { id: 'metallic', label: 'Metallic', roughness: 0.36, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.03, flake: 0.35, carbon: 0 },
+  { id: 'flake', label: 'Metal flake', roughness: 0.42, metalness: 0.7, clearcoat: 1, clearcoatRoughness: 0.02, flake: 1, carbon: 0 },
+  { id: 'satin', label: 'Satin', roughness: 0.55, metalness: 0.05, clearcoat: 0.25, clearcoatRoughness: 0.35, flake: 0, carbon: 0 },
+  { id: 'matte', label: 'Matte', roughness: 0.85, metalness: 0, clearcoat: 0, clearcoatRoughness: 0.5, flake: 0, carbon: 0 },
+  { id: 'chrome', label: 'Chrome', roughness: 0.05, metalness: 1, clearcoat: 0, clearcoatRoughness: 0.1, flake: 0, carbon: 0 },
+  { id: 'brushed', label: 'Brushed metal', roughness: 0.3, metalness: 1, clearcoat: 0, clearcoatRoughness: 0.1, flake: 0, carbon: 0 },
+  { id: 'carbon', label: 'Carbon fibre', roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, flake: 0, carbon: 1 },
+  { id: 'carbon-matte', label: 'Matte carbon', roughness: 0.6, metalness: 0, clearcoat: 0, clearcoatRoughness: 0.4, flake: 0, carbon: 1 },
+  { id: 'sticker', label: 'Sticker (gloss)', roughness: 0.38, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.08, flake: 0, carbon: 0 },
+  { id: 'vinyl', label: 'Wrap vinyl (satin)', roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.3, flake: 0, carbon: 0 }
+]
+
+/** Defaults by region: black, red, green, blue, white. */
+export const DEFAULT_REGION_FINISHES = ['gloss', 'carbon', 'chrome', 'vinyl', 'sticker']
+
+export function finishById(id: string): Finish {
+  return FINISHES.find((f) => f.id === id) ?? FINISHES[0]
+}
+
+export interface LiveryUniforms {
+  regionMap: { value: THREE.Texture | null }
+  useRegion: { value: number }
+  showRegion: { value: number }
+  rRough: { value: number[] }
+  rMetal: { value: number[] }
+  rCoat: { value: number[] }
+  rCoatRough: { value: number[] }
+  rFlake: { value: number[] }
+  rCarbon: { value: number[] }
+  carbonScale: { value: number }
+  cursorUv: { value: THREE.Vector2 }
+  cursorRadius: { value: number }
+  cursorOn: { value: number }
+  texSize: { value: number }
+}
+
+export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Texture): THREE.MeshPhysicalMaterial {
+  const mat = new THREE.MeshPhysicalMaterial({
+    map: livery,
+    roughness: 0.3,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    side: THREE.DoubleSide
+  })
+  const uniforms: LiveryUniforms = {
+    regionMap: { value: region },
+    useRegion: { value: 1 },
+    showRegion: { value: 0 },
+    rRough: { value: [0, 0, 0, 0, 0] },
+    rMetal: { value: [0, 0, 0, 0, 0] },
+    rCoat: { value: [0, 0, 0, 0, 0] },
+    rCoatRough: { value: [0, 0, 0, 0, 0] },
+    rFlake: { value: [0, 0, 0, 0, 0] },
+    rCarbon: { value: [0, 0, 0, 0, 0] },
+    carbonScale: { value: 320 },
+    cursorUv: { value: new THREE.Vector2(-10, -10) },
+    cursorRadius: { value: 0 },
+    cursorOn: { value: 0 },
+    texSize: { value: 4096 }
+  }
+  mat.userData.uniforms = uniforms
+  setRegionFinishes(mat, DEFAULT_REGION_FINISHES.map(finishById))
+
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform sampler2D regionMap;
+uniform float useRegion;
+uniform float showRegion;
+uniform float rRough[5];
+uniform float rMetal[5];
+uniform float rCoat[5];
+uniform float rCoatRough[5];
+uniform float rFlake[5];
+uniform float rCarbon[5];
+uniform float carbonScale;
+uniform vec2 cursorUv;
+uniform float cursorRadius;
+uniform float cursorOn;
+uniform float texSize;
+float rgW[5];
+float rgPick(float v[5]) { return v[0]*rgW[0] + v[1]*rgW[1] + v[2]*rgW[2] + v[3]*rgW[3] + v[4]*rgW[4]; }
+vec3 rgHash3(vec2 p) {
+  vec3 q = vec3(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)), dot(p, vec2(419.2, 371.9)));
+  return fract(sin(q) * 43758.5453);
+}
+vec3 carbonWeave(vec2 uv) {
+  vec2 p = uv * carbonScale;
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  float twill = mod(cell.x + cell.y, 4.0);
+  float along = twill < 2.0 ? f.y : f.x;
+  float across = twill < 2.0 ? f.x : f.y;
+  float tow = sin(along * 3.14159);
+  float fibre = 0.85 + 0.15 * sin(across * 40.0);
+  // Fade the weave to its average where it is smaller than a pixel (no moire).
+  float detail = clamp(1.5 - 2.0 * max(fwidth(p.x), fwidth(p.y)), 0.0, 1.0);
+  float v = mix(0.045, mix(0.012, 0.075, tow * fibre), detail);
+  return vec3(v * 0.95, v, v * 1.05);
+}`
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+#ifdef USE_MAP
+  vec2 rgUv = vMapUv;
+#else
+  vec2 rgUv = vec2(0.0);
+#endif
+  vec3 rg = texture2D(regionMap, rgUv).rgb;
+  float rgWhite = min(rg.r, min(rg.g, rg.b));
+  vec3 rgC = max(rg - rgWhite, 0.0);
+  float rgBlack = 1.0 - max(rg.r, max(rg.g, rg.b));
+  rgW[0] = rgBlack; rgW[1] = rgC.r; rgW[2] = rgC.g; rgW[3] = rgC.b; rgW[4] = rgWhite;
+  float rgSum = rgW[0] + rgW[1] + rgW[2] + rgW[3] + rgW[4];
+  for (int i = 0; i < 5; i++) rgW[i] = useRegion > 0.5 ? rgW[i] / max(rgSum, 1e-4) : (i == 0 ? 1.0 : 0.0);
+  float rgCarbon = rgPick(rCarbon);
+  diffuseColor.rgb = mix(diffuseColor.rgb, carbonWeave(rgUv), clamp(rgCarbon, 0.0, 1.0));
+  if (showRegion > 0.5) diffuseColor.rgb = rg * rg;
+  if (cursorOn > 0.5) {
+    float d = length((rgUv - cursorUv) * texSize);
+    float aa = max(fwidth(d), 0.75);
+    float ring = 1.0 - smoothstep(aa * 0.6, aa * 1.6, abs(d - cursorRadius));
+    float ring2 = 1.0 - smoothstep(aa * 0.6, aa * 1.6, abs(d - cursorRadius - aa * 1.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), ring2 * 0.8);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), ring);
+    totalEmissiveRadiance += vec3(ring * 0.6);
+  }`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+  roughnessFactor = rgPick(rRough);`
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+  metalnessFactor = rgPick(rMetal);`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+  float rgFlake = rgPick(rFlake);
+  if (rgFlake > 0.001) {
+    vec3 fh = rgHash3(floor(rgUv * texSize * 1.5)) - 0.5;
+    normal = normalize(normal + rgFlake * 0.32 * fh);
+  }`
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+  material.clearcoat = saturate(rgPick(rCoat));
+  material.clearcoatRoughness = min(max(rgPick(rCoatRough), 0.045) + geometryRoughness, 1.0);
+#endif`
+      )
+  }
+  mat.customProgramCacheKey = () => 'lmu-livery-v1'
+  return mat
+}
+
+export function liveryUniforms(mat: THREE.Material): LiveryUniforms {
+  return mat.userData.uniforms as LiveryUniforms
+}
+
+export function setRegionFinishes(mat: THREE.Material, finishes: Finish[]): void {
+  const u = liveryUniforms(mat)
+  u.rRough.value = finishes.map((f) => f.roughness)
+  u.rMetal.value = finishes.map((f) => f.metalness)
+  u.rCoat.value = finishes.map((f) => f.clearcoat)
+  u.rCoatRough.value = finishes.map((f) => f.clearcoatRoughness)
+  u.rFlake.value = finishes.map((f) => f.flake)
+  u.rCarbon.value = finishes.map((f) => f.carbon)
+}

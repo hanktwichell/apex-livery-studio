@@ -30,7 +30,7 @@ const MANAGED = new Set([
 
 export function colorToRgb(c: Color | undefined): { r: number; g: number; b: number } {
   if (!c) return { r: 0, g: 0, b: 0 }
-  const a = c as Record<string, number>
+  const a = c as unknown as Record<string, number>
   if ('r' in a) return { r: Math.round(a.r), g: Math.round(a.g), b: Math.round(a.b) }
   if ('fr' in a) return { r: Math.round(a.fr * 255), g: Math.round(a.fg * 255), b: Math.round(a.fb * 255) }
   if ('k' in a && !('c' in a)) {

@@ -1,0 +1,473 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
+import type { PartRole } from '../../../shared/ipc'
+
+export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
+
+export interface PartInfo {
+  key: string
+  name: string
+  material: string
+  role: PartRole
+  triangles: number
+  hasUv: boolean
+  hasUv2: boolean
+}
+
+export interface PickResult {
+  /** Texture pixel position in document space. */
+  x: number
+  y: number
+  point: THREE.Vector3
+}
+
+export interface ViewerModelOptions {
+  /** true for OBJ/FBX/procedural (v up), false for glTF (v down). */
+  flipY: boolean
+  uvChannel: 0 | 1
+  roles?: Record<string, PartRole>
+}
+
+const ROLE_GUESS: [RegExp, PartRole][] = [
+  [/glass|window|windscreen|windshield|visor|lens/i, 'glass'],
+  [/tyre|tire|rubber/i, 'tyre'],
+  [/rim|wheel|hub|brake|disc|caliper/i, 'rim'],
+  [/body|livery|skin|paint|carbody|chassis|wing|bodywork|decal/i, 'livery']
+]
+
+export function partKey(mesh: THREE.Mesh, index: number): string {
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+  return `${index}:${mesh.name || 'mesh'}:${mat?.name || ''}`
+}
+
+export class Viewer {
+  readonly renderer: THREE.WebGLRenderer
+  readonly scene = new THREE.Scene()
+  readonly camera = new THREE.PerspectiveCamera(32, 1, 0.05, 200)
+  readonly controls: OrbitControls
+  readonly liveryTexture: THREE.CanvasTexture
+  readonly regionTexture: THREE.CanvasTexture
+  readonly liveryMaterial: THREE.MeshPhysicalMaterial
+  private readonly glass: THREE.MeshPhysicalMaterial
+  private readonly tyre: THREE.MeshStandardMaterial
+  private readonly rim: THREE.MeshStandardMaterial
+  private readonly black: THREE.MeshStandardMaterial
+  private readonly modelRoot = new THREE.Group()
+  private readonly ground: THREE.Mesh
+  private readonly shadowGround: THREE.Mesh
+  private readonly keyLight: THREE.DirectionalLight
+  private model: THREE.Object3D | null = null
+  private parts: { mesh: THREE.Mesh; key: string; original: THREE.Material | THREE.Material[]; role: PartRole }[] = []
+  private needsRender = true
+  private disposed = false
+  private raycaster = new THREE.Raycaster()
+  private resizeObserver: ResizeObserver
+  private flipY = true
+  private radius = 3
+  private center = new THREE.Vector3()
+  /** The last preset view, re-framed on resize until the user moves the camera. */
+  private presetView: CameraView | null = 'front34'
+  docWidth = 4096
+  docHeight = 4096
+  turntable = false
+  onRender?: () => void
+
+  constructor(readonly container: HTMLElement, liveryCanvas: HTMLCanvasElement, regionCanvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false })
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 1.0
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.domElement.style.display = 'block'
+    this.renderer.domElement.style.width = '100%'
+    this.renderer.domElement.style.height = '100%'
+    container.appendChild(this.renderer.domElement)
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    this.scene.environmentIntensity = 0.9
+    pmrem.dispose()
+    this.scene.background = new THREE.Color(0x2a2c30)
+    this.scene.fog = new THREE.Fog(0x2a2c30, 12, 26)
+
+    this.keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
+    this.keyLight.position.set(4, 8, 3)
+    this.keyLight.castShadow = true
+    this.keyLight.shadow.mapSize.set(2048, 2048)
+    this.keyLight.shadow.camera.left = -4
+    this.keyLight.shadow.camera.right = 4
+    this.keyLight.shadow.camera.top = 4
+    this.keyLight.shadow.camera.bottom = -4
+    this.keyLight.shadow.radius = 6
+    this.keyLight.shadow.bias = -0.0004
+    this.scene.add(this.keyLight)
+    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x303030, 0.35))
+
+    this.ground = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.92, metalness: 0 }))
+    this.ground.rotation.x = -Math.PI / 2
+    this.ground.receiveShadow = false
+    this.scene.add(this.ground)
+    this.shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.45 }))
+    this.shadowGround.rotation.x = -Math.PI / 2
+    this.shadowGround.position.y = 0.002
+    this.shadowGround.receiveShadow = true
+    this.scene.add(this.shadowGround)
+    this.scene.add(this.modelRoot)
+
+    this.liveryTexture = new THREE.CanvasTexture(liveryCanvas)
+    this.liveryTexture.colorSpace = THREE.SRGBColorSpace
+    this.liveryTexture.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+    this.liveryTexture.wrapS = this.liveryTexture.wrapT = THREE.RepeatWrapping
+    this.regionTexture = new THREE.CanvasTexture(regionCanvas)
+    this.regionTexture.colorSpace = THREE.NoColorSpace
+    this.regionTexture.wrapS = this.regionTexture.wrapT = THREE.RepeatWrapping
+    this.regionTexture.minFilter = THREE.LinearFilter
+    this.regionTexture.generateMipmaps = false
+    this.liveryMaterial = createLiveryMaterial(this.liveryTexture, this.regionTexture)
+
+    this.glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide })
+    this.tyre = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.9, metalness: 0 })
+    this.rim = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.35, metalness: 0.85 })
+    this.black = new THREE.MeshStandardMaterial({ color: 0x0e0e0f, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide })
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+    this.controls.enableDamping = true
+    this.controls.dampingFactor = 0.12
+    this.controls.screenSpacePanning = true
+    this.controls.maxPolarAngle = Math.PI * 0.495
+    // Right drag orbits too, so the left button can paint on the car.
+    this.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }
+    this.controls.addEventListener('change', () => this.requestRender())
+    this.controls.addEventListener('start', () => (this.presetView = null))
+    this.camera.position.set(4, 2, 5)
+
+    this.resizeObserver = new ResizeObserver(() => this.resize())
+    this.resizeObserver.observe(container)
+    this.resize()
+    this.loop()
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.resizeObserver.disconnect()
+    this.controls.dispose()
+    this.renderer.dispose()
+    this.renderer.domElement.remove()
+  }
+
+  requestRender(): void {
+    this.needsRender = true
+  }
+
+  private loop = (): void => {
+    if (this.disposed) return
+    requestAnimationFrame(this.loop)
+    if (this.turntable) {
+      this.modelRoot.rotation.y += 0.004
+      this.needsRender = true
+    }
+    const moved = this.controls.update()
+    if (moved) this.needsRender = true
+    if (!this.needsRender) return
+    this.needsRender = false
+    this.renderer.render(this.scene, this.camera)
+    this.onRender?.()
+  }
+
+  private resize(): void {
+    const w = Math.max(1, this.container.clientWidth)
+    const h = Math.max(1, this.container.clientHeight)
+    this.renderer.setSize(w, h, false)
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+    if (this.presetView) this.setView(this.presetView)
+    this.requestRender()
+  }
+
+  /** Tells the viewer the composite canvases changed. */
+  updateLivery(): void {
+    this.liveryTexture.needsUpdate = true
+    this.requestRender()
+  }
+
+  updateRegion(): void {
+    this.regionTexture.needsUpdate = true
+    this.requestRender()
+  }
+
+  /** Swaps the canvases (when the 3D texture size changes). */
+  setCanvases(livery: HTMLCanvasElement, region: HTMLCanvasElement): void {
+    this.liveryTexture.image = livery
+    this.regionTexture.image = region
+    this.liveryTexture.dispose()
+    this.regionTexture.dispose()
+    this.updateLivery()
+    this.updateRegion()
+  }
+
+  setRegionFinishes(ids: string[]): void {
+    setRegionFinishes(this.liveryMaterial, ids.map(finishById))
+    this.requestRender()
+  }
+
+  setShowRegion(on: boolean): void {
+    liveryUniforms(this.liveryMaterial).showRegion.value = on ? 1 : 0
+    this.requestRender()
+  }
+
+  setUseRegion(on: boolean): void {
+    liveryUniforms(this.liveryMaterial).useRegion.value = on ? 1 : 0
+    this.requestRender()
+  }
+
+  setBackground(color: string): void {
+    this.scene.background = new THREE.Color(color)
+    if (this.scene.fog) (this.scene.fog as THREE.Fog).color = new THREE.Color(color)
+    const g = this.ground.material as THREE.MeshStandardMaterial
+    g.color = new THREE.Color(color).offsetHSL(0, 0, 0.04)
+    this.requestRender()
+  }
+
+  setExposure(v: number): void {
+    this.renderer.toneMappingExposure = v
+    this.requestRender()
+  }
+
+  setModel(object: THREE.Object3D, opts: ViewerModelOptions): PartInfo[] {
+    if (this.model) {
+      this.modelRoot.remove(this.model)
+      this.model.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (m.isMesh) m.geometry.dispose()
+      })
+    }
+    this.model = object
+    this.modelRoot.rotation.set(0, 0, 0)
+    this.flipY = opts.flipY
+    this.liveryTexture.flipY = opts.flipY
+    this.regionTexture.flipY = opts.flipY
+    this.liveryTexture.channel = opts.uvChannel
+    this.regionTexture.channel = opts.uvChannel
+    this.liveryTexture.needsUpdate = true
+    this.regionTexture.needsUpdate = true
+    this.liveryMaterial.needsUpdate = true
+
+    this.parts = []
+    let index = 0
+    const meshes: THREE.Mesh[] = []
+    object.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh) meshes.push(m)
+    })
+    const guessed = new Map<THREE.Mesh, PartRole>()
+    let anyLivery = false
+    for (const mesh of meshes) {
+      const preset = mesh.userData.role as PartRole | undefined
+      let role: PartRole | undefined = preset
+      if (!role) {
+        const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+        const label = `${mesh.name} ${mat?.name ?? ''}`
+        role = ROLE_GUESS.find(([re]) => re.test(label))?.[1] ?? 'original'
+      }
+      if (role === 'livery') anyLivery = true
+      guessed.set(mesh, role)
+    }
+    for (const mesh of meshes) {
+      const key = partKey(mesh, index++)
+      let role = opts.roles?.[key] ?? guessed.get(mesh)!
+      if (!opts.roles?.[key] && !anyLivery && mesh.geometry.getAttribute('uv')) role = 'livery'
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      this.parts.push({ mesh, key, original: mesh.material, role })
+      this.applyRole(this.parts[this.parts.length - 1])
+    }
+
+    // Stand the car on the ground, centred.
+    object.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(object)
+    const size = box.getSize(new THREE.Vector3())
+    const c = box.getCenter(new THREE.Vector3())
+    object.position.x -= c.x
+    object.position.z -= c.z
+    object.position.y -= box.min.y
+    this.radius = Math.max(size.x, size.y, size.z) * 0.62
+    this.center.set(0, size.y * 0.4, 0)
+    const s = this.radius * 1.6
+    this.keyLight.shadow.camera.left = -s
+    this.keyLight.shadow.camera.right = s
+    this.keyLight.shadow.camera.top = s
+    this.keyLight.shadow.camera.bottom = -s
+    this.keyLight.shadow.camera.updateProjectionMatrix()
+    this.keyLight.position.set(this.radius * 1.5, this.radius * 3.5, this.radius * 1.2)
+    if (this.scene.fog) {
+      ;(this.scene.fog as THREE.Fog).near = this.radius * 5
+      ;(this.scene.fog as THREE.Fog).far = this.radius * 11
+    }
+    this.camera.near = this.radius * 0.02
+    this.camera.far = this.radius * 60
+    this.camera.updateProjectionMatrix()
+    this.controls.minDistance = this.radius * 0.3
+    this.controls.maxDistance = this.radius * 12
+    this.modelRoot.add(object)
+    this.setView('front34')
+    return this.partInfo()
+  }
+
+  partInfo(): PartInfo[] {
+    return this.parts.map((p) => {
+      const g = p.mesh.geometry
+      const tri = g.index ? g.index.count / 3 : (g.getAttribute('position')?.count ?? 0) / 3
+      const mat = Array.isArray(p.original) ? p.original[0] : p.original
+      return {
+        key: p.key,
+        name: p.mesh.name || '(unnamed)',
+        material: mat?.name || '',
+        role: p.role,
+        triangles: Math.round(tri),
+        hasUv: !!g.getAttribute('uv'),
+        hasUv2: !!g.getAttribute('uv1')
+      }
+    })
+  }
+
+  setPartRole(key: string, role: PartRole): void {
+    const p = this.parts.find((q) => q.key === key)
+    if (!p) return
+    p.role = role
+    this.applyRole(p)
+    this.requestRender()
+  }
+
+  highlightPart(key: string | null): void {
+    for (const p of this.parts) {
+      const on = p.key === key
+      if (on && !p.mesh.userData.__hl) {
+        p.mesh.userData.__hl = p.mesh.material
+        p.mesh.material = new THREE.MeshBasicMaterial({ color: 0xff8a00, wireframe: false, transparent: true, opacity: 0.85 })
+      } else if (!on && p.mesh.userData.__hl) {
+        ;(p.mesh.material as THREE.Material).dispose()
+        p.mesh.material = p.mesh.userData.__hl
+        delete p.mesh.userData.__hl
+      }
+    }
+    this.requestRender()
+  }
+
+  private applyRole(p: { mesh: THREE.Mesh; original: THREE.Material | THREE.Material[]; role: PartRole }): void {
+    p.mesh.visible = p.role !== 'hidden'
+    switch (p.role) {
+      case 'livery':
+        p.mesh.material = this.liveryMaterial
+        break
+      case 'glass':
+        p.mesh.material = this.glass
+        p.mesh.castShadow = false
+        break
+      case 'tyre':
+        p.mesh.material = this.tyre
+        break
+      case 'rim':
+        p.mesh.material = this.rim
+        break
+      case 'black':
+        p.mesh.material = this.black
+        break
+      default:
+        p.mesh.material = p.original
+    }
+  }
+
+  setView(view: CameraView): void {
+    // Far enough that the car fits the narrower of the two fields of view.
+    const vfov = THREE.MathUtils.degToRad(this.camera.fov)
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect)
+    const r = (this.radius * 0.68) / Math.sin(Math.min(vfov, hfov) / 2)
+    this.presetView = view
+    const c = this.center
+    const dirs: Record<CameraView, [number, number, number]> = {
+      front34: [0.78, 0.32, 0.62],
+      rear34: [-0.78, 0.32, -0.62],
+      left: [0, 0.12, -1],
+      right: [0, 0.12, 1],
+      front: [1, 0.18, 0],
+      rear: [-1, 0.18, 0],
+      top: [0.0001, 1, 0]
+    }
+    // The model's front is +x when it follows the demo car's axes. Loaded models are
+    // usually -z forward (glTF); the user can rotate them in the parts panel.
+    const d = new THREE.Vector3(...dirs[view]).normalize()
+    this.camera.position.copy(c).addScaledVector(d, r)
+    this.controls.target.copy(c)
+    this.controls.update()
+    this.requestRender()
+  }
+
+  rotateModel(degrees: number): void {
+    if (!this.model) return
+    this.model.rotation.y += (degrees * Math.PI) / 180
+    this.requestRender()
+  }
+
+  /** Livery-mapped surface under a client point, in document pixels. */
+  pick(clientX: number, clientY: number): PickResult | null {
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    this.raycaster.setFromCamera(ndc, this.camera)
+    const targets = this.parts.filter((p) => p.role !== 'hidden').map((p) => p.mesh)
+    const hits = this.raycaster.intersectObjects(targets, false)
+    for (const h of hits) {
+      const part = this.parts.find((p) => p.mesh === h.object)
+      if (!part) continue
+      if (part.role !== 'livery') return null
+      const uv = this.liveryTexture.channel === 1 ? h.uv1 : h.uv
+      if (!uv) return null
+      const u = uv.x - Math.floor(uv.x)
+      const v = uv.y - Math.floor(uv.y)
+      const x = u * this.docWidth
+      const y = (this.flipY ? 1 - v : v) * this.docHeight
+      return { x, y, point: h.point.clone() }
+    }
+    return null
+  }
+
+  setCursor(pos: { x: number; y: number } | null, radiusPx: number): void {
+    const u = liveryUniforms(this.liveryMaterial)
+    if (!pos) {
+      if (u.cursorOn.value !== 0) {
+        u.cursorOn.value = 0
+        this.requestRender()
+      }
+      return
+    }
+    u.cursorOn.value = 1
+    u.texSize.value = this.docWidth
+    const cu = pos.x / this.docWidth
+    const cv = this.flipY ? 1 - pos.y / this.docHeight : pos.y / this.docHeight
+    u.cursorUv.value.set(cu, cv)
+    u.cursorRadius.value = radiusPx
+    this.requestRender()
+  }
+
+  /** Renders at the given size and returns a PNG data URL. */
+  screenshot(width = 2560, height = 1440): string {
+    const oldSize = this.renderer.getSize(new THREE.Vector2())
+    const oldRatio = this.renderer.getPixelRatio()
+    const oldAspect = this.camera.aspect
+    this.renderer.setPixelRatio(1)
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+    this.renderer.render(this.scene, this.camera)
+    const url = this.renderer.domElement.toDataURL('image/png')
+    this.renderer.setPixelRatio(oldRatio)
+    this.renderer.setSize(oldSize.x, oldSize.y, false)
+    this.camera.aspect = oldAspect
+    this.camera.updateProjectionMatrix()
+    this.requestRender()
+    return url
+  }
+}

@@ -53,7 +53,7 @@ ctx.onmessage = async (e: MessageEvent<ParseRequest>) => {
             const idx = bitmaps.length
             bitmaps.push(null as unknown as ImageBitmap)
             info.bitmap = idx
-            const imageData = new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), img.width, img.height)
+            const imageData = new ImageData(new Uint8ClampedArray(data.buffer as ArrayBuffer, data.byteOffset, data.length), img.width, img.height)
             jobs.push(
               createImageBitmap(imageData).then((b) => {
                 bitmaps[idx] = b

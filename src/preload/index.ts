@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type {
   AppSettings,
   FileFilter,
@@ -55,6 +55,14 @@ const api = {
   liveLinkStatus: (): Promise<LiveLinkStatus | undefined> => ipcRenderer.invoke('livelink:status'),
   liveLinkSend: (msg: unknown): Promise<void> => ipcRenderer.invoke('livelink:send', msg),
   installPsPlugin: (): Promise<string> => ipcRenderer.invoke('psplugin:install'),
+  /** The disk path of a dropped file (File.path is gone since Electron 32). */
+  pathForFile: (file: File): string => {
+    try {
+      return webUtils.getPathForFile(file)
+    } catch {
+      return ''
+    }
+  },
   onMenuCommand: (cb: (cmd: MenuCommand) => void) => on<[MenuCommand]>('menu:command', cb),
   onWatchChanged: (cb: (paths: string[]) => void) => on<[string[]]>('watch:changed', cb),
   onOpenPath: (cb: (path: string) => void) => on<[string]>('app:openPath', cb),

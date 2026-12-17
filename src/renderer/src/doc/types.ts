@@ -29,6 +29,8 @@ export interface TextData {
   color: string
   align: CanvasTextAlign
   letterSpacing: number
+  strokeColor?: string
+  strokeWidth?: number
 }
 
 interface LayerBase {
