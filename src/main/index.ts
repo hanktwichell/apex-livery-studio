@@ -39,7 +39,6 @@ function buildMenu(): void {
         item('New From Template...', 'new-from-template', 'CmdOrCtrl+Alt+N'),
         item('New Image...', 'new-image'),
         item('New iRacing Paint (2048 x 2048)', 'new-iracing'),
-        item('New From Demo Car', 'new-demo'),
         { type: 'separator' },
         item('Open...', 'open', 'CmdOrCtrl+O'),
         item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),

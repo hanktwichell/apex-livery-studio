@@ -989,7 +989,7 @@ label {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(24, 25, 28, 0.72);
+  background: var(--bg1);
   z-index: 2;
   padding: 20px;
 }
