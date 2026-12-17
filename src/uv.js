@@ -1,5 +1,6 @@
 // UV layout drawing: overlay a model's UV wireframe on the livery, or export
 // it as a transparent PNG to line up against the official template in an editor.
+import { Vector3 } from 'three';
 import { makeCanvas } from './livery.js';
 
 const UV_ATTR = ['uv', 'uv1', 'uv2', 'uv3'];
@@ -51,6 +52,35 @@ export function uvInRangeRatio(meshes, channel = 0) {
     }
   }
   return total ? inside / total : 0;
+}
+
+// Metres of surface per UV unit, from total world area over total UV area,
+// for sizing tiled detail such as the carbon weave at real-world scale.
+export function uvWorldScale(meshes, channel = 0) {
+  const attr = uvAttributeName(channel);
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  let world = 0, uvArea = 0;
+  for (const mesh of meshes) {
+    const geo = mesh.geometry;
+    const pos = geo.getAttribute('position');
+    const uv = geo.getAttribute(attr);
+    if (!pos || !uv) continue;
+    mesh.updateWorldMatrix(true, false);
+    const index = geo.index;
+    const count = index ? index.count : pos.count;
+    for (let t = 0; t + 2 < count; t += 3) {
+      const i0 = index ? index.getX(t) : t;
+      const i1 = index ? index.getX(t + 1) : t + 1;
+      const i2 = index ? index.getX(t + 2) : t + 2;
+      a.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld);
+      b.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld);
+      c.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
+      world += b.sub(a).cross(c.sub(a)).length() / 2;
+      const u0 = uv.getX(i0), v0 = uv.getY(i0);
+      uvArea += Math.abs((uv.getX(i1) - u0) * (uv.getY(i2) - v0) - (uv.getX(i2) - u0) * (uv.getY(i1) - v0)) / 2;
+    }
+  }
+  return uvArea > 0 && world > 0 ? Math.sqrt(world / uvArea) : 1;
 }
 
 export function exportUVPng(meshes, opts, size = 4096) {

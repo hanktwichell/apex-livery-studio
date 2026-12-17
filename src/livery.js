@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 
 // Finish presets. Values feed MeshPhysicalMaterial maps:
-// R = clearcoat, G = roughness, B = metalness.
+// R = clearcoat, G = roughness, B = metalness. weave: bare carbon twill.
 export const FINISHES = {
   gloss: { label: 'Gloss Paint', metal: 0.0, rough: 0.35, coat: 1.0 },
   metallic: { label: 'Metallic Paint', metal: 0.6, rough: 0.35, coat: 1.0 },
@@ -12,7 +12,7 @@ export const FINISHES = {
   satin: { label: 'Satin Wrap', metal: 0.15, rough: 0.5, coat: 0.25 },
   matte: { label: 'Matte Wrap', metal: 0.0, rough: 0.85, coat: 0.0 },
   chrome: { label: 'Chrome', metal: 1.0, rough: 0.06, coat: 0.0 },
-  carbon: { label: 'Carbon', metal: 0.15, rough: 0.3, coat: 1.0 },
+  carbon: { label: 'Carbon', metal: 0.25, rough: 0.32, coat: 1.0, weave: true },
   sticker: { label: 'Sticker', metal: 0.0, rough: 0.45, coat: 0.6 },
 };
 
@@ -94,29 +94,87 @@ export function classifyRegions(regionCanvas) {
   return { width, height, classes: out };
 }
 
-// Build the clearcoat/roughness/metalness canvas from classified regions and
-// the chosen finish per region. Without a region map, everything is base.
-export function buildSurfaceCanvas(regions, finishByRegion) {
+// Build the surface map from classified regions and the chosen finish per
+// region: R = clearcoat, G = roughness, B = metalness, A = carbon weave.
+// A DataTexture, not a canvas, so alpha never premultiplies the RGB away.
+// Without a region map, everything is base.
+export function buildSurfaceTexture(regions, finishByRegion) {
   const width = regions ? regions.width : 4;
   const height = regions ? regions.height : 4;
   const lut = REGIONS.map((r) => {
     const f = FINISHES[finishByRegion[r.id]] || FINISHES.gloss;
-    return [f.coat * 255, f.rough * 255, f.metal * 255];
+    return [f.coat * 255, f.rough * 255, f.metal * 255, f.weave ? 255 : 0];
   });
-  const canvas = makeCanvas(width, height);
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(width, height);
-  const d = img.data;
   const n = width * height;
+  const d = new Uint8Array(n * 4);
   for (let i = 0, p = 0; i < n; i++, p += 4) {
     const v = lut[regions ? regions.classes[i] : 0];
     d[p] = v[0];
     d[p + 1] = v[1];
     d[p + 2] = v[2];
-    d[p + 3] = 255;
+    d[p + 3] = v[3];
   }
-  ctx.putImageData(img, 0, 0);
-  return canvas;
+  return dataTexture(d, width, height);
+}
+
+// One repeat of a 2x2 twill: 4 x 4 tows, each over two and under two, the
+// pattern stepping one tow per row. R, G = tangent-space normal (x, y),
+// B = albedo factor around 0.5, A unused.
+export function carbonWeaveTexture(size = 512) {
+  const cells = 4;
+  const cs = size / cells;
+  const rnd = seeded(29);
+  // Fibre streaks: brightness varies across each tow, constant along it.
+  const streak = Float32Array.from({ length: size }, () => 0.86 + rnd() * 0.28);
+  const d = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = Math.floor(x / cs);
+      const j = Math.floor(y / cs);
+      const fx = (x % cs + 0.5) / cs;
+      const fy = (y % cs + 0.5) / cs;
+      const phase = (i + j) % 4;
+      const warp = phase < 2; // tow along u on top
+      const across = (warp ? fy : fx) * 2 - 1;
+      const along = ((warp ? phase : phase - 2) + (warp ? fx : fy)) / 2; // 0..1 over the float
+      // Rounded tow cross-section, dipping under at both ends of the float.
+      const tiltAcross = across * 0.55;
+      const tiltAlong = -Math.cos(Math.PI * along) * 0.3;
+      let nx = warp ? tiltAlong : tiltAcross;
+      let ny = warp ? tiltAcross : tiltAlong;
+      const len = Math.hypot(nx, ny);
+      if (len > 0.95) { nx *= 0.95 / len; ny *= 0.95 / len; }
+      const gap = 1 - 0.45 * Math.max(0, (Math.abs(across) - 0.82) / 0.18);
+      const ends = 0.85 + 0.15 * Math.sin(Math.PI * along);
+      const fibre = streak[warp ? y : x];
+      const albedo = 0.5 * fibre * gap * ends * (warp ? 1 : 0.93);
+      const p = (y * size + x) * 4;
+      d[p] = Math.round((nx * 0.5 + 0.5) * 255);
+      d[p + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      d[p + 2] = Math.round(Math.min(1, albedo) * 255);
+      d[p + 3] = 255;
+    }
+  }
+  const tex = dataTexture(d, size, size);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 16;
+  return tex;
+}
+
+function dataTexture(data, width, height) {
+  const tex = new THREE.DataTexture(data, width, height);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function seeded(seed) {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
 // Default texture before a livery is loaded: a labelled UV checker, so a new

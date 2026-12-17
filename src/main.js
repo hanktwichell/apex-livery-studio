@@ -5,9 +5,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   FINISHES, REGIONS, decodeImage, canvasTexture, classifyRegions,
-  buildSurfaceCanvas, checkerCanvas,
+  buildSurfaceTexture, carbonWeaveTexture, checkerCanvas,
 } from './livery.js';
-import { drawUVWireframe, uvInRangeRatio, exportUVPng, uvAttributeName } from './uv.js';
+import { drawUVWireframe, uvInRangeRatio, exportUVPng, uvAttributeName, uvWorldScale } from './uv.js';
 import { canvasToTga } from './tga.js';
 import { GameView } from './gameview.js';
 import { Lighting, TIME_PRESETS, WEATHER, formatClock } from './lighting.js';
@@ -58,7 +58,64 @@ controls.enableDamping = true;
 const liveryMaterial = new THREE.MeshPhysicalMaterial({
   metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.06,
 });
-let surfaceCanvas = buildSurfaceCanvas(null, state.finishes);
+let surfaceTexture = buildSurfaceTexture(null, state.finishes);
+
+// Bare carbon: a tiled twill under the clearcoat wherever the surface map's
+// alpha marks the Carbon finish. Tiled at real scale (one twill repeat, four
+// 3K tows, is about 10 mm), so it resolves up close and averages out to a
+// dark sheen from a distance, as real carbon does.
+const WEAVE_REPEAT_M = 0.01;
+const carbon = {
+  carbonWeave: { value: carbonWeaveTexture() },
+  carbonRepeat: { value: 100 },
+  carbonColor: { value: new THREE.Color().setScalar(0.04) },
+};
+liveryMaterial.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, carbon);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+uniform sampler2D carbonWeave;
+uniform float carbonRepeat;
+uniform vec3 carbonColor;
+mat3 carbonFrame( vec3 eyePos, vec3 n, vec2 uv ) {
+  vec3 q0 = dFdx( eyePos ), q1 = dFdy( eyePos );
+  vec2 st0 = dFdx( uv ), st1 = dFdy( uv );
+  vec3 q1perp = cross( q1, n ), q0perp = cross( n, q0 );
+  vec3 T = q1perp * st0.x + q0perp * st1.x;
+  vec3 B = q1perp * st0.y + q0perp * st1.y;
+  float det = max( dot( T, T ), dot( B, B ) );
+  float scale = det == 0.0 ? 0.0 : inversesqrt( det );
+  return mat3( T * scale, B * scale, n );
+}`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+float carbonMask = 0.0;
+vec4 carbonTexel = vec4( 0.5, 0.5, 0.5, 1.0 );
+vec2 carbonUv = vec2( 0.0 );
+#ifdef USE_METALNESSMAP
+  carbonMask = texture2D( metalnessMap, vMetalnessMapUv ).a;
+  carbonUv = vMetalnessMapUv * carbonRepeat;
+  carbonTexel = texture2D( carbonWeave, carbonUv );
+#endif
+diffuseColor.rgb = mix( diffuseColor.rgb, carbonColor * carbonTexel.b * 2.0, carbonMask );`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef USE_METALNESSMAP
+{
+  vec3 carbonN = vec3( carbonTexel.xy * 2.0 - 1.0, 0.0 );
+  carbonN.z = sqrt( saturate( 1.0 - dot( carbonN.xy, carbonN.xy ) ) );
+  mat3 carbonTbn = carbonFrame( - vViewPosition, normal, carbonUv );
+  #ifdef DOUBLE_SIDED
+    carbonTbn[ 0 ] *= faceDirection;
+    carbonTbn[ 1 ] *= faceDirection;
+  #endif
+  normal = normalize( mix( normal, carbonTbn * carbonN, carbonMask ) );
+}
+#endif`);
+};
+
+function updateWeaveScale() {
+  const meshes = liveryMeshes();
+  if (meshes.length) carbon.carbonRepeat.value = uvWorldScale(meshes, state.uvChannel) / WEAVE_REPEAT_M;
+}
 
 function resize() {
   const { clientWidth: w, clientHeight: h } = viewport;
@@ -95,11 +152,10 @@ renderer.setAnimationLoop(() => {
 function refreshTextures() {
   const oldMap = liveryMaterial.map;
   const oldSurf = liveryMaterial.metalnessMap;
-  const surf = canvasTexture(surfaceCanvas, { color: false });
   liveryMaterial.map = canvasTexture(state.liveryCanvas, { color: true });
-  liveryMaterial.metalnessMap = liveryMaterial.roughnessMap = liveryMaterial.clearcoatMap = surf;
+  liveryMaterial.metalnessMap = liveryMaterial.roughnessMap = liveryMaterial.clearcoatMap = surfaceTexture;
   oldMap?.dispose();
-  oldSurf?.dispose();
+  if (oldSurf !== surfaceTexture) oldSurf?.dispose();
   applyUVSettings();
 }
 
@@ -116,7 +172,7 @@ function applyUVSettings() {
 }
 
 function rebuildSurface() {
-  surfaceCanvas = buildSurfaceCanvas(state.regions, state.finishes);
+  surfaceTexture = buildSurfaceTexture(state.regions, state.finishes);
   refreshTextures();
 }
 
@@ -171,6 +227,7 @@ function applyMaterials() {
   for (const g of state.groups.values()) {
     for (const m of g.meshes) m.material = g.livery ? liveryMaterial : m.userData.originalMaterial;
   }
+  updateWeaveScale();
   renderUVInfo();
   if (state.view === 'uv') drawUVView();
 }
@@ -694,6 +751,7 @@ if (import.meta.env.DEV) {
 $('uv-channel').addEventListener('change', (e) => {
   state.uvChannel = Number(e.target.value);
   applyUVSettings();
+  updateWeaveScale();
   renderUVInfo();
 });
 $('flip-v').addEventListener('change', (e) => { state.flipV = e.target.checked; applyUVSettings(); });
