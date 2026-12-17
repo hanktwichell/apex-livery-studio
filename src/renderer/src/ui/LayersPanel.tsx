@@ -1,0 +1,428 @@
+import { useEffect, useRef, useState } from 'react'
+import { editor } from '../editor/Editor'
+import { layerRev } from '../doc/document'
+import type { AdjustmentLayer, Layer, PixelLayer } from '../doc/types'
+import { BLEND_MODES, blendLabel } from '../doc/blend'
+import { describeAdjustment } from '../doc/adjustments'
+import { toHex, parseColor } from '../editor/pixels'
+import { FONTS } from '../editor/text'
+import { Icons } from './icons'
+import { useEditor } from './useEditor'
+
+const T = 64
+
+function Thumb({ layer, mask, target, onClick }: { layer: Layer; mask?: boolean; target: boolean; onClick: (e: React.MouseEvent) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const rev = layerRev(layer)
+  const m = layer.mask
+  useEffect(() => {
+    const c = ref.current
+    const doc = editor.doc
+    if (!c || !doc) return
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, T, T)
+    const k = T / Math.max(doc.width, doc.height)
+    const ox = (T - doc.width * k) / 2
+    const oy = (T - doc.height * k) / 2
+    g.imageSmoothingQuality = 'medium'
+    if (mask && m) {
+      g.fillStyle = m.defaultColor >= 128 ? '#fff' : '#000'
+      g.fillRect(ox, oy, doc.width * k, doc.height * k)
+      if (m.defaultColor >= 128) {
+        g.fillStyle = '#000'
+        g.fillRect(ox + m.x * k, oy + m.y * k, m.canvas.width * k, m.canvas.height * k)
+      }
+      // The mask lives in the canvas's alpha: show it as white on black, like Photoshop.
+      const tmp = document.createElement('canvas')
+      tmp.width = T
+      tmp.height = T
+      const tg = tmp.getContext('2d')!
+      tg.drawImage(m.canvas, ox + m.x * k, oy + m.y * k, m.canvas.width * k, m.canvas.height * k)
+      tg.globalCompositeOperation = 'source-in'
+      tg.fillStyle = '#fff'
+      tg.fillRect(0, 0, T, T)
+      g.drawImage(tmp, 0, 0)
+      return
+    }
+    if (layer.kind === 'pixel' && layer.source?.placed) {
+      // A logo fills its thumbnail, so small logos on a big canvas can be told apart.
+      const lc = layer.canvas
+      const k2 = Math.min(T / Math.max(lc.width, lc.height), 8)
+      g.drawImage(lc, (T - lc.width * k2) / 2, (T - lc.height * k2) / 2, lc.width * k2, lc.height * k2)
+    } else if (layer.kind === 'pixel') {
+      if (layer.canvas.width > 1 || layer.canvas.height > 1) g.drawImage(layer.canvas, ox + layer.x * k, oy + layer.y * k, layer.canvas.width * k, layer.canvas.height * k)
+    } else if (layer.kind === 'fill') {
+      g.fillStyle = `rgb(${layer.color.r},${layer.color.g},${layer.color.b})`
+      g.fillRect(ox, oy, doc.width * k, doc.height * k)
+    }
+  }, [rev, layer, mask, m, m?.canvas])
+  const icon = !mask && (layer.kind === 'group' ? Icons.folder : layer.kind === 'adjustment' ? Icons.adjust : null)
+  return (
+    <div className={`thumb${target ? ' target' : ''}`} onMouseDown={(e) => e.stopPropagation()} onClick={onClick} title={mask ? 'Layer mask: click to paint on it' : 'Layer pixels'}>
+      {icon || <canvas ref={ref} width={T} height={T} />}
+    </div>
+  )
+}
+
+function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number; drop: { id: number; where: string } | null; setDrop: (d: { id: number; where: string } | null) => void }) {
+  const [editing, setEditing] = useState(false)
+  const active = editor.activeId === layer.id
+  const role = editor.doc?.roleOf(layer)
+  const cls = ['layer', active ? 'active' : '', !layer.visible ? 'hidden-l' : '', drop?.id === layer.id ? `drop-${drop.where}` : ''].join(' ')
+  const fx = layer.effects && Object.keys(layer.effects).some((k) => k !== 'disabled' && k !== 'scale')
+  return (
+    <div
+      className={cls}
+      draggable={!editing}
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/x-lmu-layer', String(layer.id))
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('text/x-lmu-layer')) return
+        e.preventDefault()
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+        const f = (e.clientY - r.top) / r.height
+        const where = layer.kind === 'group' && f > 0.3 && f < 0.7 ? 'into' : f < 0.5 ? 'above' : 'below'
+        if (drop?.id !== layer.id || drop.where !== where) setDrop({ id: layer.id, where })
+      }}
+      onDragLeave={() => setDrop(null)}
+      onDrop={(e) => {
+        e.preventDefault()
+        const id = Number(e.dataTransfer.getData('text/x-lmu-layer'))
+        const where = (drop?.id === layer.id ? drop.where : 'above') as 'above' | 'below' | 'into'
+        setDrop(null)
+        if (id) editor.moveLayer(id, layer.id, where)
+      }}
+      onMouseDown={() => editor.selectLayer(layer.id, active && editor.editMask)}
+      onDoubleClick={() => setEditing(true)}
+    >
+      <div
+        className="eye"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          editor.toggleVisible(layer)
+        }}
+        title="Show or hide"
+      >
+        {layer.visible ? Icons.eye : <span style={{ width: 15 }} />}
+      </div>
+      <div style={{ width: depth * 14, flex: '0 0 auto' }} />
+      {layer.kind === 'group' ? (
+        <div
+          className="twisty"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => {
+            layer.open = !layer.open
+            editor.emit()
+          }}
+        >
+          {layer.open ? '▾' : '▸'}
+        </div>
+      ) : (
+        <div className="twisty" />
+      )}
+      {layer.clipping && <div className="clip-arrow">↳</div>}
+      <Thumb layer={layer} target={active && !editor.editMask} onClick={() => editor.selectLayer(layer.id, false)} />
+      {layer.mask && <Thumb layer={layer} mask target={active && editor.editMask} onClick={() => editor.selectLayer(layer.id, true)} />}
+      <div className="name" title={layer.kind === 'adjustment' ? describeAdjustment(layer.adjustment) : layer.name}>
+        {editing ? (
+          <input
+            type="text"
+            autoFocus
+            defaultValue={layer.name}
+            onMouseDown={(e) => e.stopPropagation()}
+            onBlur={(e) => {
+              setEditing(false)
+              if (e.target.value && e.target.value !== layer.name) editor.setProps(layer, { name: e.target.value }, 'Rename Layer')
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+              if (e.key === 'Escape') setEditing(false)
+              e.stopPropagation()
+            }}
+          />
+        ) : (
+          layer.name
+        )}
+      </div>
+      {fx && <span className="fx">fx</span>}
+      {layer.locked && <span style={{ width: 14, color: 'var(--text3)' }}>{Icons.lock}</span>}
+      {layer.kind === 'pixel' && layer.lockAlpha && <span style={{ width: 14, color: 'var(--text3)' }} title="Alpha locked">{Icons.alphaLock}</span>}
+      {layer.role === 'region' && <span className="badge region">Region</span>}
+      {layer.role === 'spec' && <span className="badge spec">Spec map</span>}
+      {layer.role === 'guide' && <span className="badge guide">Wire</span>}
+      {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
+      {editor.isTemplatePart(layer) && (
+        <span className="badge guide" title="Part of LMU's template. LMU's livery guide says the number plates, the Levels layer and the carbon areas must not change. The export check says if it has.">
+          Template
+        </span>
+      )}
+      {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
+      {layer.kind === 'pixel' && (layer as PixelLayer).source?.decal && (
+        <span className="badge logo" title="Wrapped to the car's shape">
+          3D
+        </span>
+      )}
+      {layer.kind === 'pixel' && (layer as PixelLayer).source?.placed && (
+        <span className="badge logo" title={(layer as PixelLayer).source!.fileName || undefined}>
+          {(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'Logo'}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function AdjRange({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
+  return (
+    <div className="adj-row">
+      <span className="muted">{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <span className="val">{step < 1 ? value.toFixed(2) : Math.round(value)}</span>
+    </div>
+  )
+}
+
+function AdjustmentProps({ layer }: { layer: AdjustmentLayer }) {
+  const adj = layer.adjustment
+  const set = (patch: Record<string, unknown>): void => editor.setAdjustment(layer, patch)
+  if (adj.type === 'hue/saturation') {
+    const m = adj.master ?? { hue: 0, saturation: 0, lightness: 0 }
+    const put = (k: 'hue' | 'saturation' | 'lightness', v: number): void => set({ master: { ...m, [k]: v } })
+    return (
+      <div className="layer-props adj" style={{ display: 'block' }}>
+        <AdjRange label="Hue" value={m.hue} min={-180} max={180} onChange={(v) => put('hue', v)} />
+        <AdjRange label="Saturation" value={m.saturation} min={-100} max={100} onChange={(v) => put('saturation', v)} />
+        <AdjRange label="Lightness" value={m.lightness} min={-100} max={100} onChange={(v) => put('lightness', v)} />
+      </div>
+    )
+  }
+  if (adj.type === 'brightness/contrast') {
+    return (
+      <div className="layer-props adj" style={{ display: 'block' }}>
+        <AdjRange label="Brightness" value={adj.brightness ?? 0} min={-150} max={150} onChange={(v) => set({ brightness: v })} />
+        <AdjRange label="Contrast" value={adj.contrast ?? 0} min={-50} max={100} onChange={(v) => set({ contrast: v })} />
+      </div>
+    )
+  }
+  if (adj.type === 'levels') {
+    const chs = adj.channels ?? []
+    const c = chs[0] ?? { shadowInput: 0, highlightInput: 255, shadowOutput: 0, highlightOutput: 255, midtoneInput: 1 }
+    const put = (patch: Partial<typeof c>): void => set({ channels: [{ ...c, ...patch }, ...chs.slice(1)] })
+    return (
+      <div className="layer-props adj" style={{ display: 'block' }}>
+        <AdjRange label="Input black" value={c.shadowInput} min={0} max={253} onChange={(v) => put({ shadowInput: Math.min(v, c.highlightInput - 2) })} />
+        <AdjRange label="Midtones" value={c.midtoneInput} min={0.1} max={4} step={0.01} onChange={(v) => put({ midtoneInput: v })} />
+        <AdjRange label="Input white" value={c.highlightInput} min={2} max={255} onChange={(v) => put({ highlightInput: Math.max(v, c.shadowInput + 2) })} />
+        <AdjRange label="Output black" value={c.shadowOutput} min={0} max={255} onChange={(v) => put({ shadowOutput: v })} />
+        <AdjRange label="Output white" value={c.highlightOutput} min={0} max={255} onChange={(v) => put({ highlightOutput: v })} />
+      </div>
+    )
+  }
+  return (
+    <div className="layer-props">
+      <span className="muted small">{describeAdjustment(adj)}: adjusts the layers under it. Paint its mask to limit where.</span>
+    </div>
+  )
+}
+
+function LayerProperties() {
+  const a = editor.activeLayer
+  if (!a) return null
+  if (a.kind === 'adjustment') return <AdjustmentProps layer={a} />
+  if (a.kind === 'fill') {
+    const hex = toHex(a.color.r, a.color.g, a.color.b)
+    return (
+      <div className="layer-props">
+        <span className="muted">Fill colour</span>
+        <input
+          type="color"
+          value={hex}
+          onChange={(e) => {
+            const [r, g, b] = parseColor(e.target.value)
+            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Colour')
+          }}
+        />
+        <input
+          type="text"
+          style={{ width: 74 }}
+          defaultValue={hex}
+          key={hex}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            const [r, g, b] = parseColor((e.target as HTMLInputElement).value)
+            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Colour')
+          }}
+        />
+        <button className="ghost" onClick={() => editor.setColor('fg', hex)} title="Use as foreground colour">
+          Pick
+        </button>
+      </div>
+    )
+  }
+  if (a.kind === 'pixel' && a.source) {
+    const src = a.source
+    return (
+      <div className="layer-props logo-props">
+        <span className="muted" title={src.fileName}>
+          {src.placed ? (src.kind === 'svg' ? 'SVG logo' : 'Logo') : 'Transformed'}
+          {src.decal ? ', wrapped on the car' : ''} {editor.describeSource(a)}
+        </span>
+        <button className="ghost" onClick={() => editor.beginTransform()} title="Free Transform (Ctrl+T)">
+          Transform
+        </button>
+        {src.placed && (
+          <button className="ghost" onClick={() => void editor.replaceLogoContents()} title="Swap the file, keeping the logo's size, place and angle">
+            Replace
+          </button>
+        )}
+        {src.kind === 'svg' && (
+          <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colours">
+            Colours
+          </button>
+        )}
+        <button className="ghost" onClick={() => editor.resetLogoTransform()} title="Back to 100%, unturned">
+          Reset
+        </button>
+        {editor.viewer?.modelObject && (
+          <>
+            <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its centre"}>
+              {src.decal ? 'Flatten' : 'Wrap to car'}
+            </button>
+            <button className="ghost" onClick={() => editor.mirrorLogo(a)} title="A copy on the other side of the car, reading the right way round">
+              Other side
+            </button>
+          </>
+        )}
+        <button className="ghost" onClick={() => editor.rasterize()} title="Convert to plain pixels to paint on it">
+          Rasterize
+        </button>
+      </div>
+    )
+  }
+  if (a.kind === 'pixel' && a.textData) {
+    const t = a.textData
+    return (
+      <div className="layer-props text-edit" style={{ display: 'block' }}>
+        <textarea defaultValue={t.text} key={a.id} onChange={(e) => editor.setText(a, { text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+        <div className="row">
+          <select value={t.font} onChange={(e) => editor.setText(a, { font: e.target.value })}>
+            {[...new Set([t.font, ...FONTS])].map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+          <input type="number" value={t.size} min={4} max={2000} onChange={(e) => editor.setText(a, { size: Math.max(4, +e.target.value) })} />
+          <input type="color" value={t.color} onChange={(e) => editor.setText(a, { color: e.target.value })} />
+        </div>
+        <div className="row">
+          <button className={t.bold ? 'on' : ''} onClick={() => editor.setText(a, { bold: !t.bold })}>
+            <b>B</b>
+          </button>
+          <button className={t.italic ? 'on' : ''} onClick={() => editor.setText(a, { italic: !t.italic })}>
+            <i>I</i>
+          </button>
+          <div className="seg">
+            {(['left', 'center', 'right'] as const).map((al) => (
+              <button key={al} className={t.align === al ? 'on' : ''} onClick={() => editor.setText(a, { align: al })}>
+                {al[0].toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <span className="muted">Track</span>
+          <input type="number" value={t.letterSpacing} onChange={(e) => editor.setText(a, { letterSpacing: +e.target.value })} style={{ width: 50 }} />
+        </div>
+        <div className="row">
+          <span className="muted">Outline</span>
+          <input type="number" min={0} value={t.strokeWidth ?? 0} onChange={(e) => editor.setText(a, { strokeWidth: Math.max(0, +e.target.value), strokeColor: t.strokeColor ?? '#000000' })} style={{ width: 50 }} />
+          <input type="color" value={t.strokeColor ?? '#000000'} onChange={(e) => editor.setText(a, { strokeColor: e.target.value })} />
+        </div>
+      </div>
+    )
+  }
+  return null
+}
+
+export default function LayersPanel() {
+  useEditor()
+  const [drop, setDrop] = useState<{ id: number; where: string } | null>(null)
+  const doc = editor.doc
+  const a = editor.activeLayer
+  const rows: { layer: Layer; depth: number }[] = []
+  if (doc) {
+    const walk = (children: Layer[], depth: number): void => {
+      for (let i = children.length - 1; i >= 0; i--) {
+        const l = children[i]
+        rows.push({ layer: l, depth })
+        if (l.kind === 'group' && l.open) walk(l.children, depth + 1)
+      }
+    }
+    walk(doc.root.children, 0)
+  }
+  if (!doc) return <div className="muted" style={{ padding: 12 }}>No document open.</div>
+  return (
+    <>
+      <div className="layer-props">
+        <select
+          disabled={!a}
+          value={a?.blendMode ?? 'normal'}
+          onChange={(e) => a && editor.setProps(a, { blendMode: e.target.value as Layer['blendMode'] }, 'Blend Mode')}
+          title="Blend mode"
+        >
+          {a?.kind === 'group' && <option value="pass through">Pass Through</option>}
+          {BLEND_MODES.map((m) => (
+            <option key={m} value={m}>
+              {blendLabel(m)}
+            </option>
+          ))}
+        </select>
+        <span className="muted">Opacity</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          disabled={!a}
+          value={Math.round((a?.opacity ?? 1) * 100)}
+          onChange={(e) => a && editor.setProps(a, { opacity: +e.target.value / 100 }, 'Opacity')}
+          style={{ flex: '1 1 40px', minWidth: 40 }}
+        />
+        <span style={{ width: 32, textAlign: 'right' }}>{Math.round((a?.opacity ?? 1) * 100)}%</span>
+        <button className={`ghost${a?.locked ? ' on' : ''}`} disabled={!a} onClick={() => a && editor.setProps(a, { locked: !a.locked }, 'Lock')} title="Lock layer">
+          <span style={{ display: 'block', width: 14, height: 14 }}>{Icons.lock}</span>
+        </button>
+        <button className={`ghost${a?.kind === 'pixel' && a.lockAlpha ? ' on' : ''}`} disabled={a?.kind !== 'pixel'} onClick={() => editor.toggleLockAlpha()} title="Lock transparent pixels: paint only where the layer already has pixels (/)">
+          <span style={{ display: 'block', width: 14, height: 14 }}>{Icons.alphaLock}</span>
+        </button>
+        <button className={`ghost${a?.clipping ? ' on' : ''}`} disabled={!a} onClick={() => a && editor.setProps(a, { clipping: !a.clipping }, 'Clipping Mask')} title="Clip to the layer below">
+          ↳
+        </button>
+      </div>
+      <LayerProperties />
+      <div className="layer-list" onDragEnd={() => setDrop(null)}>
+        {rows.map(({ layer, depth }) => (
+          <LayerRow key={layer.id} layer={layer} depth={depth} drop={drop} setDrop={setDrop} />
+        ))}
+      </div>
+      <div className="layer-buttons">
+        <button className="ghost" disabled={!a} onClick={() => editor.addMask()} title="Add layer mask (from the selection if there is one)">
+          {Icons.mask}
+        </button>
+        <button className="ghost" disabled={!doc} onClick={() => editor.newFillLayer()} title="New colour fill layer with the foreground colour">
+          {Icons.adjust}
+        </button>
+        <button className="ghost" disabled={!doc} onClick={() => editor.newGroup()} title="New group">
+          {Icons.newFolder}
+        </button>
+        <button className="ghost" disabled={!doc} onClick={() => editor.newLayer()} title="New layer">
+          {Icons.plus}
+        </button>
+        <button className="ghost" disabled={!a} onClick={() => editor.duplicateLayer()} title="Duplicate layer">
+          {Icons.dup}
+        </button>
+        <button className="ghost" disabled={!a} onClick={() => editor.deleteLayer()} title="Delete layer">
+          {Icons.trash}
+        </button>
+      </div>
+    </>
+  )
+}

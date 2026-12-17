@@ -1,0 +1,689 @@
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
+import { fileURLToPath } from 'url'
+import { join, basename, dirname, extname } from 'path'
+import { promises as fsp, existsSync, mkdirSync } from 'fs'
+import { loadSettings, saveSettings, getSettings } from './settings'
+import { detectLmuInstall } from './lmu'
+import { FileWatcher } from './watcher'
+import { LiveLinkServer } from './livelink'
+import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
+import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, TemplateSource } from '../shared/ipc'
+
+let mainWindow: BrowserWindow | null = null
+let documentDirty = false
+let pendingOpenPath: string | null = null
+const watcher = new FileWatcher()
+let liveLink: LiveLinkServer | null = null
+
+const isMac = process.platform === 'darwin'
+
+function sendCommand(cmd: MenuCommand): void {
+  mainWindow?.webContents.send('menu:command', cmd)
+}
+
+function buildMenu(): void {
+  const item = (label: string, cmd: MenuCommand, accelerator?: string): MenuItemConstructorOptions => ({
+    label,
+    accelerator,
+    click: () => sendCommand(cmd)
+  })
+  const template: MenuItemConstructorOptions[] = [
+    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    {
+      label: 'File',
+      submenu: [
+        item('New...', 'new-blank', 'CmdOrCtrl+N'),
+        item('New From Template...', 'new-from-template', 'CmdOrCtrl+Alt+N'),
+        item('New Image...', 'new-image'),
+        item('New iRacing Paint (2048 x 2048)', 'new-iracing'),
+        item('New From Demo Car', 'new-demo'),
+        { type: 'separator' },
+        item('Open...', 'open', 'CmdOrCtrl+O'),
+        item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),
+        { type: 'separator' },
+        item('Save PSD', 'save', 'CmdOrCtrl+S'),
+        item('Save PSD As...', 'save-as', 'CmdOrCtrl+Shift+S'),
+        item('Save as Template...', 'save-as-template'),
+        item('Save Version...', 'save-version', 'CmdOrCtrl+Alt+S'),
+        item('Compare Versions...', 'compare-versions'),
+        { type: 'separator' },
+        item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
+        item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
+        item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
+        item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
+        item('Export Region Map...', 'export-region'),
+        item('Export Approval Sheet...', 'approval-sheet'),
+        item('Export Roster Set...', 'roster'),
+        { type: 'separator' },
+        item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
+        item('Stop Following', 'stop-follow'),
+        item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
+        { type: 'separator' },
+        item('Place Logo or Image (SVG, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
+        { type: 'separator' },
+        item('Settings...', 'settings', 'CmdOrCtrl+,'),
+        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }])
+      ]
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        item('Undo', 'undo', 'CmdOrCtrl+Z'),
+        item('Redo', 'redo', isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y'),
+        { type: 'separator' },
+        item('Cut', 'cut', 'CmdOrCtrl+X'),
+        item('Copy', 'copy', 'CmdOrCtrl+C'),
+        item('Copy Merged', 'copy-merged', 'CmdOrCtrl+Shift+C'),
+        item('Paste', 'paste', 'CmdOrCtrl+V'),
+        item('Clear', 'clear'),
+        item('Fill With Foreground Colour', 'fill-fg', 'Alt+Backspace'),
+        { type: 'separator' },
+        item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
+        item('Flip Horizontal', 'flip-h'),
+        item('Flip Vertical', 'flip-v'),
+        item('Rotate 90° Clockwise', 'rotate-cw'),
+        item('Rotate 90° Counter Clockwise', 'rotate-ccw'),
+        { type: 'separator' },
+        {
+          label: 'Align Layer',
+          submenu: [
+            item('Left Edges', 'align-left'),
+            item('Horizontal Centres', 'align-hcenter'),
+            item('Right Edges', 'align-right'),
+            { type: 'separator' },
+            item('Top Edges', 'align-top'),
+            item('Vertical Centres', 'align-vcenter'),
+            item('Bottom Edges', 'align-bottom')
+          ]
+        }
+      ]
+    },
+    {
+      label: 'Image',
+      submenu: [
+        item('Image Size...', 'image-size', 'CmdOrCtrl+Alt+I'),
+        item('Canvas Size...', 'canvas-size', 'CmdOrCtrl+Alt+C'),
+        item('Crop to Selection', 'crop-selection'),
+        item('Trim Transparent Edges', 'trim'),
+        {
+          label: 'Rotate Canvas',
+          submenu: [
+            item('90° Clockwise', 'canvas-rot-cw'),
+            item('90° Counter Clockwise', 'canvas-rot-ccw'),
+            item('180°', 'canvas-rot-180'),
+            { type: 'separator' },
+            item('Flip Canvas Horizontal', 'canvas-flip-h'),
+            item('Flip Canvas Vertical', 'canvas-flip-v')
+          ]
+        },
+        { type: 'separator' },
+        {
+          label: 'Adjust (Destructive)',
+          submenu: [
+            item('Hue / Saturation...', 'filter-hue-saturation', 'CmdOrCtrl+U'),
+            item('Brightness / Contrast...', 'filter-brightness-contrast'),
+            item('Levels...', 'filter-levels', 'CmdOrCtrl+L'),
+            item('Colorize...', 'filter-colorize'),
+            item('Desaturate', 'filter-desaturate', 'CmdOrCtrl+Shift+U'),
+            item('Invert', 'filter-invert', 'CmdOrCtrl+I'),
+            item('Posterize...', 'filter-posterize'),
+            item('Threshold...', 'filter-threshold')
+          ]
+        },
+        {
+          label: 'New Adjustment Layer',
+          submenu: [
+            item('Hue / Saturation', 'adj-hue-saturation'),
+            item('Brightness / Contrast', 'adj-brightness-contrast'),
+            item('Levels', 'adj-levels'),
+            item('Invert', 'adj-invert')
+          ]
+        }
+      ]
+    },
+    {
+      label: 'Filter',
+      submenu: [
+        item('Repeat Last Filter', 'filter-repeat', 'CmdOrCtrl+Alt+F'),
+        { type: 'separator' },
+        item('Gaussian Blur...', 'filter-gaussian-blur'),
+        item('Motion Blur...', 'filter-motion-blur'),
+        item('Sharpen (Unsharp Mask)...', 'filter-sharpen'),
+        item('Add Noise...', 'filter-noise'),
+        item('Pixelate...', 'filter-pixelate'),
+        item('Colour to Alpha...', 'filter-color-to-alpha')
+      ]
+    },
+    {
+      label: 'Layer',
+      submenu: [
+        item('New Layer', 'new-layer', 'CmdOrCtrl+Shift+N'),
+        item('New Fill Layer (Foreground Colour)', 'new-fill'),
+        item('New Group', 'new-group'),
+        item('Group Layer', 'group-layer', 'CmdOrCtrl+G'),
+        item('Duplicate Layer / Layer Via Copy', 'duplicate-layer', 'CmdOrCtrl+J'),
+        item('Delete Layer', 'delete-layer'),
+        { type: 'separator' },
+        item('Add Layer Mask', 'add-mask'),
+        item('Delete Layer Mask', 'delete-mask'),
+        item('Rasterize Layer / Logo', 'rasterize'),
+        {
+          label: 'Logo',
+          submenu: [
+            item('Replace Contents...', 'logo-replace'),
+            item('Change SVG Colours...', 'logo-colors'),
+            item('Reset Transform (100%, 0°)', 'logo-reset')
+          ]
+        },
+        item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+M'),
+        { type: 'separator' },
+        item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
+        item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
+        { type: 'separator' },
+        item('New Pattern Layer...', 'new-pattern-layer'),
+        item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
+        { type: 'separator' },
+        item('Create Region Group (LMU)', 'create-region'),
+        item('Create Spec Map Group (iRacing)', 'create-spec-map'),
+        item('Generate Wire and Mask Layers From Model', 'generate-guides')
+      ]
+    },
+    {
+      label: 'Select',
+      submenu: [
+        item('All', 'select-all', 'CmdOrCtrl+A'),
+        item('Deselect', 'deselect', 'CmdOrCtrl+D'),
+        item('Inverse', 'invert-selection', 'CmdOrCtrl+Shift+I'),
+        { type: 'separator' },
+        item('Colour Range (Whole Image)...', 'select-color-range'),
+        item('Layer Transparency (Alpha to Selection)', 'select-layer-alpha'),
+        { type: 'separator' },
+        item('Feather...', 'select-feather', 'Shift+F6'),
+        item('Grow...', 'select-grow'),
+        item('Shrink...', 'select-shrink'),
+        item('Border...', 'select-border'),
+        item('Smooth...', 'select-smooth')
+      ]
+    },
+    {
+      label: 'View',
+      submenu: [
+        item('2D Only', 'layout-2d', 'CmdOrCtrl+1'),
+        item('2D + 3D Split', 'layout-split', 'CmdOrCtrl+2'),
+        item('3D Only', 'layout-3d', 'CmdOrCtrl+3'),
+        { type: 'separator' },
+        item('Zoom In', 'zoom-in', 'CmdOrCtrl+='),
+        item('Zoom Out', 'zoom-out', 'CmdOrCtrl+-'),
+        item('Fit on Screen', 'zoom-fit', 'CmdOrCtrl+0'),
+        { type: 'separator' },
+        item('Mirror View', 'view-flip'),
+        item('Rotate View Left', 'view-rotate-left', 'CmdOrCtrl+Alt+Left'),
+        item('Rotate View Right', 'view-rotate-right', 'CmdOrCtrl+Alt+Right'),
+        item('Reset View Rotation', 'view-rotate-reset', 'CmdOrCtrl+Alt+Up'),
+        { type: 'separator' },
+        item('Show Grid', 'toggle-grid', "CmdOrCtrl+'"),
+        item('Pixel Grid (when zoomed in)', 'toggle-pixel-grid'),
+        item('Snap to Grid', 'toggle-snap', "CmdOrCtrl+Shift+'"),
+        item('Grid Size...', 'grid-settings'),
+        item('Symmetry Painting (Shift+Y)', 'toggle-symmetry'),
+        { type: 'separator' },
+        item('Show Region Map', 'toggle-region-view', 'CmdOrCtrl+R'),
+        item('Show Model UV Wireframe', 'toggle-uv-wire', 'CmdOrCtrl+Shift+W'),
+        item('Reset 3D Camera', 'reset-3d-view', 'CmdOrCtrl+Shift+R'),
+        item('Save 3D Screenshot...', 'screenshot-3d'),
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+        { role: 'toggleDevTools' }
+      ]
+    },
+    {
+      label: 'Help',
+      submenu: [
+        item('About LMU Paint Booth', 'about'),
+        {
+          label: 'Project Page',
+          click: () => shell.openExternal('https://github.com/hanktwichell/le-mans-ultimate-paint-booth')
+        }
+      ]
+    }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1680,
+    height: 1020,
+    minWidth: 1100,
+    minHeight: 700,
+    show: false,
+    backgroundColor: '#16181c',
+    title: 'LMU Paint Booth',
+    icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      backgroundThrottling: false
+    }
+  })
+
+  mainWindow.on('ready-to-show', () => {
+    mainWindow?.show()
+    if (process.env.LMU_PB_MAXIMIZE) mainWindow?.maximize()
+  })
+
+  mainWindow.on('close', (e) => {
+    if (!documentDirty || !mainWindow) return
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: 'question',
+      buttons: ['Quit Without Saving', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message: 'This livery has unsaved changes.',
+      detail: 'Save it as a PSD first if you want to keep your work.'
+    })
+    if (choice === 1) e.preventDefault()
+  })
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function filtersFor(kind: string): FileFilter[] {
+  switch (kind) {
+    case 'livery':
+      return [
+        { name: 'All supported', extensions: ['psd', 'psb', 'tga', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'svg'] },
+        { name: 'Photoshop', extensions: ['psd', 'psb'] },
+        { name: 'Targa', extensions: ['tga'] },
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'] },
+        { name: 'SVG', extensions: ['svg'] }
+      ]
+    case 'image':
+      return [
+        { name: 'Logos and images', extensions: ['svg', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif', 'psd', 'psb'] },
+        { name: 'SVG', extensions: ['svg'] },
+        { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif'] },
+        { name: 'Photoshop', extensions: ['psd', 'psb'] }
+      ]
+    case 'model':
+      return [{ name: '3D models', extensions: ['glb', 'gltf', 'obj', 'fbx'] }]
+    case 'template':
+      return [{ name: 'Templates', extensions: ['psd', 'psb', 'tga', 'png'] }]
+    case 'psd':
+      return [{ name: 'Photoshop', extensions: ['psd'] }]
+    case 'table':
+      return [{ name: 'Tables', extensions: ['csv', 'tsv', 'txt'] }]
+    default:
+      return []
+  }
+}
+
+/** What the app last put on the system clipboard, so a paste can tell its own image from another app's. */
+let ownClipboardHash = ''
+
+function bytesHash(b: Uint8Array): string {
+  let h = 2166136261
+  const step = Math.max(1, Math.floor(b.length / 65536))
+  for (let i = 0; i < b.length; i += step) h = Math.imul(h ^ b[i], 16777619)
+  return `${b.length}:${h >>> 0}`
+}
+
+type ClipboardContent =
+  | { kind: 'none' }
+  | { kind: 'own' }
+  | { kind: 'svg'; data: Uint8Array }
+  | { kind: 'image'; data: Uint8Array }
+  | { kind: 'files'; paths: string[] }
+
+/** A raw OS clipboard format, as Electron names it. */
+const osFormat = (f: string): string => `electron application/osclipboard;format="${f}"`
+
+async function clipboardItems(): Promise<Electron.ClipboardItem[]> {
+  try {
+    return await clipboard.read()
+  } catch {
+    return []
+  }
+}
+
+async function clipboardBytes(items: Electron.ClipboardItem[], type: string): Promise<Uint8Array | null> {
+  for (const it of items) {
+    if (!it.types.includes(type)) continue
+    try {
+      const b = await it.getType(type)
+      if (b instanceof Blob) return new Uint8Array(await b.arrayBuffer())
+    } catch {
+      // Gone or unreadable.
+    }
+  }
+  return null
+}
+
+/** Paths of files copied in Finder, Explorer or a Linux file manager. */
+async function clipboardFilePaths(items: Electron.ClipboardItem[]): Promise<string[]> {
+  const out: string[] = []
+  const urls = async (type: string): Promise<void> => {
+    const b = await clipboardBytes(items, type)
+    if (!b) return
+    for (const line of Buffer.from(b).toString('utf8').split(/\r?\n/)) {
+      const t = line.trim().replace(/\0+$/, '')
+      if (t.startsWith('file://')) out.push(fileURLToPath(t))
+    }
+  }
+  try {
+    await urls('text/uri-list')
+    if (!out.length && process.platform === 'darwin') await urls(osFormat('public.file-url'))
+    if (!out.length && process.platform === 'win32') {
+      const b = await clipboardBytes(items, osFormat('FileNameW'))
+      const p = b ? Buffer.from(b).toString('utf16le').replace(/\0+$/, '') : ''
+      if (p) out.push(p)
+    }
+  } catch {
+    // Not a file list.
+  }
+  return out.filter((p) => existsSync(p))
+}
+
+async function readClipboard(): Promise<ClipboardContent> {
+  const items = await clipboardItems()
+  // SVG markup put there by Illustrator, Inkscape, Figma or a browser.
+  const svg = (await clipboardBytes(items, 'image/svg+xml')) ?? (await clipboardBytes(items, osFormat('public.svg-image')))
+  if (svg?.length) return { kind: 'svg', data: svg }
+  const files = await clipboardFilePaths(items)
+  if (files.length) return { kind: 'files', paths: files }
+  const png = await clipboardBytes(items, 'image/png')
+  if (png?.length) {
+    if (ownClipboardHash && bytesHash(png) === ownClipboardHash) return { kind: 'own' }
+    return { kind: 'image', data: png }
+  }
+  const text = await clipboard.readText().catch(() => '')
+  if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(text)) return { kind: 'svg', data: new Uint8Array(Buffer.from(text, 'utf8')) }
+  return { kind: 'none' }
+}
+
+async function writeClipboardImage(png: Uint8Array): Promise<void> {
+  await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Buffer.from(png)], { type: 'image/png' }) })])
+  // The system may store it differently: remember what reading it back gives.
+  const back = await clipboardBytes(await clipboardItems(), 'image/png')
+  ownClipboardHash = back ? bytesHash(back) : ''
+}
+
+async function readFileResult(path: string): Promise<{ path: string; name: string; data: Uint8Array }> {
+  const buf = await fsp.readFile(path)
+  return { path, name: basename(path), data: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) }
+}
+
+function addRecent(path: string): void {
+  const s = getSettings()
+  s.recentFiles = [path, ...s.recentFiles.filter((p) => p !== path)].slice(0, 12)
+  saveSettings(s)
+}
+
+function registerIpc(): void {
+  ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('settings:set', (_e, patch: Partial<AppSettings>) => {
+    const s = { ...getSettings(), ...patch }
+    saveSettings(s)
+    return s
+  })
+
+  ipcMain.handle('dialog:open', async (_e, kind: string, defaultPath?: string) => {
+    if (!mainWindow) return null
+    const res = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: filtersFor(kind),
+      defaultPath: defaultPath && existsSync(defaultPath) ? defaultPath : undefined
+    })
+    if (res.canceled || res.filePaths.length === 0) return null
+    const path = res.filePaths[0]
+    if (kind === 'livery') addRecent(path)
+    return readFileResult(path)
+  })
+
+  ipcMain.handle('dialog:pickPath', async (_e, kind: string, defaultPath?: string) => {
+    if (!mainWindow) return null
+    const res = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: filtersFor(kind),
+      defaultPath: defaultPath && existsSync(defaultPath) ? defaultPath : undefined
+    })
+    if (res.canceled || res.filePaths.length === 0) return null
+    return res.filePaths[0]
+  })
+
+  ipcMain.handle('dialog:pickFolder', async (_e, title: string, defaultPath?: string) => {
+    if (!mainWindow) return null
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title,
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: defaultPath && existsSync(defaultPath) ? defaultPath : undefined
+    })
+    if (res.canceled || res.filePaths.length === 0) return null
+    return res.filePaths[0]
+  })
+
+  ipcMain.handle('dialog:save', async (_e, defaultName: string, filters: FileFilter[], defaultDir?: string) => {
+    if (!mainWindow) return null
+    const dir = defaultDir && existsSync(defaultDir) ? defaultDir : app.getPath('documents')
+    const res = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: join(dir, defaultName),
+      filters
+    })
+    if (res.canceled || !res.filePath) return null
+    return res.filePath
+  })
+
+  ipcMain.handle('dialog:message', async (_e, opts: Electron.MessageBoxOptions) => {
+    if (!mainWindow) return { response: 0 }
+    return dialog.showMessageBox(mainWindow, opts)
+  })
+
+  ipcMain.handle('fs:read', async (_e, path: string) => readFileResult(path))
+  ipcMain.handle('clipboard:writeImage', async (_e, png: Uint8Array) => writeClipboardImage(png))
+  ipcMain.handle('clipboard:read', async () => readClipboard())
+  ipcMain.handle('fs:exists', async (_e, path: string) => existsSync(path))
+  ipcMain.handle('fs:write', async (_e, path: string, data: Uint8Array) => {
+    mkdirSync(dirname(path), { recursive: true })
+    await fsp.writeFile(path, data)
+    return true
+  })
+  ipcMain.handle('fs:trash', async (_e, path: string) => {
+    try {
+      await shell.trashItem(path)
+      return true
+    } catch {
+      return false
+    }
+  })
+  ipcMain.handle('fs:list', async (_e, folder: string, exts: string[]) => {
+    try {
+      const entries = await fsp.readdir(folder, { withFileTypes: true })
+      const out: { path: string; name: string; size: number }[] = []
+      for (const ent of entries) {
+        if (!ent.isFile()) continue
+        const ext = extname(ent.name).slice(1).toLowerCase()
+        if (exts.length && !exts.includes(ext)) continue
+        const p = join(folder, ent.name)
+        const st = await fsp.stat(p)
+        out.push({ path: p, name: ent.name, size: st.size })
+      }
+      return out.sort((a, b) => a.name.localeCompare(b.name))
+    } catch {
+      return []
+    }
+  })
+  ipcMain.handle('fs:listDirs', async (_e, folder: string) => {
+    try {
+      const entries = await fsp.readdir(folder, { withFileTypes: true })
+      return entries.filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name).sort((a, b) => a.localeCompare(b))
+    } catch {
+      return []
+    }
+  })
+
+  ipcMain.handle('templates:list', async () => {
+    const s = getSettings()
+    const lmuTemplates = s.templatesFolder ?? (s.lmuInstallPath ? join(s.lmuInstallPath, 'Support', 'LiveryTemplates') : null)
+    const folders: { source: TemplateSource; folder: string | null }[] = [
+      { source: 'library', folder: libraryFolder() },
+      { source: 'lmu', folder: lmuTemplates },
+      { source: 'iracing', folder: s.iracingTemplatesFolder }
+    ]
+    return listTemplates(folders)
+  })
+  ipcMain.handle('templates:thumb', (_e, path: string) => templateThumbnail(path))
+  ipcMain.handle('templates:saveThumb', (_e, path: string, png: Uint8Array) => saveTemplateThumbnail(path, png))
+  ipcMain.handle('templates:add', (_e, path: string) => addToLibrary(path))
+  ipcMain.handle('templates:remove', (_e, path: string) => removeFromLibrary(path))
+  ipcMain.handle('templates:library', () => libraryFolder())
+
+  ipcMain.handle('iracing:paintFolder', () => {
+    const s = getSettings()
+    if (s.iracingPaintFolder && existsSync(s.iracingPaintFolder)) return s.iracingPaintFolder
+    const guess = join(app.getPath('documents'), 'iRacing', 'paint')
+    return existsSync(guess) ? guess : null
+  })
+  ipcMain.handle('app:documents', () => app.getPath('documents'))
+
+  ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
+  ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
+
+  ipcMain.handle('recent:add', (_e, path: string) => addRecent(path))
+
+  ipcMain.handle('lmu:detect', async () => {
+    const found = await detectLmuInstall()
+    if (found) {
+      const s = getSettings()
+      if (!s.lmuInstallPath) {
+        s.lmuInstallPath = found
+        saveSettings(s)
+      }
+    }
+    return found
+  })
+
+  ipcMain.handle('lmu:export', async (_e, req: LmuExportRequest) => {
+    mkdirSync(req.folder, { recursive: true })
+    const liveryPath = join(req.folder, `${req.baseName}.tga`)
+    await fsp.writeFile(liveryPath, req.livery)
+    let regionPath: string | null = null
+    if (req.region) {
+      regionPath = join(req.folder, `${req.baseName}_region.tga`)
+      await fsp.writeFile(regionPath, req.region)
+    }
+    return { liveryPath, regionPath }
+  })
+
+  ipcMain.handle('watch:start', (_e, path: string | string[]) => {
+    watcher.watch(path, (changed) => mainWindow?.webContents.send('watch:changed', changed))
+    return true
+  })
+  ipcMain.handle('watch:stop', () => {
+    watcher.stop()
+    return true
+  })
+
+  ipcMain.handle('app:setDirty', (_e, dirty: boolean) => {
+    documentDirty = dirty
+  })
+  ipcMain.handle('app:setTitle', (_e, title: string) => {
+    mainWindow?.setTitle(title)
+  })
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    platform: process.platform,
+    userData: app.getPath('userData'),
+    resources: app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources')
+  }))
+  ipcMain.handle('app:takePendingOpen', () => {
+    const p = pendingOpenPath
+    pendingOpenPath = null
+    return p
+  })
+
+  ipcMain.handle('livelink:status', () => liveLink?.status())
+  ipcMain.handle('livelink:send', (_e, msg: unknown) => liveLink?.broadcast(msg))
+
+  ipcMain.handle('psplugin:install', async () => {
+    // The plugin ships inside the app's resources. Copy it somewhere the user can reach,
+    // then reveal it: Photoshop installs a .ccx by double-click, or loads the folder from
+    // the UXP Developer Tool.
+    const src = app.isPackaged
+      ? join(process.resourcesPath, 'photoshop-plugin')
+      : join(__dirname, '../../resources/photoshop-plugin')
+    const dest = join(app.getPath('documents'), 'LMU Paint Booth', 'Photoshop Plugin')
+    await fsp.mkdir(dest, { recursive: true })
+    await copyDir(src, dest)
+    shell.openPath(dest)
+    return dest
+  })
+}
+
+async function copyDir(src: string, dest: string): Promise<void> {
+  await fsp.mkdir(dest, { recursive: true })
+  for (const ent of await fsp.readdir(src, { withFileTypes: true })) {
+    const s = join(src, ent.name)
+    const d = join(dest, ent.name)
+    if (ent.isDirectory()) await copyDir(s, d)
+    else await fsp.copyFile(s, d)
+  }
+}
+
+function startLiveLink(): void {
+  const port = getSettings().liveLinkPort
+  liveLink = new LiveLinkServer(port, {
+    onFrame: (header, pixels) => mainWindow?.webContents.send('livelink:frame', header, pixels),
+    onStatus: (status) => mainWindow?.webContents.send('livelink:status', status)
+  })
+  liveLink.start()
+}
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+} else {
+  app.on('second-instance', (_e, argv) => {
+    const file = argv.find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))
+    if (file && mainWindow) mainWindow.webContents.send('app:openPath', file)
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
+  })
+
+  app.on('open-file', (e, path) => {
+    e.preventDefault()
+    if (mainWindow) mainWindow.webContents.send('app:openPath', path)
+    else pendingOpenPath = path
+  })
+
+  app.whenReady().then(() => {
+    loadSettings(app.getPath('userData'))
+    const argFile = process.argv.slice(1).find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))
+    if (argFile) pendingOpenPath = argFile
+    registerIpc()
+    buildMenu()
+    createWindow()
+    startLiveLink()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+  })
+
+  app.on('window-all-closed', () => {
+    watcher.stop()
+    liveLink?.stop()
+    if (!isMac) app.quit()
+  })
+}

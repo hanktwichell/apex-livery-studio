@@ -1,0 +1,1224 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { editor } from '../editor/Editor'
+import { filterById, type FilterValues } from '../editor/filters'
+import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
+import { createCanvas } from '../doc/document'
+import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
+import type { IracingExportSettings, IracingPaintKind, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { ExportCheck } from '../editor/exportCheck'
+import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
+import type { CameraView } from '../three/Viewer'
+import { FILE_KEYS, ID_KEYS, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowValues } from '../editor/roster'
+import { joinPath } from '../io/files'
+import { useEditor } from './useEditor'
+import { CompareDialog } from './CompareDialog'
+import { Icons } from './icons'
+
+// Dialogs for the template library, iRacing export, filters, selection changes, pattern
+// layers and the grid.
+
+export function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={width ? { width } : undefined} onKeyDown={(e) => e.stopPropagation()}>
+        <h2>{title}</h2>
+        <div className="body">{children}</div>
+        <div className="foot">{foot}</div>
+      </div>
+    </div>
+  )
+}
+
+export const closeDialog = (): void => {
+  editor.dialog = null
+  editor.emit()
+}
+
+function Range({ label, value, min, max, step = 1, unit = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
+  return (
+    <div className="row">
+      <span className="lbl">{label}</span>
+      <input className="grow" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <input
+        className="num"
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        value={Number.isInteger(step) ? Math.round(value) : Math.round(value * 100) / 100}
+        onChange={(e) => onChange(Math.min(max, Math.max(min, +e.target.value)))}
+      />
+      <span className="muted small" style={{ minWidth: 16 }}>
+        {unit}
+      </span>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- template library
+
+const CLASS_LABELS: Record<string, string> = { HYPER: 'Hypercar', LMP2: 'LMP2', LMP3: 'LMP3', GT3: 'LMGT3', GTE: 'GTE' }
+
+/** "Template_GT3_AstonMartinVantage_2025_ELMS" -> class GT3, "Aston Martin Vantage", "2025 ELMS". */
+export function prettyTemplate(name: string): { cls: string | null; title: string; tags: string } {
+  const parts = name
+    .replace(/\.(psd|psb)$/i, '')
+    .replace(/^template[\s_-]*/i, '')
+    .split(/[_\s]+/)
+    .filter(Boolean)
+  let cls: string | null = null
+  if (parts.length > 1 && CLASS_LABELS[parts[0].toUpperCase()]) cls = parts.shift()!.toUpperCase()
+  const tags = parts.filter((p) => /^(\d{4}|ELMS|WEC|IMSA)$/i.test(p))
+  const rest = parts.filter((p) => !tags.includes(p))
+  const title = rest
+    .join(' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([a-z])(\d)/g, '$1 $2')
+  return { cls, title: title || name, tags: tags.join(' ') }
+}
+
+const thumbCache = new Map<string, string | null>()
+
+function Thumb({ entry, onMissing }: { entry: TemplateEntry; onMissing: (missing: boolean) => void }) {
+  const key = `${entry.path}|${entry.mtime}`
+  const [url, setUrl] = useState<string | null | undefined>(thumbCache.has(key) ? thumbCache.get(key) : undefined)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (url !== undefined) {
+      onMissing(!url)
+      return
+    }
+    const el = ref.current
+    if (!el) return
+    let live = true
+    const io = new IntersectionObserver((items) => {
+      if (!items.some((i) => i.isIntersecting)) return
+      io.disconnect()
+      void window.api.templateThumb(entry.path).then((u) => {
+        thumbCache.set(key, u)
+        if (live) {
+          setUrl(u)
+          onMissing(!u)
+        }
+      })
+    })
+    io.observe(el)
+    return () => {
+      live = false
+      io.disconnect()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, url])
+  const p = prettyTemplate(entry.name)
+  return (
+    <div className="tpl-thumb" ref={ref}>
+      {url ? <img src={url} alt="" draggable={false} /> : <span className="ph">{p.cls ?? (entry.source === 'iracing' ? 'iR' : 'PSD')}</span>}
+    </div>
+  )
+}
+
+function TemplateCard({ entry, onRemoved }: { entry: TemplateEntry; onRemoved: () => void }) {
+  const [missing, setMissing] = useState(false)
+  const p = prettyTemplate(entry.name)
+  return (
+    <div className="tpl-card" title={entry.path}>
+      <button className="tpl-open" onClick={() => void editor.openTemplate(entry, missing)}>
+        <Thumb entry={entry} onMissing={setMissing} />
+        <div className="tpl-meta">
+          <b>{p.title}</b>
+          <span className="muted small">
+            {[p.cls ? CLASS_LABELS[p.cls] : null, p.tags, entry.source === 'library' ? 'My library' : entry.source === 'iracing' ? 'iRacing' : null].filter(Boolean).join(' · ')}
+          </span>
+        </div>
+      </button>
+      {entry.source === 'library' && (
+        <button
+          className="tpl-remove icon"
+          title="Remove from my library (moves the file to the bin)"
+          onClick={async () => {
+            const r = await window.api.message({ type: 'question', message: `Remove "${p.title}" from your library?`, buttons: ['Remove', 'Cancel'], defaultId: 1, cancelId: 1 })
+            if (r.response === 0 && (await window.api.removeTemplate(entry.path))) onRemoved()
+          }}
+        >
+          {Icons.trash}
+        </button>
+      )}
+    </div>
+  )
+}
+
+type GalleryTab = 'all' | TemplateSource
+
+/** Every template the app knows about, with thumbnails: click one to start a livery from it. */
+export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
+  useEditor()
+  const [list, setList] = useState<TemplateEntry[] | null>(null)
+  const [tab, setTab] = useState<GalleryTab>('all')
+  const [cls, setCls] = useState<string>('all')
+  const [q, setQ] = useState('')
+  const reload = (): void => {
+    void window.api.listTemplates().then(setList)
+  }
+  useEffect(reload, [])
+  const a = editor.app
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: list?.length ?? 0, lmu: 0, iracing: 0, library: 0 }
+    for (const e of list ?? []) c[e.source]++
+    return c
+  }, [list])
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return (list ?? []).filter((e) => {
+      if (tab !== 'all' && e.source !== tab) return false
+      const p = prettyTemplate(e.name)
+      if (cls !== 'all' && p.cls !== cls) return false
+      const hay = `${e.name} ${p.title} ${p.tags} ${p.cls ? CLASS_LABELS[p.cls] : ''} ${e.folder}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+    })
+  }, [list, tab, cls, q])
+  const classes = useMemo(() => [...new Set((list ?? []).map((e) => prettyTemplate(e.name).cls).filter((c): c is string => !!c))], [list])
+
+  const findLmu = async (): Promise<void> => {
+    const p = await window.api.detectLmu()
+    if (p) {
+      await editor.saveAppSettings({ lmuInstallPath: p })
+      reload()
+    } else {
+      const f = await window.api.pickFolder('LMU templates folder (Le Mans Ultimate\\Support\\LiveryTemplates)')
+      if (f) {
+        await editor.saveAppSettings({ templatesFolder: f })
+        reload()
+      }
+    }
+  }
+  const pickIracing = async (): Promise<void> => {
+    const f = await window.api.pickFolder('Folder with iRacing paint templates', a?.iracingTemplatesFolder ?? undefined)
+    if (f) {
+      await editor.saveAppSettings({ iracingTemplatesFolder: f })
+      reload()
+    }
+  }
+
+  const tabs: [GalleryTab, string][] = [
+    ['all', 'All'],
+    ['lmu', 'Le Mans Ultimate'],
+    ['iracing', 'iRacing'],
+    ['library', 'My library']
+  ]
+  return (
+    <div className="gallery">
+      <div className="gallery-head">
+        <div className="seg">
+          {tabs.map(([t, label]) => (
+            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+              {label} <span className="muted small">{counts[t] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+        {classes.length > 1 && (
+          <select value={cls} onChange={(e) => setCls(e.target.value)} title="Car class">
+            <option value="all">All classes</option>
+            {classes.map((c) => (
+              <option key={c} value={c}>
+                {CLASS_LABELS[c] ?? c}
+              </option>
+            ))}
+          </select>
+        )}
+        <input type="search" className="grow" placeholder="Search templates" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button
+          title="Copy a .psd into your template library"
+          onClick={async () => {
+            if ((await editor.addTemplatesDialog()).length) reload()
+          }}
+        >
+          Add...
+        </button>
+        <button title="Show the library folder" onClick={async () => void window.api.openPath(await window.api.libraryFolder())}>
+          {Icons.folder}
+        </button>
+      </div>
+      <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
+        {list === null && <div className="muted small">Looking for templates...</div>}
+        {list !== null && shown.map((e) => <TemplateCard key={e.path} entry={e} onRemoved={reload} />)}
+        {list !== null && !shown.length && (
+          <div className="gallery-empty">
+            {(tab === 'all' || tab === 'lmu') && !counts.lmu && (
+              <p>
+                No Le Mans Ultimate templates found. They come with the game, in <code>Le Mans Ultimate\Support\LiveryTemplates</code>.{' '}
+                <button onClick={() => void findLmu()}>Find them</button>
+              </p>
+            )}
+            {(tab === 'all' || tab === 'iracing') && !counts.iracing && (
+              <p>
+                iRacing's paint templates are downloaded per car from iRacing's website as .psd files. Put them in one folder and pick it here.{' '}
+                <button onClick={() => void pickIracing()}>Choose folder</button>
+              </p>
+            )}
+            {tab === 'library' && !counts.library && <p>Your own starting points: File &gt; Save as Template keeps a copy of the open file here, and Add... copies any .psd in.</p>}
+            {list.length > 0 && q && <p className="muted">Nothing matches "{q}".</p>}
+          </div>
+        )}
+      </div>
+      {list !== null && (counts.lmu > 0 || counts.iracing > 0) && (
+        <div className="muted small" style={{ marginTop: 6 }}>
+          A template opens as a new, untitled file.
+          {counts.iracing === 0 && (
+            <>
+              {' '}
+              <a className="link" onClick={() => void pickIracing()}>
+                Add an iRacing templates folder
+              </a>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TemplatesDialog() {
+  return (
+    <Modal title="New From Template" width={920} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <TemplateGallery limitHeight />
+    </Modal>
+  )
+}
+
+function SaveTemplateDialog() {
+  const [name, setName] = useState(editor.lmuDefaultName())
+  const go = async (): Promise<void> => {
+    await editor.saveAsTemplate(name)
+  }
+  return (
+    <Modal
+      title="Save as Template"
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" disabled={!name.trim()} onClick={() => void go()}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <p>Keeps a copy of this file, with all its layers, in your template library. It shows under My library when you start a new livery.</p>
+      <div className="row">
+        <span className="lbl">Name</span>
+        <input className="grow" type="text" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void go()} />
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- iRacing export
+
+function ExportIracingDialog() {
+  const a = editor.app
+  const d = editor.doc
+  const defaults = editor.iracingDefaults()
+  const [folder, setFolder] = useState(a?.iracingPaintFolder ?? '')
+  const [cars, setCars] = useState<string[]>([])
+  const [kind, setKind] = useState<IracingPaintKind>(defaults.kind)
+  const [car, setCar] = useState(defaults.carFolder)
+  const [size, setSize] = useState<2048 | 1024>(defaults.size)
+  const [spec, setSpec] = useState(defaults.spec)
+  const [custId, setCustId] = useState(a?.iracingCustomerId ?? '')
+  const [teamId, setTeamId] = useState(a?.iracingTeamId ?? '')
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (folder) return
+    void window.api.iracingPaintFolder().then(async (p) => {
+      if (p) {
+        setFolder(p)
+        setNote('Found iRacing\'s paint folder in Documents.')
+      } else {
+        const docs = await window.api.documentsFolder()
+        setNote(`No iRacing paint folder yet. iRacing makes it when installed: ${docs}${docs.includes('\\') ? '\\' : '/'}iRacing${docs.includes('\\') ? '\\' : '/'}paint`)
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (!folder) return setCars([])
+    void window.api.listDirs(folder).then(setCars)
+  }, [folder])
+  const id = kind === 'team' ? teamId : custId
+  const names = iracingFileNames(kind, id.trim() || (kind === 'team' ? 'TEAMID' : 'CUSTID'))
+  const kindInfo = IRACING_KINDS.find((k) => k.id === kind)!
+  const ok = !!folder && /^\d+$/.test(id.trim()) && (!names.inCarFolder || !!car.trim())
+  const go = async (): Promise<void> => {
+    if (!ok) return
+    closeDialog()
+    if (kind !== 'team' && custId !== a?.iracingCustomerId) await editor.saveAppSettings({ iracingCustomerId: custId.trim() })
+    if (kind === 'team' && teamId !== a?.iracingTeamId) await editor.saveAppSettings({ iracingTeamId: teamId.trim() })
+    const s: IracingExportSettings = { kind, carFolder: car.trim(), size, spec }
+    await editor.exportIracing(folder, s, id)
+  }
+  const hasSpec = !!d?.specRoot()
+  return (
+    <Modal
+      title="Export to iRacing"
+      width={640}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" disabled={!ok} onClick={() => void go()}>
+            Export
+          </button>
+        </>
+      }
+    >
+      <p>
+        Writes <code>{names.paint}</code>
+        {spec && names.spec && (
+          <>
+            {' '}
+            and <code>{names.spec}</code>
+          </>
+        )}{' '}
+        as 24-bit TGA where iRacing looks for custom paints.
+      </p>
+      <div className="row">
+        <span className="lbl">Paint folder</span>
+        <div className="path grow">
+          <input type="text" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="...\Documents\iRacing\paint" />
+          <button
+            onClick={async () => {
+              const p = await window.api.pickFolder("iRacing's paint folder (Documents\\iRacing\\paint)", folder || undefined)
+              if (p) setFolder(p)
+            }}
+          >
+            Browse
+          </button>
+        </div>
+      </div>
+      {note && <div className="row small muted" style={{ marginLeft: 104 }}>{note}</div>}
+      <div className="row">
+        <span className="lbl">Paint for</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value as IracingPaintKind)}>
+          {IRACING_KINDS.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+        <span className="muted small grow">{kindInfo.hint}</span>
+      </div>
+      {names.inCarFolder && (
+        <div className="row">
+          <span className="lbl">Car folder</span>
+          <input className="grow" type="text" list="iracing-cars" value={car} onChange={(e) => setCar(e.target.value)} placeholder="e.g. porsche963gtp" />
+          <datalist id="iracing-cars">
+            {cars.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </div>
+      )}
+      {names.inCarFolder && (
+        <div className="row small muted" style={{ marginLeft: 104 }}>
+          {cars.length ? `${cars.length} car folders in the paint folder. ` : ''}Each car's folder is named by iRacing (it is in the template's file name and on the car's page). iRacing makes it the first time you drive the car.
+        </div>
+      )}
+      <div className="row">
+        <span className="lbl">{kind === 'team' ? 'Team ID' : 'Customer ID'}</span>
+        {kind === 'team' ? (
+          <input type="text" inputMode="numeric" value={teamId} onChange={(e) => setTeamId(e.target.value.replace(/\D/g, ''))} placeholder="Team ID" style={{ width: 140 }} />
+        ) : (
+          <input type="text" inputMode="numeric" value={custId} onChange={(e) => setCustId(e.target.value.replace(/\D/g, ''))} placeholder="Customer ID" style={{ width: 140 }} />
+        )}
+        <span className="muted small">{kind === 'team' ? "On the team's page in iRacing." : 'In iRacing under Account (the number by your name).'}</span>
+      </div>
+      <div className="row">
+        <span className="lbl">Size</span>
+        <select value={size} onChange={(e) => setSize(+e.target.value as 2048 | 1024)}>
+          <option value={2048}>2048 x 2048 (iRacing's size)</option>
+          <option value={1024}>1024 x 1024</option>
+        </select>
+      </div>
+      {names.spec && (
+        <div className="row">
+          <span className="lbl">Spec map</span>
+          <label>
+            <input type="checkbox" checked={spec} onChange={(e) => setSpec(e.target.checked)} />
+            Also write the spec map (metallic, roughness, clear coat)
+          </label>
+        </div>
+      )}
+      {spec && names.spec && !hasSpec && <p className="small">This file has no spec map group, so the spec map is plain gloss paint all over. Layer &gt; Create Spec Map Group (iRacing) adds one to paint.</p>}
+      <p className="small">In the sim, press Ctrl+R to reload paints after each export.</p>
+      <ExportChecks game="iracing" size={size} spec={spec && !!names.spec} />
+    </Modal>
+  )
+}
+
+/** The export check's list, run when the window opens and when its settings change. */
+export function ExportChecks({ game, size, snap, spec }: { game: 'lmu' | 'iracing'; size: number; snap?: boolean; spec?: boolean }) {
+  const [checks, setChecks] = useState<ExportCheck[] | null>(null)
+  const [rev, setRev] = useState(0)
+  useEffect(() => {
+    setChecks(null)
+    // After the window has drawn: the check reads the whole livery.
+    const t = setTimeout(() => {
+      const order = { warn: 0, ok: 1, info: 2 }
+      setChecks(editor.exportChecks({ game, size, snap, spec }).sort((a, b) => order[a.level] - order[b.level]))
+    }, 40)
+    return () => clearTimeout(t)
+  }, [game, size, snap, spec, rev])
+  const warns = checks?.filter((c) => c.level === 'warn').length ?? 0
+  return (
+    <div className="checks">
+      <div className="checks-head">
+        <span>Before you export</span>
+        <span className="muted small">{!checks ? 'Checking...' : warns ? `${warns} to look at` : 'Nothing to fix'}</span>
+      </div>
+      {checks?.map((c, i) => (
+        <div key={i} className={`check ${c.level}`}>
+          <span className="mark">{c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : 'i'}</span>
+          <span>
+            {c.text}
+            {c.action === 'accept-template' && (
+              <button
+                className="link"
+                onClick={() => {
+                  editor.acceptTemplateChanges()
+                  setRev((r) => r + 1)
+                }}
+              >
+                The changes are intended
+              </button>
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- approval sheet
+
+function ApprovalSheetDialog() {
+  const last = editor.app?.approvalSheet
+  const doc = editor.doc
+  const [title, setTitle] = useState(editor.lmuDefaultName())
+  const [version, setVersion] = useState(editor.versions.length ? editor.versions[editor.versions.length - 1].label : last?.version ? nextVersion(last.version) : 'v1')
+  const [designer, setDesigner] = useState(last?.designer ?? '')
+  const [notes, setNotes] = useState('')
+  const [views, setViews] = useState<CameraView[]>(() => {
+    const keep = (last?.views ?? []).filter((v): v is CameraView => SHEET_VIEWS.some((s) => s.id === v))
+    return keep.length ? keep : ['front34', 'left', 'right', 'rear34', 'top']
+  })
+  const [texture, setTexture] = useState(last?.texture ?? true)
+  const [height, setHeight] = useState<1080 | 2160>(last?.height ?? 2160)
+  const has3D = !!editor.viewer?.modelObject
+  const game = doc?.game === 'iracing' ? 'iRacing' : doc?.game === 'lmu' ? 'Le Mans Ultimate' : ''
+  const car = editor.model && editor.model.format !== 'built-in' ? editor.model.name.replace(/\.[^.]+$/, '') : doc?.name ?? ''
+  const subtitle = [car, game].filter(Boolean).join('  |  ')
+  const ordered = SHEET_VIEWS.filter((v) => views.includes(v.id)).map((v) => v.id)
+  const n = ordered.length + (texture ? 1 : 0)
+  const go = async (): Promise<void> => {
+    const ok = await editor.exportApprovalSheet({ title, subtitle, version, designer, notes, date: today(), views: has3D ? ordered : [], texture, width: Math.round((height * 16) / 9), height })
+    if (ok) closeDialog()
+  }
+  return (
+    <Modal
+      title="Approval Sheet"
+      width={560}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" disabled={!n} onClick={() => void go()}>
+            Save PNG...
+          </button>
+        </>
+      }
+    >
+      <p>The car from each side you pick, the flat livery and a header with the version and date, in one image to send for sign-off.</p>
+      <div className="row">
+        <span className="lbl">Title</span>
+        <input className="grow" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </div>
+      <div className="row">
+        <span className="lbl">Version</span>
+        <input type="text" value={version} onChange={(e) => setVersion(e.target.value)} style={{ width: 110 }} />
+        <span className="lbl" style={{ width: 'auto', marginLeft: 12 }}>
+          Designer
+        </span>
+        <input className="grow" type="text" value={designer} onChange={(e) => setDesigner(e.target.value)} />
+      </div>
+      <div className="row">
+        <span className="lbl">Notes</span>
+        <input className="grow" type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional, one line under the title" />
+      </div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <span className="lbl">Views</span>
+        <div className="grow" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+          {SHEET_VIEWS.map((v) => (
+            <label key={v.id} style={{ opacity: has3D ? 1 : 0.5 }}>
+              <input
+                type="checkbox"
+                disabled={!has3D}
+                checked={views.includes(v.id)}
+                onChange={(e) => setViews(e.target.checked ? [...views, v.id] : views.filter((x) => x !== v.id))}
+              />
+              {v.label}
+            </label>
+          ))}
+          <label>
+            <input type="checkbox" checked={texture} onChange={(e) => setTexture(e.target.checked)} />
+            Flat livery
+          </label>
+        </div>
+      </div>
+      {!has3D && <div className="row small muted" style={{ marginLeft: 84 }}>Open the 3D view to add renders of the car.</div>}
+      <div className="row">
+        <span className="lbl">Size</span>
+        <select value={height} onChange={(e) => setHeight(+e.target.value as 1080 | 2160)}>
+          <option value={2160}>3840 x 2160</option>
+          <option value={1080}>1920 x 1080</option>
+        </select>
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- versions
+
+function SaveVersionDialog() {
+  const doc = editor.doc
+  const [label, setLabel] = useState(editor.nextVersionLabel())
+  const [note, setNote] = useState('')
+  const taken = editor.versions.some((e) => e.label.trim().toLowerCase() === label.trim().toLowerCase())
+  const go = (): void => {
+    closeDialog()
+    void editor.saveVersion(label, note)
+  }
+  const onKey = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Enter') go()
+  }
+  const folder = doc?.path ? `${doc.name} versions` : null
+  return (
+    <Modal
+      title="Save Version"
+      width={460}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" onClick={go}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <p>
+        Saves the file and keeps a copy of it under this name{folder ? <> in the <b>{folder}</b> folder beside it</> : ' in a folder beside it'}. Compare versions or go back to
+        one from the Versions tab.
+      </p>
+      <div className="row">
+        <span className="lbl">Name</span>
+        <input className="grow" type="text" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={onKey} onFocus={(e) => e.target.select()} />
+      </div>
+      <div className="row">
+        <span className="lbl">Note</span>
+        <input className="grow" type="text" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={onKey} placeholder="Optional: what changed, who it went to" />
+      </div>
+      {taken && <div className="row small warn-text" style={{ marginLeft: 84 }}>A version already has this name. Both are kept.</div>}
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- roster
+
+const ROSTER_TARGETS = [
+  { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car, named from the file column (or the design name and number).' },
+  { id: 'iracing', label: 'iRacing', hint: "Paint and spec map per car, named from the id column (each driver's customer ID)." },
+  { id: 'png', label: 'PNG files', hint: 'The flat livery of each car, for previews or other games.' }
+] as const
+
+function RosterDialog() {
+  useEditor()
+  const a = editor.app
+  const doc = editor.doc
+  // Read before any row is shown: a shown row has its fields filled in.
+  const found = useMemo(() => editor.rosterFields(), [])
+  const fields = found?.fields ?? []
+  const game = doc?.game === 'iracing' ? 'iracing' : doc?.game === 'lmu' ? 'lmu' : 'png'
+  const starter = (): string => {
+    const cols = [...fields]
+    if (game === 'iracing' && !cols.some((c) => ID_KEYS.includes(c))) cols.unshift('id')
+    if (game === 'lmu' && !cols.some((c) => FILE_KEYS.includes(c))) cols.push('file')
+    return cols.join('\t') + '\n'
+  }
+  const [text, setText] = useState(() => (doc?.roster ? rosterText(doc.roster) : fields.length ? starter() : 'number\tname\n'))
+  const roster = useMemo(() => parseRoster(text), [text])
+  const [row, setRow] = useState<number | null>(null)
+  const [target, setTarget] = useState<'lmu' | 'iracing' | 'png'>(game)
+  const iDefaults = editor.iracingDefaults()
+  const [lmuFolder, setLmuFolder] = useState(a?.exportFolder ?? '')
+  const [paintFolder, setPaintFolder] = useState(a?.iracingPaintFolder ?? '')
+  const [pngFolder, setPngFolder] = useState('')
+  const [kind, setKind] = useState<IracingPaintKind>(iDefaults.kind === 'team' ? 'team' : 'car')
+  const [car, setCar] = useState(iDefaults.carFolder)
+  const [lmuSize, setLmuSize] = useState<number>(a?.exportSize ?? 4096)
+  const [irSize, setIrSize] = useState<2048 | 1024>(iDefaults.size)
+  const [snap, setSnap] = useState(a?.snapRegionColors ?? true)
+  const [spec, setSpec] = useState(iDefaults.spec)
+  const has3D = !!editor.viewer?.modelObject
+  const [sheet, setSheet] = useState(has3D)
+  useEffect(() => {
+    if (!lmuFolder)
+      void (async () => {
+        const install = a?.lmuInstallPath ?? (await window.api.detectLmu())
+        if (install) setLmuFolder(joinPath(joinPath(install, 'UserData'), 'Liveries'))
+      })()
+    if (!paintFolder) void window.api.iracingPaintFolder().then((p) => p && setPaintFolder(p))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // The shown row follows the table as it is edited.
+  useEffect(() => {
+    editor.previewRosterRow(row !== null && row < roster.rows.length ? roster : null, row !== null && row < roster.rows.length ? row : null)
+  }, [roster, row])
+  const close = (): void => {
+    editor.previewRosterRow(null, null)
+    editor.setRoster(roster.rows.length ? roster : undefined)
+    closeDialog()
+  }
+  const keys = roster.columns.map(fieldKey)
+  const missing = fields.filter((f) => !keys.includes(f))
+  const special = [...FILE_KEYS, ...ID_KEYS]
+  const unused = roster.columns.filter((c, i) => !fields.includes(keys[i]) && !special.includes(keys[i]))
+  const base = editor.lmuDefaultName()
+  const outName = (i: number): string => {
+    if (target === 'iracing') {
+      const id = iracingRowId(roster, i)
+      return id ? iracingFileNames(kind, id).paint : ''
+    }
+    return `${lmuRowName(roster, i, base)}${target === 'png' ? '.png' : '.tga'}`
+  }
+  const folder = target === 'lmu' ? lmuFolder : target === 'iracing' ? paintFolder : pngFolder
+  const setFolder = target === 'lmu' ? setLmuFolder : target === 'iracing' ? setPaintFolder : setPngFolder
+  const n = roster.rows.length
+  const needCar = target === 'iracing' && iracingFileNames(kind, '1').inCarFolder && !car.trim()
+  const go = async (): Promise<void> => {
+    editor.setRoster(roster.rows.length ? roster : undefined)
+    const res = await editor.exportRoster(
+      roster,
+      roster.rows.map((_, i) => i),
+      {
+        target,
+        folder,
+        size: target === 'iracing' ? irSize : lmuSize,
+        snap,
+        iracing: target === 'iracing' ? { kind, carFolder: car.trim(), size: irSize, spec } : undefined,
+        sheet: sheet && has3D
+      }
+    )
+    setRow(null)
+    if (res) closeDialog()
+  }
+  const openTable = async (): Promise<void> => {
+    const f = await window.api.openFile('table')
+    if (f) setText(new TextDecoder().decode(f.data))
+  }
+  return (
+    <Modal
+      title="Export Roster Set"
+      width={800}
+      onClose={close}
+      foot={
+        <>
+          <button onClick={close}>Close</button>
+          <button className="primary" disabled={!n || !folder || needCar} onClick={() => void go()}>
+            Export {n} car{n === 1 ? '' : 's'}
+          </button>
+        </>
+      }
+    >
+      <p>
+        Each row of the table is one car made from this design. A text layer with <code>{'{number}'}</code>, <code>{'{name}'}</code> or any other <code>{'{field}'}</code> in it gets the row's value. A group named <code>{'{sponsor}'}</code> shows only the layer inside it named like the row's sponsor.
+      </p>
+      <div className="row small">
+        <span className="lbl">In this file</span>
+        <span className="grow">
+          {found && (found.texts.length || found.switches.length) ? (
+            <>
+              {fields.map((f) => (
+                <code key={f} style={{ marginRight: 6 }}>{`{${f}}`}</code>
+              ))}
+              <span className="muted">
+                {' '}
+                in {found.texts.length} text layer{found.texts.length === 1 ? '' : 's'}
+                {found.switches.length ? ` and ${found.switches.length} group${found.switches.length === 1 ? '' : 's'}` : ''}
+              </span>
+            </>
+          ) : (
+            <span className="muted">No fields yet. Type {'{number}'} in a text layer to make one.</span>
+          )}
+        </span>
+      </div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <span className="lbl">Table</span>
+        <div className="grow">
+          <textarea className="roster-text" rows={6} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+          <div className="row small" style={{ margin: '4px 0 0' }}>
+            <span className="muted grow">Paste from a spreadsheet, or type with tabs or commas. First line: the column names.</span>
+            <button onClick={() => void openTable()}>Open CSV...</button>
+            {fields.length > 0 && (
+              <button
+                onClick={() => {
+                  // The file's fields as columns, keeping the values already typed under the same names.
+                  const cols = starter().trim().split('\t')
+                  const rows = roster.rows.map((_, i) => {
+                    const v = rowValues(roster, i)
+                    return cols.map((c) => v[fieldKey(c)] ?? '').join('\t')
+                  })
+                  setText([cols.join('\t'), ...rows].join('\n') + '\n')
+                }}
+              >
+                Columns from the file
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {(missing.length > 0 || unused.length > 0) && (
+        <div className="row small" style={{ marginLeft: 104, display: 'block' }}>
+          {missing.length > 0 && <div className="warn-text">No column for {missing.map((f) => `{${f}}`).join(', ')}: those stay as they are.</div>}
+          {unused.length > 0 && <div className="muted">Not used by any layer: {unused.join(', ')}.</div>}
+        </div>
+      )}
+      {n > 0 && (
+        <div className="roster-table">
+          <table>
+            <thead>
+              <tr>
+                <th title="Show this car in the editor and on the 3D car">Show</th>
+                {roster.columns.map((c, i) => (
+                  <th key={i} className={fields.includes(keys[i]) || special.includes(keys[i]) ? '' : 'muted'}>
+                    {c}
+                  </th>
+                ))}
+                <th>Saved as</th>
+              </tr>
+            </thead>
+            <tbody>
+              {roster.rows.map((r, i) => (
+                <tr key={i} className={row === i ? 'on' : ''} onClick={() => setRow(row === i ? null : i)}>
+                  <td>
+                    <input type="radio" readOnly checked={row === i} />
+                  </td>
+                  {r.map((c, j) => (
+                    <td key={j}>{c}</td>
+                  ))}
+                  <td className={outName(i) ? 'muted' : 'warn-text'}>{outName(i) || 'no ID'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="row">
+        <span className="lbl">Export to</span>
+        <select value={target} onChange={(e) => setTarget(e.target.value as typeof target)}>
+          {ROSTER_TARGETS.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <span className="muted small grow">{ROSTER_TARGETS.find((t) => t.id === target)!.hint}</span>
+      </div>
+      <div className="row">
+        <span className="lbl">Folder</span>
+        <div className="path grow">
+          <input type="text" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={target === 'lmu' ? '...\\Le Mans Ultimate\\UserData\\Liveries' : target === 'iracing' ? '...\\Documents\\iRacing\\paint' : 'A folder for the PNGs'} />
+          <button
+            onClick={async () => {
+              const p = await window.api.pickFolder(target === 'lmu' ? 'LMU livery folder' : target === 'iracing' ? "iRacing's paint folder" : 'Folder for the PNGs', folder || undefined)
+              if (p) setFolder(p)
+            }}
+          >
+            Browse
+          </button>
+        </div>
+      </div>
+      {target === 'iracing' && (
+        <div className="row">
+          <span className="lbl">Paint for</span>
+          <select value={kind} onChange={(e) => setKind(e.target.value as IracingPaintKind)}>
+            {IRACING_KINDS.filter((k) => k.id === 'car' || k.id === 'team' || k.id === 'car_num').map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+          <span className="lbl" style={{ width: 'auto', marginLeft: 12 }}>
+            Car folder
+          </span>
+          <input className="grow" type="text" value={car} onChange={(e) => setCar(e.target.value)} placeholder="e.g. porsche963gtp" />
+        </div>
+      )}
+      <div className="row">
+        <span className="lbl">Size</span>
+        {target === 'iracing' ? (
+          <select value={irSize} onChange={(e) => setIrSize(+e.target.value as 2048 | 1024)}>
+            <option value={2048}>2048 x 2048</option>
+            <option value={1024}>1024 x 1024</option>
+          </select>
+        ) : (
+          <select value={lmuSize} onChange={(e) => setLmuSize(+e.target.value)}>
+            <option value={4096}>4096 x 4096</option>
+            <option value={2048}>2048 x 2048</option>
+          </select>
+        )}
+        {target === 'lmu' && (
+          <label style={{ marginLeft: 12 }}>
+            <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
+            Snap region colours
+          </label>
+        )}
+        {target === 'iracing' && kind !== 'car_num' && (
+          <label style={{ marginLeft: 12 }}>
+            <input type="checkbox" checked={spec} onChange={(e) => setSpec(e.target.checked)} />
+            Spec map too
+          </label>
+        )}
+      </div>
+      <div className="row">
+        <span className="lbl">Fleet sheet</span>
+        <label style={{ opacity: has3D ? 1 : 0.5 }}>
+          <input type="checkbox" disabled={!has3D} checked={sheet && has3D} onChange={(e) => setSheet(e.target.checked)} />
+          Also save one image of every car from the 3/4 front
+        </label>
+        {!has3D && <span className="muted small">(open the 3D view)</span>}
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- filters
+
+function FilterDialog() {
+  useEditor()
+  const s = editor.filterSession
+  const [values, setValues] = useState<FilterValues>(() => ({ ...(s?.values ?? {}) }))
+  if (!s) return null
+  const def = filterById(s.def.id)!
+  const set = (k: string, v: number | boolean | string): void => {
+    const next = { ...values, [k]: v }
+    setValues(next)
+    editor.previewFilter(next)
+  }
+  const cancel = (): void => editor.cancelFilter()
+  return (
+    <div className="float-dialog">
+      <Modal
+        title={def.label}
+        width={460}
+        onClose={cancel}
+        foot={
+          <>
+            <button
+              onClick={() => {
+                const v: FilterValues = {}
+                for (const p of def.params) v[p.key] = p.default
+                setValues(v)
+                editor.previewFilter(v)
+              }}
+            >
+              Reset
+            </button>
+            <span className="spacer" />
+            <button onClick={cancel}>Cancel</button>
+            <button className="primary" onClick={() => editor.applyFilter()}>
+              Apply
+            </button>
+          </>
+        }
+      >
+        <p className="small muted">
+          On {s.edit.layer.name}
+          {s.edit.which === 'mask' ? ' (mask)' : ''}
+          {editor.selection ? ', inside the selection' : ''}. The image shows the result as you change it.
+        </p>
+        {def.params.map((p) => {
+          const v = values[p.key] ?? p.default
+          if (p.type === 'bool')
+            return (
+              <div className="row" key={p.key}>
+                <span className="lbl" />
+                <label>
+                  <input type="checkbox" checked={!!v} onChange={(e) => set(p.key, e.target.checked)} /> {p.label}
+                </label>
+              </div>
+            )
+          if (p.type === 'color')
+            return (
+              <div className="row" key={p.key}>
+                <span className="lbl">{p.label}</span>
+                <input type="color" value={String(v)} onChange={(e) => set(p.key, e.target.value)} />
+                <button onClick={() => set(p.key, editor.fg)}>Foreground</button>
+                <button onClick={() => set(p.key, editor.bg)}>Background</button>
+              </div>
+            )
+          return <Range key={p.key} label={p.label} value={Number(v)} min={p.min ?? 0} max={p.max ?? 100} step={p.step ?? 1} unit={p.unit} onChange={(x) => set(p.key, x)} />
+        })}
+      </Modal>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- selection
+
+const MODIFY: Record<string, { title: string; label: string; def: number; max: number; hint: string }> = {
+  feather: { title: 'Feather Selection', label: 'Radius', def: 8, max: 250, hint: 'Softens the edge so painting and filters fade out across it.' },
+  grow: { title: 'Grow Selection', label: 'Grow by', def: 4, max: 500, hint: 'Moves the edge outwards.' },
+  shrink: { title: 'Shrink Selection', label: 'Shrink by', def: 4, max: 500, hint: 'Moves the edge inwards.' },
+  border: { title: 'Border Selection', label: 'Width', def: 10, max: 500, hint: 'Selects a band along the edge, for outlines and pinstripes.' },
+  smooth: { title: 'Smooth Selection', label: 'Radius', def: 6, max: 100, hint: 'Rounds off corners and jagged edges.' }
+}
+
+function SelectModifyDialog() {
+  const op = editor.modifyOp
+  const m = MODIFY[op]
+  const [px, setPx] = useState(m.def)
+  const go = (): void => {
+    closeDialog()
+    editor.modifySelection(op, px)
+  }
+  return (
+    <Modal
+      title={m.title}
+      width={420}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" onClick={go}>
+            OK
+          </button>
+        </>
+      }
+    >
+      <p className="small">{m.hint}</p>
+      <Range label={m.label} value={px} min={1} max={m.max} unit="px" onChange={setPx} />
+    </Modal>
+  )
+}
+
+function ColorRangeDialog() {
+  const [color, setColor] = useState(editor.fg)
+  const [tol, setTol] = useState(32)
+  const [mode, setMode] = useState<'replace' | 'add' | 'subtract'>('replace')
+  return (
+    <Modal
+      title="Select Colour Range"
+      width={460}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button
+            className="primary"
+            onClick={() => {
+              closeDialog()
+              editor.selectColorRange(color, tol, mode)
+            }}
+          >
+            Select
+          </button>
+        </>
+      }
+    >
+      <p className="small">Selects every pixel of the image close to a colour, anywhere on the template (GIMP's Select by Colour). Use the eyedropper first to pick a colour from the image.</p>
+      <div className="row">
+        <span className="lbl">Colour</span>
+        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+        <button onClick={() => setColor(editor.fg)}>Foreground</button>
+        <button onClick={() => setColor(editor.bg)}>Background</button>
+      </div>
+      <Range label="Fuzziness" value={tol} min={0} max={255} onChange={setTol} />
+      <div className="row">
+        <span className="lbl">Selection</span>
+        <div className="seg">
+          {(['replace', 'add', 'subtract'] as const).map((m) => (
+            <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+              {m === 'replace' ? 'New' : m === 'add' ? 'Add' : 'Subtract'}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- pattern layer
+
+function PatternPreview({ o }: { o: PatternOptions }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, c.width, c.height)
+    // The preview shows the pattern at a third of its size in the document.
+    const tmp = createCanvas(c.width * 3, c.height * 3)
+    drawPattern(tmp, { x: 0, y: 0, w: tmp.width, h: tmp.height }, o)
+    g.drawImage(tmp, 0, 0, c.width, c.height)
+  }, [o])
+  return <canvas ref={ref} width={400} height={180} className="pattern-preview checker" />
+}
+
+function PatternDialog() {
+  const [id, setId] = useState(PATTERNS[0].id)
+  const [scale, setScale] = useState(32)
+  const [angle, setAngle] = useState(0)
+  const [fg, setFg] = useState(editor.fg)
+  const [bg, setBg] = useState(editor.bg)
+  const [transparent, setTransparent] = useState(false)
+  const o = useMemo<PatternOptions>(() => ({ id, scale, angle, fg, bg: transparent ? null : bg }), [id, scale, angle, fg, bg, transparent])
+  const def = PATTERNS.find((p) => p.id === id)!
+  return (
+    <Modal
+      title="New Pattern Layer"
+      width={480}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button
+            className="primary"
+            onClick={() => {
+              closeDialog()
+              editor.newPatternLayer(o, def.label.replace(/\s*\(.*\)$/, ''))
+            }}
+          >
+            Create
+          </button>
+        </>
+      }
+    >
+      <PatternPreview o={o} />
+      <div className="row">
+        <span className="lbl">Pattern</span>
+        <select value={id} onChange={(e) => setId(e.target.value)}>
+          {PATTERNS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Range label="Scale" value={scale} min={2} max={512} unit="px" onChange={setScale} />
+      <Range label="Angle" value={angle} min={-180} max={180} unit="°" onChange={setAngle} />
+      <div className="row">
+        <span className="lbl">Colours</span>
+        <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} title="Pattern colour" />
+        <input type="color" value={bg} disabled={transparent} onChange={(e) => setBg(e.target.value)} title="Background colour" />
+        <label>
+          <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} /> Transparent background
+        </label>
+      </div>
+      <p className="small muted">{editor.selection ? 'Fills the selection.' : 'Fills the whole image. Make a selection first to fill only part of it.'} The pattern goes on a new layer.</p>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- grid
+
+function GridDialog() {
+  const [size, setSize] = useState(editor.gridSize)
+  const [show, setShow] = useState(editor.showGrid)
+  const [snap, setSnap] = useState(editor.snapToGrid)
+  const d = editor.doc
+  return (
+    <Modal
+      title="Grid"
+      width={540}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button
+            className="primary"
+            onClick={() => {
+              editor.setGrid({ gridSize: size, showGrid: show, snapToGrid: snap })
+              closeDialog()
+            }}
+          >
+            OK
+          </button>
+        </>
+      }
+    >
+      <div className="row">
+        <span className="lbl">Spacing</span>
+        <input type="number" className="num" min={2} max={2048} value={size} onChange={(e) => setSize(Math.max(2, +e.target.value))} /> px
+        {d && [32, 64, 128, 256, 512].map((v) => (
+          <button key={v} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <span className="lbl" />
+        <label>
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show the grid
+        </label>
+      </div>
+      <div className="row">
+        <span className="lbl" />
+        <label>
+          <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Snap selections, shapes, gradients and moves to it
+        </label>
+      </div>
+    </Modal>
+  )
+}
+
+export function ExtraDialogs() {
+  useEditor()
+  switch (editor.dialog) {
+    case 'templates':
+      return <TemplatesDialog />
+    case 'save-template':
+      return <SaveTemplateDialog />
+    case 'export-iracing':
+      return <ExportIracingDialog />
+    case 'filter':
+      return <FilterDialog />
+    case 'select-modify':
+      return <SelectModifyDialog />
+    case 'color-range':
+      return <ColorRangeDialog />
+    case 'pattern':
+      return <PatternDialog />
+    case 'grid':
+      return <GridDialog />
+    case 'approval-sheet':
+      return <ApprovalSheetDialog />
+    case 'save-version':
+      return <SaveVersionDialog />
+    case 'compare':
+      return <CompareDialog />
+    case 'roster':
+      return <RosterDialog />
+    default:
+      return null
+  }
+}

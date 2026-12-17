@@ -1,0 +1,4456 @@
+import * as THREE from 'three'
+import { Compositor } from '../doc/compositor'
+import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
+import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
+import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import { History, type HistoryEntry } from './history'
+import { PixelEdit, crop, parseColor } from './pixels'
+import { BrushStroke } from './brush'
+import { Selection, type SelShape, type SelMode, featherMask, growMask, borderMask, smoothMask } from './selection'
+import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, type FilterValues } from './filters'
+import { drawPattern, type PatternOptions } from './patterns'
+import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
+import { guessGame } from '../io/psdImport'
+import { guardTemplate, markTemplate, templateParts } from './templateGuard'
+import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
+import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
+import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
+import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
+import { TransformSession, alphaBounds, applySnap, renderInto, setDecalProjector, snapLayer, type LayerSnap } from './transform'
+import { describeXf, normDeg, recolorSvg, scaling, svgColors, svgSource, translation, xfMatrix } from './layerSource'
+import { keepContentRect, layerBox, pickLayerAt } from './bounds'
+import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
+import { floodMask } from './floodFill'
+import { defaultText, renderText, setLayerText } from './text'
+import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
+import { exportPsd } from '../io/psdExport'
+import { sourceFromFile } from '../io/sourceFile'
+import { writeTga } from '../io/tga'
+import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
+import { buildDemoSetup } from '../three/demoTemplate'
+import { loadModel } from '../three/modelLoader'
+import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
+import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
+import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
+import type { Decal, XForm } from '../doc/types'
+
+export type ToolId =
+  | 'move'
+  | 'marquee'
+  | 'ellipse-marquee'
+  | 'brush'
+  | 'eraser'
+  | 'fill'
+  | 'gradient'
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'text'
+  | 'eyedropper'
+  | 'hand'
+  | 'zoom'
+  | 'lasso'
+  | 'poly-lasso'
+  | 'magic-wand'
+  | 'clone'
+  | 'crop'
+
+export type Layout = '2d' | 'split' | '3d'
+/** A saved version by number, or the open file. */
+export type VersionRef = number | 'now'
+export interface VersionImages {
+  livery: HTMLCanvasElement
+  region: HTMLCanvasElement | null
+}
+
+/** An image centred in a w x h canvas of the given colour, as large as it fits. */
+function fitInto(img: HTMLCanvasElement, w: number, h: number, bg: string): HTMLCanvasElement {
+  const c = createCanvas(w, h)
+  const g = ctx2d(c)
+  g.fillStyle = bg
+  g.fillRect(0, 0, w, h)
+  const k = Math.min(w / img.width, h / img.height) * 0.96
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k)
+  return c
+}
+export type DialogId =
+  | null
+  | 'export-lmu'
+  | 'export-image'
+  | 'settings'
+  | 'about'
+  | 'new'
+  | 'livelink'
+  | 'templates'
+  | 'export-iracing'
+  | 'filter'
+  | 'select-modify'
+  | 'pattern'
+  | 'grid'
+  | 'color-range'
+  | 'save-template'
+  | 'svg-colors'
+  | 'image-size'
+  | 'canvas-size'
+  | 'approval-sheet'
+  | 'roster'
+  | 'save-version'
+  | 'compare'
+
+export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
+export type Symmetry = 'off' | 'x' | 'y' | 'xy'
+
+export interface ToolSettings {
+  size: number
+  hardness: number
+  opacity: number
+  flow: number
+  tolerance: number
+  contiguous: boolean
+  sampleAll: boolean
+  gradient: 'linear' | 'radial'
+  gradientTransparent: boolean
+  shapeFill: boolean
+  strokeWidth: number
+  pressureSize: boolean
+  /** Selection mode from the options bar; Shift, Alt and Shift+Alt override it per drag. */
+  selMode: SelMode
+  /** What the magic wand reads: the active layer, the whole image, or the template's UV islands. */
+  wandSample: 'layer' | 'all' | 'islands'
+  /** Stroke smoothing, 0 to 100 (Krita's stabiliser, GIMP's Smooth stroke). */
+  smoothing: number
+  symmetry: Symmetry
+  /** The clone stamp copies from the whole image instead of the active layer. */
+  cloneAll: boolean
+}
+
+export interface ModelState {
+  name: string
+  path: string | null
+  flipY: boolean
+  uvChannel: 0 | 1
+  format: string
+  parts: PartInfo[]
+}
+
+export type ViewCommand = 'fit' | 'zoom-in' | 'zoom-out' | 'actual' | 'flip' | 'rotate-left' | 'rotate-right' | 'rotate-reset'
+
+export type AdjustmentKind = 'hue/saturation' | 'brightness/contrast' | 'levels' | 'invert'
+
+interface Toast {
+  id: number
+  text: string
+  kind: 'info' | 'error' | 'ok'
+}
+
+const PIXEL_TOOLS: ToolId[] = ['brush', 'eraser', 'fill', 'gradient']
+
+function fmtTime(): string {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+function yieldUi(): Promise<void> {
+  return new Promise((r) => setTimeout(r, 30))
+}
+
+export class Editor {
+  doc: LiveryDocument | null = null
+  compositor: Compositor | null = null
+  /** Full-size composites. */
+  liveryCanvas: HTMLCanvasElement = createCanvas(1, 1)
+  regionCanvas: HTMLCanvasElement = createCanvas(1, 1)
+  /** The 2D view's image (livery with wire and mask blended on), or null to show the livery. */
+  overlayCanvas: HTMLCanvasElement | null = null
+  /** Scaled copies uploaded to the 3D view. */
+  texLivery: HTMLCanvasElement
+  texRegion: HTMLCanvasElement
+  hasRegion = false
+
+  activeId: number | null = null
+  editMask = false
+  tool: ToolId = 'brush'
+  settings: ToolSettings = {
+    size: 40,
+    hardness: 0.8,
+    opacity: 1,
+    flow: 1,
+    tolerance: 24,
+    contiguous: true,
+    sampleAll: true,
+    gradient: 'linear',
+    gradientTransparent: false,
+    shapeFill: true,
+    strokeWidth: 8,
+    pressureSize: true,
+    selMode: 'replace',
+    wandSample: 'all',
+    smoothing: 0,
+    symmetry: 'off',
+    cloneAll: true
+  }
+  /** Symmetry axes in document space (the vertical axis's x, the horizontal axis's y). */
+  symmetryX = 0
+  symmetryY = 0
+  showGrid = false
+  gridSize = 128
+  snapToGrid = false
+  /** Move tool options (kept in the app's settings). */
+  autoSelect: 'off' | 'layer' | 'group' = 'off'
+  showTransformControls = true
+  smartGuides = true
+  pixelGrid = true
+  /** Clone stamp: where Alt+click set the source, and the offset once painting starts. */
+  cloneSource: { x: number; y: number } | null = null
+  cloneOffset: { dx: number; dy: number } | null = null
+  filterSession: { def: FilterDef; edit: PixelEdit; values: FilterValues } | null = null
+  lastFilter: { id: string; values: FilterValues } | null = null
+  modifyOp: SelectModifyOp = 'feather'
+  /** Template the open document came from (its thumbnail is drawn from the first composite). */
+  templateOrigin: { path: string; source: TemplateSource } | null = null
+  fg = '#ffffff'
+  bg = '#000000'
+  layout: Layout = 'split'
+  showWire = true
+  showExportMask = true
+  regionView = false
+  regionView3D = false
+  paintOn3D = true
+  selection: Selection | null = null
+  transform: TransformSession | null = null
+  history = new History()
+  dialog: DialogId = null
+  /** The kind of file the New dialog starts on, when something other than the open document's asks for it. */
+  newDialogGame: Game | null = null
+  busy: string | null = null
+  toasts: Toast[] = []
+  followPath: string | null = null
+  liveStatus: LiveLinkStatus | null = null
+  liveDocName: string | null = null
+  app: AppSettings | null = null
+  regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
+  model: ModelState | null = null
+  /** True while the open document is the demo car's own template. */
+  demoDoc = false
+  viewer: Viewer | null = null
+  cursorDoc: { x: number; y: number } | null = null
+  version = 0
+
+  private listeners = new Set<() => void>()
+  private compositeListeners = new Set<() => void>()
+  private viewListeners = new Set<(cmd: ViewCommand) => void>()
+  private unsubDoc: (() => void) | null = null
+  private compositeQueued = false
+  private lastLivery = -1
+  private lastRegion = -1
+  private emitQueued = false
+  private lastPixelsEmit = 0
+  private texTimer: number | null = null
+  private lastTexUpdate = 0
+  private interacting = false
+  private stroke: BrushStroke | null = null
+  private gradientEdit: { edit: PixelEdit; x0: number; y0: number } | null = null
+  private pendingModel: { object: THREE.Object3D; flipY: boolean; uvChannel: 0 | 1; roles?: Record<string, PartRole> } | null = null
+  private propCoalesce: { layer: Layer; label: string; time: number; before: Record<string, unknown>; entry: HistoryEntry & { after: Record<string, unknown> } } | null = null
+  private clipboard: { canvas: HTMLCanvasElement; x: number; y: number; source?: LayerSource; name?: string } | null = null
+  private smooth: { x: number; y: number; p: number; tx: number; ty: number; tp: number } | null = null
+  private filterTimer: number | null = null
+  private toastId = 0
+  private followReloading = false
+
+  constructor() {
+    this.texLivery = createCanvas(2048, 2048)
+    this.texRegion = createCanvas(2048, 2048)
+    ctx2d(this.texLivery).fillStyle = '#777'
+    ctx2d(this.texLivery).fillRect(0, 0, 2048, 2048)
+    ctx2d(this.texRegion).fillStyle = '#000'
+    ctx2d(this.texRegion).fillRect(0, 0, 2048, 2048)
+    this.history.onChange = () => this.emit()
+    setDecalProjector((source, xf) => this.projectDecal(source, xf))
+  }
+
+  // ---------------------------------------------------------------- store
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn)
+    return () => this.listeners.delete(fn)
+  }
+
+  getVersion = (): number => this.version
+
+  emit(): void {
+    this.version++
+    for (const fn of this.listeners) fn()
+  }
+
+  private emitSoon(): void {
+    if (this.emitQueued) return
+    this.emitQueued = true
+    queueMicrotask(() => {
+      this.emitQueued = false
+      this.emit()
+    })
+  }
+
+  onComposite(fn: () => void): () => void {
+    this.compositeListeners.add(fn)
+    return () => this.compositeListeners.delete(fn)
+  }
+
+  onViewCommand(fn: (cmd: ViewCommand) => void): () => void {
+    this.viewListeners.add(fn)
+    return () => this.viewListeners.delete(fn)
+  }
+
+  viewCommand(cmd: ViewCommand): void {
+    for (const fn of this.viewListeners) fn(cmd)
+  }
+
+  toast(text: string, kind: Toast['kind'] = 'info', ms = 4200): void {
+    const id = ++this.toastId
+    // At most four on screen: the newest replace the oldest.
+    this.toasts = [...this.toasts.slice(-3), { id, text, kind }]
+    this.emit()
+    setTimeout(() => {
+      this.toasts = this.toasts.filter((t) => t.id !== id)
+      this.emit()
+    }, ms)
+  }
+
+  async init(): Promise<void> {
+    this.app = await window.api.getSettings()
+    const a = this.app
+    this.regionFinishes = a.regionFinishes?.length === 5 ? [...a.regionFinishes] : [...DEFAULT_REGION_FINISHES]
+    this.layout = a.layout ?? 'split'
+    this.showWire = a.showWire ?? true
+    this.showExportMask = a.showExportMask ?? true
+    this.fg = a.fg ?? '#ffffff'
+    this.bg = a.bg ?? '#000000'
+    this.showGrid = a.showGrid ?? false
+    this.gridSize = a.gridSize ?? 128
+    this.snapToGrid = a.snapToGrid ?? false
+    this.autoSelect = a.autoSelect ?? 'off'
+    this.showTransformControls = a.showTransformControls ?? true
+    this.smartGuides = a.smartGuides ?? true
+    this.pixelGrid = a.pixelGrid ?? true
+    this.setTexSize(a.textureResolution3D ?? 2048)
+    window.api.onMenuCommand((cmd) => void this.command(cmd))
+    window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
+    window.api.onOpenPath((p) => void this.openPath(p))
+    window.api.onLiveLinkFrame((h, px) => this.onLiveFrame(h, px))
+    window.api.onLiveLinkStatus((s) => {
+      this.liveStatus = s
+      this.emit()
+    })
+    this.liveStatus = (await window.api.liveLinkStatus()) ?? null
+    this.emit()
+    const pending = await window.api.takePendingOpen()
+    if (pending) await this.openPath(pending)
+  }
+
+  async saveAppSettings(patch: Partial<AppSettings>): Promise<void> {
+    this.app = await window.api.setSettings(patch)
+    this.emit()
+  }
+
+  // ---------------------------------------------------------------- document
+
+  setDocument(doc: LiveryDocument, keepView = false): void {
+    this.cancelTransform()
+    this.recolor = null
+    this.unsubDoc?.()
+    this.doc = doc
+    this.demoDoc = false
+    this.attachSize(doc)
+    this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
+    this.editMask = false
+    this.history.clear()
+    this.cancelFilter()
+    this.templateOrigin = null
+    this.viewer?.setSpecMode(doc.game === 'iracing')
+    // A plain image is edited in 2D; a livery opens in the layout last used.
+    this.layout = doc.game === 'image' ? '2d' : (this.app?.layout ?? this.layout)
+    this.unsubDoc = doc.subscribe((kind) => this.onDocChanged(kind))
+    // Logos wrapped on the car but drawn flat when saved are projected again if their car is loaded.
+    const wasDirty = doc.dirty
+    this.refreshDecals()
+    // The first time an LMU template opens here, its protected parts are locked and noted.
+    if (doc.game === 'lmu' && !doc.templateMarks && templateParts(doc).length) doc.templateMarks = guardTemplate(doc)
+    doc.dirty = wasDirty
+    // Select the top design layer, as Photoshop selects the top layer.
+    this.activeId = null
+    for (const { layer } of doc.walk()) {
+      if (doc.roleOf(layer)) continue
+      if (layer.kind === 'pixel' || layer.kind === 'fill') {
+        this.activeId = layer.id
+        break
+      }
+    }
+    this.compositeNow()
+    this.updateTitle()
+    void window.api.setDirty(doc.dirty)
+    void this.loadVersions()
+    if (!keepView) setTimeout(() => this.viewCommand('fit'), 0)
+    this.emit()
+  }
+
+  /** Everything sized to the document: the composite buffers, the selection, symmetry axes, the 3D link. */
+  private attachSize(doc: LiveryDocument): void {
+    this.compositor = new Compositor(doc)
+    this.liveryCanvas = createCanvas(doc.width, doc.height)
+    this.regionCanvas = createCanvas(doc.width, doc.height)
+    this.overlayCanvas = null
+    this.lastLivery = -1
+    this.lastRegion = -1
+    this.selection = null
+    this.cloneSource = null
+    this.cloneOffset = null
+    this.symmetryX = doc.width / 2
+    this.symmetryY = doc.height / 2
+    if (this.viewer) {
+      this.viewer.docWidth = doc.width
+      this.viewer.docHeight = doc.height
+    }
+  }
+
+  private onDocChanged(kind: ChangeKind): void {
+    this.requestComposite()
+    if (this.doc?.dirty) void window.api.setDirty(true)
+    if (kind === 'pixels') {
+      const now = performance.now()
+      if (now - this.lastPixelsEmit > 400) {
+        this.lastPixelsEmit = now
+        this.emitSoon()
+      }
+    } else this.emitSoon()
+  }
+
+  private updateTitle(): void {
+    const d = this.doc
+    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - LMU Paint Booth` : 'LMU Paint Booth')
+  }
+
+  requestComposite(): void {
+    if (this.compositeQueued) return
+    this.compositeQueued = true
+    requestAnimationFrame(() => {
+      this.compositeQueued = false
+      this.compositeNow()
+    })
+  }
+
+  compositeNow(): void {
+    const doc = this.doc
+    const comp = this.compositor
+    if (!doc || !comp) return
+    let liveryChanged = false
+    let regionChanged = false
+    if (doc.version !== this.lastLivery) {
+      comp.renderLivery(this.liveryCanvas)
+      this.lastLivery = doc.version
+      liveryChanged = true
+      this.renderOverlay()
+    }
+    if (doc.regionVersion !== this.lastRegion) {
+      this.hasRegion = comp.renderRegion(this.regionCanvas)
+      this.lastRegion = doc.regionVersion
+      regionChanged = true
+    }
+    for (const fn of this.compositeListeners) fn()
+    if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
+    this.updateTitle()
+  }
+
+  /**
+   * The 2D view's image: the livery with the template's wire and export-mask layers blended
+   * on top with their own blend modes (the wire is usually opaque black in Screen mode, so it
+   * can't be laid over the livery as a plain overlay). Null when no such layer is shown.
+   */
+  private renderOverlay(): void {
+    const doc = this.doc!
+    const roles: string[] = []
+    if (this.showWire) roles.push('guide')
+    if (this.showExportMask) roles.push('exportMask')
+    let any = false
+    for (const { layer } of doc.walk()) if ((layer.role === 'guide' || layer.role === 'exportMask') && layer.visible) any = true
+    if (!any || !roles.length) {
+      this.overlayCanvas = null
+      return
+    }
+    if (!this.overlayCanvas || this.overlayCanvas.width !== doc.width || this.overlayCanvas.height !== doc.height) this.overlayCanvas = createCanvas(doc.width, doc.height)
+    const g = ctx2d(this.overlayCanvas)
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(this.liveryCanvas, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    this.compositor!.renderOverlays(this.overlayCanvas, roles)
+  }
+
+  /** The document as Photoshop shows it: the livery with its visible guide layers. */
+  viewComposite(): HTMLCanvasElement {
+    const doc = this.doc!
+    this.compositeNow()
+    const c = createCanvas(doc.width, doc.height)
+    ctx2d(c).drawImage(this.liveryCanvas, 0, 0)
+    this.compositor!.renderOverlays(c, ['guide', 'exportMask'])
+    return c
+  }
+
+  invalidateOverlay(): void {
+    this.renderOverlay()
+    for (const fn of this.compositeListeners) fn()
+  }
+
+  setTexSize(size: number): void {
+    if (this.texLivery.width === size) return
+    this.texLivery = createCanvas(size, size)
+    this.texRegion = createCanvas(size, size)
+    this.viewer?.setCanvases(this.texLivery, this.texRegion)
+    this.schedule3D(true, true)
+  }
+
+  private pending3D = { livery: false, region: false }
+
+  private schedule3D(livery: boolean, region: boolean): void {
+    this.pending3D.livery ||= livery
+    this.pending3D.region ||= region
+    if (this.texTimer !== null) return
+    const wait = this.interacting ? Math.max(0, 90 - (performance.now() - this.lastTexUpdate)) : 0
+    this.texTimer = window.setTimeout(() => this.apply3D(), wait)
+  }
+
+  /** Sends pending livery and region changes to the 3D view now. */
+  flush3D(): void {
+    if (this.texTimer === null) return
+    clearTimeout(this.texTimer)
+    this.apply3D()
+  }
+
+  private apply3D(): void {
+    {
+      this.texTimer = null
+      this.lastTexUpdate = performance.now()
+      const { livery: l, region: r } = this.pending3D
+      this.pending3D = { livery: false, region: false }
+      if (l) {
+        const g = ctx2d(this.texLivery)
+        g.imageSmoothingQuality = 'high'
+        g.clearRect(0, 0, this.texLivery.width, this.texLivery.height)
+        g.drawImage(this.liveryCanvas, 0, 0, this.texLivery.width, this.texLivery.height)
+        this.viewer?.updateLivery()
+      }
+      if (r) {
+        const g = ctx2d(this.texRegion)
+        // An iRacing paint with no spec map previews as plain gloss paint.
+        g.fillStyle = this.doc?.game === 'iracing' && !this.hasRegion ? `rgb(${DEFAULT_SPEC.join(',')})` : '#000'
+        g.fillRect(0, 0, this.texRegion.width, this.texRegion.height)
+        if (this.hasRegion) g.drawImage(this.regionCanvas, 0, 0, this.texRegion.width, this.texRegion.height)
+        this.viewer?.updateRegion()
+      }
+    }
+  }
+
+  attachViewer(v: Viewer | null): void {
+    this.viewer = v
+    if (!v) return
+    v.setCanvases(this.texLivery, this.texRegion)
+    v.setRegionFinishes(this.regionFinishes)
+    v.setShowRegion(this.regionView3D)
+    v.setSpecMode(this.doc?.game === 'iracing')
+    if (this.app?.background3D) v.setBackground(this.app.background3D)
+    if (this.doc) {
+      v.docWidth = this.doc.width
+      v.docHeight = this.doc.height
+    }
+    if (this.pendingModel) {
+      const p = this.pendingModel
+      this.pendingModel = null
+      this.applyModel(p.object, p.flipY, p.uvChannel, this.model?.name ?? 'Model', this.model?.path ?? null, this.model?.format ?? '', p.roles)
+    } else if (!this.model) {
+      this.useDemoModel(false)
+    }
+    this.schedule3D(true, true)
+  }
+
+  get activeLayer(): Layer | null {
+    return this.doc && this.activeId !== null ? this.doc.findById(this.activeId) : null
+  }
+
+  selectLayer(id: number, mask = false): void {
+    this.commitTransform()
+    this.activeId = id
+    const l = this.activeLayer
+    this.editMask = !!(mask && l?.mask)
+    this.emit()
+  }
+
+  setTool(t: ToolId): void {
+    if (this.transform && t !== 'move') this.commitTransform()
+    this.tool = t
+    // The Crop tool starts from the whole canvas, as in Photoshop.
+    this.cropRect = t === 'crop' && this.doc ? { x: 0, y: 0, w: this.doc.width, h: this.doc.height } : null
+    this.emit()
+  }
+
+  /** The Crop tool's box (document pixels), or null when the tool isn't in use. */
+  cropRect: { x: number; y: number; w: number; h: number } | null = null
+  /** Width over height the Crop tool keeps, or null for free. */
+  cropRatio: number | null = null
+
+  setCropRect(r: { x: number; y: number; w: number; h: number }): void {
+    this.cropRect = { x: Math.round(r.x), y: Math.round(r.y), w: Math.max(1, Math.round(r.w)), h: Math.max(1, Math.round(r.h)) }
+    this.emit()
+  }
+
+  applyCrop(): void {
+    const r = this.cropRect
+    const doc = this.doc
+    if (!r || !doc) return
+    if (r.x === 0 && r.y === 0 && r.w === doc.width && r.h === doc.height) return
+    this.cropTo(r, 'Crop')
+  }
+
+  cancelCrop(): void {
+    const doc = this.doc
+    this.cropRect = doc && this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
+    this.emit()
+  }
+
+  setColor(which: 'fg' | 'bg', c: string): void {
+    this[which] = c
+    this.emit()
+    void window.api.setSettings({ [which]: c })
+  }
+
+  swapColors(): void {
+    ;[this.fg, this.bg] = [this.bg, this.fg]
+    this.emit()
+  }
+
+  setLayout(l: Layout): void {
+    this.layout = l
+    this.emit()
+    // Plain images open in 2D whatever is picked for them; liveries keep the choice.
+    if (this.doc?.game !== 'image') void this.saveAppSettings({ layout: l })
+  }
+
+  toggleWire(on = !this.showWire): void {
+    this.showWire = on
+    this.invalidateOverlay()
+    this.emit()
+    void window.api.setSettings({ showWire: on })
+  }
+
+  toggleExportMask(on = !this.showExportMask): void {
+    this.showExportMask = on
+    this.invalidateOverlay()
+    this.emit()
+    void window.api.setSettings({ showExportMask: on })
+  }
+
+  setRegionView(on: boolean): void {
+    this.regionView = on
+    this.regionView3D = on
+    this.viewer?.setShowRegion(on)
+    for (const fn of this.compositeListeners) fn()
+    this.emit()
+  }
+
+  setRegionFinish(index: number, id: string): void {
+    this.regionFinishes = this.regionFinishes.map((f, i) => (i === index ? id : f))
+    this.viewer?.setRegionFinishes(this.regionFinishes)
+    void this.saveAppSettings({ regionFinishes: this.regionFinishes })
+  }
+
+  // ---------------------------------------------------------------- history helpers
+
+  private notifyStructure = (): void => {
+    this.doc?.changed('structure')
+  }
+
+  /** Records a structural change made by `fn` (add, delete, reorder, group...). */
+  structural(label: string, fn: () => void): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const before = doc.snapshotTree()
+    const activeBefore = this.activeId
+    fn()
+    const after = doc.snapshotTree()
+    const activeAfter = this.activeId
+    this.history.push({
+      label,
+      bytes: 1000,
+      undo: () => {
+        doc.restoreTree(before)
+        this.activeId = activeBefore
+        this.notifyStructure()
+      },
+      redo: () => {
+        doc.restoreTree(after)
+        this.activeId = activeAfter
+        this.notifyStructure()
+      }
+    })
+    doc.changed('structure')
+  }
+
+  /** Changes layer properties with undo; slider drags fold into one step. */
+  setProps(layer: Layer, patch: Partial<Layer>, label: string): void {
+    const doc = this.doc
+    if (!doc) return
+    const keys = Object.keys(patch)
+    const now = performance.now()
+    const rec = layer as unknown as Record<string, unknown>
+    const c = this.propCoalesce
+    if (c && c.layer === layer && c.label === label && now - c.time < 900 && this.history.undoLabel === label) {
+      Object.assign(layer, patch)
+      for (const k of keys) c.entry.after[k] = rec[k]
+      c.time = now
+    } else {
+      const before: Record<string, unknown> = {}
+      for (const k of keys) before[k] = rec[k]
+      Object.assign(layer, patch)
+      const after: Record<string, unknown> = {}
+      for (const k of keys) after[k] = rec[k]
+      const entry = {
+        label,
+        bytes: 200,
+        after,
+        undo: () => {
+          Object.assign(layer, before)
+          doc.changed('props', layer)
+        },
+        redo: () => {
+          Object.assign(layer, entry.after)
+          doc.changed('props', layer)
+        }
+      }
+      this.history.push(entry)
+      this.propCoalesce = { layer, label, time: now, before, entry }
+    }
+    doc.changed('props', layer)
+  }
+
+  /** Visibility isn't an undo step in Photoshop either. */
+  toggleVisible(layer: Layer): void {
+    layer.visible = !layer.visible
+    this.doc?.changed('props', layer)
+    if (layer.role === 'guide' || layer.role === 'exportMask') this.invalidateOverlay()
+  }
+
+  undo(): void {
+    if (this.stroke || this.gradientEdit) return
+    if (this.transform) {
+      this.cancelTransform()
+      return
+    }
+    const e = this.history.undo()
+    if (e) this.toast(`Undo ${e.label}`, 'info', 1500)
+  }
+
+  redo(): void {
+    const e = this.history.redo()
+    if (e) this.toast(`Redo ${e.label}`, 'info', 1500)
+  }
+
+  // ---------------------------------------------------------------- layer commands
+
+  private insertionPoint(): Layer | null {
+    const a = this.activeLayer
+    if (!a || !this.doc) return null
+    return a
+  }
+
+  newLayer(name?: string, canvas?: HTMLCanvasElement, x = 0, y = 0, label = 'New Layer'): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const n = name ?? `Layer ${this.countLayers() + 1}`
+    const layer = makePixelLayer(n, canvas ?? createCanvas(1, 1), x, y)
+    this.structural(label, () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    return layer
+  }
+
+  private countLayers(): number {
+    let n = 0
+    if (this.doc) for (const { layer } of this.doc.walk()) if (layer.kind === 'pixel') n++
+    return n
+  }
+
+  newGroup(): void {
+    const doc = this.doc
+    if (!doc) return
+    const g = makeGroup(`Group ${[...doc.walk()].filter((w) => w.layer.kind === 'group').length + 1}`)
+    this.structural('New Group', () => {
+      doc.insertAbove(g, this.insertionPoint())
+      this.activeId = g.id
+    })
+  }
+
+  newFillLayer(color = this.fg): void {
+    const doc = this.doc
+    if (!doc) return
+    const [r, g, b] = parseColor(color)
+    const f = makeFill('Color Fill', r, g, b)
+    this.structural('New Fill Layer', () => {
+      doc.insertAbove(f, this.insertionPoint())
+      this.activeId = f.id
+    })
+  }
+
+  groupSelected(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.structural('Group Layers', () => {
+      const parent = doc.parentOf(a) ?? doc.root
+      const idx = parent.children.indexOf(a)
+      const g = makeGroup(`Group ${[...doc.walk()].filter((w) => w.layer.kind === 'group').length + 1}`, [a])
+      parent.children.splice(idx, 1, g)
+      this.activeId = g.id
+    })
+  }
+
+  duplicateLayer(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    const clone = (l: Layer): Layer => {
+      const base = { ...l, id: newLayerId(), psdExtra: l.psdExtra ? { ...l.psdExtra } : undefined }
+      // A copy of a smart object is a new instance of the same embedded file.
+      const placed = base.psdExtra?.placedLayer as Record<string, unknown> | undefined
+      if (placed) base.psdExtra!.placedLayer = { ...placed, id: undefined }
+      if (l.mask) base.mask = { ...l.mask, canvas: cloneCanvas(l.mask.canvas) }
+      if (l.kind === 'pixel') return { ...(base as PixelLayer), canvas: cloneCanvas(l.canvas) }
+      if (l.kind === 'group') return { ...(base as GroupLayer), children: l.children.map(clone) }
+      return base as Layer
+    }
+    const copy = clone(a)
+    copy.name = `${a.name} copy`
+    this.structural('Duplicate Layer', () => {
+      const parent = doc.parentOf(a) ?? doc.root
+      parent.children.splice(parent.children.indexOf(a) + 1, 0, copy)
+      this.activeId = copy.id
+    })
+  }
+
+  deleteLayer(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.structural('Delete Layer', () => {
+      const parent = doc.parentOf(a) ?? doc.root
+      const idx = parent.children.indexOf(a)
+      parent.children.splice(idx, 1)
+      const next = parent.children[Math.max(0, idx - 1)] ?? (parent !== doc.root ? parent : null)
+      this.activeId = next ? next.id : null
+      this.editMask = false
+    })
+  }
+
+  /** Moves a layer to sit above/below another, or into a group. */
+  moveLayer(id: number, targetId: number, where: 'above' | 'below' | 'into'): void {
+    const doc = this.doc
+    if (!doc || id === targetId) return
+    const layer = doc.findById(id)
+    const target = doc.findById(targetId)
+    if (!layer || !target) return
+    // Not into itself.
+    if (layer.kind === 'group') {
+      for (const { layer: l } of doc.walk(layer)) if (l === target) return
+    }
+    this.structural('Move Layer', () => {
+      doc.remove(layer)
+      if (where === 'into' && target.kind === 'group') {
+        target.children.push(layer)
+        target.open = true
+      } else {
+        const parent = doc.parentOf(target) ?? doc.root
+        const idx = parent.children.indexOf(target)
+        parent.children.splice(where === 'above' ? idx + 1 : idx, 0, layer)
+      }
+    })
+  }
+
+  /** Raise or lower the active layer one step (Ctrl+] / Ctrl+[). */
+  arrange(dir: 1 | -1): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    const parent = doc.parentOf(a) ?? doc.root
+    const idx = parent.children.indexOf(a)
+    const j = idx + dir
+    if (j < 0 || j >= parent.children.length) return
+    this.structural(dir > 0 ? 'Bring Forward' : 'Send Backward', () => {
+      parent.children.splice(idx, 1)
+      parent.children.splice(j, 0, a)
+    })
+  }
+
+  mergeDown(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a || !this.compositor) return
+    const parent = doc.parentOf(a) ?? doc.root
+    const idx = parent.children.indexOf(a)
+    const below = parent.children[idx - 1]
+    if (!below) return this.toast('There is no layer below to merge into.', 'error')
+    if (below.kind !== 'pixel') return this.toast('Merge Down needs a pixel layer below. Rasterize it first.', 'error')
+    const merged = createCanvas(doc.width, doc.height)
+    const tmp = new LiveryDocument(doc.width, doc.height)
+    tmp.patterns = doc.patterns
+    tmp.root.children = [{ ...below, visible: true }, { ...a, visible: a.visible }] as Layer[]
+    new Compositor(tmp).renderLivery(merged)
+    this.structural('Merge Down', () => {
+      parent.children.splice(idx, 1)
+      below.canvas = merged
+      below.x = 0
+      below.y = 0
+      below.mask = undefined
+      below.effects = undefined
+      below.textData = undefined
+      below.source = undefined
+      if (below.psdExtra) below.psdExtra.__pixelsEdited = true
+      this.activeId = below.id
+    })
+    doc.changed('pixels', below)
+  }
+
+  rasterize(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.kind === 'pixel' && a.textData) {
+      this.setProps(a, { textData: undefined } as Partial<Layer>, 'Rasterize Type')
+      return
+    }
+    if (a.kind === 'pixel' && a.source) {
+      // The pixels stay as rendered; the original and its placement are let go.
+      const label = a.source.placed ? 'Rasterize Logo' : 'Rasterize Transform'
+      this.setProps(a, { source: undefined } as Partial<Layer>, label)
+      if (a.psdExtra) a.psdExtra.__pixelsEdited = true
+      return
+    }
+    if (a.kind !== 'fill') return this.toast('Only fill, text and logo layers can be rasterized.', 'info')
+    const c = createCanvas(doc.width, doc.height)
+    const g = ctx2d(c)
+    g.fillStyle = `rgb(${a.color.r},${a.color.g},${a.color.b})`
+    g.fillRect(0, 0, doc.width, doc.height)
+    const px: PixelLayer = { ...a, kind: 'pixel', canvas: c, x: 0, y: 0 } as unknown as PixelLayer
+    delete (px as unknown as Record<string, unknown>).color
+    this.structural('Rasterize Layer', () => {
+      const parent = doc.parentOf(a) ?? doc.root
+      parent.children.splice(parent.children.indexOf(a), 1, px)
+      this.activeId = px.id
+    })
+  }
+
+  addMask(hideAll = false): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.mask) {
+      this.editMask = true
+      this.emit()
+      return
+    }
+    const c = createCanvas(doc.width, doc.height)
+    const g = ctx2d(c)
+    g.fillStyle = '#fff'
+    if (this.selection) g.drawImage((hideAll ? this.selection.invert() : this.selection).mask(), 0, 0)
+    else if (!hideAll) g.fillRect(0, 0, doc.width, doc.height)
+    this.structural('Add Layer Mask', () => {
+      a.mask = { canvas: c, x: 0, y: 0, defaultColor: 0, disabled: false }
+    })
+    this.editMask = true
+    doc.changed('props', a)
+  }
+
+  deleteMask(): void {
+    const a = this.activeLayer
+    if (!a?.mask) return
+    this.structural('Delete Layer Mask', () => {
+      a.mask = undefined
+    })
+    this.editMask = false
+    this.doc?.changed('props', a)
+  }
+
+  // ---------------------------------------------------------------- pixel tools
+
+  /** Where pixel tools paint: the layer's mask when editing it, otherwise its pixels. */
+  editTarget(silent = false): { layer: Layer; which: 'pixels' | 'mask' } | null {
+    const a = this.activeLayer
+    const fail = (msg: string): null => {
+      if (!silent) this.toast(msg, 'error')
+      return null
+    }
+    if (!a) return fail('Select a layer to paint on.')
+    if (!a.visible) return fail(`"${a.name}" is hidden. Show it to paint on it.`)
+    if (a.locked) return fail(`"${a.name}" is locked.`)
+    if (this.editMask && a.mask) return { layer: a, which: 'mask' }
+    if (a.kind === 'pixel' && a.source?.placed) return fail(`"${a.name}" is a logo. Rasterize it to paint on it, or add a mask.`)
+    if (a.kind === 'pixel') return { layer: a, which: 'pixels' }
+    // A pixel layer of one colour, kept as a fill while it stays that way: pixels again when painted on.
+    if (a.kind === 'fill' && a.psdExtra?.__wasPixelLayer) {
+      if (silent) return { layer: a, which: 'pixels' }
+      this.rasterize()
+      const px = this.activeLayer
+      return px?.kind === 'pixel' ? { layer: px, which: 'pixels' } : null
+    }
+    if (a.mask) return { layer: a, which: 'mask' }
+    if (a.kind === 'fill') return fail(`"${a.name}" is a colour fill. Add a mask to paint where it shows, or rasterize it.`)
+    if (a.kind === 'group') return fail('Select a layer inside the group to paint on.')
+    return fail('Adjustment layers can only be painted through a mask.')
+  }
+
+  beginStroke(x: number, y: number, pressure: number, erase: boolean, clone = false): boolean {
+    const t = this.editTarget()
+    if (!t || !this.doc) return false
+    this.commitTransform()
+    let cloneOpt: { source: HTMLCanvasElement; dx: number; dy: number } | null = null
+    if (clone) {
+      if (!this.cloneSource) {
+        this.toast('Alt+click where to copy from first.', 'error')
+        return false
+      }
+      // Aligned, as in Photoshop: the first stroke fixes the offset to the source.
+      if (!this.cloneOffset) this.cloneOffset = { dx: this.cloneSource.x - x, dy: this.cloneSource.y - y }
+      this.compositeNow()
+      const src = createCanvas(this.doc.width, this.doc.height)
+      const sg = ctx2d(src)
+      const a = t.layer
+      if (this.settings.cloneAll || a.kind !== 'pixel' || t.which === 'mask') sg.drawImage(this.liveryCanvas, 0, 0)
+      else sg.drawImage(a.canvas, a.x, a.y)
+      cloneOpt = { source: src, ...this.cloneOffset }
+    }
+    const edit = new PixelEdit(this.doc, t.layer, t.which)
+    const sym = this.settings.symmetry
+    this.stroke = new BrushStroke(edit, {
+      size: this.settings.size,
+      hardness: this.settings.hardness,
+      opacity: this.settings.opacity,
+      flow: this.settings.flow,
+      color: this.fg,
+      erase,
+      mask: t.which === 'mask',
+      selection: this.selection,
+      pressureSize: this.settings.pressureSize,
+      lockAlpha: t.which === 'pixels' && !!t.layer.lockAlpha,
+      eraseColor: this.bg,
+      mirrorX: sym === 'x' || sym === 'xy' ? this.symmetryX : null,
+      mirrorY: sym === 'y' || sym === 'xy' ? this.symmetryY : null,
+      clone: cloneOpt
+    })
+    this.interacting = true
+    this.smooth = { x, y, p: pressure, tx: x, ty: y, tp: pressure }
+    this.stroke.add(x, y, pressure)
+    this.doc.changed('pixels', t.layer)
+    return true
+  }
+
+  strokeTo(x: number, y: number, pressure: number): void {
+    const s = this.stroke
+    if (!s) return
+    const sm = this.smooth
+    const k = this.settings.smoothing / 100
+    if (sm && k > 0) {
+      // Lazy follow: the brush moves part of the way to the pointer each event.
+      sm.tx = x
+      sm.ty = y
+      sm.tp = pressure
+      const f = 1 - Math.min(0.97, k * 0.95)
+      sm.x += (x - sm.x) * f
+      sm.y += (y - sm.y) * f
+      sm.p += (pressure - sm.p) * f
+      x = sm.x
+      y = sm.y
+      pressure = sm.p
+    }
+    const r = s.add(x, y, pressure)
+    if (r) this.doc!.changed('pixels', s.edit.layer)
+  }
+
+  /** Alt+click with the clone stamp: where to copy from. */
+  setCloneSource(x: number, y: number): void {
+    this.cloneSource = { x, y }
+    this.cloneOffset = null
+    this.toast('Clone source set. Paint to copy from it.', 'info', 2000)
+    this.emit()
+  }
+
+  /** Starts a new segment without joining it to the last point (crossing a UV seam in 3D). */
+  breakStroke(): void {
+    const s = this.stroke as unknown as { last: unknown; carry: number } | null
+    if (s) {
+      s.last = null
+      s.carry = 0
+    }
+  }
+
+  endStroke(): void {
+    const s = this.stroke
+    if (!s) return
+    // Smoothing trails the pointer: finish the line to where it was let go.
+    const sm = this.smooth
+    if (sm && this.settings.smoothing > 0 && Math.hypot(sm.tx - sm.x, sm.ty - sm.y) > 0.5) s.add(sm.tx, sm.ty, sm.tp)
+    this.smooth = null
+    this.stroke = null
+    this.interacting = false
+    const e = s.edit.commit(this.tool === 'eraser' ? 'Eraser' : this.tool === 'clone' ? 'Clone Stamp' : 'Brush', () => this.doc?.changed('pixels', s.edit.layer))
+    if (e) this.history.push(e)
+    this.doc!.changed('pixels', s.edit.layer)
+  }
+
+  get stroking(): boolean {
+    return !!this.stroke
+  }
+
+  fillAt(x: number, y: number): void {
+    const doc = this.doc
+    const t = this.editTarget()
+    if (!doc || !t) return
+    this.compositeNow()
+    const src = this.settings.sampleAll && t.which === 'pixels' ? this.liveryCanvas : null
+    let sample: ImageData
+    if (src) sample = ctx2d(src, true).getImageData(0, 0, doc.width, doc.height)
+    const edit = new PixelEdit(doc, t.layer, t.which)
+    if (!src) {
+      const full = createCanvas(doc.width, doc.height)
+      ctx2d(full).drawImage(edit.canvas, edit.ox, edit.oy)
+      sample = ctx2d(full, true).getImageData(0, 0, doc.width, doc.height)
+    }
+    const m = floodMask(sample!, x, y, this.settings.tolerance, this.settings.contiguous)
+    const fillC = createCanvas(doc.width, doc.height)
+    const g = ctx2d(fillC)
+    g.fillStyle = t.which === 'mask' ? '#fff' : this.fg
+    g.fillRect(0, 0, doc.width, doc.height)
+    g.globalCompositeOperation = 'destination-in'
+    g.drawImage(m, 0, 0)
+    if (this.selection) {
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(this.selection.mask(), 0, 0)
+    }
+    const tg = ctx2d(edit.canvas)
+    tg.save()
+    tg.translate(-edit.ox, -edit.oy)
+    this.layDown(tg, fillC, t.which === 'mask', false, t.which === 'pixels' && !!t.layer.lockAlpha)
+    tg.restore()
+    edit.markAll()
+    const e = edit.commit('Paint Bucket', () => doc.changed('pixels', t.layer))
+    if (e) this.history.push(e)
+    doc.changed('pixels', t.layer)
+  }
+
+  /** Lays a coverage canvas onto a target at the tool opacity, as paint or as mask value. */
+  private layDown(g: CanvasRenderingContext2D, src: HTMLCanvasElement, mask: boolean, erase: boolean, lockAlpha = false): void {
+    const op = this.settings.opacity
+    if (mask) {
+      const v = erase ? 0 : luminanceOf(this.fg)
+      g.globalCompositeOperation = 'destination-out'
+      g.globalAlpha = op
+      g.drawImage(src, 0, 0)
+      if (v > 0) {
+        g.globalCompositeOperation = 'lighter'
+        g.globalAlpha = op * v
+        g.drawImage(src, 0, 0)
+      }
+    } else {
+      g.globalCompositeOperation = erase ? 'destination-out' : lockAlpha ? 'source-atop' : 'source-over'
+      g.globalAlpha = op
+      g.drawImage(src, 0, 0)
+    }
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+  }
+
+  beginGradient(x: number, y: number): boolean {
+    const t = this.editTarget()
+    if (!t || !this.doc) return false
+    this.gradientEdit = { edit: new PixelEdit(this.doc, t.layer, t.which), x0: x, y0: y }
+    this.interacting = true
+    return true
+  }
+
+  updateGradient(x: number, y: number): void {
+    const ge = this.gradientEdit
+    const doc = this.doc
+    if (!ge || !doc) return
+    const { edit, x0, y0 } = ge
+    edit.restore({ x: 0, y: 0, w: edit.canvas.width, h: edit.canvas.height })
+    const c = createCanvas(doc.width, doc.height)
+    const g = ctx2d(c)
+    const mask = edit.which === 'mask'
+    const a = mask ? '#ffffff' : this.fg
+    const b = mask ? '#000000' : this.bg
+    const grad = this.settings.gradient === 'radial' ? g.createRadialGradient(x0, y0, 0, x0, y0, Math.max(1, Math.hypot(x - x0, y - y0))) : g.createLinearGradient(x0, y0, x, y)
+    const [ar, ag, ab] = parseColor(a)
+    const [br, bgc, bb] = parseColor(b)
+    grad.addColorStop(0, `rgba(${ar},${ag},${ab},1)`)
+    grad.addColorStop(1, this.settings.gradientTransparent ? `rgba(${ar},${ag},${ab},0)` : `rgba(${br},${bgc},${bb},1)`)
+    g.fillStyle = grad
+    g.fillRect(0, 0, doc.width, doc.height)
+    if (this.selection) {
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(this.selection.mask(), 0, 0)
+      g.globalCompositeOperation = 'source-over'
+    }
+    const tg = ctx2d(edit.canvas)
+    tg.save()
+    tg.translate(-edit.ox, -edit.oy)
+    if (mask) {
+      // Mask gradient: the gradient's brightness is the mask value.
+      const op = this.settings.opacity
+      const lum = createCanvas(doc.width, doc.height)
+      const lg = ctx2d(lum)
+      lg.drawImage(c, 0, 0)
+      const id = lg.getImageData(0, 0, doc.width, doc.height)
+      const d = id.data
+      for (let i = 0; i < d.length; i += 4) {
+        const v = ((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * d[i + 3]) / 255
+        d[i] = d[i + 1] = d[i + 2] = 255
+        d[i + 3] = v
+      }
+      lg.putImageData(id, 0, 0)
+      const cover = createCanvas(doc.width, doc.height)
+      const cg = ctx2d(cover)
+      cg.fillStyle = '#fff'
+      if (this.selection) cg.drawImage(this.selection.mask(), 0, 0)
+      else cg.fillRect(0, 0, doc.width, doc.height)
+      tg.globalCompositeOperation = 'destination-out'
+      tg.globalAlpha = op
+      tg.drawImage(cover, 0, 0)
+      tg.globalCompositeOperation = 'lighter'
+      tg.drawImage(lum, 0, 0)
+    } else {
+      tg.globalAlpha = this.settings.opacity
+      if (edit.layer.lockAlpha) tg.globalCompositeOperation = 'source-atop'
+      tg.drawImage(c, 0, 0)
+    }
+    tg.restore()
+    edit.markAll()
+    doc.changed('pixels', edit.layer)
+  }
+
+  endGradient(): void {
+    const ge = this.gradientEdit
+    if (!ge) return
+    this.gradientEdit = null
+    this.interacting = false
+    const e = ge.edit.commit('Gradient', () => this.doc?.changed('pixels', ge.edit.layer))
+    if (e) this.history.push(e)
+    this.doc?.changed('pixels', ge.edit.layer)
+  }
+
+  eyedrop(x: number, y: number): void {
+    const doc = this.doc
+    if (!doc) return
+    this.compositeNow()
+    const src = this.regionView ? this.regionCanvas : this.liveryCanvas
+    const px = ctx2d(src, true).getImageData(Math.floor(Math.min(doc.width - 1, Math.max(0, x))), Math.floor(Math.min(doc.height - 1, Math.max(0, y))), 1, 1).data
+    this.setColor('fg', '#' + [px[0], px[1], px[2]].map((v) => v.toString(16).padStart(2, '0')).join(''))
+  }
+
+  /** Draws a rectangle, ellipse or line on a new layer. */
+  addShape(kind: 'rect' | 'ellipse' | 'line', x0: number, y0: number, x1: number, y1: number): void {
+    const doc = this.doc
+    if (!doc) return
+    const sw = this.settings.strokeWidth
+    const pad = Math.ceil(sw) + 2
+    const minX = Math.floor(Math.min(x0, x1)) - pad
+    const minY = Math.floor(Math.min(y0, y1)) - pad
+    const w = Math.ceil(Math.abs(x1 - x0)) + pad * 2
+    const h = Math.ceil(Math.abs(y1 - y0)) + pad * 2
+    if (w < 3 && h < 3) return
+    const c = createCanvas(Math.max(1, w), Math.max(1, h))
+    const g = ctx2d(c)
+    g.translate(-minX, -minY)
+    g.fillStyle = this.fg
+    g.strokeStyle = this.fg
+    g.lineWidth = sw
+    g.lineCap = 'round'
+    g.lineJoin = 'round'
+    g.beginPath()
+    if (kind === 'line') {
+      g.moveTo(x0, y0)
+      g.lineTo(x1, y1)
+      g.stroke()
+    } else {
+      const rx = Math.min(x0, x1)
+      const ry = Math.min(y0, y1)
+      const rw = Math.abs(x1 - x0)
+      const rh = Math.abs(y1 - y0)
+      if (kind === 'rect') g.rect(rx, ry, rw, rh)
+      else g.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2)
+      if (this.settings.shapeFill) g.fill()
+      else g.stroke()
+    }
+    const names = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line' }
+    this.newLayer(`${names[kind]} ${this.countLayers() + 1}`, c, minX, minY, `${names[kind]} Tool`)
+  }
+
+  addText(x: number, y: number): void {
+    const t: TextData = defaultText(this.fg)
+    t.size = Math.max(24, Math.round(this.settings.size * 2.5))
+    const c = renderText(t)
+    const layer = this.newLayer(t.text, c, Math.round(x - c.width * 0.05), Math.round(y - c.height / 2), 'Type Tool')
+    if (layer) {
+      layer.textData = t
+      this.emit()
+    }
+  }
+
+  setText(layer: PixelLayer, patch: Partial<TextData>): void {
+    if (!layer.textData) return
+    const before = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
+    const t = { ...layer.textData, ...patch }
+    setLayerText(layer, t, this.doc!)
+    if (patch.text !== undefined) layer.name = (t.text.split('\n')[0] || 'Text').slice(0, 40)
+    const after = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
+    const now = performance.now()
+    const c = this.propCoalesce
+    if (c && c.layer === layer && c.label === 'Edit Type' && now - c.time < 1500 && this.history.undoLabel === 'Edit Type') {
+      Object.assign(c.entry.after, after)
+      c.time = now
+    } else {
+      const doc = this.doc!
+      const entry = {
+        label: 'Edit Type',
+        bytes: after.canvas.width * after.canvas.height * 4,
+        after: after as unknown as Record<string, unknown>,
+        undo: () => {
+          Object.assign(layer, before)
+          doc.changed('pixels', layer)
+        },
+        redo: () => {
+          Object.assign(layer, entry.after)
+          doc.changed('pixels', layer)
+        }
+      }
+      this.history.push(entry)
+      this.propCoalesce = { layer, label: 'Edit Type', time: now, before: before as unknown as Record<string, unknown>, entry }
+    }
+    this.doc!.changed('pixels', layer)
+  }
+
+  // ---------------------------------------------------------------- move and transform
+
+  /** Moves a layer (and everything in a group) by whole pixels, live. */
+  nudge(layer: Layer, dx: number, dy: number): void {
+    const visit = (l: Layer): void => keepContentRect(l, () => move(l))
+    const move = (l: Layer): void => {
+      if (l.kind === 'pixel' && l.source?.decal && this.canProject(l.source)) {
+        // Wrapped on the car: projected again at the new place.
+        renderInto(l, { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + dx, ty: l.source.xf.ty + dy } }, this.doc!)
+      } else if (l.kind === 'pixel') {
+        l.x += dx
+        l.y += dy
+        // The original moves with the pixels; a new object, so undo steps keep the old one.
+        if (l.source) {
+          const decal = l.source.decal ? { ...l.source.decal, stale: true } : undefined
+          l.source = { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + dx, ty: l.source.xf.ty + dy }, ...(decal ? { decal } : {}) }
+        }
+      }
+      if (l.mask) {
+        l.mask.x += dx
+        l.mask.y += dy
+      }
+      if (l.kind === 'group') l.children.forEach(visit)
+      this.doc?.changed('pixels', l, true)
+    }
+    visit(layer)
+  }
+
+  private lastNudge: { layer: Layer; entry: HistoryEntry; d: { x: number; y: number }; time: number } | null = null
+
+  /** Records a move already made. Arrow-key nudges in a row on one layer are one step. */
+  moveWithHistory(layer: Layer, dx: number, dy: number, label = 'Move'): void {
+    if (!dx && !dy) return
+    this.refreshClipped(layer)
+    const now = performance.now()
+    const ln = this.lastNudge
+    if (label === 'Nudge' && ln && ln.layer === layer && now - ln.time < 1500 && this.history.undoLabel === 'Nudge' && this.history.top === ln.entry) {
+      ln.d.x += dx
+      ln.d.y += dy
+      ln.time = now
+      return
+    }
+    const d = { x: dx, y: dy }
+    const entry: HistoryEntry = {
+      label,
+      bytes: 100,
+      undo: () => {
+        this.nudge(layer, -d.x, -d.y)
+        this.refreshClipped(layer)
+      },
+      redo: () => {
+        this.nudge(layer, d.x, d.y)
+        this.refreshClipped(layer)
+      }
+    }
+    this.history.push(entry)
+    this.lastNudge = label === 'Nudge' ? { layer, entry, d, time: now } : null
+  }
+
+  /** Lines a layer up with the selection's bounds, or the canvas when nothing is selected. */
+  alignLayer(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom'): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.locked) return this.toast(`"${a.name}" is locked.`, 'error')
+    if (this.transform) {
+      const t = this.transform
+      const r = this.alignTarget()
+      const cs = t.corners()
+      const b = { x: Math.min(...cs.map((c) => c[0])), y: Math.min(...cs.map((c) => c[1])) }
+      const bw = Math.max(...cs.map((c) => c[0])) - b.x
+      const bh = Math.max(...cs.map((c) => c[1])) - b.y
+      const [dx, dy] = alignDelta(edge, { ...b, w: bw, h: bh }, r)
+      t.xf.tx += dx
+      t.xf.ty += dy
+      this.updateTransform()
+      this.emit()
+      return
+    }
+    const box = layerBox(a, doc)
+    if (!box) return this.toast('The layer is empty.', 'error')
+    const [dx, dy] = alignDelta(edge, box.rect, this.alignTarget())
+    if (!dx && !dy) return
+    this.nudge(a, dx, dy)
+    this.moveWithHistory(a, dx, dy, 'Align')
+    this.emit()
+  }
+
+  private alignTarget(): { x: number; y: number; w: number; h: number } {
+    const doc = this.doc!
+    const b = this.selection && !this.selection.inverted ? this.selection.bounds() : null
+    return b && b.w > 0 && b.h > 0 ? b : { x: 0, y: 0, w: doc.width, h: doc.height }
+  }
+
+  /** The move tool's auto-select: makes the layer under a point active. Returns it, or null. */
+  pickAt(x: number, y: number, mode: 'layer' | 'group'): Layer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const l = pickLayerAt(doc, x, y, { region: this.regionView, group: mode === 'group' })
+    if (l && l.id !== this.activeId) this.selectLayer(l.id)
+    return l
+  }
+
+  setMoveOptions(patch: Partial<Pick<AppSettings, 'autoSelect' | 'showTransformControls' | 'smartGuides' | 'pixelGrid'>>): void {
+    Object.assign(this, patch)
+    for (const fn of this.compositeListeners) fn()
+    this.emit()
+    void window.api.setSettings(patch)
+  }
+
+  /** Renders again the layers whose last render was cut short at the document's margin. */
+  refreshClipped(layer: Layer): void {
+    const doc = this.doc
+    if (!doc) return
+    const visit = (l: Layer): void => {
+      if (l.kind === 'pixel' && l.source?.clipped) {
+        renderInto(l, l.source, doc)
+        doc.changed('pixels', l)
+      }
+      if (l.kind === 'group') l.children.forEach(visit)
+    }
+    visit(layer)
+  }
+
+  beginTransform(): boolean {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return false
+    if (this.transform) return true
+    if (a.kind !== 'pixel') {
+      this.toast('Free Transform works on pixel and text layers.', 'error')
+      return false
+    }
+    if (a.locked) {
+      this.toast(`"${a.name}" is locked.`, 'error')
+      return false
+    }
+    const t = new TransformSession(doc, a)
+    if (t.empty) {
+      this.toast('The layer is empty.', 'error')
+      return false
+    }
+    this.transform = t
+    this.tool = 'move'
+    this.emit()
+    return true
+  }
+
+  updateTransform(): void {
+    const t = this.transform
+    if (!t) return
+    this.interacting = true
+    t.preview()
+    this.doc?.changed('pixels', t.layer)
+  }
+
+  commitTransform(): void {
+    const t = this.transform
+    if (!t) return
+    this.transform = null
+    this.interacting = false
+    const e = t.commit(() => this.doc?.changed('pixels', t.layer))
+    if (e) this.history.push(e)
+    this.doc?.changed('pixels', t.layer)
+    this.emit()
+  }
+
+  cancelTransform(): void {
+    const t = this.transform
+    if (!t) return
+    this.transform = null
+    this.interacting = false
+    t.cancel()
+    this.doc?.changed('pixels', t.layer)
+    this.emit()
+  }
+
+  // ---------------------------------------------------------------- logos
+
+  /** The active layer when it is a placed logo. */
+  get activeLogo(): PixelLayer | null {
+    const a = this.activeLayer
+    return a?.kind === 'pixel' && a.source?.placed ? a : null
+  }
+
+  /** Scale, angle and skew of a logo or transformed layer, for the panel. */
+  describeSource(l: PixelLayer): string {
+    return l.source ? describeXf(l.source) : ''
+  }
+
+  /** Gives a layer a new original (or none), rendered at once, as one undo step. */
+  private setLayerSource(layer: PixelLayer, src: LayerSource | undefined, label: string): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const before = snapLayer(layer)
+    if (src) renderInto(layer, src, doc)
+    else layer.source = undefined
+    this.pushSnapEntry(layer, before, label)
+  }
+
+  private pushSnapEntry(layer: PixelLayer, before: LayerSnap, label: string): void {
+    const doc = this.doc!
+    const after = snapLayer(layer)
+    this.history.push({
+      label,
+      bytes: after.canvas.width * after.canvas.height * 4,
+      undo: () => {
+        applySnap(layer, before)
+        doc.changed('pixels', layer)
+      },
+      redo: () => {
+        applySnap(layer, after)
+        doc.changed('pixels', layer)
+      }
+    })
+    doc.changed('pixels', layer)
+    this.emit()
+  }
+
+  /** Swaps a logo's file for another, fitted into the same box (same centre, turn and skew). */
+  async replaceLogoContents(): Promise<void> {
+    const l = this.activeLayer
+    if (!this.doc || l?.kind !== 'pixel') return this.toast('Select a logo or pixel layer to replace.', 'error')
+    const f = await window.api.openFile('image')
+    if (!f) return
+    await this.run('Replacing contents...', async () => {
+      const fileName = f.path.split(/[\\/]/).pop() || f.path
+      const next = await sourceFromFile(fileName, f.data)
+      const old = l.source
+      let xf: LayerSource['xf']
+      if (old) {
+        const bw = Math.abs(old.xf.sx) * old.width
+        const bh = Math.abs(old.xf.sy) * old.height
+        const k = Math.min(bw / next.width, bh / next.height)
+        xf = { ...old.xf, sx: (old.xf.sx < 0 ? -1 : 1) * k, sy: (old.xf.sy < 0 ? -1 : 1) * k }
+      } else {
+        const b = this.contentBounds(l) ?? { x: l.x, y: l.y, w: l.canvas.width, h: l.canvas.height }
+        const k = Math.min(b.w / next.width, b.h / next.height)
+        xf = { tx: b.x + b.w / 2, ty: b.y + b.h / 2, sx: k, sy: k, rot: 0, skew: 0 }
+      }
+      let decal = old?.decal
+      if (old && decal) {
+        // Same box on the car, sized as the new file's box is to the old one.
+        const kw = (Math.abs(xf.sx) * next.width) / (Math.abs(old.xf.sx) * old.width)
+        const kh = (Math.abs(xf.sy) * next.height) / (Math.abs(old.xf.sy) * old.height)
+        decal = { ...decal, width: decal.width * kw, height: decal.height * kh, xf }
+      }
+      this.setLayerSource(l, { ...next, xf, decal }, 'Replace Contents')
+    })
+  }
+
+  /** Back to the logo's own size, unturned and unskewed, about its centre. */
+  resetLogoTransform(): void {
+    const l = this.activeLayer
+    if (l?.kind !== 'pixel' || !l.source) return
+    const s = l.source
+    let xf = { ...s.xf, sx: 1, sy: 1, rot: 0, skew: 0 }
+    xf = { ...xf, tx: Math.round(xf.tx - s.width / 2) + s.width / 2, ty: Math.round(xf.ty - s.height / 2) + s.height / 2 }
+    this.setLayerSource(l, { ...s, xf }, 'Reset Transform')
+  }
+
+  private recolor: { layer: PixelLayer; before: LayerSnap; source: LayerSource; seq: number; colors: string[] } | null = null
+
+  /** The colours of the logo whose colours are being edited. */
+  get recolorColors(): string[] {
+    return this.recolor?.colors ?? []
+  }
+
+  /** Opens the SVG colour editor for the active logo; returns its colours, most used first. */
+  beginRecolor(): string[] | null {
+    const l = this.activeLayer
+    if (l?.kind !== 'pixel' || l.source?.kind !== 'svg' || !l.source.svg) {
+      this.toast('Select an SVG logo to change its colours.', 'error')
+      return null
+    }
+    this.commitTransform()
+    const colors = svgColors(l.source.svg)
+    this.recolor = { layer: l, before: snapLayer(l), source: l.source, seq: 0, colors }
+    return colors
+  }
+
+  /** Shows the logo with colours swapped (old #rrggbb to new). */
+  async previewRecolor(map: Record<string, string>): Promise<void> {
+    const r = this.recolor
+    const doc = this.doc
+    if (!r || !doc) return
+    const seq = ++r.seq
+    const changed = Object.entries(map).filter(([a, b]) => a !== b.toLowerCase())
+    const src = changed.length
+      ? { ...(await svgSource(recolorSvg(r.source.svg!, Object.fromEntries(changed)), r.source.fileName ?? 'logo.svg', r.source.xf)), uid: undefined, decal: r.source.decal }
+      : r.source
+    if (seq !== r.seq || this.recolor !== r) return
+    renderInto(r.layer, src, doc)
+    doc.changed('pixels', r.layer)
+  }
+
+  endRecolor(apply: boolean): void {
+    const r = this.recolor
+    this.recolor = null
+    if (!r) return
+    if (apply && r.layer.source !== r.source) this.pushSnapEntry(r.layer, r.before, 'Logo Colours')
+    else {
+      applySnap(r.layer, r.before)
+      this.doc?.changed('pixels', r.layer)
+    }
+    this.emit()
+  }
+
+  /** Keep the width and height in proportion when one is typed in the transform bar. */
+  transformLink = true
+
+  /** Sets one transform value from the options bar, the pivot staying where it is. */
+  setTransformValue(field: 'x' | 'y' | 'w' | 'h' | 'sx' | 'sy' | 'rot' | 'skew', v: number): void {
+    const t = this.transform
+    if (!t || !Number.isFinite(v)) return
+    const [px, py] = t.pivot()
+    const xf = t.xf
+    const sign = (n: number): number => (n < 0 ? -1 : 1)
+    const scaleTo = (axis: 'sx' | 'sy', k: number): void => {
+      const mag = Math.max(1e-4, Math.abs(k))
+      const ratio = mag / Math.abs(xf[axis])
+      xf[axis] = sign(xf[axis]) * mag
+      if (this.transformLink) {
+        const other = axis === 'sx' ? 'sy' : 'sx'
+        // The other side keeps the exact ratio (as in Photoshop, the percentages stay linked), so
+        // typing a size and then the old one back gives the logo its old shape exactly.
+        xf[other] = sign(xf[other]) * Math.max(1e-4, Math.abs(xf[other]) * ratio)
+      }
+    }
+    switch (field) {
+      case 'x':
+        t.keep(t.ref[0], t.ref[1], v, py)
+        break
+      case 'y':
+        t.keep(t.ref[0], t.ref[1], px, v)
+        break
+      case 'w':
+        scaleTo('sx', v / t.w)
+        break
+      case 'h':
+        scaleTo('sy', v / t.h)
+        break
+      case 'sx':
+        scaleTo('sx', v / 100)
+        break
+      case 'sy':
+        scaleTo('sy', v / 100)
+        break
+      case 'rot':
+        xf.rot = v
+        break
+      case 'skew':
+        xf.skew = Math.max(-89, Math.min(89, v))
+        break
+    }
+    if (field !== 'x' && field !== 'y') t.keep(t.ref[0], t.ref[1], px, py)
+    this.updateTransform()
+    this.emit()
+  }
+
+  /** Back to the original's own size, unturned and unskewed, about the pivot. */
+  resetTransform(): void {
+    const t = this.transform
+    if (!t) return
+    const [px, py] = t.pivot()
+    t.xf = { ...t.xf, sx: t.xf.sx < 0 ? -1 : 1, sy: t.xf.sy < 0 ? -1 : 1, rot: 0, skew: 0 }
+    t.keep(t.ref[0], t.ref[1], px, py)
+    this.updateTransform()
+    this.emit()
+  }
+
+  setTransformRef(fx: number, fy: number): void {
+    if (!this.transform) return
+    this.transform.ref = [fx, fy]
+    this.emit()
+  }
+
+  /** Flips the layer about its centre; inside Free Transform it flips the box and stays open. */
+  flip(axis: 'h' | 'v'): void {
+    const open = !!this.transform
+    if (!this.beginTransform()) return
+    const t = this.transform!
+    t.flip(axis)
+    this.updateTransform()
+    if (!open) this.commitTransform()
+    else this.emit()
+  }
+
+  rotate90(dir: 1 | -1): void {
+    const open = !!this.transform
+    if (!this.beginTransform()) return
+    const t = this.transform!
+    const [px, py] = t.pivot()
+    t.xf.rot += dir * 90
+    t.keep(t.ref[0], t.ref[1], px, py)
+    this.updateTransform()
+    if (!open) this.commitTransform()
+    else this.emit()
+  }
+
+  // ---------------------------------------------------------------- selection
+
+  /** The selection mode for a drag or click: Shift adds, Alt subtracts, both intersect. */
+  selModeFor(shift: boolean, alt: boolean): SelMode {
+    if (shift && alt) return 'intersect'
+    if (shift) return 'add'
+    if (alt) return 'subtract'
+    return this.settings.selMode
+  }
+
+  select(shape: SelShape, mode: SelMode | boolean): void {
+    const doc = this.doc
+    if (!doc) return
+    const m: SelMode = typeof mode === 'boolean' ? (mode ? 'add' : 'replace') : mode
+    if (shape.w < 1 || shape.h < 1) {
+      if (m === 'replace') this.selection = null
+    } else if (!this.selection && (m === 'subtract' || m === 'intersect')) {
+      if (m === 'intersect') this.selection = null
+    } else {
+      const next = (this.selection ?? new Selection(doc.width, doc.height)).with(shape, this.selection ? m : 'replace')
+      this.selection = next.isEmpty() ? null : next
+    }
+    this.emit()
+  }
+
+  /** Combines a pixel mask (alpha) with the selection. */
+  selectMask(mask: HTMLCanvasElement, mode: SelMode, label?: string): void {
+    const doc = this.doc
+    if (!doc) return
+    let next: Selection | null
+    if (!this.selection) next = mode === 'subtract' || mode === 'intersect' ? null : Selection.fromMask(doc.width, doc.height, mask)
+    else next = this.selection.combine(mask, mode)
+    this.selection = next && !next.isEmpty() ? next : null
+    if (label && !this.selection) this.toast(`${label}: nothing selected.`, 'info', 2500)
+    this.emit()
+  }
+
+  /** Magic wand (GIMP's Fuzzy Select): the area around a point within the tolerance. */
+  magicWand(x: number, y: number, mode: SelMode): void {
+    const doc = this.doc
+    if (!doc) return
+    if (this.settings.wandSample === 'islands') return this.selectIsland(x, y, mode)
+    this.compositeNow()
+    let sample: ImageData
+    const a = this.activeLayer
+    if (this.settings.wandSample === 'layer' && a?.kind === 'pixel') {
+      const full = createCanvas(doc.width, doc.height)
+      ctx2d(full).drawImage(a.canvas, a.x, a.y)
+      sample = ctx2d(full, true).getImageData(0, 0, doc.width, doc.height)
+    } else sample = ctx2d(this.regionView ? this.regionCanvas : this.liveryCanvas, true).getImageData(0, 0, doc.width, doc.height)
+    this.selectMask(floodMask(sample, x, y, this.settings.tolerance, this.settings.contiguous), mode, 'Magic wand')
+  }
+
+  /**
+   * The template's UV islands as a mask: the areas its export mask leaves open, or, with
+   * no export mask, the loaded model's UV coverage. Null when there is neither.
+   */
+  islandMask(): HTMLCanvasElement | null {
+    const doc = this.doc
+    if (!doc) return null
+    for (const { layer } of doc.walk()) {
+      if (layer.role !== 'exportMask') continue
+      const c = createCanvas(doc.width, doc.height)
+      const g = ctx2d(c)
+      if (layer.mask) {
+        // The mask shows the grey cover outside the UVs: the islands are where it is clear.
+        g.fillStyle = '#fff'
+        g.fillRect(0, 0, doc.width, doc.height)
+        g.globalCompositeOperation = 'destination-out'
+        const m = layer.mask
+        if (m.defaultColor >= 128) {
+          const full = createCanvas(doc.width, doc.height)
+          const fg = ctx2d(full)
+          fg.fillStyle = '#fff'
+          fg.fillRect(0, 0, doc.width, doc.height)
+          fg.clearRect(m.x, m.y, m.canvas.width, m.canvas.height)
+          fg.drawImage(m.canvas, m.x, m.y)
+          g.drawImage(full, 0, 0)
+        } else g.drawImage(m.canvas, m.x, m.y)
+        return c
+      }
+      if (layer.kind === 'pixel') {
+        g.fillStyle = '#fff'
+        g.fillRect(0, 0, doc.width, doc.height)
+        g.globalCompositeOperation = 'destination-out'
+        g.drawImage(layer.canvas, layer.x, layer.y)
+        return c
+      }
+    }
+    const v = this.viewer
+    const m = this.model
+    const root = v ? (v as unknown as { model: THREE.Object3D | null }).model : null
+    if (root && m) {
+      const live = new Set(m.parts.filter((p) => p.role === 'livery').map((p) => p.key))
+      let i = 0
+      const keys = new Map<THREE.Mesh, string>()
+      root.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        if (mesh.isMesh) keys.set(mesh, m.parts[i++]?.key ?? '')
+      })
+      return drawUvCoverage(root, { width: doc.width, height: doc.height, flipY: m.flipY, uvChannel: m.uvChannel, include: (mesh: THREE.Mesh) => live.has(keys.get(mesh) ?? '') }, 2)
+    }
+    return null
+  }
+
+  /** Selects the UV island under a point: one panel of the car. */
+  selectIsland(x: number, y: number, mode: SelMode): void {
+    const doc = this.doc
+    if (!doc) return
+    const islands = this.islandMask()
+    if (!islands) return this.toast('This file has no export mask, and no model is loaded, so its UV islands are unknown.', 'error', 6000)
+    const sample = ctx2d(islands, true).getImageData(0, 0, doc.width, doc.height)
+    const d = sample.data
+    const i = (Math.floor(y) * doc.width + Math.floor(x)) * 4 + 3
+    if (x < 0 || y < 0 || x >= doc.width || y >= doc.height || d[i] < 128) return this.toast('That point is outside the UV islands.', 'info', 2500)
+    // Binarise first so the island's soft edge is part of it.
+    for (let k = 3; k < d.length; k += 4) {
+      const v = d[k] >= 128 ? 255 : 0
+      d[k - 3] = d[k - 2] = d[k - 1] = v
+      d[k] = 255
+    }
+    this.selectMask(growMask(floodMask(sample, x, y, 0, true), 1), mode, 'Island')
+  }
+
+  /** Select > Colour Range: every pixel near a colour, across the image (GIMP's By Colour). */
+  selectColorRange(color: string, tolerance: number, mode: SelMode): void {
+    const doc = this.doc
+    if (!doc) return
+    this.compositeNow()
+    const src = ctx2d(this.regionView ? this.regionCanvas : this.liveryCanvas, true).getImageData(0, 0, doc.width, doc.height)
+    const [r, g, b] = parseColor(color)
+    const out = new ImageData(doc.width, doc.height)
+    const s = src.data
+    const o = out.data
+    for (let i = 0; i < s.length; i += 4) {
+      const dd = Math.max(Math.abs(s[i] - r), Math.abs(s[i + 1] - g), Math.abs(s[i + 2] - b))
+      // Soft edge over the last quarter of the tolerance.
+      const t = tolerance <= 0 ? (dd === 0 ? 1 : 0) : Math.min(1, Math.max(0, (tolerance - dd) / Math.max(1, tolerance * 0.25)))
+      o[i] = o[i + 1] = o[i + 2] = 255
+      o[i + 3] = t * 255
+    }
+    const c = createCanvas(doc.width, doc.height)
+    ctx2d(c).putImageData(out, 0, 0)
+    this.selectMask(c, mode, 'Colour range')
+  }
+
+  /** The active layer's opaque pixels as the selection (GIMP's Alpha to Selection). */
+  selectLayerAlpha(mode: SelMode = 'replace'): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a || !this.compositor) return
+    const c = createCanvas(doc.width, doc.height)
+    if (a.kind === 'pixel') {
+      const g = ctx2d(c)
+      g.drawImage(a.canvas, a.x, a.y)
+      g.globalCompositeOperation = 'source-in'
+      g.fillStyle = '#fff'
+      g.fillRect(0, 0, doc.width, doc.height)
+    } else this.compositor.renderSingle(a, c)
+    this.selectMask(c, mode, 'Layer transparency')
+  }
+
+  /** Select > Feather, Grow, Shrink, Border, Smooth. */
+  modifySelection(op: SelectModifyOp, px: number): void {
+    const doc = this.doc
+    const sel = this.selection
+    if (!doc || !sel) return
+    const run = (): void => {
+      const m = sel.mask()
+      const out =
+        op === 'feather' ? featherMask(m, px) : op === 'grow' ? growMask(m, px) : op === 'shrink' ? growMask(m, -px) : op === 'border' ? borderMask(m, px) : smoothMask(m, px)
+      const next = Selection.fromMask(doc.width, doc.height, out)
+      this.selection = next.isEmpty() ? null : next
+    }
+    void this.run('Changing the selection...', async () => run())
+  }
+
+  selectAll(): void {
+    if (!this.doc) return
+    this.selection = Selection.all(this.doc.width, this.doc.height)
+    this.emit()
+  }
+
+  deselect(): void {
+    this.selection = null
+    this.emit()
+  }
+
+  invertSelection(): void {
+    if (!this.selection) return
+    this.selection = this.selection.invert()
+    this.emit()
+  }
+
+  /** Clears (or fills) the selected area of the active layer. */
+  editSelection(mode: 'clear' | 'fill'): void {
+    const doc = this.doc
+    if (!doc) return
+    const sel = this.selection ?? (mode === 'fill' ? Selection.all(doc.width, doc.height) : null)
+    if (!sel) {
+      if (mode === 'clear') this.deleteLayer()
+      return
+    }
+    const t = this.editTarget()
+    if (!t) return
+    const edit = new PixelEdit(doc, t.layer, t.which)
+    const g = ctx2d(edit.canvas)
+    const cover = sel.mask()
+    g.save()
+    g.translate(-edit.ox, -edit.oy)
+    if (t.which === 'mask') {
+      g.globalCompositeOperation = 'destination-out'
+      g.drawImage(cover, 0, 0)
+      if (mode === 'fill') {
+        g.globalCompositeOperation = 'lighter'
+        g.globalAlpha = luminanceOf(this.fg)
+        g.drawImage(cover, 0, 0)
+      }
+    } else if (mode === 'clear') {
+      g.globalCompositeOperation = 'destination-out'
+      g.drawImage(cover, 0, 0)
+    } else {
+      const fill = createCanvas(doc.width, doc.height)
+      const fg = ctx2d(fill)
+      fg.drawImage(cover, 0, 0)
+      fg.globalCompositeOperation = 'source-in'
+      fg.fillStyle = this.fg
+      fg.fillRect(0, 0, doc.width, doc.height)
+      g.globalCompositeOperation = t.layer.lockAlpha ? 'source-atop' : 'source-over'
+      g.drawImage(fill, 0, 0)
+    }
+    g.restore()
+    edit.markAll()
+    const e = edit.commit(mode === 'clear' ? 'Clear' : 'Fill', () => doc.changed('pixels', t.layer))
+    if (e) this.history.push(e)
+    doc.changed('pixels', t.layer)
+  }
+
+  copy(merged = false): void {
+    const doc = this.doc
+    if (!doc) return
+    this.compositeNow()
+    const sel = this.selection ?? Selection.all(doc.width, doc.height)
+    const r = sel.bounds()
+    const src = createCanvas(doc.width, doc.height)
+    const g = ctx2d(src)
+    const a = this.activeLayer
+    if (merged) g.drawImage(this.liveryCanvas, 0, 0)
+    else if (a?.kind === 'pixel') g.drawImage(a.canvas, a.x, a.y)
+    else return this.toast('Copy needs a pixel layer (or Copy Merged).', 'error')
+    g.globalCompositeOperation = 'destination-in'
+    g.drawImage(sel.mask(), 0, 0)
+    // A whole logo layer is copied with its original, so the copy stays sharp too.
+    const whole = !this.selection && !merged && a?.kind === 'pixel' && a.source
+    this.clipboard = { canvas: crop(src, r), x: r.x, y: r.y, source: whole ? a.source : undefined, name: a?.name }
+    this.toast(merged ? 'Copied merged' : 'Copied', 'info', 1500)
+    // Other apps get the pixels too.
+    const clip = this.clipboard.canvas
+    clip.toBlob(async (b) => {
+      if (b && this.clipboard?.canvas === clip) await window.api.writeClipboardImage(new Uint8Array(await b.arrayBuffer())).catch(() => undefined)
+    }, 'image/png')
+  }
+
+  /**
+   * Pastes what another app copied (an SVG, an image, image files) as a logo, or else the
+   * app's own copy in place. With no document open, a copied image becomes a new one.
+   */
+  async paste(): Promise<void> {
+    let ext: Awaited<ReturnType<typeof window.api.readClipboard>> = { kind: 'none' }
+    try {
+      ext = await window.api.readClipboard()
+    } catch {
+      ext = { kind: 'none' }
+    }
+    if (ext.kind === 'files') {
+      for (const p of ext.paths) {
+        const f = await window.api.readFile(p)
+        if (this.doc && LOGO_EXTS.includes(extOf(p))) await this.placeImage(p, f.data)
+        else if (!this.doc && DOC_EXTS.includes(extOf(p))) await this.openFileData(p, f.data)
+      }
+      return
+    }
+    if (ext.kind === 'svg' || ext.kind === 'image') {
+      const name = ext.kind === 'svg' ? 'Pasted logo.svg' : 'Pasted image.png'
+      if (!this.doc) {
+        if (ext.kind === 'svg') return this.openFileData(name, ext.data)
+        const c = await decodeImage('x.png', ext.data)
+        this.newBlank(c.width, c.height, 'transparent', 'image')
+        const l = this.activeLayer
+        if (l?.kind === 'pixel') {
+          l.canvas = c
+          l.name = 'Pasted image'
+          this.doc!.dirty = false
+          this.doc!.changed('pixels', l)
+        }
+        return
+      }
+      await this.run('Pasting...', async () => {
+        const src = await sourceFromFile(name, ext.data)
+        this.placeSource(src, ext.kind === 'svg' ? 'Pasted logo' : 'Pasted image', { label: 'Paste', transform: true })
+      })
+      return
+    }
+    const c = this.clipboard
+    if (!c || !this.doc) return
+    if (c.source) {
+      this.placeSource(c.source, `${c.name ?? 'Logo'} copy`, { at: [c.source.xf.tx, c.source.xf.ty], transform: false, label: 'Paste' })
+      // Same size and turn as the copied logo.
+      const l = this.activeLayer
+      if (l?.kind === 'pixel') {
+        renderInto(l, c.source, this.doc)
+        this.doc.changed('pixels', l)
+      }
+      return
+    }
+    this.newLayer('Pasted', cloneCanvas(c.canvas), c.x, c.y, 'Paste')
+  }
+
+  layerViaCopy(): void {
+    this.copy(false)
+    if (this.clipboard) this.newLayer(`${this.activeLayer?.name ?? 'Layer'} copy`, cloneCanvas(this.clipboard.canvas), this.clipboard.x, this.clipboard.y, 'Layer Via Copy')
+  }
+
+  // ---------------------------------------------------------------- files
+
+  async run<T>(label: string, fn: () => Promise<T>): Promise<T | undefined> {
+    this.busy = label
+    this.emit()
+    await yieldUi()
+    try {
+      return await fn()
+    } catch (err) {
+      console.error(err)
+      this.toast(`${label.replace(/\.+$/, '')} failed: ${(err as Error).message}`, 'error', 8000)
+      return undefined
+    } finally {
+      this.busy = null
+      this.emit()
+    }
+  }
+
+  async confirmDiscard(): Promise<boolean> {
+    if (!this.doc?.dirty) return true
+    const r = await window.api.message({
+      type: 'warning',
+      message: `Save changes to "${this.doc.name}" before closing it?`,
+      buttons: ['Save', "Don't Save", 'Cancel'],
+      defaultId: 0,
+      cancelId: 2
+    })
+    if (r.response === 2) return false
+    if (r.response === 0) return await this.save(false)
+    return true
+  }
+
+  async openDialog(kind = 'livery'): Promise<void> {
+    const defaultPath = kind === 'template' ? (this.app?.templatesFolder ?? undefined) : undefined
+    const f = await window.api.openFile(kind === 'template' ? 'psd' : 'livery', defaultPath)
+    if (!f) return
+    await this.openFileData(f.path, f.data)
+  }
+
+  async openPath(path: string): Promise<void> {
+    const ext = extOf(path)
+    if (MODEL_EXTS.includes(ext)) return this.loadModelPath(path)
+    const f = await window.api.readFile(path)
+    await this.openFileData(path, f.data)
+  }
+
+  private async openFileData(path: string, data: Uint8Array): Promise<void> {
+    const ext = extOf(path)
+    if (MODEL_EXTS.includes(ext)) return this.loadModelPath(path)
+    if (!DOC_EXTS.includes(ext)) return this.toast(`Can't open .${ext} files.`, 'error')
+    if (!(await this.confirmDiscard())) return
+    if (ext === 'svg') {
+      await this.run(`Opening ${baseName(path)}...`, () => this.openSvgDocument(path, data))
+      await window.api.addRecent(path)
+      return
+    }
+    await this.run(`Opening ${baseName(path)}...`, async () => {
+      const doc = await openDocument(path, data)
+      if (ext !== 'psd' && ext !== 'psb') doc.path = null
+      this.setDocument(doc)
+      await window.api.addRecent(path)
+      if (ext === 'psd' || ext === 'psb') {
+        if (this.app && !this.app.templatesFolder) void this.saveAppSettings({ templatesFolder: dirName(path) })
+      }
+      await this.autoModelFor(doc)
+      if (doc.game === 'lmu' && !doc.regionRoot() && (ext === 'psd' || ext === 'psb')) this.toast('This file has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
+    })
+    this.app = await window.api.getSettings()
+    this.emit()
+  }
+
+  /** Loads the model linked to this template, if one is. */
+  private async autoModelFor(doc: LiveryDocument): Promise<void> {
+    const profiles = this.app?.carProfiles ?? {}
+    const key = templateKey(doc.name)
+    const p = Object.values(profiles).find((pr) => pr.templates.some((t) => templateKey(t) === key))
+    if (p?.modelPath && (await window.api.exists(p.modelPath))) {
+      if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
+    }
+  }
+
+  async placeImageDialog(): Promise<void> {
+    const f = await window.api.openFile('image')
+    if (!f) return
+    await this.placeImage(f.path, f.data)
+  }
+
+  async placeImage(path: string, data: Uint8Array): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const fileName = path.split(/[\\/]/).pop() || path
+    await this.run(`Placing ${fileName}...`, async () => {
+      const src = await sourceFromFile(fileName, data)
+      this.placeSource(src, baseName(fileName))
+    })
+  }
+
+  /**
+   * Adds a logo layer that keeps its original. A raster file comes in at 100% (fitted inside
+   * the document if it is bigger); an SVG at its own size, scaled up to a quarter of the
+   * document if it is small. With a selection, the logo is fitted into it.
+   */
+  placeSource(src: LayerSource, name: string, opts: { at?: [number, number]; transform?: boolean; label?: string } = {}): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    this.commitTransform()
+    const w = src.width
+    const h = src.height
+    let k = 1
+    const sel = this.selection?.bounds()
+    if (sel && sel.w >= 4 && sel.h >= 4 && !opts.at) {
+      k = Math.min(sel.w / w, sel.h / h)
+      if (src.kind !== 'svg') k = Math.min(1, k)
+    } else {
+      const short = Math.min(doc.width, doc.height)
+      if (src.kind === 'svg' && Math.max(w, h) < short * 0.25) k = (short * 0.25) / Math.max(w, h)
+      const fit = Math.min((doc.width * 0.9) / w, (doc.height * 0.9) / h)
+      if (fit < k) k = fit
+    }
+    // An SVG gets a whole number of pixels on its long side.
+    if (src.kind === 'svg' && k !== 1) {
+      const long = Math.max(w, h)
+      k = Math.max(1, Math.round(long * k)) / long
+    }
+    const [cx, cy] = opts.at ?? (sel && sel.w >= 4 && sel.h >= 4 ? [sel.x + sel.w / 2, sel.y + sel.h / 2] : [doc.width / 2, doc.height / 2])
+    // The box's top-left corner sits on a pixel corner.
+    const bw = w * k
+    const bh = h * k
+    const placed: LayerSource = { ...src, xf: { tx: Math.round(cx - bw / 2) + bw / 2, ty: Math.round(cy - bh / 2) + bh / 2, sx: k, sy: k, rot: 0, skew: 0 } }
+    const layer = makePixelLayer(name || 'Logo', createCanvas(1, 1))
+    renderInto(layer, placed, doc)
+    this.structural(opts.label ?? 'Place Logo', () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    doc.changed('pixels', layer)
+    if (k !== 1) this.toast(`Placed at ${Math.round(k * 1000) / 10}%`, 'info', 2500)
+    if (opts.transform !== false) this.beginTransform()
+    return layer
+  }
+
+  /** Opens an SVG as a new document the size of the drawing (at least 1024 px on its long side). */
+  private async openSvgDocument(path: string, data: Uint8Array): Promise<void> {
+    const fileName = path.split(/[\\/]/).pop() || path
+    const src = await sourceFromFile(fileName, data)
+    const k = Math.max(1, 1024 / Math.max(src.width, src.height))
+    const w = Math.max(1, Math.ceil(src.width * k))
+    const h = Math.max(1, Math.ceil(src.height * k))
+    const doc = new LiveryDocument(w, h, baseName(fileName))
+    doc.game = 'image'
+    const layer = makePixelLayer(baseName(fileName), createCanvas(1, 1))
+    renderInto(layer, { ...src, xf: { tx: w / 2, ty: h / 2, sx: (w / src.width), sy: (h / src.height), rot: 0, skew: 0 } }, doc)
+    doc.root.children = [layer]
+    doc.dirty = false
+    this.setDocument(doc)
+    this.activeId = layer.id
+    this.layout = '2d'
+    this.emit()
+  }
+
+  async dropFiles(paths: string[]): Promise<void> {
+    for (const p of paths) {
+      const ext = extOf(p)
+      if (MODEL_EXTS.includes(ext)) await this.loadModelPath(p)
+      else if (this.doc && LOGO_EXTS.includes(ext)) {
+        const f = await window.api.readFile(p)
+        await this.placeImage(p, f.data)
+      } else if (DOC_EXTS.includes(ext)) await this.openPath(p)
+    }
+  }
+
+  newDemo = async (): Promise<void> => {
+    if (!(await this.confirmDiscard())) return
+    await this.run('Building the demo car...', async () => {
+      const { doc, model } = buildDemoSetup()
+      this.setDocument(doc)
+      this.demoDoc = true
+      this.applyModel(model, true, 0, 'Demo prototype', null, 'built-in')
+    })
+  }
+
+  newBlank(w: number, h: number, color: string, game: Game = 'lmu'): void {
+    const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : 'Untitled')
+    doc.game = game
+    if (game === 'image') {
+      // A plain image: a Background layer of the colour (none when transparent) and an empty layer.
+      const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
+      doc.root.children = [layer]
+      if (color !== 'transparent') {
+        const bgc = createCanvas(w, h)
+        const g = ctx2d(bgc)
+        g.fillStyle = color
+        g.fillRect(0, 0, w, h)
+        doc.root.children.unshift(makePixelLayer('Background', bgc))
+      }
+      doc.dirty = false
+      this.setDocument(doc)
+      this.activeId = layer.id
+      this.emit()
+      return
+    }
+    const [r, g, b] = parseColor(color)
+    const base = makeFill('Base colour', r, g, b)
+    let material: GroupLayer
+    if (game === 'iracing') {
+      const [sr, sg, sb] = DEFAULT_SPEC
+      material = makeGroup('Spec map', [makeFill('Spec base (gloss paint)', sr, sg, sb), makePixelLayer('Spec paint', createCanvas(1, 1))])
+      material.role = 'spec'
+    } else {
+      material = makeGroup('Region', [makeFill('Region 0 (black, base paint)', 0, 0, 0)])
+      material.role = 'region'
+    }
+    material.visible = false
+    material.open = false
+    const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
+    doc.root.children = [base, layer, material]
+    this.setDocument(doc)
+    this.activeId = layer.id
+    this.emit()
+  }
+
+  createRegionGroup(): void {
+    const doc = this.doc
+    if (!doc) return
+    if (doc.regionRoot()) {
+      this.toast('The document already has a Region group.', 'info')
+      return
+    }
+    const region = makeGroup('Region', [makeFill('Region 0 (black, base paint)', 0, 0, 0), makePixelLayer('Region paint', createCanvas(1, 1))])
+    region.role = 'region'
+    this.structural('Create Region Group', () => {
+      doc.root.children.push(region)
+      this.activeId = region.children[1].id
+    })
+    this.toast('Paint the Region group with pure red, green, blue or white. Black is the base paint.', 'info', 7000)
+  }
+
+  /** Saves the PSD; `also` gets the saved bytes (a named version keeps a copy of them). */
+  async save(saveAs: boolean, also?: (bytes: Uint8Array) => Promise<void>): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    this.commitTransform()
+    let path = doc.path
+    if (saveAs || !path || !/\.psd$/i.test(path)) {
+      const from = this.templateOrigin
+      const name = from ? this.lmuDefaultName() : doc.name
+      path = await window.api.saveDialog(`${name}.psd`, [{ name: 'Photoshop', extensions: ['psd'] }], doc.path ? dirName(doc.path) : from ? undefined : (this.app?.templatesFolder ?? undefined))
+      if (!path) return false
+    }
+    const target = path
+    const ok = await this.run(`Saving ${baseName(target)}...`, async () => {
+      const bytes = exportPsd(doc, this.viewComposite())
+      // Ignore our own write in follow mode.
+      this.followReloading = true
+      await window.api.writeFile(target, bytes)
+      setTimeout(() => (this.followReloading = false), 2500)
+      doc.path = target
+      doc.name = baseName(target)
+      this.templateOrigin = null
+      doc.dirty = false
+      void window.api.setDirty(false)
+      void window.api.addRecent(target)
+      this.updateTitle()
+      if (this.versionsFolder !== versionsFolder(target)) await this.loadVersions()
+      if (also) await also(bytes)
+      else this.toast(`Saved ${baseName(target)}.psd`, 'ok')
+      return true
+    })
+    if (ok && this.app?.autoExportOnSave) {
+      if (doc.game === 'iracing' && this.app.lastIracingExport) await this.exportIracingQuick()
+      else if (doc.game === 'lmu' && this.app.exportFolder && this.app.lastExportName) await this.exportLmuQuick()
+    }
+    return !!ok
+  }
+
+  // ---------------------------------------------------------------- export check
+
+  private coverCache: { key: string; cover: Uint8Array } | null = null
+  private partIds: { doc: LiveryDocument; v: number; ids: Set<number> } | null = null
+
+  /** True for LMU template parts the export check watches (number plates, Levels, carbon, stickers). */
+  isTemplatePart(layer: Layer): boolean {
+    const doc = this.doc
+    if (!doc || doc.game !== 'lmu' || !doc.templateMarks) return false
+    const c = this.partIds
+    if (!c || c.doc !== doc || c.v !== doc.version) this.partIds = { doc, v: doc.version, ids: new Set(templateParts(doc).map((p) => p.layer.id)) }
+    return this.partIds!.ids.has(layer.id)
+  }
+
+  /** What could go wrong in the sim with this export. */
+  exportChecks(opts: { game: 'lmu' | 'iracing'; size: number; snap?: boolean; spec?: boolean }): ExportCheck[] {
+    const doc = this.doc
+    if (!doc) return []
+    this.commitTransform()
+    this.compositeNow()
+    // The built-in demo car only fits the demo template.
+    const fits = !!this.model && (this.demoDoc || this.model.format !== 'built-in')
+    const surf = fits ? this.decalSurface() : null
+    let cover: Uint8Array | null = null
+    if (surf) {
+      const key = `${surf.key}|${doc.width}x${doc.height}`
+      if (this.coverCache?.key !== key) this.coverCache = { key, cover: uvCover(surf.uv, surf.count, doc.width, doc.height, 512) }
+      cover = this.coverCache.cover
+    }
+    let stale = 0
+    for (const { layer } of doc.walk()) if (layer.kind === 'pixel' && layer.source?.decal?.stale && layer.visible) stale++
+    const material = opts.game === 'iracing' ? doc.specRoot() : doc.regionRoot()
+    return runExportChecks({
+      doc,
+      game: opts.game,
+      livery: this.liveryCanvas,
+      region: material && this.hasRegion ? this.regionCanvas : null,
+      size: opts.size,
+      snap: opts.snap ?? true,
+      spec: opts.spec ?? false,
+      cover,
+      coverSize: 512,
+      staleLogos: stale
+    })
+  }
+
+  /** Takes the template parts as they are now as intended. */
+  acceptTemplateChanges(): void {
+    const doc = this.doc
+    if (!doc) return
+    doc.templateMarks = markTemplate(doc)
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.updateTitle()
+    this.toast('The template parts as they are now are kept as the reference.', 'ok')
+    this.emit()
+  }
+
+  /** After a quick export (no dialog): a toast for anything the check warns about. */
+  private warnAfterExport(opts: { game: 'lmu' | 'iracing'; size: number; snap?: boolean; spec?: boolean }): void {
+    const warns = this.exportChecks(opts).filter((c) => c.level === 'warn')
+    if (warns.length) this.toast(`Export check: ${warns[0].text}${warns.length > 1 ? ` (and ${warns.length - 1} more: see the export window)` : ''}`, 'error', 9000)
+  }
+
+  lmuDefaultName(): string {
+    const n = this.doc?.name ?? 'livery'
+    return n.replace(/^template_?/i, '').replace(/[^\w\- ]+/g, '').trim() || 'livery'
+  }
+
+  /** The livery and region map as LMU reads them, from the current composite. */
+  private lmuBytes(size: number, snap: boolean): { livery: Uint8Array; region: Uint8Array | null } {
+    const livery = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 32, opaque: true })
+    let region: Uint8Array | null = null
+    if (this.hasRegion) {
+      const img = canvasRgba(scaledCanvas(this.regionCanvas, size, size))
+      region = writeTga(snap ? quantizeRegion(img) : img, { bits: 32, opaque: true })
+    }
+    return { livery, region }
+  }
+
+  /** Writes <name>.tga and <name>_region.tga where LMU reads them. */
+  async exportLmu(folder: string, name: string, size: number, snap: boolean): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    await this.run('Exporting to LMU...', async () => {
+      this.compositeNow()
+      const { livery: liveryBytes, region: regionBytes } = this.lmuBytes(size, snap)
+      const res = await window.api.exportLmu({ folder, baseName: name, livery: liveryBytes, region: regionBytes })
+      await this.saveAppSettings({ exportFolder: folder, lastExportName: name, exportSize: size as 4096 | 2048, snapRegionColors: snap })
+      this.toast(`Exported ${baseName(res.liveryPath)}.tga${res.regionPath ? ` and ${baseName(res.regionPath)}.tga` : ' (no region map in this file)'} at ${fmtTime()}. Press RELOAD in LMU's showroom.`, 'ok', 7000)
+    })
+  }
+
+  async exportLmuQuick(): Promise<void> {
+    const a = this.app
+    if (!this.doc) return
+    if (!a?.exportFolder || !a.lastExportName) {
+      this.dialog = 'export-lmu'
+      this.emit()
+      return
+    }
+    await this.exportLmu(a.exportFolder, a.lastExportName, a.exportSize ?? 4096, a.snapRegionColors ?? true)
+    this.warnAfterExport({ game: 'lmu', size: a.exportSize ?? 4096, snap: a.snapRegionColors ?? true })
+  }
+
+  async exportImage(which: 'livery' | 'region' | 'view', format: ImageFormat, size: number, quality: number): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    this.compositeNow()
+    const ext = format === 'jpg' ? 'jpg' : format
+    const suffix = which === 'region' ? '_region' : ''
+    const path = await window.api.saveDialog(`${this.lmuDefaultName()}${suffix}.${ext}`, [{ name: format.toUpperCase(), extensions: [ext] }], this.app?.exportFolder ?? undefined)
+    if (!path) return
+    await this.run('Exporting image...', async () => {
+      let src: HTMLCanvasElement
+      if (which === 'region') {
+        src = scaledCanvas(this.regionCanvas, size, size)
+      } else if (which === 'view') {
+        src = scaledCanvas(this.viewComposite(), size, Math.round((size * doc.height) / doc.width))
+      } else src = scaledCanvas(this.liveryCanvas, size, Math.round((size * doc.height) / doc.width))
+      let bytes: Uint8Array
+      if (which === 'region' && format === 'tga') bytes = writeTga(quantizeRegion(canvasRgba(src)), { bits: 32, opaque: true })
+      else bytes = await encodeCanvas(src, format, quality)
+      await window.api.writeFile(path, bytes)
+      this.toast(`Exported ${path.split(/[\\/]/).pop()}`, 'ok')
+    })
+  }
+
+  async screenshot3D(): Promise<void> {
+    if (!this.viewer) return
+    const path = await window.api.saveDialog(`${this.lmuDefaultName()}_3d.png`, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined)
+    if (!path) return
+    const url = this.viewer.screenshot(3840, 2160)
+    const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
+    await window.api.writeFile(path, bytes)
+    this.toast('Saved the 3D view', 'ok')
+  }
+
+  /** Renders the car from several sides with the flat livery and a header, and saves it as a PNG. */
+  async exportApprovalSheet(o: SheetOptions, to?: string): Promise<boolean> {
+    const doc = this.doc
+    const v = this.viewer
+    if (!doc) return false
+    if (!v || !v.modelObject) {
+      if (o.views.length) {
+        this.toast('Open the 3D view (2D + 3D or 3D) to render the car.', 'error', 6000)
+        return false
+      }
+    }
+    const name = `${this.lmuDefaultName()}${o.version.trim() ? '_' + o.version.trim().replace(/[^\w.-]+/g, '') : ''}_sheet.png`
+    const path = to ?? (await window.api.saveDialog(name, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined))
+    if (!path) return false
+    let ok = false
+    await this.run('Rendering the approval sheet...', async () => {
+      this.commitTransform()
+      this.compositeNow()
+      this.flush3D()
+      const L = sheetLayout(o)
+      const renders = v && o.views.length ? v.renderViews(o.views, L.tileW, L.tileH) : []
+      const sheet = composeSheet(o, renders, o.texture ? this.liveryCanvas : null, this.app?.background3D ?? '#2a2c31')
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
+      this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- named versions
+
+  /** Named versions of the open file, oldest first. */
+  versions: VersionEntry[] = []
+  versionsFolder: string | null = null
+  /** What the Compare window shows first. */
+  compareWith: { a: VersionRef; b: VersionRef } | null = null
+  private versionImages = new Map<string, VersionImages>()
+  private thumbUrls = new Map<string, string>()
+
+  async loadVersions(): Promise<void> {
+    const path = this.doc?.path
+    const folder = path && /\.psd$/i.test(path) ? versionsFolder(path) : null
+    if (folder !== this.versionsFolder) {
+      for (const url of this.thumbUrls.values()) URL.revokeObjectURL(url)
+      this.thumbUrls.clear()
+      this.versionImages.clear()
+    }
+    this.versionsFolder = folder
+    this.versions = folder ? await readVersions(folder) : []
+    this.emit()
+  }
+
+  /** The label a new version gets unless one is typed: v1, then the last one's number plus one. */
+  nextVersionLabel(): string {
+    const last = this.versions[this.versions.length - 1]
+    if (!last) return 'v1'
+    const next = nextVersion(last.label)
+    return next !== last.label ? next : `v${this.versions.length + 1}`
+  }
+
+  versionLabel(ref: VersionRef): string {
+    return ref === 'now' ? 'Current' : (this.versions.find((e) => e.n === ref)?.label ?? `#${ref}`)
+  }
+
+  versionFile(file: string): string {
+    return joinPath(this.versionsFolder!, file)
+  }
+
+  /** Saves the file, and keeps a copy of it under this name in the versions folder beside it. */
+  async saveVersion(label: string, note = ''): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const name = label.trim() || this.nextVersionLabel()
+    let saved: VersionEntry | null = null
+    const ok = await this.save(false, async (bytes) => {
+      const folder = versionsFolder(doc.path!)
+      const list = await readVersions(folder)
+      const n = list.reduce((m, e) => Math.max(m, e.n), 0) + 1
+      const stem = versionStem(n, name)
+      const e: VersionEntry = {
+        n,
+        label: name,
+        note: note.trim(),
+        date: new Date().toISOString(),
+        psd: `${stem}.psd`,
+        livery: `${stem} livery.png`,
+        thumb: `${stem} thumb.png`,
+        width: doc.width,
+        height: doc.height,
+        game: doc.game,
+        layers: layerMarks(doc)
+      }
+      await window.api.writeFile(joinPath(folder, e.psd), bytes)
+      await window.api.writeFile(joinPath(folder, e.livery), await encodeCanvas(this.liveryCanvas, 'png'))
+      if (this.hasRegion) {
+        e.region = `${stem} region.png`
+        await window.api.writeFile(joinPath(folder, e.region), await encodeCanvas(this.regionCanvas, 'png'))
+      }
+      await window.api.writeFile(joinPath(folder, e.thumb), await encodeCanvas(this.versionThumb(), 'png'))
+      list.push(e)
+      await writeVersions(folder, list)
+      this.versionsFolder = folder
+      this.versions = list
+      saved = e
+    })
+    if (ok && saved) this.toast(`Saved ${baseName(doc.path!)}.psd and version "${name}".`, 'ok')
+    this.emit()
+    return ok && !!saved
+  }
+
+  /** The car from the front three-quarter view when one is loaded, else the flat livery. */
+  private versionThumb(): HTMLCanvasElement {
+    const v = this.viewer
+    if (v?.modelObject && this.doc?.game !== 'image') {
+      this.flush3D()
+      const [r] = v.renderViews(['front34'], 384, 216)
+      if (r) return r
+    }
+    const src = this.liveryCanvas
+    const k = Math.min(1, 256 / Math.max(src.width, src.height))
+    return scaledCanvas(src, Math.max(1, Math.round(src.width * k)), Math.max(1, Math.round(src.height * k)))
+  }
+
+  /** A version's thumbnail as an object URL (null when its file is gone). */
+  async versionThumbUrl(e: VersionEntry): Promise<string | null> {
+    const path = this.versionFile(e.thumb)
+    const hit = this.thumbUrls.get(path)
+    if (hit) return hit
+    if (!(await window.api.exists(path))) return null
+    const f = await window.api.readFile(path)
+    const url = URL.createObjectURL(new Blob([f.data as BlobPart], { type: 'image/png' }))
+    this.thumbUrls.set(path, url)
+    return url
+  }
+
+  /** Replaces the open file with a version. The file on disk is left as it is until it is saved. */
+  async restoreVersion(n: number): Promise<boolean> {
+    const doc = this.doc
+    const e = this.versions.find((x) => x.n === n)
+    if (!doc || !e || !doc.path) return false
+    const r = await window.api.message({
+      type: 'question',
+      message: `Go back to "${e.label}"?`,
+      detail: 'The open file is replaced by this version. The file on disk stays as it is until you save.',
+      buttons: ['Go Back', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1
+    })
+    if (r.response !== 0) return false
+    if (!(await this.confirmDiscard())) return false
+    const path = doc.path
+    const name = doc.name
+    const ok = await this.run(`Opening ${e.label}...`, async () => {
+      const f = await window.api.readFile(this.versionFile(e.psd))
+      const d = await openDocument(this.versionFile(e.psd), f.data)
+      d.path = path
+      d.name = name
+      d.dirty = true
+      this.setDocument(d, true)
+      this.toast(`Back to "${e.label}". Save to keep it.`, 'ok')
+      return true
+    })
+    return !!ok
+  }
+
+  /** Moves a version's files to the trash and takes it off the list. */
+  async removeVersion(n: number): Promise<boolean> {
+    const folder = this.versionsFolder
+    const e = this.versions.find((x) => x.n === n)
+    if (!folder || !e) return false
+    const bin = /Windows/i.test(navigator.userAgent) ? 'Recycle Bin' : 'Trash'
+    const r = await window.api.message({
+      type: 'warning',
+      message: `Remove version "${e.label}"?`,
+      detail: `Its PSD and pictures go to the ${bin}.`,
+      buttons: ['Remove', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1
+    })
+    if (r.response !== 0) return false
+    const files = [e.psd, e.livery, e.region, e.thumb].filter((f): f is string => !!f).map((f) => joinPath(folder, f))
+    for (const f of files) if (await window.api.exists(f)) await window.api.trashFile(f)
+    if (await window.api.exists(joinPath(folder, e.psd))) {
+      this.toast(`Couldn't move "${e.label}" to the ${bin}.`, 'error', 7000)
+      return false
+    }
+    const list = (await readVersions(folder)).filter((x) => x.n !== n)
+    await writeVersions(folder, list)
+    this.versions = list
+    this.versionImages.delete(`${folder}|${n}`)
+    this.emit()
+    return true
+  }
+
+  showVersionFile(n: number): void {
+    const e = this.versions.find((x) => x.n === n)
+    if (e) void window.api.showItem(this.versionFile(e.psd))
+  }
+
+  openCompare(a?: VersionRef, b?: VersionRef): void {
+    if (!this.doc) return
+    if (!this.versions.length) {
+      this.toast('No versions of this file yet. Save one with File > Save Version.', 'info', 6000)
+      return
+    }
+    this.commitTransform()
+    this.compareWith = { a: a ?? this.versions[this.versions.length - 1].n, b: b ?? 'now' }
+    this.dialog = 'compare'
+    this.emit()
+  }
+
+  /** A version's flat livery and material map; for 'now', the open file's. */
+  async loadVersionImages(ref: VersionRef): Promise<VersionImages | null> {
+    if (ref === 'now') {
+      this.compositeNow()
+      return { livery: this.liveryCanvas, region: this.hasRegion ? this.regionCanvas : null }
+    }
+    const e = this.versions.find((x) => x.n === ref)
+    if (!e || !this.versionsFolder) return null
+    const key = `${this.versionsFolder}|${ref}`
+    const hit = this.versionImages.get(key)
+    if (hit) return hit
+    const load = async (file?: string): Promise<HTMLCanvasElement | null> => {
+      if (!file) return null
+      const path = this.versionFile(file)
+      if (!(await window.api.exists(path))) return null
+      const f = await window.api.readFile(path)
+      return decodeImage(path, f.data)
+    }
+    const livery = await load(e.livery)
+    if (!livery) return null
+    const out = { livery, region: await load(e.region) }
+    // Each is a full-size picture: keep the last few.
+    if (this.versionImages.size >= 4) this.versionImages.delete(this.versionImages.keys().next().value!)
+    this.versionImages.set(key, out)
+    return out
+  }
+
+  versionMarks(ref: VersionRef): LayerMarks | null {
+    if (ref === 'now') return this.doc ? layerMarks(this.doc) : null
+    return this.versions.find((x) => x.n === ref)?.layers ?? null
+  }
+
+  /** Layer changes from a to b. */
+  versionChanges(a: VersionRef, b: VersionRef): LayerChange[] | null {
+    const ma = this.versionMarks(a)
+    const mb = this.versionMarks(b)
+    return ma && mb ? diffLayers(ma, mb) : null
+  }
+
+  /** Renders the car painted with the given livery; the open file's paint goes back on after. */
+  renderCarWith(img: VersionImages, views: CameraView[], width: number, height: number): HTMLCanvasElement[] {
+    const v = this.viewer
+    if (!v?.modelObject) return []
+    this.flush3D()
+    const gl = ctx2d(this.texLivery)
+    gl.imageSmoothingQuality = 'high'
+    gl.clearRect(0, 0, this.texLivery.width, this.texLivery.height)
+    gl.drawImage(img.livery, 0, 0, this.texLivery.width, this.texLivery.height)
+    const gr = ctx2d(this.texRegion)
+    gr.fillStyle = this.doc?.game === 'iracing' && !img.region ? `rgb(${DEFAULT_SPEC.join(',')})` : '#000'
+    gr.fillRect(0, 0, this.texRegion.width, this.texRegion.height)
+    if (img.region) gr.drawImage(img.region, 0, 0, this.texRegion.width, this.texRegion.height)
+    v.updateLivery()
+    v.updateRegion()
+    try {
+      return v.renderViews(views, width, height)
+    } finally {
+      this.pending3D = { livery: true, region: true }
+      this.apply3D()
+    }
+  }
+
+  /** Two versions side by side (and their differences) in one PNG. */
+  async exportCompare(a: VersionRef, b: VersionRef, view: CameraView | 'flat', withDiff: boolean): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const la = this.versionLabel(a)
+    const lb = this.versionLabel(b)
+    const clean = (s: string): string => s.replace(/[^\w.-]+/g, '')
+    const path = await window.api.saveDialog(`${doc.name}_${clean(la)}_vs_${clean(lb)}.png`, [{ name: 'PNG', extensions: ['png'] }], this.versionsFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run('Saving the comparison...', async () => {
+      const ia = await this.loadVersionImages(a)
+      const ib = await this.loadVersionImages(b)
+      if (!ia || !ib) throw new Error('a version\'s pictures are missing')
+      const o: SheetOptions = {
+        title: doc.name,
+        subtitle: `${la}  vs  ${lb}`,
+        version: '',
+        designer: this.app?.approvalSheet?.designer ?? '',
+        notes: '',
+        date: today(),
+        views: [],
+        texture: false,
+        tiles: withDiff ? 3 : 2,
+        width: 3840,
+        height: 2160
+      }
+      const L = sheetLayout(o)
+      const bg = this.app?.background3D ?? '#2a2c31'
+      let tiles: HTMLCanvasElement[]
+      let diff: ReturnType<typeof pixelDiff> | null = null
+      if (view === 'flat') {
+        const fb = ib.livery
+        const fa = scaledCanvas(ia.livery, fb.width, fb.height)
+        tiles = [fitInto(fa, L.tileW, L.tileH, '#26282d'), fitInto(fb, L.tileW, L.tileH, '#26282d')]
+        if (withDiff) {
+          diff = pixelDiff(fa, fb)
+          tiles.push(fitInto(diff.image, L.tileW, L.tileH, '#26282d'))
+        }
+      } else {
+        const [ra] = this.renderCarWith(ia, [view], L.tileW, L.tileH)
+        const [rb] = this.renderCarWith(ib, [view], L.tileW, L.tileH)
+        if (!ra || !rb) throw new Error('open the 3D view to render the car')
+        tiles = [ra, rb]
+        if (withDiff) {
+          diff = pixelDiff(ra, rb)
+          tiles.push(diff.image)
+        }
+      }
+      const sheet = composeSheet(o, tiles, null, bg, [la, lb, 'Pixels that differ'])
+      if (diff) {
+        // The free cell lists what changed, layer by layer.
+        const changes = this.versionChanges(a, b)
+        const pct = (diff.changed / diff.total) * 100
+        const lines = [diff.changed ? `${pct < 0.01 ? '<0.01' : pct < 10 ? pct.toFixed(2) : pct.toFixed(1)}% of the pixels differ` : 'No pixels differ', '']
+        if (!changes) lines.push('No layer list for one of these versions.')
+        else if (!changes.length) lines.push('No layer changes.')
+        else for (const c of changes) lines.push(`${c.path}:  ${changeText(c)}`)
+        drawTextTile(sheet, o, 3, 'Changes', lines)
+      }
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- roster
+
+  private rosterRestore: (() => void) | null = null
+  /** The roster row shown in the editor while the roster window is open. */
+  rosterPreviewRow: number | null = null
+
+  rosterFields(): RosterFields | null {
+    return this.doc ? rosterFields(this.doc) : null
+  }
+
+  /** Shows a row's car in 2D and 3D until another row, or none, is picked. */
+  previewRosterRow(r: Roster | null, i: number | null): void {
+    const doc = this.doc
+    if (!doc) return
+    this.rosterRestore?.()
+    this.rosterRestore = null
+    this.rosterPreviewRow = null
+    if (r && i !== null && r.rows[i]) {
+      this.commitTransform()
+      this.rosterRestore = applyRosterRow(doc, r, i)
+      this.rosterPreviewRow = i
+    }
+    this.emit()
+  }
+
+  /** Keeps the table with the file (saved in the PSD). */
+  setRoster(r: Roster | undefined): void {
+    const doc = this.doc
+    if (!doc) return
+    const keep = r && r.rows.length ? r : undefined
+    if (JSON.stringify(keep ?? null) === JSON.stringify(doc.roster ?? null)) return
+    doc.roster = keep
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.emit()
+  }
+
+  /**
+   * One set of files per row: LMU's two TGAs, iRacing's paint and spec map, or a PNG. With a
+   * fleet sheet, also one image of every car from the 3/4 front.
+   */
+  async exportRoster(r: Roster, rows: number[], o: RosterExport, sheetTo?: string): Promise<RosterResult | null> {
+    const doc = this.doc
+    if (!doc) return null
+    this.previewRosterRow(null, null)
+    this.commitTransform()
+    const base = this.lmuDefaultName()
+    const jobs: { i: number; name: string }[] = []
+    const skipped: number[] = []
+    const seen = new Set<string>()
+    for (const i of rows) {
+      let name = o.target === 'iracing' ? iracingRowId(r, i) : lmuRowName(r, i, base)
+      if (!name || (o.target === 'iracing' && seen.has(name))) {
+        skipped.push(i)
+        continue
+      }
+      for (let k = 2, n0 = name; seen.has(name.toLowerCase()); k++) name = `${n0}_${k}`
+      seen.add(name.toLowerCase())
+      jobs.push({ i, name })
+    }
+    if (!jobs.length) {
+      this.toast(o.target === 'iracing' ? 'No row has an iRacing ID (an "id" column, numbers only).' : 'No rows to export.', 'error', 7000)
+      return null
+    }
+    let folder = o.folder
+    if (o.target === 'iracing') {
+      const s = o.iracing!
+      const names = iracingFileNames(s.kind, jobs[0].name)
+      if (names.inCarFolder && !s.carFolder.trim()) {
+        this.toast("Choose the car's paint folder.", 'error', 5000)
+        return null
+      }
+      folder = names.inCarFolder ? joinPath(o.folder, s.carFolder.trim()) : o.folder
+    }
+    if (!folder) {
+      this.toast('Choose a folder to export to.', 'error', 5000)
+      return null
+    }
+    const v = this.viewer?.modelObject ? this.viewer : null
+    let sheetPath: string | null = null
+    if (o.sheet && v) {
+      sheetPath = sheetTo ?? (await window.api.saveDialog(`${base}_roster_sheet.png`, [{ name: 'PNG', extensions: ['png'] }], o.target === 'iracing' ? (this.app?.exportFolder ?? undefined) : folder))
+    }
+    const sheetOpts: SheetOptions = {
+      title: base,
+      subtitle: `${jobs.length} car${jobs.length === 1 ? '' : 's'}  |  ${doc.game === 'iracing' ? 'iRacing' : 'Le Mans Ultimate'}`,
+      version: this.app?.approvalSheet?.version ?? '',
+      designer: this.app?.approvalSheet?.designer ?? '',
+      notes: '',
+      date: today(),
+      views: jobs.map(() => 'front34' as const),
+      texture: false,
+      width: jobs.length > 12 ? 3840 : 1920,
+      height: jobs.length > 12 ? 2160 : 1080
+    }
+    const L = sheetLayout(sheetOpts)
+    const tiles: HTMLCanvasElement[] = []
+    const labels: string[] = []
+    const written: string[] = []
+    const label = `Exporting ${jobs.length} car${jobs.length === 1 ? '' : 's'}...`
+    let done = false
+    await this.run(label, async () => {
+      for (const [n, j] of jobs.entries()) {
+        this.busy = `Exporting car ${n + 1} of ${jobs.length}...`
+        this.emit()
+        await yieldUi()
+        const restore = applyRosterRow(doc, r, j.i)
+        try {
+          this.compositeNow()
+          if (o.target === 'lmu') {
+            const b = this.lmuBytes(o.size, o.snap)
+            const res = await window.api.exportLmu({ folder, baseName: j.name, livery: b.livery, region: b.region })
+            written.push(baseName(res.liveryPath) + '.tga')
+          } else if (o.target === 'iracing') {
+            written.push(...(await this.writeIracingFiles(folder, o.iracing!, j.name)))
+          } else {
+            await window.api.writeFile(joinPath(folder, `${j.name}.png`), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            written.push(`${j.name}.png`)
+          }
+          if (sheetPath && v) {
+            this.flush3D()
+            tiles.push(v.renderViews(['front34'], L.tileW, L.tileH)[0])
+            labels.push(rowLabel(r, j.i))
+          }
+        } finally {
+          restore()
+        }
+      }
+      this.compositeNow()
+      this.flush3D()
+      if (sheetPath && tiles.length) {
+        const sheet = composeSheet(sheetOpts, tiles, null, this.app?.background3D ?? '#2a2c31', labels)
+        await window.api.writeFile(sheetPath, await encodeCanvas(sheet, 'png'))
+      }
+      if (o.target === 'lmu') await this.saveAppSettings({ exportFolder: o.folder, exportSize: o.size as 4096 | 2048, snapRegionColors: o.snap })
+      if (o.target === 'iracing') await this.saveAppSettings({ iracingPaintFolder: o.folder, lastIracingExport: o.iracing! })
+      done = true
+    })
+    if (!done) return null
+    const skip = skipped.length ? ` Skipped row${skipped.length === 1 ? '' : 's'} ${skipped.map((i) => i + 1).join(', ')}: ${o.target === 'iracing' ? 'no iRacing ID, or an ID already used' : 'no name'}.` : ''
+    this.toast(`Exported ${jobs.length} car${jobs.length === 1 ? '' : 's'} (${written.length} files)${sheetPath ? ' and the fleet sheet' : ''} at ${fmtTime()}.${skip}`, skipped.length ? 'error' : 'ok', 9000)
+    return { written, skipped, folder, sheet: sheetPath }
+  }
+
+  // ---------------------------------------------------------------- follow a file
+
+  async followDialog(): Promise<void> {
+    const p = await window.api.pickPath('livery', this.doc?.path ?? this.app?.exportFolder ?? undefined)
+    if (p) await this.startFollow(p)
+  }
+
+  async startFollow(path: string): Promise<void> {
+    const paths = [path]
+    const region = /\.tga$/i.test(path) ? await import('../io/files').then((m) => m.findRegionFile(path)) : null
+    if (region) paths.push(region)
+    await this.openPath(path)
+    await window.api.watchStart(paths)
+    this.followPath = path
+    this.toast(`Following ${baseName(path)}. Save it in Photoshop and the preview updates.`, 'ok', 6000)
+    this.emit()
+  }
+
+  async stopFollow(): Promise<void> {
+    await window.api.watchStop()
+    this.followPath = null
+    this.emit()
+  }
+
+  private async onFollowChanged(paths: string[]): Promise<void> {
+    if (!this.followPath || this.followReloading) return
+    const path = this.followPath
+    try {
+      const f = await window.api.readFile(path)
+      const doc = await openDocument(path, f.data)
+      const activeName = this.activeLayer?.name
+      this.setDocument(doc, true)
+      if (activeName) for (const { layer } of doc.walk()) if (layer.name === activeName) this.activeId = layer.id
+      this.toast(`Updated from ${baseName(paths[0] ?? path)} at ${fmtTime()}`, 'ok', 2500)
+    } catch (err) {
+      this.toast(`Couldn't reload ${baseName(path)}: ${(err as Error).message}`, 'error')
+    }
+  }
+
+  // ---------------------------------------------------------------- Photoshop live link
+
+  private onLiveFrame(h: LiveLinkFrameHeader, pixels: Uint8Array): void {
+    let doc = this.doc
+    const name = `${h.docName} (Photoshop live)`
+    if (!doc || this.liveDocName !== name || doc.width !== h.width || doc.height !== h.height) {
+      doc = new LiveryDocument(h.width, h.height, name)
+      const liv = makePixelLayer('Livery (from Photoshop)', createCanvas(h.width, h.height))
+      const reg = makeGroup('Region', [makePixelLayer('Region (from Photoshop)', createCanvas(h.width, h.height))])
+      reg.role = 'region'
+      reg.visible = false
+      reg.open = false
+      doc.root.children = [liv, reg]
+      this.liveDocName = name
+      this.setDocument(doc)
+    }
+    const target = h.kind === 'region' ? (doc.regionRoot() as GroupLayer).children[0] : doc.root.children[0]
+    if (target.kind !== 'pixel') return
+    const arr = new Uint8ClampedArray(h.width * h.height * 4)
+    arr.set(pixels.subarray(0, arr.length))
+    const img = new ImageData(arr, h.width, h.height)
+    ctx2d(target.canvas).putImageData(img, 0, 0)
+    doc.changed('pixels', target, false)
+  }
+
+  // ---------------------------------------------------------------- 3D model
+
+  useDemoModel(withTemplate: boolean): void {
+    if (withTemplate) {
+      void this.newDemo()
+      return
+    }
+    const { model } = buildDemoSetup()
+    this.applyModel(model, true, 0, 'Demo prototype', null, 'built-in')
+  }
+
+  async loadModelDialog(): Promise<void> {
+    const f = await window.api.pickPath('model')
+    if (f) await this.loadModelPath(f)
+  }
+
+  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }): Promise<void> {
+    await this.run(`Loading ${baseName(path)}...`, async () => {
+      const m = await loadModel(path)
+      const flipY = profile?.flipV ? !m.flipY : m.flipY
+      if (profile?.rotation) m.object.rotation.set(...profile.rotation)
+      this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
+      for (const w of m.warnings) this.toast(w, 'error', 6000)
+      void this.saveAppSettings({ lastModelPath: path })
+      if (!profile) this.toast('Model loaded. Check the parts list in the 3D panel: livery parts must use the template\'s UV layout.', 'info', 8000)
+    })
+  }
+
+  private applyModel(object: THREE.Object3D, flipY: boolean, uvChannel: 0 | 1, name: string, path: string | null, format: string, roles?: Record<string, PartRole>): void {
+    this.model = { name, path, flipY, uvChannel, format, parts: [] }
+    if (!this.viewer) {
+      this.pendingModel = { object, flipY, uvChannel, roles }
+      this.emit()
+      return
+    }
+    this.model.parts = this.viewer.setModel(object, { flipY, uvChannel, roles })
+    this.refreshDecals()
+    this.emit()
+  }
+
+  setModelOptions(patch: { flipY?: boolean; uvChannel?: 0 | 1 }): void {
+    const v = this.viewer
+    const m = this.model
+    if (!v || !m) return
+    Object.assign(m, patch)
+    v.liveryTexture.flipY = m.flipY
+    v.regionTexture.flipY = m.flipY
+    v.liveryTexture.channel = m.uvChannel
+    v.regionTexture.channel = m.uvChannel
+    ;(v as unknown as { flipY: boolean }).flipY = m.flipY
+    v.liveryTexture.needsUpdate = true
+    v.regionTexture.needsUpdate = true
+    v.liveryMaterial.needsUpdate = true
+    v.requestRender()
+    this.refreshDecals(true)
+    this.emit()
+  }
+
+  setPartRole(key: string, role: PartRole): void {
+    this.viewer?.setPartRole(key, role)
+    if (this.model && this.viewer) this.model.parts = this.viewer.partInfo()
+    this.refreshDecals(true)
+    this.emit()
+  }
+
+  /** Remembers this model for the open template (by file name). */
+  async linkModelToTemplate(): Promise<void> {
+    const doc = this.doc
+    const m = this.model
+    if (!doc || !m?.path || !this.app) return
+    const roles: Record<string, PartRole> = {}
+    for (const p of m.parts) roles[p.key] = p.role
+    const id = templateKey(doc.name)
+    const profiles = { ...this.app.carProfiles }
+    profiles[id] = {
+      id,
+      name: doc.name,
+      modelPath: m.path,
+      templates: [doc.name],
+      flipV: m.flipY !== (/\.(glb|gltf)$/i.test(m.path) ? false : true),
+      uvChannel: m.uvChannel,
+      parts: roles,
+      rotation: this.viewer?.modelRotation() ?? [0, 0, 0],
+      scale: 1
+    }
+    await this.saveAppSettings({ carProfiles: profiles })
+    this.toast(`"${m.name}" opens with ${doc.name} from now on.`, 'ok')
+  }
+
+  /** Adds Wire and Mask layers drawn from the loaded model's UVs. */
+  generateGuides(): void {
+    const doc = this.doc
+    const v = this.viewer
+    const m = this.model
+    if (!doc || !v || !m) return
+    const root = (v as unknown as { model: THREE.Object3D | null }).model
+    if (!root) return
+    const liveryMeshes = new Set(m.parts.filter((p) => p.role === 'livery').map((p) => p.key))
+    let i = 0
+    const keys = new Map<THREE.Mesh, string>()
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (mesh.isMesh) keys.set(mesh, m.parts[i++]?.key ?? '')
+    })
+    const opts = { width: doc.width, height: doc.height, flipY: m.flipY, uvChannel: m.uvChannel, include: (mesh: THREE.Mesh) => liveryMeshes.has(keys.get(mesh) ?? '') }
+    const wire = makePixelLayer('Wire (from model)', drawUvWire(root, opts, Math.max(1, doc.width / 2730)))
+    wire.role = 'guide'
+    wire.opacity = 0.5
+    const mask = makeFill('Mask (Disable for export) (from model)', 38, 38, 40)
+    mask.role = 'exportMask'
+    mask.mask = { canvas: coverageToOutsideMask(drawUvCoverage(root, opts, 8)), x: 0, y: 0, defaultColor: 0, disabled: false }
+    this.structural('Generate UV Guides', () => {
+      doc.root.children.push(wire, mask)
+    })
+    this.invalidateOverlay()
+  }
+
+  // ---------------------------------------------------------------- logos on the car
+
+  /** "Place on car" mode of the 3D view. */
+  place3D = false
+  /** Logos placed from the 3D view wrap to the car's shape; off, they are placed flat. */
+  placeWrap = true
+  /** Width of a logo placed from the 3D view, as a share of the car's length. */
+  placeWidth = 0.15
+  /** A logo or shape waiting for a click on the car. */
+  placePending: { source: LayerSource; name: string } | null = null
+  private surfaceCache: { key: string; viewer: Viewer; surf: Surface } | null = null
+  private carDrag: { layer: PixelLayer; before: LayerSnap; moved: boolean } | null = null
+  private logoCoalesce: { layer: PixelLayer; label: string; time: number; after: LayerSnap; entry: HistoryEntry } | null = null
+
+  /** The loaded model's livery surface, for placing and wrapping logos. */
+  decalSurface(): Surface | null {
+    const v = this.viewer
+    const m = this.model
+    const doc = this.doc
+    const root = v?.modelObject
+    if (!v || !m || !doc || !root) return null
+    const key = `${v.modelVersion}|${doc.width}x${doc.height}|${m.flipY}|${m.uvChannel}`
+    const c = this.surfaceCache
+    if (c && c.key === key && c.viewer === v) return c.surf
+    const surf = new Surface({ root, key: modelSignature(root), meshes: v.liveryMeshes(), width: doc.width, height: doc.height, flipY: m.flipY, channel: m.uvChannel })
+    this.surfaceCache = { key, viewer: v, surf }
+    return surf
+  }
+
+  /** True when the layer's logo is wrapped on the car and the loaded model is the one it was placed on. */
+  canProject(s: LayerSource | undefined): boolean {
+    if (!s?.decal) return false
+    const surf = this.decalSurface()
+    return !!surf && surf.key === s.decal.model
+  }
+
+  /** Moves a decal's 3D anchor to follow a change of its 2D placement. */
+  private decalForXf(surf: Surface, d: Decal, xf: XForm): Decal {
+    const old = d.xf
+    let origin = vec(d.origin)
+    let normal = vec(d.normal).normalize()
+    const up = vec(d.up)
+    let { width, height, flip } = d
+    let tri: number | null = null
+    if (xf.tx !== old.tx || xf.ty !== old.ty) {
+      const hit = surf.locate(xf.tx, xf.ty, origin, 64)
+      if (hit) {
+        origin = hit.point
+        normal = hit.normal
+        tri = hit.tri
+      }
+    }
+    const dRot = normDeg(xf.rot - old.rot)
+    if (Math.abs(dRot) > 1e-9) {
+      if (tri === null) tri = surf.locate(old.tx, old.ty, origin, 64)?.tri ?? null
+      const f = frameOf({ ...d, origin: arr(origin), normal: arr(normal) })
+      // A turn on the texture is a turn about the normal, the other way where the UVs are mirrored.
+      const sigma = tri === null ? 1 : uvOrientation(surf, tri, f)
+      const u = tangentUp(up, normal).applyAxisAngle(normal, THREE.MathUtils.degToRad(-dRot * sigma))
+      up.copy(u)
+    }
+    if (Math.sign(xf.sx) !== Math.sign(old.sx)) flip = !flip
+    if (Math.sign(xf.sy) !== Math.sign(old.sy)) {
+      flip = !flip
+      up.negate()
+    }
+    if (old.sx) width *= Math.abs(xf.sx / old.sx)
+    if (old.sy) height *= Math.abs(xf.sy / old.sy)
+    return { ...d, origin: arr(origin), normal: arr(normal), up: arr(up), width, height, flip }
+  }
+
+  /** Projects a wrapped logo for a 2D placement (the transform hook). */
+  private projectDecal(source: LayerSource, xf: XForm): { canvas: HTMLCanvasElement; x: number; y: number; source: LayerSource } | null {
+    const surf = this.decalSurface()
+    const v = this.viewer
+    const d = source.decal
+    if (!surf || !v || !d || surf.key !== d.model) return null
+    const next = this.decalForXf(surf, d, xf)
+    const f = frameOf(next)
+    const hit = surf.locate(xf.tx, xf.ty, f.origin, 64)
+    let want = 512
+    if (hit) {
+      const a = surf.toUv(hit.tri, f.right.clone().multiplyScalar(f.width))
+      want = Math.hypot(a[0], a[1])
+    }
+    const r = bakeDecal(v.renderer, surf, f, { image: source.image, kind: source.kind, width: source.width, height: source.height }, want)
+    const decal: Decal = { ...next, xf: { ...xf } }
+    delete decal.stale
+    return { ...r, source: { ...source, xf, clipped: false, decal } }
+  }
+
+  /** Projects wrapped logos again: those drawn flat while no model was loaded, or all of them. */
+  refreshDecals(force = false): void {
+    const doc = this.doc
+    if (!doc) return
+    const layers: PixelLayer[] = []
+    for (const { layer } of doc.walk()) if (layer.kind === 'pixel' && layer.source?.decal && (force || layer.source.decal.stale)) layers.push(layer)
+    if (!layers.length) return
+    const surf = this.decalSurface()
+    if (!surf) return
+    for (const l of layers) {
+      if (l.source!.decal!.model !== surf.key) continue
+      renderInto(l, l.source!, doc)
+      doc.changed('pixels', l)
+    }
+  }
+
+  private newDecal(f: Frame, model: string, xf: XForm): Decal {
+    return { origin: arr(f.origin), normal: arr(f.normal), up: arr(f.up), width: f.width, height: f.height, depth: 0.5, maxAngle: 80, flip: f.flip, model, xf: { ...xf } }
+  }
+
+  /** The livery surface under a point of the 3D view. */
+  carHit(clientX: number, clientY: number): SurfaceHit | null {
+    const v = this.viewer
+    const surf = this.decalSurface()
+    if (!v || !surf) return null
+    const p = v.pick(clientX, clientY)
+    if (!p) return null
+    return surf.locate(p.x, p.y, v.toModel(p.point), 4)
+  }
+
+  /** The top logo (or transformed layer) with a visible pixel at a document point. */
+  logoAt(x: number, y: number): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const l = pickLayerAt(doc, x, y, { region: false, group: false })
+    return l?.kind === 'pixel' && l.source && !l.locked ? l : null
+  }
+
+  /** Car length in model units. */
+  private carLength(surf: Surface): number {
+    const s = surf.bounds.getSize(new THREE.Vector3())
+    return Math.max(s.x, s.y, s.z) || 1
+  }
+
+  /** Centimetres per model unit, when the model's scale is clear. */
+  carUnit(): number | null {
+    const surf = this.decalSurface()
+    return surf ? cmPerUnit(surf) : null
+  }
+
+  private insertLogoLayer(layer: PixelLayer, label: string): void {
+    const doc = this.doc!
+    this.structural(label, () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    doc.changed('pixels', layer)
+  }
+
+  /** Places a logo where the car was clicked, upright as seen from the current view. */
+  placeOnCar(hit: SurfaceHit, src: LayerSource, name: string, wrap = this.placeWrap): PixelLayer | null {
+    const doc = this.doc
+    const v = this.viewer
+    const surf = this.decalSurface()
+    if (!doc || !v || !surf) return null
+    this.commitTransform()
+    const width = this.carLength(surf) * this.placeWidth
+    const height = (width * src.height) / src.width
+    const up = tangentUp(v.screenUp(), hit.normal)
+    const right = new THREE.Vector3().crossVectors(up, hit.normal).normalize()
+    const f: Frame = { origin: hit.point, normal: hit.normal, up, right, width, height, depth: 0.5 * Math.max(width, height), maxAngle: 80, flip: false }
+    const xf = descriptorXf(surf, hit, f, src.width, src.height)
+    const placed: LayerSource = { ...src, xf, placed: true, decal: wrap ? this.newDecal(f, surf.key, xf) : undefined }
+    const layer = makePixelLayer(name || 'Logo', createCanvas(1, 1))
+    renderInto(layer, placed, doc)
+    this.insertLogoLayer(layer, wrap ? 'Place on Car' : 'Place Flat on Car')
+    return layer
+  }
+
+  beginCarDrag(layer: PixelLayer): void {
+    this.commitTransform()
+    this.activeId = layer.id
+    this.editMask = false
+    this.carDrag = { layer, before: snapLayer(layer), moved: false }
+    this.emit()
+  }
+
+  /** Slides the dragged logo over the car: a wrapped one is projected again at its new place. */
+  dragOnCar(hit: SurfaceHit): void {
+    const dr = this.carDrag
+    const doc = this.doc
+    const surf = this.decalSurface()
+    if (!dr || !doc || !surf) return
+    const l = dr.layer
+    const s = l.source
+    if (!s) return
+    if (s.decal && s.decal.model === surf.key) {
+      const d = s.decal
+      const moved: Decal = { ...d, origin: arr(hit.point), normal: arr(hit.normal) }
+      const xf = descriptorXf(surf, hit, frameOf(moved), s.width, s.height)
+      renderInto(l, { ...s, xf, decal: { ...moved, xf } }, doc)
+    } else {
+      renderInto(l, { ...s, xf: { ...s.xf, tx: hit.x, ty: hit.y } }, doc)
+    }
+    dr.moved = true
+    doc.changed('pixels', l)
+  }
+
+  endCarDrag(): void {
+    const dr = this.carDrag
+    this.carDrag = null
+    if (dr?.moved) this.pushSnapEntry(dr.layer, dr.before, 'Move on Car')
+  }
+
+  get draggingOnCar(): boolean {
+    return !!this.carDrag
+  }
+
+  /** A change to a logo's placement as an undo step; quick repeats on one layer are one step. */
+  private logoStep(layer: PixelLayer, label: string, apply: () => void): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const now = performance.now()
+    const c = this.logoCoalesce
+    if (c && c.layer === layer && c.label === label && now - c.time < 1200 && this.history.top === c.entry) {
+      apply()
+      c.after = snapLayer(layer)
+      c.time = now
+    } else {
+      const before = snapLayer(layer)
+      apply()
+      const state = { layer, label, time: now, after: snapLayer(layer), entry: null as unknown as HistoryEntry }
+      state.entry = {
+        label,
+        bytes: layer.canvas.width * layer.canvas.height * 4,
+        undo: () => {
+          applySnap(layer, before)
+          doc.changed('pixels', layer)
+        },
+        redo: () => {
+          applySnap(layer, state.after)
+          doc.changed('pixels', layer)
+        }
+      }
+      this.history.push(state.entry)
+      this.logoCoalesce = state
+    }
+    doc.changed('pixels', layer)
+    this.emit()
+  }
+
+  /** Scales a logo about its centre and/or turns it, flat or wrapped. */
+  adjustLogo(layer: PixelLayer, change: { scale?: number; rotate?: number; angle?: number }, label = 'Adjust Logo'): void {
+    const s = layer.source
+    if (!s || !this.doc) return
+    const k = change.scale ?? 1
+    let rot = s.xf.rot
+    if (change.rotate) rot = normDeg(rot + change.rotate)
+    if (change.angle !== undefined) rot = normDeg(change.angle)
+    const xf = { ...s.xf, sx: s.xf.sx * k, sy: s.xf.sy * k, rot }
+    this.logoStep(layer, label, () => renderInto(layer, { ...s, xf }, this.doc!))
+  }
+
+  /** Width of a logo on the car: centimetres (or model units) when wrapped, pixels when flat. */
+  logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
+    const s = layer.source
+    if (!s) return null
+    if (s.decal) {
+      const cm = this.carUnit()
+      return cm ? { value: s.decal.width * cm, unit: 'cm' } : { value: s.decal.width, unit: 'units' }
+    }
+    return { value: Math.abs(s.xf.sx) * s.width, unit: 'px' }
+  }
+
+  setLogoWidth(layer: PixelLayer, value: number): void {
+    const now = this.logoWidth(layer)
+    if (!now || !(value > 0) || !Number.isFinite(value)) return
+    this.adjustLogo(layer, { scale: value / now.value }, 'Logo Size')
+  }
+
+  /** A pixel layer's original: its own if it has one, else its pixels cropped. */
+  private sourceOf(layer: PixelLayer): LayerSource | null {
+    if (layer.source) return layer.source
+    const b = alphaBounds(layer.canvas, 0)
+    if (!b) return null
+    return { kind: 'raster', image: crop(layer.canvas, b), width: b.w, height: b.h, xf: { tx: layer.x + b.x + b.w / 2, ty: layer.y + b.y + b.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 }, placed: false }
+  }
+
+  /** The 3D frame of a layer's logo: its own when wrapped, else read off the surface under it. */
+  private frameOfLayer(surf: Surface, s: LayerSource): { frame: Frame; hit: SurfaceHit } | null {
+    if (s.decal && s.decal.model === surf.key) {
+      const f = frameOf(s.decal)
+      const hit = surf.locate(s.xf.tx, s.xf.ty, f.origin, 64)
+      return hit ? { frame: f, hit } : null
+    }
+    const hit = surf.locate(s.xf.tx, s.xf.ty, undefined, 16)
+    if (!hit) return null
+    const m = xfMatrix(s.xf, s.width, s.height)
+    const r = frameFromXf(surf, hit, s.width, s.height, m)
+    const up = r.up
+    const right = new THREE.Vector3().crossVectors(up, hit.normal).normalize()
+    const frame: Frame = { origin: hit.point, normal: hit.normal, up, right, width: r.width, height: r.height, depth: 0.5 * Math.max(r.width, r.height), maxAngle: 80, flip: r.flip }
+    return { frame, hit }
+  }
+
+  /** Wraps a layer to the car's shape, or puts it back flat on the texture. */
+  setLogoWrap(layer: PixelLayer, wrap: boolean): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const s = this.sourceOf(layer)
+    if (!s) return this.toast('The layer is empty.', 'error')
+    if (!wrap) {
+      if (!s.decal) return
+      const flat = { ...s }
+      delete flat.decal
+      return this.setLayerSource(layer, flat, 'Place Flat')
+    }
+    if (s.decal && this.canProject(s)) return
+    const surf = this.decalSurface()
+    if (!surf) return this.toast('Load the car model to wrap logos to it.', 'error')
+    const fh = this.frameOfLayer(surf, { ...s, decal: undefined })
+    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    // Wrapped, it is a logo (a smart object in the PSD), so its original is kept on save.
+    this.setLayerSource(layer, { ...s, placed: true, decal: this.newDecal(fh.frame, surf.key, s.xf) }, 'Wrap to Car')
+  }
+
+  /** A copy of a logo on the other side of the car, reading the right way round there. */
+  mirrorLogo(layer: PixelLayer): void {
+    const doc = this.doc
+    const v = this.viewer
+    if (!doc || !v) return
+    this.commitTransform()
+    const s = this.sourceOf(layer)
+    if (!s) return this.toast('The layer is empty.', 'error')
+    const surf = this.decalSurface()
+    if (!surf) return this.toast('Load the car model to mirror logos across it.', 'error')
+    const fh = this.frameOfLayer(surf, s)
+    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    const m = mirrorFrame(surf, fh.frame, v.modelMatrix())
+    if (!m) return this.toast('No livery surface on the other side.', 'error')
+    const { frame: mf, hit } = m
+    const xf = descriptorXf(surf, hit, mf, s.width, s.height)
+    const next: LayerSource = { ...s, xf }
+    if (s.decal) next.decal = { ...this.newDecal(mf, surf.key, xf), depth: s.decal.depth, maxAngle: s.decal.maxAngle }
+    else delete next.decal
+    const copy: PixelLayer = { ...layer, id: newLayerId(), name: `${layer.name} (other side)`, canvas: createCanvas(1, 1), psdExtra: undefined, mask: undefined, textData: undefined }
+    renderInto(copy, next, doc)
+    this.insertLogoLayer(copy, 'Mirror to Other Side')
+  }
+
+  /** A filled shape in the foreground colour, as an SVG logo. */
+  async shapeSource(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<{ source: LayerSource; name: string }> {
+    const c = this.fg
+    const shapes = {
+      rect: ['Rectangle', 400, 200, `<rect width="400" height="200" fill="${c}"/>`],
+      ellipse: ['Ellipse', 400, 240, `<ellipse cx="200" cy="120" rx="200" ry="120" fill="${c}"/>`],
+      circle: ['Circle', 300, 300, `<circle cx="150" cy="150" r="150" fill="${c}"/>`],
+      stripe: ['Stripe', 1600, 100, `<rect width="1600" height="100" fill="${c}"/>`]
+    } as const
+    const [name, w, h, body] = shapes[kind]
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`
+    return { source: await svgSource(svg, `${name}.svg`), name }
+  }
+
+  /** Arms a shape: the next click on the car places it. */
+  async armShape(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<void> {
+    this.placePending = await this.shapeSource(kind)
+    this.place3D = true
+    this.paintOn3D = false
+    this.emit()
+  }
+
+  /** Asks for a logo file; the next click on the car places it. */
+  async armLogoFile(): Promise<void> {
+    const f = await window.api.openFile('image')
+    if (!f) return
+    const fileName = f.path.split(/[\\/]/).pop() || f.path
+    await this.run(`Opening ${fileName}...`, async () => {
+      this.placePending = { source: { ...(await sourceFromFile(fileName, f.data)), placed: true }, name: baseName(fileName) }
+      this.place3D = true
+      this.paintOn3D = false
+    })
+    this.emit()
+  }
+
+  /** Places the armed logo at a point of the 3D view. Returns false when the point is off the car. */
+  placePendingAt(clientX: number, clientY: number, keep = false): boolean {
+    const p = this.placePending
+    if (!p) return false
+    const hit = this.carHit(clientX, clientY)
+    if (!hit) return false
+    this.placeOnCar(hit, p.source, p.name)
+    if (!keep) this.placePending = null
+    this.emit()
+    return true
+  }
+
+  setView(view: CameraView): void {
+    this.viewer?.setView(view)
+  }
+
+
+  // ---------------------------------------------------------------- filters (GIMP's Filters, Krita's Filter menu)
+
+  /** Opens a filter on the active layer (or its mask), with a live preview while its dialog is open. */
+  openFilter(id: string): void {
+    const def = filterById(id)
+    const doc = this.doc
+    if (!def || !doc) return
+    this.commitTransform()
+    this.cancelFilter()
+    const t = this.editTarget()
+    if (!t) return
+    const values = this.lastFilter?.id === id ? { ...this.lastFilter.values } : defaultValues(def)
+    if (!def.params.length) {
+      void this.applyFilterNow(def, values)
+      return
+    }
+    const edit = new PixelEdit(doc, t.layer, t.which)
+    this.filterSession = { def, edit, values }
+    this.dialog = 'filter'
+    this.renderFilter()
+    this.emit()
+  }
+
+  /** New values from the filter dialog: the preview follows shortly after. */
+  previewFilter(values: FilterValues): void {
+    const s = this.filterSession
+    if (!s) return
+    s.values = { ...values }
+    if (this.filterTimer !== null) clearTimeout(this.filterTimer)
+    this.filterTimer = window.setTimeout(() => {
+      this.filterTimer = null
+      this.renderFilter()
+    }, 70)
+    this.emit()
+  }
+
+  private renderFilter(): void {
+    const s = this.filterSession
+    if (!s) return
+    this.filterInto(s.edit, s.def, s.values)
+    s.edit.markAll()
+    this.doc?.changed('pixels', s.edit.layer)
+  }
+
+  /** Runs a filter on the edit's starting pixels, keeping the original outside the selection. */
+  private filterInto(edit: PixelEdit, def: FilterDef, values: FilterValues): void {
+    const base = edit.base
+    let out = edit.which === 'mask' ? filterMaskCanvas(base, def, values) : def.apply(base, values)
+    if (edit.which === 'pixels' && edit.layer.lockAlpha) {
+      // Alpha lock: the filter changes colour only.
+      const keep = cloneCanvas(base)
+      const kg = ctx2d(keep)
+      kg.globalCompositeOperation = 'source-in'
+      kg.drawImage(out, 0, 0)
+      out = keep
+    }
+    const g = ctx2d(edit.canvas)
+    g.save()
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(out, 0, 0)
+    g.restore()
+    const sel = this.selection
+    if (!sel) return
+    // canvas = original outside the selection + result inside it (premultiplied, so a soft edge blends).
+    const m = sel.mask()
+    const inside = cloneCanvas(edit.canvas)
+    const ig = ctx2d(inside)
+    ig.globalCompositeOperation = 'destination-in'
+    ig.drawImage(m, -edit.ox, -edit.oy)
+    const outside = cloneCanvas(base)
+    const og = ctx2d(outside)
+    og.globalCompositeOperation = 'destination-out'
+    og.drawImage(m, -edit.ox, -edit.oy)
+    g.save()
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(outside, 0, 0)
+    g.globalCompositeOperation = 'lighter'
+    g.drawImage(inside, 0, 0)
+    g.restore()
+  }
+
+  applyFilter(): void {
+    const s = this.filterSession
+    if (!s) return
+    if (this.filterTimer !== null) {
+      clearTimeout(this.filterTimer)
+      this.filterTimer = null
+      this.renderFilter()
+    }
+    this.filterSession = null
+    if (this.dialog === 'filter') this.dialog = null
+    const layer = s.edit.layer
+    s.edit.markAll()
+    const e = s.edit.commit(s.def.label, () => this.doc?.changed('pixels', layer))
+    if (e) this.history.push(e)
+    this.lastFilter = { id: s.def.id, values: { ...s.values } }
+    this.doc?.changed('pixels', layer)
+    this.emit()
+  }
+
+  cancelFilter(): void {
+    const s = this.filterSession
+    if (this.filterTimer !== null) {
+      clearTimeout(this.filterTimer)
+      this.filterTimer = null
+    }
+    if (!s) return
+    this.filterSession = null
+    if (this.dialog === 'filter') this.dialog = null
+    s.edit.cancel()
+    s.edit.doc.changed('pixels', s.edit.layer, false)
+    this.emit()
+  }
+
+  /** Runs a filter straight away (no dialog), as one undo step. */
+  async applyFilterNow(def: FilterDef, values: FilterValues): Promise<void> {
+    const doc = this.doc
+    const t = this.editTarget()
+    if (!doc || !t) return
+    await this.run(`${def.label}...`, async () => {
+      const edit = new PixelEdit(doc, t.layer, t.which)
+      this.filterInto(edit, def, values)
+      edit.markAll()
+      const e = edit.commit(def.label, () => doc.changed('pixels', t.layer))
+      if (e) this.history.push(e)
+      this.lastFilter = { id: def.id, values: { ...values } }
+      doc.changed('pixels', t.layer)
+    })
+  }
+
+  /** Filter > Repeat: the last filter with the same settings. */
+  repeatFilter(): void {
+    const last = this.lastFilter
+    const def = last ? filterById(last.id) : undefined
+    if (!last || !def) return this.toast('No filter has been used yet.', 'info', 2500)
+    void this.applyFilterNow(def, last.values)
+  }
+
+  // ---------------------------------------------------------------- adjustment and pattern layers
+
+  newAdjustment(kind: AdjustmentKind): void {
+    const doc = this.doc
+    if (!doc) return
+    const ch = (): { shadowInput: number; highlightInput: number; shadowOutput: number; highlightOutput: number; midtoneInput: number } => ({
+      shadowInput: 0,
+      highlightInput: 255,
+      shadowOutput: 0,
+      highlightOutput: 255,
+      midtoneInput: 1
+    })
+    const adjustment: PsdAdjustment =
+      kind === 'hue/saturation'
+        ? { type: 'hue/saturation', master: { hue: 0, saturation: 0, lightness: 0 } }
+        : kind === 'brightness/contrast'
+          ? { type: 'brightness/contrast', brightness: 0, contrast: 0, useLegacy: false }
+          : kind === 'levels'
+            ? { type: 'levels', channels: [ch(), ch(), ch(), ch()] }
+            : { type: 'invert' }
+    const names: Record<AdjustmentKind, string> = { 'hue/saturation': 'Hue/Saturation', 'brightness/contrast': 'Brightness/Contrast', levels: 'Levels', invert: 'Invert' }
+    const layer: AdjustmentLayer = {
+      id: newLayerId(),
+      kind: 'adjustment',
+      name: `${names[kind]} 1`,
+      visible: true,
+      opacity: 1,
+      blendMode: 'normal',
+      clipping: false,
+      locked: false,
+      adjustment
+    }
+    // A selection becomes the adjustment's mask, as in Photoshop.
+    if (this.selection) {
+      const c = createCanvas(doc.width, doc.height)
+      ctx2d(c).drawImage(this.selection.mask(), 0, 0)
+      layer.mask = { canvas: c, x: 0, y: 0, defaultColor: 0, disabled: false }
+    }
+    this.structural(`New ${names[kind]} Layer`, () => {
+      doc.insertAbove(layer, this.insertionPoint())
+      this.activeId = layer.id
+    })
+  }
+
+  /** Edits an adjustment layer's settings (slider drags fold into one undo step). */
+  setAdjustment(layer: AdjustmentLayer, patch: Record<string, unknown>): void {
+    this.setProps(layer, { adjustment: { ...layer.adjustment, ...patch } as PsdAdjustment } as Partial<Layer>, 'Edit Adjustment')
+  }
+
+  /** Fills a new layer with a pattern (carbon, hex, camo...), inside the selection if there is one. */
+  newPatternLayer(o: PatternOptions, name: string): void {
+    const doc = this.doc
+    if (!doc) return
+    const c = createCanvas(doc.width, doc.height)
+    const area = this.selection?.bounds() ?? { x: 0, y: 0, w: doc.width, h: doc.height }
+    drawPattern(c, area, o)
+    if (this.selection) {
+      const g = ctx2d(c)
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(this.selection.mask(), 0, 0)
+    }
+    this.newLayer(name, c, 0, 0, 'Pattern Layer')
+  }
+
+  /** Lock transparent pixels (Krita's alpha lock): painting keeps the layer's coverage. */
+  toggleLockAlpha(): void {
+    const a = this.activeLayer
+    if (!a) return
+    if (a.kind !== 'pixel') return this.toast('Alpha lock works on pixel layers.', 'info', 2500)
+    this.setProps(a, { lockAlpha: !a.lockAlpha } as Partial<Layer>, a.lockAlpha ? 'Unlock Transparency' : 'Lock Transparency')
+    this.toast(a.lockAlpha ? `Alpha lock on: painting on "${a.name}" stays inside its pixels.` : 'Alpha lock off.', 'info', 2500)
+  }
+
+  // ---------------------------------------------------------------- image and canvas size
+
+  /** Runs a change to the whole document (its size or orientation) as one undo step. */
+  private docOp(label: string, fn: (doc: LiveryDocument) => boolean | void): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    this.cancelFilter()
+    const before = captureDoc(doc)
+    if (fn(doc) === false) return
+    const after = captureDoc(doc)
+    const refresh = (): void => {
+      this.attachSize(doc)
+      if (this.tool === 'crop') this.cropRect = { x: 0, y: 0, w: doc.width, h: doc.height }
+      doc.changed('structure')
+      this.compositeNow()
+      this.invalidateOverlay()
+      setTimeout(() => this.viewCommand('fit'), 0)
+      this.emit()
+    }
+    refresh()
+    this.history.push({
+      label,
+      bytes: stateBytes(after),
+      undo: () => {
+        restoreDoc(doc, before)
+        refresh()
+      },
+      redo: () => {
+        restoreDoc(doc, after)
+        refresh()
+      }
+    })
+  }
+
+  /** Scales the whole image. Logos and other originals are rendered again from their sources. */
+  imageSize(w: number, h: number): void {
+    w = Math.round(w)
+    h = Math.round(h)
+    const doc = this.doc
+    if (!doc || w < 1 || h < 1 || (w === doc.width && h === doc.height)) return
+    if (w > 16384 || h > 16384) return this.toast('The largest size is 16384 px a side.', 'error')
+    this.docOp('Image Size', (d) => transformDocument(d, scaling(w / d.width, h / d.height), w, h))
+  }
+
+  /** Changes the canvas around the image. ax, ay: where the image stays, 0 (left/top) to 1 (right/bottom). */
+  canvasSize(w: number, h: number, ax: number, ay: number, fill: string | null): void {
+    w = Math.round(w)
+    h = Math.round(h)
+    const doc = this.doc
+    if (!doc || w < 1 || h < 1 || (w === doc.width && h === doc.height)) return
+    if (w > 16384 || h > 16384) return this.toast('The largest size is 16384 px a side.', 'error')
+    const ox = Math.round((w - doc.width) * ax)
+    const oy = Math.round((h - doc.height) * ay)
+    this.docOp('Canvas Size', (d) => {
+      const old = { x: ox, y: oy, w: d.width, h: d.height }
+      transformDocument(d, translation(ox, oy), w, h)
+      cropToDocument(d)
+      extendBackground(d, old, fill)
+    })
+  }
+
+  /** Crops the canvas to a rectangle (whole pixels). */
+  cropTo(r: { x: number; y: number; w: number; h: number }, label = 'Crop'): void {
+    const doc = this.doc
+    if (!doc) return
+    const x = Math.round(r.x)
+    const y = Math.round(r.y)
+    const w = Math.round(r.w)
+    const h = Math.round(r.h)
+    if (w < 1 || h < 1) return
+    if (x === 0 && y === 0 && w === doc.width && h === doc.height) return
+    this.docOp(label, (d) => {
+      transformDocument(d, translation(-x, -y), w, h)
+      cropToDocument(d)
+    })
+  }
+
+  cropToSelection(): void {
+    const sel = this.selection
+    if (!sel || sel.inverted) return this.toast('Make a selection first.', 'error')
+    const b = sel.bounds()
+    if (b.w < 1 || b.h < 1) return this.toast('The selection is empty.', 'error')
+    this.cropTo(b, 'Crop to Selection')
+  }
+
+  /** Crops away the transparent edges of the visible image. */
+  trim(): void {
+    const doc = this.doc
+    if (!doc) return
+    this.compositeNow()
+    const b = alphaBounds(this.liveryCanvas, 0)
+    if (!b) return this.toast('The image is empty.', 'error')
+    if (b.w === doc.width && b.h === doc.height) return this.toast('No transparent edges to trim.', 'info')
+    this.cropTo(b, 'Trim')
+  }
+
+  /** Turns or mirrors the whole canvas. Pixels move exactly; nothing is resampled. */
+  turnCanvas(kind: 'cw' | 'ccw' | '180' | 'flip-h' | 'flip-v'): void {
+    const doc = this.doc
+    if (!doc) return
+    const t = canvasTurn(kind, doc.width, doc.height)
+    const label = kind === 'flip-h' ? 'Flip Canvas Horizontal' : kind === 'flip-v' ? 'Flip Canvas Vertical' : 'Rotate Canvas'
+    this.docOp(label, (d) => transformDocument(d, t.m, t.w, t.h))
+  }
+
+  // ---------------------------------------------------------------- grid, symmetry, view
+
+  setGrid(patch: { showGrid?: boolean; gridSize?: number; snapToGrid?: boolean }): void {
+    if (patch.showGrid !== undefined) this.showGrid = patch.showGrid
+    if (patch.gridSize !== undefined) this.gridSize = Math.max(2, Math.round(patch.gridSize))
+    if (patch.snapToGrid !== undefined) this.snapToGrid = patch.snapToGrid
+    for (const fn of this.compositeListeners) fn()
+    this.emit()
+    void window.api.setSettings({ showGrid: this.showGrid, gridSize: this.gridSize, snapToGrid: this.snapToGrid })
+  }
+
+  /** A document point moved to the nearest grid line when Snap to Grid is on. */
+  snap(x: number, y: number): [number, number] {
+    if (!this.snapToGrid) return [x, y]
+    const s = this.gridSize
+    return [Math.round(x / s) * s, Math.round(y / s) * s]
+  }
+
+  setSymmetry(s: Symmetry): void {
+    this.settings = { ...this.settings, symmetry: s }
+    for (const fn of this.compositeListeners) fn()
+    this.emit()
+  }
+
+  private lastSymmetry: Symmetry = 'x'
+
+  toggleSymmetry(): void {
+    if (this.settings.symmetry === 'off') this.setSymmetry(this.lastSymmetry)
+    else {
+      this.lastSymmetry = this.settings.symmetry
+      this.setSymmetry('off')
+    }
+    this.toast(this.settings.symmetry === 'off' ? 'Symmetry off' : `Symmetry on (${this.settings.symmetry === 'x' ? 'left/right' : this.settings.symmetry === 'y' ? 'top/bottom' : 'four ways'})`, 'info', 1800)
+  }
+
+  setSymmetryAxis(x: number | null, y: number | null): void {
+    if (x !== null) this.symmetryX = x
+    if (y !== null) this.symmetryY = y
+    for (const fn of this.compositeListeners) fn()
+    this.emit()
+  }
+
+  // ---------------------------------------------------------------- game: LMU or iRacing
+
+  setGame(game: Game): void {
+    const doc = this.doc
+    if (!doc || doc.game === game) return
+    const was = doc.game
+    doc.game = game
+    doc.regionVersion++
+    this.lastRegion = -1
+    this.viewer?.setSpecMode(game === 'iracing')
+    this.compositeNow()
+    if (game === 'image') this.layout = '2d'
+    else if (was === 'image') this.layout = this.app?.layout ?? 'split'
+    if (game === 'iracing' && !doc.specRoot()) this.toast('iRacing mode. Add a spec map with Layer > Create Spec Map Group (iRacing) to set metallic, roughness and clear coat.', 'info', 7000)
+    else if (game === 'image') this.toast('Image mode. Ctrl+E exports PNG, JPG, WebP or TGA.', 'info', 4000)
+    else this.toast(game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
+    this.emit()
+  }
+
+  /** iRacing's spec map: R metallic, G roughness, B clear coat; exported as car_spec_<id>.tga. */
+  createSpecMapGroup(): void {
+    const doc = this.doc
+    if (!doc) return
+    if (doc.specRoot()) {
+      this.toast('The document already has a spec map group.', 'info')
+      return
+    }
+    const [r, g, b] = DEFAULT_SPEC
+    const grp = makeGroup('Spec map', [makeFill('Spec base (gloss paint)', r, g, b), makePixelLayer('Spec paint', createCanvas(1, 1))])
+    grp.role = 'spec'
+    grp.visible = false
+    this.structural('Create Spec Map Group', () => {
+      doc.root.children.push(grp)
+      this.activeId = grp.children[1].id
+    })
+    if (doc.game !== 'iracing') this.setGame('iracing')
+    this.toast('Paint the spec map with the presets in the Materials panel. Red is metallic, green roughness, blue clear coat.', 'info', 8000)
+  }
+
+  async newIracing(color = '#d8d8d8'): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    this.newBlank(2048, 2048, color, 'iracing')
+  }
+
+  /** Which template (or saved file) a car folder is remembered for; none for an untitled paint. */
+  private iracingCarKey(): string | null {
+    const doc = this.doc
+    if (!doc) return null
+    if (this.templateOrigin) return templateKey(baseName(this.templateOrigin.path))
+    return doc.path ? templateKey(doc.name) : null
+  }
+
+  iracingDefaults(): IracingExportSettings {
+    const a = this.app
+    const last = a?.lastIracingExport
+    const key = this.iracingCarKey()
+    const carFolder = (key && a?.iracingCarFolders?.[key]) || last?.carFolder || ''
+    return { kind: last?.kind ?? 'car', carFolder, size: last?.size ?? 2048, spec: last?.spec ?? true }
+  }
+
+  /** Writes the paint and spec map from the current composite; returns the file names. */
+  private async writeIracingFiles(folder: string, s: IracingExportSettings, id: string): Promise<string[]> {
+    const names = iracingFileNames(s.kind, id)
+    const paint = scaledCanvas(this.liveryCanvas, s.size, s.size)
+    await window.api.writeFile(joinPath(folder, names.paint), writeTga(canvasRgba(paint), { bits: 24 }))
+    const written = [names.paint]
+    if (s.spec && names.spec) {
+      const spec = createCanvas(s.size, s.size)
+      const g = ctx2d(spec)
+      g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
+      g.fillRect(0, 0, s.size, s.size)
+      if (this.hasRegion && this.doc?.specRoot()) {
+        g.imageSmoothingQuality = 'high'
+        g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
+      }
+      await window.api.writeFile(joinPath(folder, names.spec), writeTga(canvasRgba(spec), { bits: 24 }))
+      written.push(names.spec)
+    }
+    return written
+  }
+
+  /** Writes the paint (and spec map) where iRacing reads custom paints. */
+  async exportIracing(paintFolder: string, s: IracingExportSettings, id: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const cleanId = id.trim()
+    if (!/^\d+$/.test(cleanId)) return this.toast(s.kind === 'team' ? 'Enter your iRacing team ID (numbers only).' : 'Enter your iRacing customer ID (numbers only).', 'error', 6000)
+    const names = iracingFileNames(s.kind, cleanId)
+    if (names.inCarFolder && !s.carFolder.trim()) return this.toast("Choose the car's paint folder.", 'error', 5000)
+    const folder = names.inCarFolder ? joinPath(paintFolder, s.carFolder.trim()) : paintFolder
+    await this.run('Exporting to iRacing...', async () => {
+      this.compositeNow()
+      const written = await this.writeIracingFiles(folder, s, cleanId)
+      const cars = { ...(this.app?.iracingCarFolders ?? {}) }
+      const key = this.iracingCarKey()
+      if (names.inCarFolder && key) cars[key] = s.carFolder.trim()
+      await this.saveAppSettings({
+        iracingPaintFolder: paintFolder,
+        iracingCarFolders: cars,
+        lastIracingExport: s,
+        ...(s.kind === 'team' ? { iracingTeamId: cleanId } : { iracingCustomerId: cleanId })
+      })
+      const where = names.inCarFolder ? `paint\\${s.carFolder.trim()}` : 'paint'
+      this.toast(`Exported ${written.join(' and ')} to ${where} at ${fmtTime()}. In the sim, press Ctrl+R to reload paints.`, 'ok', 8000)
+    })
+  }
+
+  async exportIracingQuick(): Promise<void> {
+    const doc = this.doc
+    const a = this.app
+    if (!doc) return
+    const s = this.iracingDefaults()
+    const id = s.kind === 'team' ? a?.iracingTeamId : a?.iracingCustomerId
+    const folder = a?.iracingPaintFolder ?? (await window.api.iracingPaintFolder())
+    if (!a?.lastIracingExport || !id || !folder || (iracingFileNames(s.kind, id).inCarFolder && !s.carFolder)) {
+      this.dialog = 'export-iracing'
+      this.emit()
+      return
+    }
+    await this.exportIracing(folder, s, id)
+    this.warnAfterExport({ game: 'iracing', size: s.size, spec: s.spec })
+  }
+
+  /** Ctrl+E: export for the game this file is for. */
+  async exportQuick(): Promise<void> {
+    if (this.doc?.game === 'image') {
+      this.dialog = 'export-image'
+      this.emit()
+      return
+    }
+    if (this.doc?.game === 'iracing') return this.exportIracingQuick()
+    return this.exportLmuQuick()
+  }
+
+  // ---------------------------------------------------------------- templates
+
+  /** Opens a template as a new, untitled livery (the template file is never overwritten). */
+  async openTemplate(entry: Pick<TemplateEntry, 'path' | 'source'>, makeThumb = false): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    const path = entry.path
+    await this.run(`Opening ${baseName(path)}...`, async () => {
+      const f = await window.api.readFile(path)
+      const doc = await openDocument(path, f.data)
+      doc.path = null
+      doc.dirty = false
+      if (entry.source === 'iracing') doc.game = 'iracing'
+      else if (entry.source === 'lmu') doc.game = 'lmu'
+      this.dialog = null
+      this.setDocument(doc)
+      this.templateOrigin = { path, source: entry.source }
+      await this.autoModelFor(doc)
+      if (makeThumb) await this.saveThumbnail(path)
+      if (doc.game === 'lmu' && !doc.regionRoot()) this.toast('This template has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
+      if (doc.game === 'iracing' && !doc.specRoot()) this.toast('No spec map in this template. Layer > Create Spec Map Group (iRacing) adds one.', 'info', 7000)
+    })
+    this.app = await window.api.getSettings()
+    this.emit()
+  }
+
+  /** Stores a thumbnail of the open document for a template's gallery card. */
+  async saveThumbnail(templatePath: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const c = this.viewComposite()
+    const s = 320 / Math.max(doc.width, doc.height)
+    const small = scaledCanvas(c, Math.max(1, Math.round(doc.width * s)), Math.max(1, Math.round(doc.height * s)))
+    await window.api.saveTemplateThumb(templatePath, await encodeCanvas(small, 'png'))
+  }
+
+  /** File > Save as Template: a copy of this document in the template library. */
+  async saveAsTemplate(name: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const clean = name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, '').trim()
+    if (!clean) return this.toast('Give the template a name.', 'error')
+    const lib = await window.api.libraryFolder()
+    const path = joinPath(lib, `${clean}.psd`)
+    if (await window.api.exists(path)) {
+      const r = await window.api.message({ type: 'question', message: `"${clean}" is already in your library. Replace it?`, buttons: ['Replace', 'Cancel'], defaultId: 1, cancelId: 1 })
+      if (r.response !== 0) return
+    }
+    await this.run('Saving template...', async () => {
+      await window.api.writeFile(path, exportPsd(doc, this.viewComposite()))
+      await this.saveThumbnail(path)
+      this.dialog = null
+      this.toast(`Saved "${clean}" to your template library.`, 'ok')
+    })
+  }
+
+  /** Adds PSD files to the template library. */
+  async addTemplatesDialog(): Promise<string[]> {
+    const f = await window.api.pickPath('template')
+    if (!f) return []
+    const out = await this.run('Adding template...', async () => [await window.api.addTemplate(f)])
+    if (out?.length) this.toast(`Added ${baseName(f)} to your library.`, 'ok', 2500)
+    return out ?? []
+  }
+
+  /** Undo history panel: jump to a step. */
+  historyGoto(count: number): void {
+    if (this.stroke || this.gradientEdit) return
+    this.commitTransform()
+    this.cancelFilter()
+    this.history.goto(count)
+  }
+
+  // ---------------------------------------------------------------- menu
+
+  async command(cmd: MenuCommand | string): Promise<void> {
+    switch (cmd) {
+      case 'new-demo':
+        return this.newDemo()
+      case 'new-blank':
+        this.newDialogGame = null
+        this.dialog = 'new'
+        return this.emit()
+      case 'new-image':
+        this.newDialogGame = 'image'
+        this.dialog = 'new'
+        return this.emit()
+      case 'open':
+        return this.openDialog('livery')
+      case 'open-template':
+        return this.openDialog('template')
+      case 'save':
+        await this.save(false)
+        return
+      case 'save-as':
+        await this.save(true)
+        return
+      case 'export-lmu':
+        if (!this.doc) return
+        this.dialog = 'export-lmu'
+        return this.emit()
+      case 'export-lmu-quick':
+        return this.exportQuick()
+      case 'export-iracing':
+        if (!this.doc) return
+        this.dialog = 'export-iracing'
+        return this.emit()
+      case 'export-iracing-quick':
+        return this.exportIracingQuick()
+      case 'new-from-template':
+        this.dialog = 'templates'
+        return this.emit()
+      case 'save-as-template':
+        if (!this.doc) return
+        this.dialog = 'save-template'
+        return this.emit()
+      case 'new-iracing':
+        return this.newIracing()
+      case 'create-spec-map':
+        return this.createSpecMapGroup()
+      case 'toggle-game': {
+        const order: Game[] = ['lmu', 'iracing', 'image']
+        const g = this.doc?.game ?? 'lmu'
+        return this.setGame(order[(order.indexOf(g) + 1) % order.length])
+      }
+      case 'select-color-range':
+        if (!this.doc) return
+        this.dialog = 'color-range'
+        return this.emit()
+      case 'select-layer-alpha':
+        return this.selectLayerAlpha('replace')
+      case 'select-feather':
+      case 'select-grow':
+      case 'select-shrink':
+      case 'select-border':
+      case 'select-smooth':
+        if (!this.selection) return this.toast('Make a selection first.', 'info', 2500)
+        this.modifyOp = cmd.slice(7) as SelectModifyOp
+        this.dialog = 'select-modify'
+        return this.emit()
+      case 'filter-repeat':
+        return this.repeatFilter()
+      case 'adj-hue-saturation':
+        return this.newAdjustment('hue/saturation')
+      case 'adj-brightness-contrast':
+        return this.newAdjustment('brightness/contrast')
+      case 'adj-levels':
+        return this.newAdjustment('levels')
+      case 'adj-invert':
+        return this.newAdjustment('invert')
+      case 'new-pattern-layer':
+        if (!this.doc) return
+        this.dialog = 'pattern'
+        return this.emit()
+      case 'lock-alpha':
+        return this.toggleLockAlpha()
+      case 'toggle-grid':
+        return this.setGrid({ showGrid: !this.showGrid })
+      case 'toggle-snap':
+        return this.setGrid({ snapToGrid: !this.snapToGrid })
+      case 'grid-settings':
+        this.dialog = 'grid'
+        return this.emit()
+      case 'view-flip':
+        return this.viewCommand('flip')
+      case 'view-rotate-left':
+        return this.viewCommand('rotate-left')
+      case 'view-rotate-right':
+        return this.viewCommand('rotate-right')
+      case 'view-rotate-reset':
+        return this.viewCommand('rotate-reset')
+      case 'toggle-symmetry':
+        return this.toggleSymmetry()
+      case 'export-image':
+        if (!this.doc) return
+        this.dialog = 'export-image'
+        return this.emit()
+      case 'export-region':
+        return this.exportImage('region', 'tga', this.doc?.width ?? 4096, 1)
+      case 'follow-file':
+        return this.followDialog()
+      case 'stop-follow':
+        return this.stopFollow()
+      case 'import-image':
+        return this.placeImageDialog()
+      case 'import-model':
+        return this.loadModelDialog()
+      case 'undo':
+        return this.undo()
+      case 'redo':
+        return this.redo()
+      case 'layout-2d':
+        return this.setLayout('2d')
+      case 'layout-split':
+        return this.setLayout('split')
+      case 'layout-3d':
+        return this.setLayout('3d')
+      case 'zoom-in':
+      case 'zoom-out':
+        return this.viewCommand(cmd)
+      case 'zoom-fit':
+        return this.viewCommand('fit')
+      case 'toggle-region-view':
+        return this.setRegionView(!this.regionView)
+      case 'toggle-uv-wire':
+        return this.toggleWire()
+      case 'reset-3d-view':
+        return this.setView('front34')
+      case 'settings':
+        this.dialog = 'settings'
+        return this.emit()
+      case 'about':
+        this.dialog = 'about'
+        return this.emit()
+      case 'install-ps-plugin':
+        this.dialog = 'livelink'
+        return this.emit()
+      case 'free-transform':
+        this.beginTransform()
+        return
+      case 'logo-replace':
+        return this.replaceLogoContents()
+      case 'logo-reset':
+        return this.resetLogoTransform()
+      case 'align-left':
+      case 'align-hcenter':
+      case 'align-right':
+      case 'align-top':
+      case 'align-vcenter':
+      case 'align-bottom':
+        return this.alignLayer(cmd.slice(6) as 'left')
+      case 'image-size':
+      case 'canvas-size':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = cmd
+        this.emit()
+        return
+      case 'crop-selection':
+        return this.cropToSelection()
+      case 'trim':
+        return this.trim()
+      case 'canvas-rot-cw':
+        return this.turnCanvas('cw')
+      case 'canvas-rot-ccw':
+        return this.turnCanvas('ccw')
+      case 'canvas-rot-180':
+        return this.turnCanvas('180')
+      case 'canvas-flip-h':
+        return this.turnCanvas('flip-h')
+      case 'canvas-flip-v':
+        return this.turnCanvas('flip-v')
+      case 'toggle-pixel-grid':
+        return this.setMoveOptions({ pixelGrid: !this.pixelGrid })
+      case 'logo-colors':
+        if (this.beginRecolor()) {
+          this.dialog = 'svg-colors'
+          this.emit()
+        }
+        return
+      case 'duplicate-layer':
+        return this.selection ? this.layerViaCopy() : this.duplicateLayer()
+      case 'cut':
+      case 'copy':
+      case 'paste':
+      case 'select-all': {
+        // Text fields keep their own clipboard and select-all.
+        const el = document.activeElement as HTMLElement | null
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+          document.execCommand(cmd === 'select-all' ? 'selectAll' : cmd)
+          return
+        }
+        if (cmd === 'copy') return this.copy(false)
+        if (cmd === 'paste') return void this.paste()
+        if (cmd === 'select-all') return this.selectAll()
+        this.copy(false)
+        return this.editSelection('clear')
+      }
+      case 'copy-merged':
+        return this.copy(true)
+      case 'clear':
+        return this.editSelection('clear')
+      case 'fill-fg':
+        return this.editSelection('fill')
+      case 'flip-h':
+        return this.flip('h')
+      case 'flip-v':
+        return this.flip('v')
+      case 'rotate-cw':
+        return this.rotate90(1)
+      case 'rotate-ccw':
+        return this.rotate90(-1)
+      case 'new-fill':
+        return this.newFillLayer()
+      case 'group-layer':
+        return this.groupSelected()
+      case 'add-mask':
+        return this.addMask()
+      case 'delete-mask':
+        return this.deleteMask()
+      case 'rasterize':
+        return this.rasterize()
+      case 'bring-forward':
+        return this.arrange(1)
+      case 'send-backward':
+        return this.arrange(-1)
+      case 'create-region':
+        return this.createRegionGroup()
+      case 'generate-guides':
+        return this.generateGuides()
+      case 'deselect':
+        return this.deselect()
+      case 'invert-selection':
+        return this.invertSelection()
+      case 'delete-layer':
+        return this.deleteLayer()
+      case 'new-layer':
+        this.newLayer()
+        return
+      case 'new-group':
+        return this.newGroup()
+      case 'merge-down':
+        return this.mergeDown()
+      case 'screenshot-3d':
+        return this.screenshot3D()
+      case 'save-version':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = 'save-version'
+        this.emit()
+        return
+      case 'compare-versions':
+        return this.openCompare()
+      case 'approval-sheet':
+      case 'roster':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = cmd
+        this.emit()
+        return
+    }
+    if (typeof cmd === 'string' && cmd.startsWith('filter-')) return this.openFilter(cmd.slice(7))
+  }
+
+  get canPaint(): boolean {
+    return PIXEL_TOOLS.includes(this.tool) && !!this.editTarget(true)
+  }
+
+  layerBoundsOf(layer: Layer): ReturnType<typeof layerBounds> {
+    return this.doc ? layerBounds(layer, this.doc) : null
+  }
+
+  contentBounds(layer: PixelLayer): ReturnType<typeof alphaBounds> {
+    const b = alphaBounds(layer.canvas)
+    return b ? { x: b.x + layer.x, y: b.y + layer.y, w: b.w, h: b.h } : null
+  }
+
+  async exportPartsReport(): Promise<string> {
+    return JSON.stringify(this.model?.parts ?? [], null, 2)
+  }
+
+  async writeFile(path: string, data: Uint8Array): Promise<void> {
+    await window.api.writeFile(path, data)
+  }
+
+  async encode(c: HTMLCanvasElement, f: ImageFormat): Promise<Uint8Array> {
+    return encodeCanvas(c, f)
+  }
+}
+
+function cloneCanvas(c: HTMLCanvasElement): HTMLCanvasElement {
+  const n = createCanvas(c.width, c.height)
+  ctx2d(n).drawImage(c, 0, 0)
+  return n
+}
+
+function luminanceOf(hex: string): number {
+  const [r, g, b] = parseColor(hex)
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+}
+
+/** Template file names vary in case and suffixes ("Template_..._2025", "... copy"). */
+export function templateKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\.(psd|tga|png)$/, '')
+    .replace(/\s*(copy|\(\d+\))\s*$/, '')
+    .trim()
+}
+
+export const editor = new Editor()
+
+/** How far to move a box so one of its edges, or its centre, lines up with a target's. */
+function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom', b: { x: number; y: number; w: number; h: number }, r: { x: number; y: number; w: number; h: number }): [number, number] {
+  switch (edge) {
+    case 'left':
+      return [Math.round(r.x - b.x), 0]
+    case 'right':
+      return [Math.round(r.x + r.w - (b.x + b.w)), 0]
+    case 'hcenter':
+      return [Math.round(r.x + r.w / 2 - (b.x + b.w / 2)), 0]
+    case 'top':
+      return [0, Math.round(r.y - b.y)]
+    case 'bottom':
+      return [0, Math.round(r.y + r.h - (b.y + b.h))]
+    case 'vcenter':
+      return [0, Math.round(r.y + r.h / 2 - (b.y + b.h / 2))]
+  }
+}

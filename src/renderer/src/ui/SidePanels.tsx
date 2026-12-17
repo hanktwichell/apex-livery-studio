@@ -1,0 +1,509 @@
+import { useEffect, useRef, useState } from 'react'
+import { editor } from '../editor/Editor'
+import { SPEC_PRESETS, describeSpec, specHex } from '../iracing/spec'
+import { REGION_COLORS } from '../doc/types'
+import { FINISHES } from '../three/liveryMaterial'
+import { toHex, parseColor } from '../editor/pixels'
+import type { PartRole } from '../../../shared/ipc'
+import type { VersionEntry } from '../editor/versions'
+import { useEditor } from './useEditor'
+
+const PRESETS = [
+  '#ffffff', '#d9d9d9', '#a6a6a6', '#737373', '#404040', '#1a1a1a', '#000000', '#c8102e', '#e4002b', '#ff6a13',
+  '#ffb81c', '#ffd100', '#97d700', '#00a651', '#006747', '#00a3e0', '#0057b8', '#002855', '#6d2077', '#e10098',
+  '#f4c6d6', '#b6e3f4', '#c0c0c0', '#b08d57', '#8a8d8f', '#3a3f44', '#5b2c2c', '#14213d', '#fca311', '#2a9d8f'
+]
+
+function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b)
+  const mn = Math.min(r, g, b)
+  const d = mx - mn
+  let h = 0
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6
+    else if (mx === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return [h, mx ? d / mx : 0, mx / 255]
+}
+
+function hsvToHex(h: number, s: number, v: number): string {
+  const c = v * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = v - c
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
+  return toHex(Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255))
+}
+
+/** Saturation/value square and hue strip (GIMP's and Krita's colour selectors). */
+function HsvPicker({ color, onChange }: { color: string; onChange: (c: string, done: boolean) => void }) {
+  const [r, g, b] = parseColor(color)
+  const [h0, s, v] = rgbToHsv(r, g, b)
+  const [hue, setHue] = useState(h0)
+  const sv = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (s > 0.02 && v > 0.02) setHue(h0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [color])
+  useEffect(() => {
+    const c = sv.current
+    if (!c) return
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = hsvToHex(hue, 1, 1)
+    ctx.fillRect(0, 0, c.width, c.height)
+    const wg = ctx.createLinearGradient(0, 0, c.width, 0)
+    wg.addColorStop(0, '#fff')
+    wg.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = wg
+    ctx.fillRect(0, 0, c.width, c.height)
+    const bg = ctx.createLinearGradient(0, 0, 0, c.height)
+    bg.addColorStop(0, 'rgba(0,0,0,0)')
+    bg.addColorStop(1, '#000')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, c.width, c.height)
+  }, [hue])
+  const drag = (el: HTMLElement, e: React.PointerEvent, fn: (fx: number, fy: number, done: boolean) => void): void => {
+    el.setPointerCapture(e.pointerId)
+    const at = (ev: PointerEvent | React.PointerEvent, done: boolean): void => {
+      const rc = el.getBoundingClientRect()
+      fn(Math.min(1, Math.max(0, (ev.clientX - rc.left) / rc.width)), Math.min(1, Math.max(0, (ev.clientY - rc.top) / rc.height)), done)
+    }
+    at(e, false)
+    const move = (ev: PointerEvent): void => at(ev, false)
+    const up = (ev: PointerEvent): void => {
+      at(ev, true)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+  }
+  return (
+    <div className="hsv">
+      <div className="hsv-sv" onPointerDown={(e) => drag(e.currentTarget, e, (fx, fy, done) => onChange(hsvToHex(hue, fx, 1 - fy), done))}>
+        <canvas ref={sv} width={200} height={110} />
+        <div className="hsv-dot" style={{ left: `${s * 100}%`, top: `${(1 - v) * 100}%` }} />
+      </div>
+      <div
+        className="hsv-hue"
+        onPointerDown={(e) =>
+          drag(e.currentTarget, e, (fx, _fy, done) => {
+            const h = fx * 359.9
+            setHue(h)
+            onChange(hsvToHex(h, s || 1, v || 1), done)
+          })
+        }
+      >
+        <div className="hsv-dot" style={{ left: `${(hue / 360) * 100}%`, top: '50%' }} />
+      </div>
+    </div>
+  )
+}
+
+export function ColorPanel() {
+  useEditor()
+  const [recent, setRecent] = useState<string[]>([])
+  const use = (c: string): void => {
+    editor.setColor('fg', c)
+    setRecent((r) => [c, ...r.filter((x) => x !== c)].slice(0, 10))
+  }
+  const [r, g, b] = parseColor(editor.fg)
+  const iracing = editor.doc?.game === 'iracing'
+  return (
+    <div className="panel-body">
+      <HsvPicker
+        color={editor.fg}
+        onChange={(c, done) => {
+          if (done) use(c)
+          else {
+            editor.fg = c
+            editor.emit()
+          }
+        }}
+      />
+      <div className="color-panel">
+        <label style={{ position: 'relative' }}>
+          <div className="big" style={{ background: editor.fg }} />
+          <input type="color" value={toHex(r, g, b)} onChange={(e) => use(e.target.value)} style={{ position: 'absolute', opacity: 0, inset: 0, width: '100%', height: '100%', cursor: 'pointer' }} />
+        </label>
+        <div style={{ flex: 1 }}>
+          <div className="row" style={{ marginTop: 0 }}>
+            <input
+              type="text"
+              key={editor.fg}
+              defaultValue={editor.fg.toUpperCase()}
+              style={{ width: 82 }}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') {
+                  const [rr, gg, bb] = parseColor((e.target as HTMLInputElement).value)
+                  use(toHex(rr, gg, bb))
+                }
+              }}
+            />
+            <span className="muted small">
+              R {r} G {g} B {b}
+            </span>
+          </div>
+          {editor.doc?.game !== 'image' && <div className="row small muted">{iracing ? 'Spec map finishes' : 'Region colours'}</div>}
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            {editor.doc?.game === 'image'
+              ? null
+              : iracing
+              ? SPEC_PRESETS.slice(0, 8).map((p) => (
+                  <div
+                    key={p.id}
+                    title={`${p.label}: ${describeSpec(...p.rgb)}`}
+                    onClick={() => use(specHex(p.rgb))}
+                    style={{ width: 22, height: 22, background: specHex(p.rgb), border: '1px solid #888', borderRadius: 3, cursor: 'pointer' }}
+                  />
+                ))
+              : REGION_COLORS.map((c) => (
+                  <div
+                    key={c.key}
+                    title={`${c.label}: ${c.hint}`}
+                    onClick={() => use(toHex(...c.rgb))}
+                    style={{ width: 22, height: 22, background: toHex(...c.rgb), border: '1px solid #888', borderRadius: 3, cursor: 'pointer' }}
+                  />
+                ))}
+          </div>
+        </div>
+      </div>
+      <div className="section-title">Swatches</div>
+      <div className="swatch-grid">
+        {[...recent, ...PRESETS.filter((p) => !recent.includes(p))].slice(0, 40).map((c) => (
+          <div key={c} className="s" style={{ background: c }} title={c} onClick={() => use(c)} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** iRacing's spec map: each pixel's red is metallic, green roughness, blue clear coat. */
+function IracingMaterials() {
+  const doc = editor.doc!
+  const spec = doc.specRoot()
+  const [r, g, b] = parseColor(editor.fg)
+  const paintLayer = (): void => {
+    if (!spec || spec.kind !== 'group') return
+    const hit = [...spec.children].reverse().find((l) => l.kind === 'pixel')
+    if (hit) editor.selectLayer(hit.id)
+    spec.open = true
+  }
+  const setChannel = (i: 0 | 1 | 2, v: number): void => {
+    const c: [number, number, number] = [r, g, b]
+    c[i] = v
+    editor.setColor('fg', toHex(...c))
+  }
+  return (
+    <div className="panel-body">
+      <p className="muted small" style={{ marginTop: 0 }}>
+        The spec map (car_spec_&lt;ID&gt;.tga) sets the finish of every pixel. Red is how metallic, green how rough, blue the clear coat (0 none, 16 shiny, 255 dull). Paint it in the Spec map group with these colours.
+      </p>
+      <div className="spec-presets">
+        {SPEC_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            className={specHex(p.rgb) === editor.fg.toLowerCase() ? 'on' : ''}
+            title={describeSpec(...p.rgb)}
+            onClick={() => {
+              editor.setColor('fg', specHex(p.rgb))
+              paintLayer()
+            }}
+          >
+            <span className="chip-c" style={{ background: specHex(p.rgb) }} />
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="section-title">Mix a finish (foreground colour)</div>
+      {(
+        [
+          ['Metallic (R)', 0, r],
+          ['Roughness (G)', 1, g],
+          ['Clear coat (B)', 2, b]
+        ] as const
+      ).map(([label, i, val]) => (
+        <div key={label} className="adj-row">
+          <span className="muted">{label}</span>
+          <input type="range" min={0} max={255} value={val} onChange={(e) => setChannel(i, +e.target.value)} />
+          <span className="val">{val}</span>
+        </div>
+      ))}
+      <div className="muted small">{describeSpec(r, g, b)}</div>
+      <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+        <button className={editor.regionView ? 'on' : ''} onClick={() => editor.setRegionView(!editor.regionView)}>
+          Show spec map
+        </button>
+        {!spec && <button onClick={() => editor.createSpecMapGroup()}>Create spec map group</button>}
+        {spec && <button onClick={paintLayer}>Paint the spec map</button>}
+      </div>
+      {!spec && <p className="muted small">No spec map yet: the car previews and exports as plain gloss paint.</p>}
+      {spec && !spec.visible && <p className="muted small">The spec map group is hidden in the layer stack so it doesn't cover the paint. It is still exported and used by the 3D view.</p>}
+    </div>
+  )
+}
+
+export function MaterialsPanel() {
+  useEditor()
+  const doc = editor.doc
+  if (doc?.game === 'iracing') return <IracingMaterials />
+  const region = doc?.regionRoot()
+  const selectRegionLayer = (index: number): void => {
+    if (!doc || !region || region.kind !== 'group') return
+    const want = new RegExp(`region\\s*${index}\\b|${REGION_COLORS[index].key}`, 'i')
+    const hit = region.children.find((l) => want.test(l.name))
+    if (hit) editor.selectLayer(hit.id, !!hit.mask && hit.kind !== 'pixel')
+  }
+  return (
+    <div className="panel-body">
+      <p className="muted small" style={{ marginTop: 0 }}>
+        The region map ({`<name>_region.tga`}) tells LMU which finish each part of the livery gets. Set the finish each colour previews with here; pick the real ones in LMU's showroom.
+      </p>
+      {REGION_COLORS.map((c, i) => (
+        <div key={c.key} className="region-row">
+          <div
+            className="chip-c"
+            style={{ background: toHex(...c.rgb) }}
+            title="Use this colour and select its region layer"
+            onClick={() => {
+              editor.setColor('fg', toHex(...c.rgb))
+              selectRegionLayer(i)
+            }}
+          />
+          <div className="desc">
+            <b style={{ color: 'var(--text)' }}>{c.label}</b> {c.hint}
+          </div>
+          <select value={editor.regionFinishes[i]} onChange={(e) => editor.setRegionFinish(i, e.target.value)}>
+            {FINISHES.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))}
+      <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+        <button className={editor.regionView ? 'on' : ''} disabled={!doc} onClick={() => editor.setRegionView(!editor.regionView)}>
+          Show region map
+        </button>
+        {doc && !region && <button onClick={() => editor.createRegionGroup()}>Create Region group</button>}
+        {region && (
+          <button
+            onClick={() => {
+              editor.selectLayer(region.id)
+              if (region.kind === 'group') {
+                region.open = true
+                editor.emit()
+              }
+            }}
+          >
+            Select Region group
+          </button>
+        )}
+      </div>
+      {doc && !region && <p className="muted small">This document has no Region group, so the whole car previews as base paint and no _region.tga is exported.</p>}
+      {region && !region.visible && <p className="muted small">The Region group is hidden in the layer stack, as in LMU's templates. It is still exported and used by the 3D view.</p>}
+    </div>
+  )
+}
+
+const ROLES: [PartRole, string][] = [
+  ['livery', 'Livery'],
+  ['original', 'Own material'],
+  ['glass', 'Glass'],
+  ['tyre', 'Tyre'],
+  ['rim', 'Rim'],
+  ['black', 'Black trim'],
+  ['hidden', 'Hidden']
+]
+
+export function CarPanel() {
+  useEditor()
+  const m = editor.model
+  const v = editor.viewer
+  const [filter, setFilter] = useState('')
+  const parts = (m?.parts ?? []).filter((p) => !filter || `${p.name} ${p.material}`.toLowerCase().includes(filter.toLowerCase()))
+  return (
+    <div className="panel-body">
+      <div className="row">
+        <span className="lbl">Model</span>
+        <div className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={m?.path ?? ''}>
+          {m ? `${m.name}${m.format ? ` (${m.format})` : ''}` : 'None'}
+        </div>
+      </div>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button onClick={() => void editor.loadModelDialog()}>Load model...</button>
+        <button onClick={() => editor.useDemoModel(false)}>Demo car</button>
+        <button disabled={!m?.path || !editor.doc} onClick={() => void editor.linkModelToTemplate()} title="Open this model automatically with this template">
+          Link to template
+        </button>
+      </div>
+      <p className="muted small">
+        Load a GLB, glTF, OBJ or FBX export of the car whose body parts use the template's UV layout. Studio 397 can provide these; LMU's own game files are encrypted.
+      </p>
+      {m && (
+        <>
+          <div className="row">
+            <span className="lbl">Texture V</span>
+            <label>
+              <input type="checkbox" checked={m.flipY} onChange={(e) => editor.setModelOptions({ flipY: e.target.checked })} />
+              Flip (try this if the livery shows upside down)
+            </label>
+          </div>
+          <div className="row">
+            <span className="lbl">UV set</span>
+            <select value={m.uvChannel} onChange={(e) => editor.setModelOptions({ uvChannel: +e.target.value as 0 | 1 })}>
+              <option value={0}>UV 1</option>
+              <option value={1}>UV 2</option>
+            </select>
+          </div>
+          <div className="row">
+            <span className="lbl">Rotate</span>
+            <button onClick={() => v?.rotateModel(90, 'y')} title="Turn the car 90 degrees">
+              Turn
+            </button>
+            <button onClick={() => v?.rotateModel(90, 'x')} title="Roll 90 degrees around the length (for models lying on their side or upside down)">
+              Roll
+            </button>
+            <button onClick={() => v?.rotateModel(90, 'z')} title="Tip 90 degrees nose to tail (for Z-up models)">
+              Tip
+            </button>
+          </div>
+          <div className="row">
+            <button disabled={!editor.doc} onClick={() => editor.generateGuides()} title="Adds a UV wireframe layer and a mask of the unused area, drawn from the model">
+              Add Wire and Mask layers from model
+            </button>
+          </div>
+          <div className="section-title">Parts ({m.parts.length})</div>
+          {m.parts.length > 8 && <input type="text" placeholder="Filter parts" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: '100%', marginBottom: 4 }} onKeyDown={(e) => e.stopPropagation()} />}
+          <div className="parts">
+            {parts.map((p) => (
+              <div key={p.key} className="part" onMouseEnter={() => v?.highlightPart(p.key)} onMouseLeave={() => v?.highlightPart(null)}>
+                <div className="pn" title={`${p.name} / ${p.material} / ${p.triangles} triangles${p.hasUv ? '' : ' / no UVs'}`}>
+                  {p.name} <small>{p.material}</small>
+                </div>
+                <select value={p.role} onChange={(e) => editor.setPartRole(p.key, e.target.value as PartRole)}>
+                  {ROLES.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="section-title">Scene</div>
+      <div className="row">
+        <span className="lbl">Background</span>
+        <input
+          type="color"
+          defaultValue={editor.app?.background3D ?? '#2a2c30'}
+          onChange={(e) => {
+            v?.setBackground(e.target.value)
+            void window.api.setSettings({ background3D: e.target.value })
+          }}
+        />
+        <span className="lbl" style={{ width: 'auto' }}>
+          Exposure
+        </span>
+        <input type="range" min={40} max={200} defaultValue={100} onChange={(e) => v?.setExposure(+e.target.value / 100)} style={{ width: 90 }} />
+      </div>
+    </div>
+  )
+}
+
+/** Undo history as a list: click a step to go back to it (Photoshop's History, Krita's Undo History). */
+export function HistoryPanel() {
+  useEditor()
+  const done = editor.history.entries
+  const todo = editor.history.futureEntries
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current?.querySelector('.cur')
+    el?.scrollIntoView({ block: 'nearest' })
+  }, [done.length])
+  if (!editor.doc) return <div className="muted" style={{ padding: 12 }}>No document open.</div>
+  return (
+    <div className="panel-body history" ref={ref}>
+      <button className={`hist${done.length === 0 ? ' cur' : ''}`} onClick={() => editor.historyGoto(0)}>
+        Opened
+      </button>
+      {done.map((label, i) => (
+        <button key={`d${i}`} className={`hist${i === done.length - 1 ? ' cur' : ''}`} onClick={() => editor.historyGoto(i + 1)}>
+          {label}
+        </button>
+      ))}
+      {todo.map((label, i) => (
+        <button key={`f${i}`} className="hist undone" onClick={() => editor.historyGoto(done.length + i + 1)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function versionDate(iso: string): string {
+  const d = new Date(iso)
+  return isNaN(+d) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function VersionThumb({ e }: { e: VersionEntry }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    void editor.versionThumbUrl(e).then((u) => live && setUrl(u))
+    return () => {
+      live = false
+    }
+  }, [e])
+  return <div className="vthumb">{url ? <img src={url} alt="" /> : url === null ? <span className="muted small">Missing</span> : null}</div>
+}
+
+/** Named versions of the open file: save one, compare two, go back to one. */
+export function VersionsPanel() {
+  useEditor()
+  const [sel, setSel] = useState<number | null>(null)
+  const doc = editor.doc
+  if (!doc) return <div className="muted" style={{ padding: 12 }}>No document open.</div>
+  const list = [...editor.versions].reverse()
+  return (
+    <div className="panel-body versions">
+      <div className="versions-bar">
+        <button onClick={() => void editor.command('save-version')}>Save Version...</button>
+        <button disabled={!list.length} onClick={() => editor.openCompare()}>
+          Compare...
+        </button>
+      </div>
+      {!list.length && (
+        <div className="muted small versions-empty">
+          {doc.path
+            ? 'No versions yet. Save Version saves the file and keeps a copy of it under a name, to compare with or go back to later.'
+            : 'Versions are kept in a folder beside the saved PSD. Save Version asks where to save the file first.'}
+        </div>
+      )}
+      {list.map((e) => (
+        <div key={e.n} className={`vrow${sel === e.n ? ' on' : ''}`} onClick={() => setSel(sel === e.n ? null : e.n)} title={e.note || undefined}>
+          <VersionThumb e={e} />
+          <div className="vinfo">
+            <div className="vlabel">{e.label}</div>
+            <div className="muted small">{versionDate(e.date)}</div>
+            {e.note && <div className="vnote small">{e.note}</div>}
+            {sel === e.n && (
+              <div className="vacts" onClick={(ev) => ev.stopPropagation()}>
+                <button onClick={() => editor.openCompare(e.n, 'now')}>Compare</button>
+                <button onClick={() => void editor.restoreVersion(e.n)}>Go Back</button>
+                <button onClick={() => editor.showVersionFile(e.n)}>Show File</button>
+                <button onClick={() => void editor.removeVersion(e.n)}>Remove</button>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}

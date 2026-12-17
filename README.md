@@ -1,0 +1,255 @@
+# LMU Paint Booth (beta)
+
+A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
+
+**File > New Image** opens a blank canvas of any size for general image editing, exported as .png, .jpg, .webp, .tga or a layered .psd.
+
+Built as a proof of concept with Studio 397's permission, for the LMU livery community.
+
+## Download
+
+Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/le-mans-ultimate-paint-booth/releases) (the newest `beta-N` pre-release).
+
+**Windows 10/11 (64-bit)**
+- `LMU-Paint-Booth-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
+- `LMU-Paint-Booth-<version>-portable.exe` runs without installing.
+- The beta isn't code-signed, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+**macOS (11 or later)**
+- Apple silicon (M1 and later): `LMU-Paint-Booth-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
+- Open the .dmg and drag the app to Applications.
+- The beta isn't notarized by Apple. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to LMU Paint Booth. If macOS says the app "is damaged", run this once in Terminal, then open it again:
+
+```bash
+xattr -cr "/Applications/LMU Paint Booth.app"
+```
+
+## Quick start
+
+1. Start the app and pick a car under **Start from a template**. The gallery lists LMU's templates (the app finds them through Steam, in `...\steamapps\common\Le Mans Ultimate\Support\LiveryTemplates`), your iRacing templates and your own library. Search by name or filter by class. A template opens as a new, untitled file, so the template itself is never overwritten.
+2. Paint on the 2D template. The layers, masks, blend modes, Levels layer and Region group work as they do in Photoshop.
+3. Press **Export to LMU** (Ctrl+E). The first time, pick the folder and a name: the app finds LMU through Steam and suggests `...\Le Mans Ultimate\UserData\Liveries`. After that Ctrl+E rewrites both TGAs in one keystroke.
+4. In LMU's showroom, press **RELOAD** to see the change.
+5. **File > Save** (Ctrl+S) keeps your work as a layered .psd that opens in Photoshop.
+
+To try the 3D view right away, click **Demo car** on the start screen: a made-up prototype with its own template.
+
+## Logos (SVG and PNG)
+
+- **Place** a logo with File > Place Logo or Image (Ctrl+Shift+P), by dropping files on the window, or by pasting (Ctrl+V) what Illustrator, Inkscape, Figma, a browser or another app copied: SVG markup, an image, or image files.
+- A placed logo keeps its original file, and each scale, rotation, skew or flip is redrawn from it. Twenty turns of 10° give the same pixels as one turn of 200°, and scaling down and back to 100% gives the original pixels. **Layer > Logo > Reset Transform** returns it to 100% and 0°.
+- SVGs are redrawn from their vector shapes at the size shown. PNGs and JPGs have their own pixel resolution as the limit.
+- At 100% or a 90° turn a logo is a pixel copy. An unrotated logo's edges are drawn on pixel edges, and drag handles snap to whole pixels (Ctrl to place them freely).
+- **Layer > Logo > Change SVG Colours** lists an SVG's colours, most used first, and swaps them, previewed live on the canvas and the car.
+- **Layer > Logo > Replace Contents** puts a new file in the same place, size and angle.
+- Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects), and open as logos again here or in Photoshop.
+- To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask.
+
+## Logos on the car
+
+With a car model loaded, logos and shapes can be placed and moved on the car itself, and the 2D file follows.
+
+- **Place on car** (in the 3D view's toolbar) opens a bar with **Logo file...** and four shapes (Rectangle, Ellipse, Circle, Stripe, in the foreground colour). Pick one, then click the car where it should go.
+- **Wrap** bends the logo over the bodywork, so it looks right from the side, across curves and seams between UV islands. **Flat** places it as a plain logo on the 2D texture, the way the 2D tools would, which can look stretched on a curved panel.
+- Drag a logo on the car to slide it over the body. **Ctrl + wheel** resizes the selected logo, **Shift + wheel** turns it. **W** sets its width in centimetres (in model units when the model's scale isn't clear) and **Angle** its angle. Right drag orbits while this mode is on.
+- **Mirror to other side** puts a copy on the other side of the car, the right way round to read there.
+- A wrapped logo is still a logo layer in 2D, marked **3D** in the Layers panel. Moving, turning, scaling or flipping it in 2D redraws it on the car from its original file, so edits in either view stay in step and never lose quality. In the Layers panel, **Flatten** turns it back into a plain logo and **Wrap to car** wraps a logo placed in 2D.
+- Undo works the same in both views: a drag on the car is one step, and a run of wheel steps is one step.
+- A wrapped logo is saved in the .psd as a smart object with its original file, plus the data needed to wrap it again here. Photoshop shows it as wrapped. If it is moved, turned or scaled in Photoshop, it is wrapped again at its new place when the file opens here.
+- Wrapped logos belong to the model they were placed on. If a template opens with another model, or none, they keep their pixels and stay put until that model is loaded again.
+
+## Image editor
+
+- **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a colour or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
+- **Image > Image Size** (Ctrl+Alt+I) in pixels or percent, **Canvas Size** (Ctrl+Alt+C) with an anchor and a colour for the new area, **Crop to Selection**, **Trim Transparent Edges**, **Rotate Canvas** (90°, 180°, flip). Logos and text are redrawn at the new size. Turning or flipping the canvas doesn't resample.
+- **Crop tool** (C): drag a box, move it or drag its handles, pick a ratio (1:1, 4:3, 16:9 and others) or hold Shift to keep the current one, type exact values in the options bar, then press Enter or double-click. Esc resets. Dragging outside the canvas adds transparent space.
+- **File > Export Image** (Ctrl+Alt+Shift+E) writes .png, .jpg, .webp or .tga.
+
+## Templates
+
+- **File > New From Template** (Ctrl+Alt+N) opens the same gallery as the start screen.
+- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\LMU Paint Booth\Templates`). Use it for a base livery you reuse: team colours, sponsor layout, number plates. It shows under **My library**.
+- **Add...** in the gallery copies any .psd into your library. The folder button opens the library folder.
+- iRacing templates: point **Settings > iRacing > Templates** at the folder where you keep iRacing's paint templates (.psd). They open in iRacing mode.
+- Thumbnails come from the preview Photoshop saves in each .psd. A template without one gets a thumbnail the first time it is opened.
+
+## iRacing
+
+Make a new iRacing paint with **File > New iRacing Paint** (2048 x 2048), open an iRacing template, or switch any open file with the **LMU / iRacing** button at the bottom left of the status bar.
+
+**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
+
+**Export to iRacing** (Ctrl+Alt+E, or Ctrl+E once set up) writes 24-bit TGAs, 2048 or 1024 square:
+
+| Paint for | Files | Where |
+| --- | --- | --- |
+| Car | `car_<customer ID>.tga`, `car_spec_<customer ID>.tga` | `Documents\iRacing\paint\<car folder>` |
+| Car with your own numbers | `car_num_<customer ID>.tga`, `car_spec_<customer ID>.tga` | `Documents\iRacing\paint\<car folder>` |
+| Team car | `car_team_<team ID>.tga`, `car_spec_team_<team ID>.tga` | `Documents\iRacing\paint\<car folder>` |
+| Helmet, suit | `helmet_<customer ID>.tga`, `suit_<customer ID>.tga` | `Documents\iRacing\paint` |
+
+The dialog finds the paint folder, lists the car folders already in it and remembers the folder for each template. Your customer ID is on your iRacing account page. In the sim, press **Ctrl+R** to reload paints. Other drivers see your paint only through a paint service such as Trading Paints.
+
+The 3D view needs the iRacing car as a model with the template's UVs, as for LMU (see below).
+
+Sources: [iRacing: paint textures](https://support.iracing.com/support/solutions/articles/31000153524-paint-textures), [Trading Paints: spec maps](https://help.tradingpaints.com/painting/how-do-i-create-a-spec-map-file-for-use-in-iracing/), [Trading Paints: spec map guide](https://blog.tradingpaints.com/spec-map-freshly-waxed/), [Trading Paints: custom number paints](https://help.tradingpaints.com/painting/what-is-a-custom-number-paint-and-how-do-they-work/).
+
+## The 3D view and car models
+
+LMU's own car files are encrypted, so the app doesn't read them and ships with no LMU car. The 3D view needs each car as a regular 3D file whose body uses the same UV layout as its livery template:
+
+- Formats: `.glb` / `.gltf` (best), `.fbx`, `.obj`.
+- Load it with **File > Load 3D Car Model** (Ctrl+Shift+M), or drop the file on the window.
+- In the **Car** tab, check that each part has the right role (Livery, Glass, Tyre, Rim, Black trim, Hidden, or its own material), then press **Link to template**. From then on the model opens automatically with that template.
+- If the livery shows upside down on the car, tick **Flip** under Texture V. If the car lies on its side, use the rotate buttons.
+- **Add Wire and Mask layers from model** draws a UV wireframe layer and an export mask from the model, for templates that lack them.
+
+Until a template has a model, the 3D pane shows a notice instead of a car with the wrong layout. Studio 397 has the source models: the natural next step for this tool is S397 exporting each car's body as a .glb with its livery UVs. Until then, [docs/CarCapture.md](docs/CarCapture.md) is the fallback: rebuild a car from screenshots of a coded pattern livery in LMU.
+
+## Materials (region map)
+
+The region map tells LMU which finish each area gets:
+
+| Colour | LMU's use |
+| --- | --- |
+| Black | Base paint. The only region where metallic and flake paints can be set in game |
+| Red | Carbon (shows carbon whatever the livery colour is) |
+| Green | Chrome, sticker or wrap |
+| Blue | Chrome, sticker or wrap |
+| White | Logos and number plates |
+
+The app reads the template's **Region** group as the region map. The **Materials** tab sets which finish each colour previews with in 3D (gloss, metallic, flake, satin, matte, chrome, brushed metal, carbon, vinyl, sticker); the real finish is still picked in LMU. **Show region map** (Ctrl+R) shows the map in 2D and on the car. On export the region map is snapped to the five pure colours, as LMU expects.
+
+## Before you export
+
+The LMU and iRacing export windows list what to look at before the files go out:
+
+- Transparent areas on the car. Transparent paint exports as black in the sim, and the check counts only the parts of the texture the car uses.
+- LMU: no Region group, or a region map with colours between the five LMU reads. Snapping fixes the second.
+- LMU: changes to the template's own parts (see below).
+- Logos wrapped on the car that need wrapping again.
+- Where others see the paint: iRacing's 2048 paint textures and Shader Quality settings, Trading Paints; LMU's driver line-up and RaceControl Pro.
+
+Ctrl+E exports without the window. When the check finds something, a message after the export says what.
+
+## Template parts
+
+LMU's guide says the number plates, the Levels layer and the carbon areas must not be changed. When an LMU template opens, those layers (and the class stickers, car stickers and display panel position) are locked and marked **Template** in the Layers panel. The export window says if one has been moved, hidden, deleted or painted on since. If that was on purpose, **The changes are intended** takes the current state as the new reference. The reference is saved in the .psd.
+
+## Approval sheet
+
+**File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
+
+## Versions
+
+**File > Save Version** (Ctrl+Alt+S, Cmd+Option+S on a Mac) saves the file and keeps a copy of it under a name: v1, v2, "Gulf colours", "sent to the team". The copies go in a folder named after the file, beside it (`Porsche 911 versions` next to `Porsche 911.psd`), each one as a PSD you can open anywhere, with its flat livery and material map as PNGs.
+
+The **Versions** tab lists them with a picture of the car. Pick one to:
+
+- **Compare** it with the open file, or any two versions with each other: side by side with zoom and pan shared, a divider to drag across the two, or the pixels that differ marked in pink. Show the flat livery or the car from any side. The list beside it says which layers were added, removed, moved, edited, hidden or retyped. **Save PNG** puts both (and the differences) in one image.
+- **Go Back** to it: the open file becomes that version. The file on disk stays as it is until you save.
+- **Show File**, or **Remove** it (to the Recycle Bin or Trash).
+
+The approval sheet takes the newest version's name. Save As to a new name starts a new list; the old folder stays where it is.
+
+
+One design, a whole grid of cars:
+
+1. Make a text layer with the Type tool and type `{number}`, `{name}` or any other field in curly brackets. The text can be moved, turned and scaled and stays editable.
+2. For sponsors, make a group named `{sponsor}` with one layer per sponsor inside it, each named after the sponsor.
+3. **File > Export Roster Set**. Paste the table from a spreadsheet, or open a .csv. The first line names the columns: `number`, `name`, `sponsor` and so on. Add a `file` column for LMU file names, or an `id` column with each driver's iRacing customer ID.
+4. Click a row to see that car in 2D and 3D. Nothing in the file changes.
+5. Export: two TGAs per car for LMU, paint and spec map per ID for iRacing, or a PNG per car. **Fleet sheet** also saves one image of every car from the 3/4 front.
+
+The table is saved in the .psd with the design. Rows without an iRacing ID are skipped and listed.
+
+## Working with Photoshop
+
+If you'd rather keep painting in Photoshop, the app can follow it:
+
+- **Follow a file** (File > Follow Photoshop File, Ctrl+Shift+L): pick the TGA you export from Photoshop. Each time Photoshop writes it (and its `_region.tga`), the 3D view reloads.
+- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\LMU Paint Booth\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
+
+## Tools
+
+Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type (T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
+
+- Brush size `[` `]`, hardness `Shift+[` `Shift+]`, opacity with the number keys. Pen pressure changes the size.
+- Paint directly on the car in 3D with the brush, eraser, bucket or eyedropper (Paint on car in the 3D toolbar).
+- Click a layer's mask thumbnail to paint on the mask (black hides, white shows).
+- **Move tool**: drag to move, Shift keeps to one axis, Alt+drag moves a copy, arrow keys nudge 1 px and Shift+arrows 10 px (a run of nudges is one undo step). **Auto-select** picks the layer or group under the pointer (Ctrl+click does it once when it's off). With **Transform controls** on, the layer's box has handles: dragging one starts Free Transform. **Smart guides** snap the layer's edges and centre to the canvas, the selection and other layers, shown in magenta; hold Ctrl to move freely. The align buttons (and Edit > Align Layer) line the layer up with the selection, or with the canvas when there is none.
+- **Free Transform** (Ctrl+T) scales, rotates and skews: drag a corner (Shift unlocks the proportions, Alt scales about the pivot), drag outside the box to rotate (Shift in 15° steps), Ctrl+drag a side to skew. The options bar takes exact X, Y, W, H, scale, angle and skew, and simple sums such as `250/2`. W and H stay in proportion while the link is on.
+- **Pixel grid** (View > Pixel Grid): pixel edges drawn from 800% zoom up.
+- Undo and redo (Ctrl+Z, Ctrl+Y or Cmd+Shift+Z) cover painting, layer changes and transforms.
+- Layouts: 2D only, 2D + 3D, 3D only (Ctrl+1, Ctrl+2, Ctrl+3).
+
+### Selections
+
+- Every selection tool has New, Add, Subtract and Intersect in its options bar. Shift adds and Alt subtracts while you drag, as in Photoshop and GIMP.
+- Polygonal Lasso: click the corners; click the first point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.
+- Magic Wand: pick by colour, with tolerance and Contiguous. **Sample: UV islands** selects a whole panel of the car in one click (from the template's mask layer, or from the 3D model's UVs).
+- **Select > Colour Range** selects every pixel close to a colour, anywhere (GIMP's Select by Colour). **Layer Transparency** selects a layer's pixels.
+- **Select > Feather, Grow, Shrink, Border, Smooth** change the selection's edge.
+
+### Filters and adjustment layers
+
+- **Filter** menu: Gaussian Blur, Motion Blur, Sharpen (Unsharp Mask), Add Noise, Pixelate, Colour to Alpha, and under Adjustments Hue / Saturation (Ctrl+U), Brightness / Contrast, Levels (Ctrl+L), Colorize, Posterize, Threshold, Desaturate, Invert. Filters with settings preview live on the canvas and in 3D before you apply them. They work on the layer or mask being edited, inside the selection if there is one. **Repeat Last Filter** is Ctrl+Alt+F.
+- **Layer > New Adjustment Layer**: Hue / Saturation, Brightness / Contrast, Levels, Invert. They change everything below them without touching the pixels, stay editable in the layer properties, and are saved in the .psd as Photoshop adjustment layers. A selection becomes the adjustment's mask.
+- **Layer > New Pattern Layer**: carbon fibre, honeycomb, checkers, diagonal stripes, pinstripes, polka dots, chevrons, camouflage, digital camo, grain and halftone fade, scaled, rotated and coloured, filling the selection or the whole template.
+
+### Painting aids (from Krita and GIMP)
+
+- **Symmetry** (Shift+Y, or the Symmetry box in the brush options): left/right, top/bottom or four ways, around an axis you can move. Useful for templates where both sides of the car are drawn mirrored.
+- **Lock transparency** (/ or the lock icon in the layer properties): paint only where the layer already has pixels, as Photoshop's lock and Krita's alpha lock do.
+- **Smoothing** slider for the brush and eraser: steadies the line for long, clean stripes.
+- **Clone Stamp** (S): Alt+click sets the source, then paint. **All layers** copies what you see; off, it copies from the layer you paint on.
+- **Grid** (Ctrl+'), **Snap to grid** (Ctrl+Shift+'), **View > Grid Size**.
+- **Rotate and mirror the view** without changing the image: Ctrl+Alt+Left and Right turn it in 15° steps, Ctrl+Alt+Up resets, View > Mirror View flips it. Painting follows the rotated view.
+- **History** tab: every step, click one to go back to it.
+
+On macOS use Cmd where this page says Ctrl.
+
+## File formats
+
+| | Open | Save / export |
+| --- | --- | --- |
+| Photoshop .psd | Yes, with layers | Yes, with layers |
+| .tga | Yes (with its `_region.tga`) | Livery and region map, 32-bit uncompressed |
+| .png, .jpg, .webp | Yes | Yes (File > Export Livery Image, or Export Image in image mode) |
+| .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
+| .bmp, .gif | Yes | No |
+| 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
+| Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
+| .csv, .tsv | Roster table | |
+
+## Limits of the beta
+
+- Text layers from Photoshop show as they were rendered; editing their text needs Photoshop, and roster fields work only in text made here. Text added in this app stays editable here, after a save and reopen too, unless Photoshop changed its size. Painting on a text layer turns it into pixels (undo brings the text back).
+- Smart objects whose file is an SVG, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (an .ai or .pdf inside, warped or filtered ones) keep their rendered pixels. Vector shapes are kept as long as their layer isn't painted on.
+- SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo.
+- Layer effects supported: Color Overlay, Stroke, Gradient Overlay, Pattern Overlay, Drop Shadow. Others are kept in the file but not drawn.
+- 8-bit RGB documents only, the format LMU's and iRacing's templates use.
+- Adjustment layers from Photoshop other than the four above (Curves, Color Balance and others) are kept in the file but not drawn.
+- The iRacing export is untested in the sim itself: check the files load before relying on them.
+- The Photoshop plugin is untested on a real Photoshop install.
+- Wrapping is tested on the demo car only. A logo wrapped across a very sharp edge (over 80° from where it was placed) fades out there rather than bending round it.
+
+## Building from source
+
+Needs Node.js 22.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+```bash
+npm run dist:win
+```
+
+`dist:win` makes the Windows installer, `dist:mac` the macOS dmg (run each on its own OS). Pushing to `main` or a `claude/` branch runs the same builds on GitHub Actions and publishes them as a pre-release.
+
+Code layout: `src/main` (Electron main process: files, LMU folder detection, file watching, the plugin's WebSocket server), `src/renderer/src/doc` (layer model and the Photoshop-style compositor), `src/renderer/src/io` (PSD, TGA and image files), `src/renderer/src/editor` (tools and undo), `src/renderer/src/three` (3D view, materials, model loading), `src/renderer/src/ui` (React interface), `resources/photoshop-plugin` (UXP plugin).

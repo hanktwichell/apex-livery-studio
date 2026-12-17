@@ -1,5 +1,12 @@
 node_modules/
+out/
 dist/
+release/
+*.log
+.DS_Store
+.cache/
+test-output/
+__pycache__/
 # Car meshes stay local: never commit game-derived models to this public repo
 models/
 *.glb

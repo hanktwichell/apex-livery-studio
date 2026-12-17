@@ -1,0 +1,163 @@
+import type { BlendMode, LayerEffectsInfo, AdjustmentLayer as PsdAdjustment } from 'ag-psd'
+
+export type { BlendMode }
+
+/**
+ * What a layer is for in an LMU template:
+ * - region: the group (or layer) that holds the material map, exported as <name>_region.tga
+ * - guide: the UV wireframe, shown in 2D only
+ * - exportMask: the "Mask (Disable for export)" layer, shown in 2D only
+ * - spec: an iRacing spec map group (R metallic, G roughness, B clear coat), exported as car_spec_<id>.tga
+ */
+export type LayerRole = 'region' | 'guide' | 'exportMask' | 'spec'
+
+export interface LayerMask {
+  /** Alpha channel holds the mask value (255 = shows the layer). */
+  canvas: HTMLCanvasElement
+  x: number
+  y: number
+  /** Mask value outside the canvas, 0 or 255. */
+  defaultColor: number
+  disabled: boolean
+}
+
+export interface TextData {
+  text: string
+  font: string
+  size: number
+  bold: boolean
+  italic: boolean
+  color: string
+  align: CanvasTextAlign
+  letterSpacing: number
+  strokeColor?: string
+  strokeWidth?: number
+}
+
+interface LayerBase {
+  id: number
+  name: string
+  visible: boolean
+  /** 0..1 */
+  opacity: number
+  blendMode: BlendMode
+  clipping: boolean
+  locked: boolean
+  /** Painting keeps the layer's transparency (Krita's alpha lock, Photoshop's lock transparent pixels). */
+  lockAlpha?: boolean
+  mask?: LayerMask
+  effects?: LayerEffectsInfo
+  role?: LayerRole
+  /** ag-psd fields kept so a PSD saved back keeps what this app doesn't edit. */
+  psdExtra?: Record<string, unknown>
+}
+
+/** Where a layer's original sits: centre in document pixels, scale, rotation and skew in degrees. */
+export interface XForm {
+  tx: number
+  ty: number
+  sx: number
+  sy: number
+  rot: number
+  skew: number
+}
+
+/**
+ * A logo wrapped onto the car in 3D. The layer's pixels are the logo projected along the
+ * surface normal at its centre. Positions and directions are in the model's own space.
+ */
+export interface Decal {
+  origin: [number, number, number]
+  normal: [number, number, number]
+  /** The logo's up; squared against the normal where it is used. */
+  up: [number, number, number]
+  /** Size in model units. */
+  width: number
+  height: number
+  /** How far either side of the surface the projection reaches, as a share of the longer side. */
+  depth: number
+  /** Faces turned further than this from the projection are left clear, in degrees. */
+  maxAngle: number
+  /** Mirrored left to right. */
+  flip: boolean
+  /** The model it was placed on (its geometry's signature). */
+  model: string
+  /** The 2D placement it was last projected for; a different source.xf means it moved in 2D. */
+  xf: XForm
+  /** Drawn flat because no matching model was loaded; projected again once one is. */
+  stale?: boolean
+}
+
+/**
+ * The original of a placed logo, or of a layer that has been scaled or rotated. The layer's
+ * pixels are rendered from it, so transforms never lose quality. Treated as immutable: a
+ * change makes a new object, so undo steps can keep the old one.
+ */
+export interface LayerSource {
+  kind: 'raster' | 'svg'
+  /** What is drawn: the original pixels, or the decoded SVG. */
+  image: HTMLCanvasElement | HTMLImageElement
+  /** Size of the original in its own pixels (an SVG's intrinsic size). */
+  width: number
+  height: number
+  xf: XForm
+  /** The SVG markup, for re-colouring and saving. */
+  svg?: string
+  /** The file as imported (PNG, JPEG, SVG...), written into a PSD as the smart object's contents. */
+  data?: Uint8Array
+  fileName?: string
+  /** An imported file (a logo). False when a transform kept the layer's own pixels. */
+  placed: boolean
+  /** Photoshop smart object id, kept when saving again. */
+  uid?: string
+  /** The last render was cut to the area around the document. */
+  clipped?: boolean
+  /** Wrapped onto the car in 3D. */
+  decal?: Decal
+}
+
+export interface PixelLayer extends LayerBase {
+  kind: 'pixel'
+  canvas: HTMLCanvasElement
+  x: number
+  y: number
+  /** Present on layers made with the Text tool; editing re-renders the canvas. */
+  textData?: TextData
+  /** Present on placed logos and on layers that have been transformed. */
+  source?: LayerSource
+}
+
+export interface GroupLayer extends LayerBase {
+  kind: 'group'
+  children: Layer[]
+  open: boolean
+}
+
+export interface FillLayer extends LayerBase {
+  kind: 'fill'
+  color: { r: number; g: number; b: number }
+}
+
+export interface AdjustmentLayer extends LayerBase {
+  kind: 'adjustment'
+  adjustment: PsdAdjustment
+}
+
+export type Layer = PixelLayer | GroupLayer | FillLayer | AdjustmentLayer
+
+export interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export const REGION_COLORS = [
+  { key: 'black', label: 'Black', rgb: [0, 0, 0] as [number, number, number], hint: 'Base paint (the only region that can be metallic/flake)' },
+  { key: 'red', label: 'Red', rgb: [255, 0, 0] as [number, number, number], hint: 'Carbon (overrides the design under it)' },
+  { key: 'green', label: 'Green', rgb: [0, 255, 0] as [number, number, number], hint: 'Chrome, sticker or wrap finish' },
+  { key: 'blue', label: 'Blue', rgb: [0, 0, 255] as [number, number, number], hint: 'Chrome, sticker or wrap finish' },
+  { key: 'white', label: 'White', rgb: [255, 255, 255] as [number, number, number], hint: 'Logos and number plates' }
+] as const
+
+export type RegionKey = (typeof REGION_COLORS)[number]['key']
