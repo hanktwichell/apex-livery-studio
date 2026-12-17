@@ -5,6 +5,7 @@ import { REGION_COLORS } from '../doc/types'
 import { FINISHES } from '../three/liveryMaterial'
 import { toHex, parseColor } from '../editor/pixels'
 import type { PartRole } from '../../../shared/ipc'
+import type { VersionEntry } from '../editor/versions'
 import { useEditor } from './useEditor'
 
 const PRESETS = [
@@ -441,6 +442,67 @@ export function HistoryPanel() {
         <button key={`f${i}`} className="hist undone" onClick={() => editor.historyGoto(done.length + i + 1)}>
           {label}
         </button>
+      ))}
+    </div>
+  )
+}
+
+function versionDate(iso: string): string {
+  const d = new Date(iso)
+  return isNaN(+d) ? '' : d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function VersionThumb({ e }: { e: VersionEntry }) {
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    let live = true
+    void editor.versionThumbUrl(e).then((u) => live && setUrl(u))
+    return () => {
+      live = false
+    }
+  }, [e])
+  return <div className="vthumb">{url ? <img src={url} alt="" /> : url === null ? <span className="muted small">Missing</span> : null}</div>
+}
+
+/** Named versions of the open file: save one, compare two, go back to one. */
+export function VersionsPanel() {
+  useEditor()
+  const [sel, setSel] = useState<number | null>(null)
+  const doc = editor.doc
+  if (!doc) return <div className="muted" style={{ padding: 12 }}>No document open.</div>
+  const list = [...editor.versions].reverse()
+  return (
+    <div className="panel-body versions">
+      <div className="versions-bar">
+        <button onClick={() => void editor.command('save-version')}>Save Version...</button>
+        <button disabled={!list.length} onClick={() => editor.openCompare()}>
+          Compare...
+        </button>
+      </div>
+      {!list.length && (
+        <div className="muted small versions-empty">
+          {doc.path
+            ? 'No versions yet. Save Version saves the file and keeps a copy of it under a name, to compare with or go back to later.'
+            : 'Versions are kept in a folder beside the saved PSD. Save Version asks where to save the file first.'}
+        </div>
+      )}
+      {list.map((e) => (
+        <div key={e.n} className={`vrow${sel === e.n ? ' on' : ''}`} onClick={() => setSel(sel === e.n ? null : e.n)} title={e.note || undefined}>
+          <VersionThumb e={e} />
+          <div className="vinfo">
+            <div className="vlabel">{e.label}</div>
+            <div className="muted small">{versionDate(e.date)}</div>
+            {e.note && <div className="vnote small">{e.note}</div>}
+            {sel === e.n && (
+              <div className="vacts" onClick={(ev) => ev.stopPropagation()}>
+                <button onClick={() => editor.openCompare(e.n, 'now')}>Compare</button>
+                <button onClick={() => void editor.restoreVersion(e.n)}>Go Back</button>
+                <button onClick={() => editor.showVersionFile(e.n)}>Show File</button>
+                <button onClick={() => void editor.removeVersion(e.n)}>Remove</button>
+              </div>
+            )}
+          </div>
+        </div>
       ))}
     </div>
   )

@@ -45,6 +45,8 @@ const api = {
   > => ipcRenderer.invoke('clipboard:read'),
   exists: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:exists', path),
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
+  /** Moves a file to the Recycle Bin or Trash. */
+  trashFile: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:trash', path),
   listFiles: (folder: string, exts: string[]): Promise<{ path: string; name: string; size: number }[]> =>
     ipcRenderer.invoke('fs:list', folder, exts),
   listDirs: (folder: string): Promise<string[]> => ipcRenderer.invoke('fs:listDirs', folder),

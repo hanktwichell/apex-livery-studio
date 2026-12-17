@@ -50,23 +50,24 @@ function fnv(h: number, v: number): number {
   return Math.imul(h ^ v, 16777619) >>> 0
 }
 
-function hashString(h: number, s: string): number {
+export function hashString(h: number, s: string): number {
   for (let i = 0; i < s.length; i++) h = fnv(h, s.charCodeAt(i))
   return h
 }
 
-function layerHash(l: Layer, h: number): number {
+/** oldMasks: a mask's colour channels counted too, as in files saved by earlier builds. */
+function layerHash(l: Layer, h: number, oldMasks = false): number {
   h = hashString(h, `${l.kind}|${l.visible ? 1 : 0}|${l.opacity.toFixed(3)}|${l.blendMode}`)
   if (l.mask) {
     h = hashString(h, `m${l.mask.x},${l.mask.y},${l.mask.canvas.width},${l.mask.canvas.height},${l.mask.disabled ? 1 : 0}`)
-    h = pixelsHash(l.mask.canvas, h)
+    h = pixelsHash(l.mask.canvas, h, HASH_MAX, !oldMasks)
   }
   switch (l.kind) {
     case 'pixel':
       h = hashString(h, `${l.x},${l.y},${l.canvas.width},${l.canvas.height}`)
       return pixelsHash(l.canvas, h)
     case 'group':
-      for (const c of l.children) h = layerHash(c, h)
+      for (const c of l.children) h = layerHash(c, h, oldMasks)
       return h
     case 'fill':
       return hashString(h, `${l.color.r},${l.color.g},${l.color.b}`)
@@ -80,9 +81,10 @@ function layerHash(l: Layer, h: number): number {
 const HASH_MAX = 256
 let scratch: HTMLCanvasElement | null = null
 
-function pixelsHash(c: HTMLCanvasElement, h: number): number {
+/** A mask's colour channels are not part of it (a PSD round trip turns white masks black): pass alphaOnly. */
+export function pixelsHash(c: HTMLCanvasElement, h: number, max = HASH_MAX, alphaOnly = false): number {
   if (c.width < 1 || c.height < 1) return h
-  const k = Math.min(1, HASH_MAX / Math.max(c.width, c.height))
+  const k = Math.min(1, max / Math.max(c.width, c.height))
   const w = Math.max(1, Math.round(c.width * k))
   const hh = Math.max(1, Math.round(c.height * k))
   if (!scratch) scratch = createCanvas(1, 1)
@@ -92,7 +94,12 @@ function pixelsHash(c: HTMLCanvasElement, h: number): number {
   g.imageSmoothingEnabled = true
   g.imageSmoothingQuality = 'high'
   g.drawImage(c, 0, 0, w, hh)
-  const d = new Uint32Array(g.getImageData(0, 0, w, hh).data.buffer)
+  const px = g.getImageData(0, 0, w, hh).data
+  if (alphaOnly) {
+    for (let i = 3; i < px.length; i += 4) h = fnv(h, px[i])
+    return h
+  }
+  const d = new Uint32Array(px.buffer)
   for (let i = 0; i < d.length; i++) h = fnv(h, d[i])
   return h
 }
@@ -112,7 +119,7 @@ export function checkTemplate(doc: LiveryDocument, marks: TemplateMarks): Templa
     const name = path.split(' / ').pop()!.replace(/ #\d+$/, '')
     if (!l) issues.push({ name, what: 'missing' })
     else if (m.v && !l.visible) issues.push({ name, what: 'hidden' })
-    else if (layerHash(l, 2166136261).toString(36) !== m.h) issues.push({ name, what: 'changed' })
+    else if (layerHash(l, 2166136261).toString(36) !== m.h && layerHash(l, 2166136261, true).toString(36) !== m.h) issues.push({ name, what: 'changed' })
   }
   return issues
 }

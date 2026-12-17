@@ -23,6 +23,8 @@ export interface SheetOptions {
   date: string
   views: CameraView[]
   texture: boolean
+  /** Tiles when the renders are given as they are (overrides views and texture). */
+  tiles?: number
   width: number
   height: number
 }
@@ -39,7 +41,7 @@ export interface SheetLayout {
 }
 
 export function sheetLayout(o: SheetOptions): SheetLayout {
-  const n = o.views.length + (o.texture ? 1 : 0)
+  const n = o.tiles ?? o.views.length + (o.texture ? 1 : 0)
   const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : n <= 12 ? 4 : n <= 20 ? 5 : n <= 30 ? 6 : Math.ceil(Math.sqrt(n * 1.6))
   const rows = Math.max(1, Math.ceil(n / cols))
   const u = o.height / 1080
@@ -129,6 +131,43 @@ export function composeSheet(o: SheetOptions, renders: HTMLCanvasElement[], live
     g.fillText(fit(g, t.label, L.tileW - Math.round(8 * u)), x + Math.round(4 * u), y + L.tileH + Math.round(22 * u))
   })
   return c
+}
+
+/** Text in the tile at `index` (a free cell of the grid): a heading and one line per entry. */
+export function drawTextTile(c: HTMLCanvasElement, o: SheetOptions, index: number, heading: string, lines: string[]): void {
+  const L = sheetLayout(o)
+  const u = o.height / 1080
+  const g = ctx2d(c)
+  const font = (px: number, weight = 400): string => `${weight} ${Math.round(px * u)}px "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif`
+  const x = L.pad + (index % L.cols) * (L.tileW + L.pad)
+  const y = L.top + Math.floor(index / L.cols) * (L.tileH + L.label + L.pad)
+  g.fillStyle = '#26282d'
+  g.beginPath()
+  g.roundRect(x, y, L.tileW, L.tileH, Math.round(6 * u))
+  g.fill()
+  const left = x + Math.round(20 * u)
+  const maxW = L.tileW - Math.round(40 * u)
+  const step = Math.round(27 * u)
+  let ty = y + Math.round(40 * u)
+  g.textAlign = 'left'
+  g.textBaseline = 'alphabetic'
+  g.fillStyle = '#ffffff'
+  g.font = font(22, 700)
+  g.fillText(fit(g, heading, maxW), left, ty)
+  ty += Math.round(14 * u)
+  g.font = font(18)
+  const room = Math.max(1, Math.floor((y + L.tileH - Math.round(16 * u) - ty) / step))
+  const shown = lines.length > room ? lines.slice(0, room - 1) : lines
+  for (const line of shown) {
+    ty += step
+    g.fillStyle = '#d8dade'
+    g.fillText(fit(g, line, maxW), left, ty)
+  }
+  if (shown.length < lines.length) {
+    ty += step
+    g.fillStyle = '#9ea2ab'
+    g.fillText(`and ${lines.length - shown.length} more`, left, ty)
+  }
 }
 
 export function today(): string {

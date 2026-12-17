@@ -3,12 +3,12 @@ import { editor, type ToolId } from '../editor/Editor'
 import CanvasView, { isTyping } from './CanvasView'
 import View3D from './View3D'
 import LayersPanel from './LayersPanel'
-import { ColorPanel, MaterialsPanel, CarPanel, HistoryPanel } from './SidePanels'
+import { ColorPanel, MaterialsPanel, CarPanel, HistoryPanel, VersionsPanel } from './SidePanels'
 import { OptionsBar, StatusBar, Toolbox } from './Toolbars'
 import { Overlays, Welcome } from './Dialogs'
 import { useEditor } from './useEditor'
 
-type Tab = 'color' | 'materials' | 'car' | 'history'
+type Tab = 'color' | 'materials' | 'car' | 'history' | 'versions'
 
 // A key picks its group's tool; with Shift it steps to the group's next tool, as in Photoshop.
 const KEY_TOOLS: Record<string, ToolId[]> = {
@@ -231,9 +231,13 @@ export default function App() {
             <button className={`tab${tab === 'history' ? ' on' : ''}`} onClick={() => setTab('history')}>
               History
             </button>
+            <button className={`tab${tab === 'versions' ? ' on' : ''}`} onClick={() => setTab('versions')}>
+              Versions
+            </button>
           </div>
           {tab === 'color' && <ColorPanel />}
           {tab === 'history' && <HistoryPanel />}
+          {tab === 'versions' && <VersionsPanel />}
           {tab === 'materials' && <MaterialsPanel />}
           {tab === 'car' && <CarPanel />}
         </div>

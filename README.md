@@ -138,9 +138,20 @@ LMU's guide says the number plates, the Levels layer and the carbon areas must n
 
 ## Approval sheet
 
-**File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version goes up by one each time (v3, then v4), and the designer and views are remembered.
+**File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
 
-## Roster sets
+## Versions
+
+**File > Save Version** (Ctrl+Alt+S, Cmd+Option+S on a Mac) saves the file and keeps a copy of it under a name: v1, v2, "Gulf colours", "sent to the team". The copies go in a folder named after the file, beside it (`Porsche 911 versions` next to `Porsche 911.psd`), each one as a PSD you can open anywhere, with its flat livery and material map as PNGs.
+
+The **Versions** tab lists them with a picture of the car. Pick one to:
+
+- **Compare** it with the open file, or any two versions with each other: side by side with zoom and pan shared, a divider to drag across the two, or the pixels that differ marked in pink. Show the flat livery or the car from any side. The list beside it says which layers were added, removed, moved, edited, hidden or retyped. **Save PNG** puts both (and the differences) in one image.
+- **Go Back** to it: the open file becomes that version. The file on disk stays as it is until you save.
+- **Show File**, or **Remove** it (to the Recycle Bin or Trash).
+
+The approval sheet takes the newest version's name. Save As to a new name starts a new list; the old folder stays where it is.
+
 
 One design, a whole grid of cars:
 
@@ -207,7 +218,8 @@ On macOS use Cmd where this page says Ctrl.
 | .png, .jpg, .webp | Yes | Yes (File > Export Livery Image, or Export Image in image mode) |
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
-| 3D view | | .png screenshot, 3840 x 2160; approval sheet .png |
+| 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
+| Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
 
 ## Limits of the beta

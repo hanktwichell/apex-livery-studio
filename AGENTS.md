@@ -16,7 +16,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
-  NASCAR liveries: export checks, locked template parts, approval sheets, roster sets.
+  NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
 - Runs on Windows and macOS.
 
 ## Rules from the owner

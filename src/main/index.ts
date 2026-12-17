@@ -44,6 +44,8 @@ function buildMenu(): void {
         item('Save PSD', 'save', 'CmdOrCtrl+S'),
         item('Save PSD As...', 'save-as', 'CmdOrCtrl+Shift+S'),
         item('Save as Template...', 'save-as-template'),
+        item('Save Version...', 'save-version', 'CmdOrCtrl+Alt+S'),
+        item('Compare Versions...', 'compare-versions'),
         { type: 'separator' },
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
@@ -495,6 +497,14 @@ function registerIpc(): void {
     mkdirSync(dirname(path), { recursive: true })
     await fsp.writeFile(path, data)
     return true
+  })
+  ipcMain.handle('fs:trash', async (_e, path: string) => {
+    try {
+      await shell.trashItem(path)
+      return true
+    } catch {
+      return false
+    }
   })
   ipcMain.handle('fs:list', async (_e, folder: string, exts: string[]) => {
     try {

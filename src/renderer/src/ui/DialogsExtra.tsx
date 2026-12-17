@@ -11,6 +11,7 @@ import type { CameraView } from '../three/Viewer'
 import { FILE_KEYS, ID_KEYS, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowValues } from '../editor/roster'
 import { joinPath } from '../io/files'
 import { useEditor } from './useEditor'
+import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
@@ -513,7 +514,7 @@ function ApprovalSheetDialog() {
   const last = editor.app?.approvalSheet
   const doc = editor.doc
   const [title, setTitle] = useState(editor.lmuDefaultName())
-  const [version, setVersion] = useState(last?.version ? nextVersion(last.version) : 'v1')
+  const [version, setVersion] = useState(editor.versions.length ? editor.versions[editor.versions.length - 1].label : last?.version ? nextVersion(last.version) : 'v1')
   const [designer, setDesigner] = useState(last?.designer ?? '')
   const [notes, setNotes] = useState('')
   const [views, setViews] = useState<CameraView[]>(() => {
@@ -591,6 +592,52 @@ function ApprovalSheetDialog() {
           <option value={1080}>1920 x 1080</option>
         </select>
       </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- versions
+
+function SaveVersionDialog() {
+  const doc = editor.doc
+  const [label, setLabel] = useState(editor.nextVersionLabel())
+  const [note, setNote] = useState('')
+  const taken = editor.versions.some((e) => e.label.trim().toLowerCase() === label.trim().toLowerCase())
+  const go = (): void => {
+    closeDialog()
+    void editor.saveVersion(label, note)
+  }
+  const onKey = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Enter') go()
+  }
+  const folder = doc?.path ? `${doc.name} versions` : null
+  return (
+    <Modal
+      title="Save Version"
+      width={460}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" onClick={go}>
+            Save
+          </button>
+        </>
+      }
+    >
+      <p>
+        Saves the file and keeps a copy of it under this name{folder ? <> in the <b>{folder}</b> folder beside it</> : ' in a folder beside it'}. Compare versions or go back to
+        one from the Versions tab.
+      </p>
+      <div className="row">
+        <span className="lbl">Name</span>
+        <input className="grow" type="text" autoFocus value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={onKey} onFocus={(e) => e.target.select()} />
+      </div>
+      <div className="row">
+        <span className="lbl">Note</span>
+        <input className="grow" type="text" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={onKey} placeholder="Optional: what changed, who it went to" />
+      </div>
+      {taken && <div className="row small warn-text" style={{ marginLeft: 84 }}>A version already has this name. Both are kept.</div>}
     </Modal>
   )
 }
@@ -1165,6 +1212,10 @@ export function ExtraDialogs() {
       return <GridDialog />
     case 'approval-sheet':
       return <ApprovalSheetDialog />
+    case 'save-version':
+      return <SaveVersionDialog />
+    case 'compare':
+      return <CompareDialog />
     case 'roster':
       return <RosterDialog />
     default:

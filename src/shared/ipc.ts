@@ -175,6 +175,8 @@ export type MenuCommand =
   | 'screenshot-3d'
   | 'approval-sheet'
   | 'roster'
+  | 'save-version'
+  | 'compare-versions'
   | 'cut'
   | 'copy'
   | 'copy-merged'

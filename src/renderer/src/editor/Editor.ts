@@ -14,7 +14,8 @@ import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, markTemplate, templateParts } from './templateGuard'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
-import { composeSheet, sheetLayout, today, type SheetOptions } from './approvalSheet'
+import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
+import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { describeXf, normDeg, recolorSvg, scaling, svgColors, svgSource, translation, xfMatrix } from './layerSource'
@@ -56,6 +57,24 @@ export type ToolId =
   | 'crop'
 
 export type Layout = '2d' | 'split' | '3d'
+/** A saved version by number, or the open file. */
+export type VersionRef = number | 'now'
+export interface VersionImages {
+  livery: HTMLCanvasElement
+  region: HTMLCanvasElement | null
+}
+
+/** An image centred in a w x h canvas of the given colour, as large as it fits. */
+function fitInto(img: HTMLCanvasElement, w: number, h: number, bg: string): HTMLCanvasElement {
+  const c = createCanvas(w, h)
+  const g = ctx2d(c)
+  g.fillStyle = bg
+  g.fillRect(0, 0, w, h)
+  const k = Math.min(w / img.width, h / img.height) * 0.96
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k)
+  return c
+}
 export type DialogId =
   | null
   | 'export-lmu'
@@ -77,6 +96,8 @@ export type DialogId =
   | 'canvas-size'
   | 'approval-sheet'
   | 'roster'
+  | 'save-version'
+  | 'compare'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 export type Symmetry = 'off' | 'x' | 'y' | 'xy'
@@ -369,6 +390,7 @@ export class Editor {
     this.compositeNow()
     this.updateTitle()
     void window.api.setDirty(doc.dirty)
+    void this.loadVersions()
     if (!keepView) setTimeout(() => this.viewCommand('fit'), 0)
     this.emit()
   }
@@ -2285,7 +2307,8 @@ export class Editor {
     this.toast('Paint the Region group with pure red, green, blue or white. Black is the base paint.', 'info', 7000)
   }
 
-  async save(saveAs: boolean): Promise<boolean> {
+  /** Saves the PSD; `also` gets the saved bytes (a named version keeps a copy of them). */
+  async save(saveAs: boolean, also?: (bytes: Uint8Array) => Promise<void>): Promise<boolean> {
     const doc = this.doc
     if (!doc) return false
     this.commitTransform()
@@ -2310,7 +2333,9 @@ export class Editor {
       void window.api.setDirty(false)
       void window.api.addRecent(target)
       this.updateTitle()
-      this.toast(`Saved ${baseName(target)}.psd`, 'ok')
+      if (this.versionsFolder !== versionsFolder(target)) await this.loadVersions()
+      if (also) await also(bytes)
+      else this.toast(`Saved ${baseName(target)}.psd`, 'ok')
       return true
     })
     if (ok && this.app?.autoExportOnSave) {
@@ -2483,6 +2508,317 @@ export class Editor {
       const sheet = composeSheet(o, renders, o.texture ? this.liveryCanvas : null, this.app?.background3D ?? '#2a2c31')
       await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
+      this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- named versions
+
+  /** Named versions of the open file, oldest first. */
+  versions: VersionEntry[] = []
+  versionsFolder: string | null = null
+  /** What the Compare window shows first. */
+  compareWith: { a: VersionRef; b: VersionRef } | null = null
+  private versionImages = new Map<string, VersionImages>()
+  private thumbUrls = new Map<string, string>()
+
+  async loadVersions(): Promise<void> {
+    const path = this.doc?.path
+    const folder = path && /\.psd$/i.test(path) ? versionsFolder(path) : null
+    if (folder !== this.versionsFolder) {
+      for (const url of this.thumbUrls.values()) URL.revokeObjectURL(url)
+      this.thumbUrls.clear()
+      this.versionImages.clear()
+    }
+    this.versionsFolder = folder
+    this.versions = folder ? await readVersions(folder) : []
+    this.emit()
+  }
+
+  /** The label a new version gets unless one is typed: v1, then the last one's number plus one. */
+  nextVersionLabel(): string {
+    const last = this.versions[this.versions.length - 1]
+    if (!last) return 'v1'
+    const next = nextVersion(last.label)
+    return next !== last.label ? next : `v${this.versions.length + 1}`
+  }
+
+  versionLabel(ref: VersionRef): string {
+    return ref === 'now' ? 'Current' : (this.versions.find((e) => e.n === ref)?.label ?? `#${ref}`)
+  }
+
+  versionFile(file: string): string {
+    return joinPath(this.versionsFolder!, file)
+  }
+
+  /** Saves the file, and keeps a copy of it under this name in the versions folder beside it. */
+  async saveVersion(label: string, note = ''): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const name = label.trim() || this.nextVersionLabel()
+    let saved: VersionEntry | null = null
+    const ok = await this.save(false, async (bytes) => {
+      const folder = versionsFolder(doc.path!)
+      const list = await readVersions(folder)
+      const n = list.reduce((m, e) => Math.max(m, e.n), 0) + 1
+      const stem = versionStem(n, name)
+      const e: VersionEntry = {
+        n,
+        label: name,
+        note: note.trim(),
+        date: new Date().toISOString(),
+        psd: `${stem}.psd`,
+        livery: `${stem} livery.png`,
+        thumb: `${stem} thumb.png`,
+        width: doc.width,
+        height: doc.height,
+        game: doc.game,
+        layers: layerMarks(doc)
+      }
+      await window.api.writeFile(joinPath(folder, e.psd), bytes)
+      await window.api.writeFile(joinPath(folder, e.livery), await encodeCanvas(this.liveryCanvas, 'png'))
+      if (this.hasRegion) {
+        e.region = `${stem} region.png`
+        await window.api.writeFile(joinPath(folder, e.region), await encodeCanvas(this.regionCanvas, 'png'))
+      }
+      await window.api.writeFile(joinPath(folder, e.thumb), await encodeCanvas(this.versionThumb(), 'png'))
+      list.push(e)
+      await writeVersions(folder, list)
+      this.versionsFolder = folder
+      this.versions = list
+      saved = e
+    })
+    if (ok && saved) this.toast(`Saved ${baseName(doc.path!)}.psd and version "${name}".`, 'ok')
+    this.emit()
+    return ok && !!saved
+  }
+
+  /** The car from the front three-quarter view when one is loaded, else the flat livery. */
+  private versionThumb(): HTMLCanvasElement {
+    const v = this.viewer
+    if (v?.modelObject && this.doc?.game !== 'image') {
+      this.flush3D()
+      const [r] = v.renderViews(['front34'], 384, 216)
+      if (r) return r
+    }
+    const src = this.liveryCanvas
+    const k = Math.min(1, 256 / Math.max(src.width, src.height))
+    return scaledCanvas(src, Math.max(1, Math.round(src.width * k)), Math.max(1, Math.round(src.height * k)))
+  }
+
+  /** A version's thumbnail as an object URL (null when its file is gone). */
+  async versionThumbUrl(e: VersionEntry): Promise<string | null> {
+    const path = this.versionFile(e.thumb)
+    const hit = this.thumbUrls.get(path)
+    if (hit) return hit
+    if (!(await window.api.exists(path))) return null
+    const f = await window.api.readFile(path)
+    const url = URL.createObjectURL(new Blob([f.data as BlobPart], { type: 'image/png' }))
+    this.thumbUrls.set(path, url)
+    return url
+  }
+
+  /** Replaces the open file with a version. The file on disk is left as it is until it is saved. */
+  async restoreVersion(n: number): Promise<boolean> {
+    const doc = this.doc
+    const e = this.versions.find((x) => x.n === n)
+    if (!doc || !e || !doc.path) return false
+    const r = await window.api.message({
+      type: 'question',
+      message: `Go back to "${e.label}"?`,
+      detail: 'The open file is replaced by this version. The file on disk stays as it is until you save.',
+      buttons: ['Go Back', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1
+    })
+    if (r.response !== 0) return false
+    if (!(await this.confirmDiscard())) return false
+    const path = doc.path
+    const name = doc.name
+    const ok = await this.run(`Opening ${e.label}...`, async () => {
+      const f = await window.api.readFile(this.versionFile(e.psd))
+      const d = await openDocument(this.versionFile(e.psd), f.data)
+      d.path = path
+      d.name = name
+      d.dirty = true
+      this.setDocument(d, true)
+      this.toast(`Back to "${e.label}". Save to keep it.`, 'ok')
+      return true
+    })
+    return !!ok
+  }
+
+  /** Moves a version's files to the trash and takes it off the list. */
+  async removeVersion(n: number): Promise<boolean> {
+    const folder = this.versionsFolder
+    const e = this.versions.find((x) => x.n === n)
+    if (!folder || !e) return false
+    const bin = /Windows/i.test(navigator.userAgent) ? 'Recycle Bin' : 'Trash'
+    const r = await window.api.message({
+      type: 'warning',
+      message: `Remove version "${e.label}"?`,
+      detail: `Its PSD and pictures go to the ${bin}.`,
+      buttons: ['Remove', 'Cancel'],
+      defaultId: 1,
+      cancelId: 1
+    })
+    if (r.response !== 0) return false
+    const files = [e.psd, e.livery, e.region, e.thumb].filter((f): f is string => !!f).map((f) => joinPath(folder, f))
+    for (const f of files) if (await window.api.exists(f)) await window.api.trashFile(f)
+    if (await window.api.exists(joinPath(folder, e.psd))) {
+      this.toast(`Couldn't move "${e.label}" to the ${bin}.`, 'error', 7000)
+      return false
+    }
+    const list = (await readVersions(folder)).filter((x) => x.n !== n)
+    await writeVersions(folder, list)
+    this.versions = list
+    this.versionImages.delete(`${folder}|${n}`)
+    this.emit()
+    return true
+  }
+
+  showVersionFile(n: number): void {
+    const e = this.versions.find((x) => x.n === n)
+    if (e) void window.api.showItem(this.versionFile(e.psd))
+  }
+
+  openCompare(a?: VersionRef, b?: VersionRef): void {
+    if (!this.doc) return
+    if (!this.versions.length) {
+      this.toast('No versions of this file yet. Save one with File > Save Version.', 'info', 6000)
+      return
+    }
+    this.commitTransform()
+    this.compareWith = { a: a ?? this.versions[this.versions.length - 1].n, b: b ?? 'now' }
+    this.dialog = 'compare'
+    this.emit()
+  }
+
+  /** A version's flat livery and material map; for 'now', the open file's. */
+  async loadVersionImages(ref: VersionRef): Promise<VersionImages | null> {
+    if (ref === 'now') {
+      this.compositeNow()
+      return { livery: this.liveryCanvas, region: this.hasRegion ? this.regionCanvas : null }
+    }
+    const e = this.versions.find((x) => x.n === ref)
+    if (!e || !this.versionsFolder) return null
+    const key = `${this.versionsFolder}|${ref}`
+    const hit = this.versionImages.get(key)
+    if (hit) return hit
+    const load = async (file?: string): Promise<HTMLCanvasElement | null> => {
+      if (!file) return null
+      const path = this.versionFile(file)
+      if (!(await window.api.exists(path))) return null
+      const f = await window.api.readFile(path)
+      return decodeImage(path, f.data)
+    }
+    const livery = await load(e.livery)
+    if (!livery) return null
+    const out = { livery, region: await load(e.region) }
+    // Each is a full-size picture: keep the last few.
+    if (this.versionImages.size >= 4) this.versionImages.delete(this.versionImages.keys().next().value!)
+    this.versionImages.set(key, out)
+    return out
+  }
+
+  versionMarks(ref: VersionRef): LayerMarks | null {
+    if (ref === 'now') return this.doc ? layerMarks(this.doc) : null
+    return this.versions.find((x) => x.n === ref)?.layers ?? null
+  }
+
+  /** Layer changes from a to b. */
+  versionChanges(a: VersionRef, b: VersionRef): LayerChange[] | null {
+    const ma = this.versionMarks(a)
+    const mb = this.versionMarks(b)
+    return ma && mb ? diffLayers(ma, mb) : null
+  }
+
+  /** Renders the car painted with the given livery; the open file's paint goes back on after. */
+  renderCarWith(img: VersionImages, views: CameraView[], width: number, height: number): HTMLCanvasElement[] {
+    const v = this.viewer
+    if (!v?.modelObject) return []
+    this.flush3D()
+    const gl = ctx2d(this.texLivery)
+    gl.imageSmoothingQuality = 'high'
+    gl.clearRect(0, 0, this.texLivery.width, this.texLivery.height)
+    gl.drawImage(img.livery, 0, 0, this.texLivery.width, this.texLivery.height)
+    const gr = ctx2d(this.texRegion)
+    gr.fillStyle = this.doc?.game === 'iracing' && !img.region ? `rgb(${DEFAULT_SPEC.join(',')})` : '#000'
+    gr.fillRect(0, 0, this.texRegion.width, this.texRegion.height)
+    if (img.region) gr.drawImage(img.region, 0, 0, this.texRegion.width, this.texRegion.height)
+    v.updateLivery()
+    v.updateRegion()
+    try {
+      return v.renderViews(views, width, height)
+    } finally {
+      this.pending3D = { livery: true, region: true }
+      this.apply3D()
+    }
+  }
+
+  /** Two versions side by side (and their differences) in one PNG. */
+  async exportCompare(a: VersionRef, b: VersionRef, view: CameraView | 'flat', withDiff: boolean): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const la = this.versionLabel(a)
+    const lb = this.versionLabel(b)
+    const clean = (s: string): string => s.replace(/[^\w.-]+/g, '')
+    const path = await window.api.saveDialog(`${doc.name}_${clean(la)}_vs_${clean(lb)}.png`, [{ name: 'PNG', extensions: ['png'] }], this.versionsFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run('Saving the comparison...', async () => {
+      const ia = await this.loadVersionImages(a)
+      const ib = await this.loadVersionImages(b)
+      if (!ia || !ib) throw new Error('a version\'s pictures are missing')
+      const o: SheetOptions = {
+        title: doc.name,
+        subtitle: `${la}  vs  ${lb}`,
+        version: '',
+        designer: this.app?.approvalSheet?.designer ?? '',
+        notes: '',
+        date: today(),
+        views: [],
+        texture: false,
+        tiles: withDiff ? 3 : 2,
+        width: 3840,
+        height: 2160
+      }
+      const L = sheetLayout(o)
+      const bg = this.app?.background3D ?? '#2a2c31'
+      let tiles: HTMLCanvasElement[]
+      let diff: ReturnType<typeof pixelDiff> | null = null
+      if (view === 'flat') {
+        const fb = ib.livery
+        const fa = scaledCanvas(ia.livery, fb.width, fb.height)
+        tiles = [fitInto(fa, L.tileW, L.tileH, '#26282d'), fitInto(fb, L.tileW, L.tileH, '#26282d')]
+        if (withDiff) {
+          diff = pixelDiff(fa, fb)
+          tiles.push(fitInto(diff.image, L.tileW, L.tileH, '#26282d'))
+        }
+      } else {
+        const [ra] = this.renderCarWith(ia, [view], L.tileW, L.tileH)
+        const [rb] = this.renderCarWith(ib, [view], L.tileW, L.tileH)
+        if (!ra || !rb) throw new Error('open the 3D view to render the car')
+        tiles = [ra, rb]
+        if (withDiff) {
+          diff = pixelDiff(ra, rb)
+          tiles.push(diff.image)
+        }
+      }
+      const sheet = composeSheet(o, tiles, null, bg, [la, lb, 'Pixels that differ'])
+      if (diff) {
+        // The free cell lists what changed, layer by layer.
+        const changes = this.versionChanges(a, b)
+        const pct = (diff.changed / diff.total) * 100
+        const lines = [diff.changed ? `${pct < 0.01 ? '<0.01' : pct < 10 ? pct.toFixed(2) : pct.toFixed(1)}% of the pixels differ` : 'No pixels differ', '']
+        if (!changes) lines.push('No layer list for one of these versions.')
+        else if (!changes.length) lines.push('No layer changes.')
+        else for (const c of changes) lines.push(`${c.path}:  ${changeText(c)}`)
+        drawTextTile(sheet, o, 3, 'Changes', lines)
+      }
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
     })
@@ -4034,6 +4370,14 @@ export class Editor {
         return this.mergeDown()
       case 'screenshot-3d':
         return this.screenshot3D()
+      case 'save-version':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = 'save-version'
+        this.emit()
+        return
+      case 'compare-versions':
+        return this.openCompare()
       case 'approval-sheet':
       case 'roster':
         if (!this.doc) return
