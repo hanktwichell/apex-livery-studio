@@ -9,7 +9,8 @@ import { createCanvas, ctx2d } from '../doc/document'
 // from the model itself. A surface that spans several parts (a template that lays the whole
 // side out as one island) is cut along the part boundaries. Corrections are kept per model.
 
-export type BodyStyle = 'gt' | 'prototype'
+/** GT, the Innovative Car (the Garage 56 Camaro) and prototypes. */
+export type BodyStyle = 'gt' | 'ic' | 'prototype'
 
 export interface PartGroupDef {
   id: string
@@ -24,7 +25,7 @@ export interface PartGroupDef {
 
 /** Front to rear. */
 export const PART_GROUPS: PartGroupDef[] = [
-  { id: 'hood', label: 'Hood', sided: false, styles: ['gt'] },
+  { id: 'hood', label: 'Hood', sided: false, styles: ['gt', 'ic'] },
   { id: 'nose', label: 'Grille', protoLabel: 'Nose', sided: false },
   { id: 'front-bumper', label: 'Front Bumper', sided: false },
   { id: 'splitter', label: 'Splitter', sided: false },
@@ -42,7 +43,7 @@ export const PART_GROUPS: PartGroupDef[] = [
   { id: 'deck-lid', label: 'Rear Deck Lid', sided: false, styles: ['gt'] },
   { id: 'rear-wing', label: 'Rear Wing', sided: false },
   { id: 'tail', label: 'Rear Panel', protoLabel: 'Tail', sided: false },
-  { id: 'rear-bumper', label: 'Rear Bumper', sided: false, styles: ['gt'] },
+  { id: 'rear-bumper', label: 'Rear Bumper', sided: false, styles: ['gt', 'ic'] },
   { id: 'diffuser', label: 'Diffuser', sided: false },
   { id: 'other', label: 'Other', sided: false }
 ]
@@ -125,6 +126,8 @@ export interface CarPartsInput {
   meshRanges: { name: string; start: number; count: number }[]
   /** Tyre boxes in the car's space, for the axles; may be empty. */
   wheels: THREE.Box3[]
+  /** The model's file name, which tells the Innovative Car apart. */
+  name?: string
   /** The user's choice of body style, if any. */
   style?: BodyStyle
   /** The user's corrections: surface key to part key. */
@@ -437,9 +440,13 @@ export function analyseCar(input: CarPartsInput): CarParts {
   let finArea = 0
   for (let t = 0; t < n; t++)
     if (Math.abs(W[t]) < 0.08 && Math.abs(NR[t]) > 0.8 && H[t] > beltY && S[t] < roofRear + 0.02 && S[t] > rear - 0.1) finArea += area[t]
-  const autoStyle: BodyStyle = finArea > 0.04 || cabinW < 0.45 ? 'prototype' : 'gt'
+  const named = [input.name ?? '', ...input.meshRanges.map((r) => r.name)].join(' ')
+  const autoStyle: BodyStyle = finArea > 0.04 || cabinW < 0.45 ? 'prototype' : /camaro|garage.?56|nascar/i.test(named) ? 'ic' : 'gt'
   const style = input.style ?? autoStyle
-  const gt = style === 'gt'
+  // Closed bodies: GT and the Innovative Car.
+  const gt = style !== 'prototype'
+  // The Innovative Car has no deck lid part; its deck goes with the rear panel.
+  const noDeck = (part: string): string => (part === 'deck-lid' && style === 'ic' ? 'tail' : part)
 
   const frame: CarFrame = { front, rear, wheel, length: L, roofFront, roofRear, cowl, rearWindow, roofY, hoodY, deckY, beltY, cabinW, hoodW }
 
@@ -621,13 +628,13 @@ export function analyseCar(input: CarPartsInput): CarParts {
     if (hint && list.every((t) => meshOf[t] === meshOf[first])) {
       const mid = list[Math.floor(list.length / 2)]
       // Sided parts take the side of the piece as a whole.
-      const part = hintPart(hint, W[mid] === 0 ? first : mid, list)
+      const part = noDeck(hintPart(hint, W[mid] === 0 ? first : mid, list))
       const fixed = part.includes(':') ? `${part.split(':')[0]}:${wSum >= 0 ? 'right' : 'left'}` : part
       for (const t of list) label[t] = fixed
       surfaces.push({ key, part: fixed, auto: fixed, tris: Uint32Array.from(list), area: pieceArea, mesh: meshName(first) })
       continue
     }
-    for (const t of list) label[t] = classify(t)
+    for (const t of list) label[t] = noDeck(classify(t))
     // Mostly one part, or small: all of it (a vent on the hood is hood).
     const share = new Map<string, number>()
     for (const t of list) share.set(label[t], (share.get(label[t]) ?? 0) + area[t])

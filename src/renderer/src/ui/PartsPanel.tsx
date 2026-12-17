@@ -38,6 +38,7 @@ export function PartsPanel() {
         <span className="lbl">Body Style</span>
         <select className="grow" value={style} onChange={(e) => void editor.setBodyStyle(e.target.value as BodyStyle)}>
           <option value="gt">GT</option>
+          <option value="ic">Innovative Car</option>
           <option value="prototype">Prototype</option>
         </select>
         <button onClick={() => void editor.resetCarParts()} title="Put every surface back in the part it was found in">
