@@ -6,6 +6,7 @@ import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
 import { FONTS } from '../editor/text'
+import { finishName, finishOptions, sameRgb } from '../editor/finish'
 import { Icons } from './icons'
 import { useEditor } from './useEditor'
 
@@ -148,6 +149,9 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
         )}
       </div>
       {fx && <span className="fx">fx</span>}
+      {layer.finish && editor.doc && editor.doc.game !== 'image' && (
+        <span className="finish-chip" style={{ background: toHex(...layer.finish) }} title={`Finish: ${finishName(editor.doc.game, layer.finish, editor.regionFinishes)}`} />
+      )}
       {layer.locked && <span style={{ width: 14, color: 'var(--text3)' }}>{Icons.lock}</span>}
       {layer.kind === 'pixel' && layer.lockAlpha && <span style={{ width: 14, color: 'var(--text3)' }} title="Alpha locked">{Icons.alphaLock}</span>}
       {layer.role === 'region' && <span className="badge region">Region</span>}
@@ -343,6 +347,45 @@ function LayerProperties() {
   return null
 }
 
+/** The finish the active layer gives the car in the region or spec map. */
+function FinishRow() {
+  const doc = editor.doc
+  const a = editor.activeLayer
+  if (!doc || doc.game === 'image') return null
+  const can = !!a && !a.role && a.kind !== 'adjustment' && !doc.isInRegion(a)
+  const options = finishOptions(doc.game, editor.regionFinishes)
+  const cur = can ? a!.finish : undefined
+  const key = !cur ? 'none' : (options.find((o) => sameRgb(o.rgb, cur))?.key ?? 'custom')
+  const map = doc.game === 'iracing' ? 'spec map' : 'region map'
+  const pick = (k: string): void => {
+    if (!a) return
+    if (k === 'none') editor.setFinish(a, undefined)
+    else if (k === 'fg') editor.setFinish(a, parseColor(editor.fg))
+    else {
+      const o = options.find((x) => x.key === k)
+      if (o) editor.setFinish(a, o.rgb)
+    }
+  }
+  return (
+    <div className="layer-props">
+      <span className="muted" title={`Writes a finish into the ${map} where this layer shows. Layers above it without a finish cover it.`}>
+        Finish
+      </span>
+      <select disabled={!can} value={key} onChange={(e) => pick(e.target.value)} style={{ flex: '1 1 auto', width: 'auto', minWidth: 0 }}>
+        <option value="none">None</option>
+        {options.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.label}
+          </option>
+        ))}
+        {doc.game === 'iracing' && <option value="fg">Foreground Colour</option>}
+        {key === 'custom' && cur && <option value="custom">{finishName(doc.game, cur, editor.regionFinishes)}</option>}
+      </select>
+      {cur && <span className="finish-chip" style={{ background: toHex(...cur) }} />}
+    </div>
+  )
+}
+
 export default function LayersPanel() {
   useEditor()
   const [drop, setDrop] = useState<{ id: number; where: string } | null>(null)
@@ -397,6 +440,7 @@ export default function LayersPanel() {
           ↳
         </button>
       </div>
+      <FinishRow />
       <LayerProperties />
       <div className="layer-list" onDragEnd={() => setDrop(null)}>
         {rows.map(({ layer, depth }) => (

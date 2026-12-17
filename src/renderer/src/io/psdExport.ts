@@ -42,6 +42,9 @@ let decals: Record<string, Decal> = {}
 /** Text layers' type by layer id, and the next id free for one. */
 let texts: Record<string, SavedText> = {}
 let nextTextId = 1
+/** Layer finishes by layer id, and the ids written so far (a duplicated layer carries its original's). */
+let finishes: Record<string, [number, number, number]> = {}
+const usedIds = new Set<number>()
 
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
 function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<string, LinkedFile>): PlacedLayer {
@@ -161,6 +164,13 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
       out.adjustment = l.adjustment
       break
   }
+  // A copy keeps its original's id: give it its own, so data saved by id finds one layer.
+  if (typeof out.id === 'number' && usedIds.has(out.id)) out.id = nextTextId++
+  if (l.finish) {
+    if (typeof out.id !== 'number') out.id = nextTextId++
+    finishes[out.id] = [...l.finish]
+  }
+  if (typeof out.id === 'number') usedIds.add(out.id)
   return out
 }
 
@@ -182,6 +192,8 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   for (const f of (doc.extras.linkedFiles ?? []) as LinkedFile[]) files.set(f.id, f)
   decals = {}
   texts = {}
+  finishes = {}
+  usedIds.clear()
   let maxId = 0
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id
@@ -189,8 +201,16 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   }
   nextTextId = maxId + 1
   psd.children = doc.root.children.map((c) => convertLayer(c, doc, files))
-  const xmp = writeAppXmp(res.xmpMetadata as string | undefined, { decals, template: doc.templateMarks, texts, roster: doc.roster, templateInfo: doc.templateName ? { name: doc.templateName } : undefined })
+  const xmp = writeAppXmp(res.xmpMetadata as string | undefined, {
+    decals,
+    template: doc.templateMarks,
+    texts,
+    roster: doc.roster,
+    templateInfo: doc.templateName ? { name: doc.templateName } : undefined,
+    finishes
+  })
   texts = {}
+  finishes = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata
   decals = {}

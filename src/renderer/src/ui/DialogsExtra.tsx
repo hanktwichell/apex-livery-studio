@@ -367,7 +367,7 @@ function ExportIracingDialog() {
     const s: IracingExportSettings = { kind, carFolder: car.trim(), size, spec }
     await editor.exportIracing(folder, s, id)
   }
-  const hasSpec = !!d?.specRoot()
+  const hasSpec = !!d?.specRoot() || !!d?.hasFinishes()
   return (
     <Modal
       title="Export to iRacing"
@@ -376,7 +376,7 @@ function ExportIracingDialog() {
       foot={
         <>
           <button onClick={closeDialog}>Cancel</button>
-          <button className="primary" disabled={!ok} onClick={() => void go()}>
+          <button className="primary" disabled={!ok} onClick={() => void go()} title="Ctrl+R in the sim reloads paints">
             Export
           </button>
         </>
@@ -459,8 +459,7 @@ function ExportIracingDialog() {
           </label>
         </div>
       )}
-      {spec && names.spec && !hasSpec && <p className="small">This file has no spec map group, so the spec map is plain gloss paint all over. Layer &gt; Create Spec Map Group (iRacing) adds one to paint.</p>}
-      <p className="small">In the sim, press Ctrl+R to reload paints after each export.</p>
+      {spec && names.spec && !hasSpec && <p className="small">No spec map group or layer finishes: gloss paint all over.</p>}
       <ExportChecks game="iracing" size={size} spec={spec && !!names.spec} />
     </Modal>
   )

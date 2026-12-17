@@ -85,7 +85,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 
 Make a new iRacing paint with **File > New iRacing Paint** (2048 x 2048), open an iRacing template, or switch any open file with the **LMU / iRacing** button at the bottom left of the status bar.
 
-**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
+**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. A layer's **Finish** works here as for LMU's region map (see Materials above), with the same presets or the foreground colour; without a Spec map group, the rest of the car is gloss paint. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
 
 **Export to iRacing** (Ctrl+Alt+E, or Ctrl+E once set up) writes 24-bit TGAs, 2048 or 1024 square:
 
@@ -127,6 +127,8 @@ The region map tells LMU which finish each area gets:
 | White | Logos and number plates |
 
 The app reads the template's **Region** group as the region map. The **Materials** tab sets which finish each colour previews with in 3D (gloss, metallic, flake, satin, matte, chrome, brushed metal, carbon, vinyl, sticker); the real finish is still picked in LMU. **Show region map** (Ctrl+R) shows the map in 2D and on the car. On export the region map is snapped to the five pure colours, as LMU expects.
+
+**Layer finishes.** Instead of painting the Region group to match, give a layer a **Finish** in the Layers panel: a chrome stripe, a white sponsor sticker. The layer then writes that colour into the region map wherever it shows, on top of the Region group. A layer above it in Normal mode with no finish covers it there (a logo on the stripe goes back to the Region group's colour), while Multiply, Screen and other blend modes don't. A finish on a group covers everything in it, and a layer clipped to another can have its own. The **Materials** tab lists the layers with one. While you paint, the map catches up a moment after you stop. A file with layer finishes needs no Region group. The finishes are saved in the .psd; other programs ignore them.
 
 ## Before you export
 
