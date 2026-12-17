@@ -42,7 +42,7 @@ LMU's own car files are encrypted, so the app doesn't read them and ships with n
 - If the livery shows upside down on the car, tick **Flip** under Texture V. If the car lies on its side, use the rotate buttons.
 - **Add Wire and Mask layers from model** draws a UV wireframe layer and an export mask from the model, for templates that lack them.
 
-Until a template has a model, the 3D pane shows a notice instead of a car with the wrong layout. Studio 397 has the source models: the natural next step for this tool is S397 exporting each car's body as a .glb with its livery UVs.
+Until a template has a model, the 3D pane shows a notice instead of a car with the wrong layout. Studio 397 has the source models: the natural next step for this tool is S397 exporting each car's body as a .glb with its livery UVs. Until then, [docs/CarCapture.md](docs/CarCapture.md) is the fallback: rebuild a car from screenshots of a coded pattern livery in LMU.
 
 ## Materials (region map)
 
