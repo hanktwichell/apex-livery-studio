@@ -336,7 +336,6 @@ export function CarPanel() {
       </div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button onClick={() => void editor.loadModelDialog()}>Load model...</button>
-        <button onClick={() => editor.useDemoModel(false)}>Demo car</button>
         <button disabled={!m?.path || !editor.doc} onClick={() => void editor.linkModelToTemplate()} title="Open this model automatically with this template">
           Link to template
         </button>

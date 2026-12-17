@@ -28,7 +28,6 @@ import { exportPsd } from '../io/psdExport'
 import { sourceFromFile } from '../io/sourceFile'
 import { writeTga } from '../io/tga'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
-import { buildDemoSetup } from '../three/demoTemplate'
 import { loadModel } from '../three/modelLoader'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
@@ -231,8 +230,6 @@ export class Editor {
   app: AppSettings | null = null
   regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
   model: ModelState | null = null
-  /** True while the open document is the demo car's own template. */
-  demoDoc = false
   viewer: Viewer | null = null
   cursorDoc: { x: number; y: number } | null = null
   version = 0
@@ -361,7 +358,6 @@ export class Editor {
     this.recolor = null
     this.unsubDoc?.()
     this.doc = doc
-    this.demoDoc = false
     this.attachSize(doc)
     this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
     this.editMask = false
@@ -566,8 +562,6 @@ export class Editor {
       const p = this.pendingModel
       this.pendingModel = null
       this.applyModel(p.object, p.flipY, p.uvChannel, this.model?.name ?? 'Model', this.model?.path ?? null, this.model?.format ?? '', p.roles)
-    } else if (!this.model) {
-      this.useDemoModel(false)
     }
     this.schedule3D(true, true)
   }
@@ -2241,16 +2235,6 @@ export class Editor {
     }
   }
 
-  newDemo = async (): Promise<void> => {
-    if (!(await this.confirmDiscard())) return
-    await this.run('Building the demo car...', async () => {
-      const { doc, model } = buildDemoSetup()
-      this.setDocument(doc)
-      this.demoDoc = true
-      this.applyModel(model, true, 0, 'Demo prototype', null, 'built-in')
-    })
-  }
-
   newBlank(w: number, h: number, color: string, game: Game = 'lmu'): void {
     const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : 'Untitled')
     doc.game = game
@@ -2365,9 +2349,7 @@ export class Editor {
     if (!doc) return []
     this.commitTransform()
     this.compositeNow()
-    // The built-in demo car only fits the demo template.
-    const fits = !!this.model && (this.demoDoc || this.model.format !== 'built-in')
-    const surf = fits ? this.decalSurface() : null
+    const surf = this.model ? this.decalSurface() : null
     let cover: Uint8Array | null = null
     if (surf) {
       const key = `${surf.key}|${doc.width}x${doc.height}`
@@ -3034,15 +3016,6 @@ export class Editor {
   }
 
   // ---------------------------------------------------------------- 3D model
-
-  useDemoModel(withTemplate: boolean): void {
-    if (withTemplate) {
-      void this.newDemo()
-      return
-    }
-    const { model } = buildDemoSetup()
-    this.applyModel(model, true, 0, 'Demo prototype', null, 'built-in')
-  }
 
   async loadModelDialog(): Promise<void> {
     const f = await window.api.pickPath('model')
@@ -4122,8 +4095,6 @@ export class Editor {
 
   async command(cmd: MenuCommand | string): Promise<void> {
     switch (cmd) {
-      case 'new-demo':
-        return this.newDemo()
       case 'new-blank':
         this.newDialogGame = null
         this.dialog = 'new'

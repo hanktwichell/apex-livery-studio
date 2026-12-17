@@ -525,7 +525,7 @@ function ApprovalSheetDialog() {
   const [height, setHeight] = useState<1080 | 2160>(last?.height ?? 2160)
   const has3D = !!editor.viewer?.modelObject
   const game = doc?.game === 'iracing' ? 'iRacing' : doc?.game === 'lmu' ? 'Le Mans Ultimate' : ''
-  const car = editor.model && editor.model.format !== 'built-in' ? editor.model.name.replace(/\.[^.]+$/, '') : doc?.name ?? ''
+  const car = editor.model ? editor.model.name.replace(/\.[^.]+$/, '') : doc?.name ?? ''
   const subtitle = [car, game].filter(Boolean).join('  |  ')
   const ordered = SHEET_VIEWS.filter((v) => views.includes(v.id)).map((v) => v.id)
   const n = ordered.length + (texture ? 1 : 0)

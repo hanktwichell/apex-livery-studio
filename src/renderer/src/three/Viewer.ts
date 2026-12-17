@@ -414,7 +414,7 @@ export class Viewer {
       rear: [-1, 0.18, 0],
       top: [0.0001, 1, 0]
     }
-    // The model's front is +x when it follows the demo car's axes. Loaded models are
+    // The viewer expects the front of the car to face +x. Loaded models are
     // usually -z forward (glTF); the user can rotate them in the parts panel.
     const d = new THREE.Vector3(...dirs[view]).normalize()
     let r = this.radius * 2.25

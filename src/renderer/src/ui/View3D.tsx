@@ -24,7 +24,6 @@ export default function View3D() {
   const hostRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [turntable, setTurntable] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
   useEditor()
 
   useEffect(() => {
@@ -238,10 +237,22 @@ export default function View3D() {
             <p className="muted">Update your graphics driver, or turn off "Use hardware acceleration" in other apps that hold the GPU.</p>
           </div>
         </div>
+      ) : !m ? (
+        <div className="no-model">
+          <div className="box">
+            <b>{editor.doc ? 'No model loaded' : '3D preview'}</b>
+            <p>
+              {editor.doc
+                ? 'Load a car with matching UVs. Use Link to template in the Car panel to open it automatically next time.'
+                : 'Choose a template to see its linked car here.'}
+            </p>
+            <button onClick={() => void editor.loadModelDialog()}>Load car model...</button>
+          </div>
+        </div>
       ) : (
         <>
           <div className="pane-tag">
-            <span className="chip">{m ? m.name : 'No model'}</span>
+            <span className="chip">{m.name}</span>
             {editor.regionView3D && <span className="chip warn">Region map</span>}
             {editor.followPath && <span className="chip live">Following file</span>}
             {editor.liveDocName && <span className="chip live">Photoshop live</span>}
@@ -290,25 +301,6 @@ export default function View3D() {
             </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
           </div>
-          {editor.doc && !editor.demoDoc && m?.format === 'built-in' && !dismissed && (
-            <div className="no-model">
-              <div className="box">
-                <b>No 3D model for this template yet</b>
-                <p>
-                  The car shown is the built-in demo car. Its layout only matches the demo template, so this livery lands in the wrong places on it.
-                </p>
-                <p>
-                  Load the real car's model (.glb, .gltf, .fbx or .obj, exported with the template's UVs) and link it to the template: next time it opens with the template.
-                </p>
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="primary" onClick={() => void editor.loadModelDialog()}>
-                    Load car model...
-                  </button>
-                  <button onClick={() => setDismissed(true)}>Show the demo car anyway</button>
-                </div>
-              </div>
-            </div>
-          )}
           {editor.place3D && <PlaceBar />}
           <div className="hint3d">
             {editor.place3D

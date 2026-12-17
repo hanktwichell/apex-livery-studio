@@ -69,6 +69,6 @@ Zip the screenshots and upload them here. If one zip is too big, split them by r
 - `tools/capture/detect.py`: reads the markers in screenshots, also on mirrored UV islands, and writes each corner's image and template position (`--json`), the input to the reconstruction.
 - `tools/capture/layouts/`: each car's marker layout, so screenshots can be read without the template.
 
-Tested on renders of the pattern on the demo car at 4K: markers read through gloss highlights and on curved and mirrored panels; JPG screenshots read as well as PNG.
+Tested on renders of the pattern on a test model at 4K: markers read through gloss highlights and on curved and mirrored panels; JPG screenshots read as well as PNG.
 
 Requirements: `pip install -r tools/capture/requirements.txt`.
