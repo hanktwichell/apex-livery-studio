@@ -21,6 +21,8 @@ export interface AppXmp {
   template?: TemplateMarks
   texts?: Record<string, SavedText>
   roster?: Roster
+  /** The template file the livery was made on, or last updated to. */
+  templateInfo?: { name: string }
 }
 
 const NS = 'https://github.com/hanktwichell/le-mans-ultimate-paint-booth/ns/1.0/'
@@ -48,6 +50,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.template) parts.push(`<lmupb:template>${encode(JSON.stringify(data.template))}</lmupb:template>`)
   if (data.texts && Object.keys(data.texts).length) parts.push(`<lmupb:texts>${encode(JSON.stringify(data.texts))}</lmupb:texts>`)
   if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
+  if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
   if (!parts.length) return clean
   const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
   if (clean && clean.includes('</rdf:RDF>')) return clean.replace('</rdf:RDF>', `${block}</rdf:RDF>`)
@@ -70,6 +73,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     decals: readField<Record<string, Decal>>(xmp, 'decals') ?? {},
     template: readField<TemplateMarks>(xmp, 'template'),
     texts: readField<Record<string, SavedText>>(xmp, 'texts'),
-    roster: readField<Roster>(xmp, 'roster')
+    roster: readField<Roster>(xmp, 'roster'),
+    templateInfo: readField<{ name: string }>(xmp, 'templateinfo')
   }
 }
