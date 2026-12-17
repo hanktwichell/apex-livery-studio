@@ -354,16 +354,13 @@ export function CarPanel() {
           Link to template
         </button>
       </div>
-      <p className="muted small">
-        Load a GLB, glTF, OBJ or FBX export of the car whose body parts use the template's UV layout. Studio 397 can provide these; LMU's own game files are encrypted.
-      </p>
       {m && (
         <>
           <div className="row">
             <span className="lbl">Texture V</span>
             <label>
               <input type="checkbox" checked={m.flipY} onChange={(e) => editor.setModelOptions({ flipY: e.target.checked })} />
-              Flip (try this if the livery shows upside down)
+              Flip
             </label>
           </div>
           <div className="row">
