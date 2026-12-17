@@ -1,0 +1,68 @@
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
+import type {
+  AppSettings,
+  FileFilter,
+  LiveLinkFrameHeader,
+  LiveLinkStatus,
+  LmuExportRequest,
+  LmuExportResult,
+  MenuCommand,
+  OpenFileResult
+} from '../shared/ipc'
+
+function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
+  const listener = (_e: IpcRendererEvent, ...args: unknown[]): void => cb(...(args as T))
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
+
+const api = {
+  getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
+  setSettings: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),
+  openFile: (kind: string, defaultPath?: string): Promise<OpenFileResult | null> =>
+    ipcRenderer.invoke('dialog:open', kind, defaultPath),
+  pickPath: (kind: string, defaultPath?: string): Promise<string | null> =>
+    ipcRenderer.invoke('dialog:pickPath', kind, defaultPath),
+  pickFolder: (title: string, defaultPath?: string): Promise<string | null> =>
+    ipcRenderer.invoke('dialog:pickFolder', title, defaultPath),
+  saveDialog: (defaultName: string, filters: FileFilter[], defaultDir?: string): Promise<string | null> =>
+    ipcRenderer.invoke('dialog:save', defaultName, filters, defaultDir),
+  message: (opts: {
+    type?: 'none' | 'info' | 'error' | 'question' | 'warning'
+    message: string
+    detail?: string
+    buttons?: string[]
+    defaultId?: number
+    cancelId?: number
+  }): Promise<{ response: number }> => ipcRenderer.invoke('dialog:message', opts),
+  readFile: (path: string): Promise<OpenFileResult> => ipcRenderer.invoke('fs:read', path),
+  exists: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:exists', path),
+  writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
+  listFiles: (folder: string, exts: string[]): Promise<{ path: string; name: string; size: number }[]> =>
+    ipcRenderer.invoke('fs:list', folder, exts),
+  showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
+  openPath: (path: string): Promise<string> => ipcRenderer.invoke('shell:openPath', path),
+  addRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:add', path),
+  detectLmu: (): Promise<string | null> => ipcRenderer.invoke('lmu:detect'),
+  exportLmu: (req: LmuExportRequest): Promise<LmuExportResult> => ipcRenderer.invoke('lmu:export', req),
+  watchStart: (path: string | string[]): Promise<boolean> => ipcRenderer.invoke('watch:start', path),
+  watchStop: (): Promise<boolean> => ipcRenderer.invoke('watch:stop'),
+  setDirty: (dirty: boolean): Promise<void> => ipcRenderer.invoke('app:setDirty', dirty),
+  setTitle: (title: string): Promise<void> => ipcRenderer.invoke('app:setTitle', title),
+  appInfo: (): Promise<{ version: string; platform: string; userData: string; resources: string }> =>
+    ipcRenderer.invoke('app:info'),
+  takePendingOpen: (): Promise<string | null> => ipcRenderer.invoke('app:takePendingOpen'),
+  liveLinkStatus: (): Promise<LiveLinkStatus | undefined> => ipcRenderer.invoke('livelink:status'),
+  liveLinkSend: (msg: unknown): Promise<void> => ipcRenderer.invoke('livelink:send', msg),
+  installPsPlugin: (): Promise<string> => ipcRenderer.invoke('psplugin:install'),
+  onMenuCommand: (cb: (cmd: MenuCommand) => void) => on<[MenuCommand]>('menu:command', cb),
+  onWatchChanged: (cb: (paths: string[]) => void) => on<[string[]]>('watch:changed', cb),
+  onOpenPath: (cb: (path: string) => void) => on<[string]>('app:openPath', cb),
+  onLiveLinkFrame: (cb: (header: LiveLinkFrameHeader, pixels: Uint8Array) => void) =>
+    on<[LiveLinkFrameHeader, Uint8Array]>('livelink:frame', cb),
+  onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb)
+}
+
+export type PaintBoothApi = typeof api
+
+contextBridge.exposeInMainWorld('api', api)
