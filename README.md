@@ -175,6 +175,17 @@ The **Versions** tab lists them with a picture of the car. Pick one to:
 
 The approval sheet takes the newest version's name. Save As to a new name starts a new list; the old folder stays where it is.
 
+## Car numbers
+
+The **Number** tool (Shift+T, with the Type tool) puts a race number where you click.
+
+- Pick a style and a font in the options bar first: Plain, One Outline, Two Outlines, or Three Outlines with a shadow. The fill takes the foreground colour and the outlines alternate the background and foreground colours.
+- The number stays editable in the layer properties: the digits, font, size and fill, **Slant**, **Width**, **Track** (space between the digits), up to four outlines (numbered from the inside out) and a hard **Shadow** with its offset.
+- Outlines keep an even width all round, also on slanted and stretched numbers, and stay that way when the layer is turned or scaled.
+- **Roster** puts the roster's number column in place of the digits (`{number}`), so each car in a [roster set](#roster-sets) gets its own number. A number stays centred where it was placed, however many digits it has.
+- Seven fonts come with the app for numbers and lettering: Saira Condensed Black, Anton, Bebas Neue, Racing Sans One, Russo One, Alfa Slab One and Bungee, all under the SIL Open Font License (the license files are in the app's `fonts` folder). The Type tool can use them too.
+- In the .psd, a number is a pixel layer for Photoshop and stays editable when the file is opened here again.
+
 ## Roster sets
 
 One design, a whole grid of cars:
@@ -196,7 +207,7 @@ If you'd rather keep painting in Photoshop, the app can follow it:
 
 ## Tools
 
-Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type (T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
+Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and Polygonal Lasso (L, Shift+L), Magic Wand (W), Brush (B), Eraser (E), Clone Stamp (S), Paint Bucket (G), Gradient (Shift+G), Rectangle, Ellipse and Line (U, Shift+U cycles), Type and Number (T, Shift+T), Eyedropper (I), Hand (H or hold Space), Zoom (Z). A tool's key picks the first tool of its group; Shift with the key cycles through the group.
 
 - Brush size `[` `]`, hardness `Shift+[` `Shift+]`, opacity with the number keys. Pen pressure changes the size.
 - Paint directly on the car in 3D with the brush, eraser, bucket or eyedropper (Paint on car in the 3D toolbar).

@@ -17,6 +17,7 @@ import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRow
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
+import { numberData, numberToken, type NumberStyleId } from './numbers'
 import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
@@ -50,6 +51,7 @@ export type ToolId =
   | 'ellipse'
   | 'line'
   | 'text'
+  | 'number'
   | 'eyedropper'
   | 'hand'
   | 'zoom'
@@ -129,6 +131,9 @@ export interface ToolSettings {
   symmetry: Symmetry
   /** The clone stamp copies from the whole image instead of the active layer. */
   cloneAll: boolean
+  /** The Number tool's preset and font for new numbers. */
+  numberStyle: NumberStyleId
+  numberFont: string
 }
 
 export interface TemplateUpdate {
@@ -202,7 +207,9 @@ export class Editor {
     wandSample: 'all',
     smoothing: 0,
     symmetry: 'off',
-    cloneAll: true
+    cloneAll: true,
+    numberStyle: 'double',
+    numberFont: 'Saira Condensed Black'
   }
   /** Symmetry axes in document space (the vertical axis's x, the horizontal axis's y). */
   symmetryX = 0
@@ -1497,12 +1504,28 @@ export class Editor {
     }
   }
 
+  /** A racing number centred on (x, y), in the Number tool's style: the roster's number when there is a roster. */
+  addNumber(x: number, y: number): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const size = Math.max(24, Math.round(Math.min(doc.width, doc.height) * 0.12))
+    const text = doc.roster?.rows.length ? numberToken(doc.roster) : '00'
+    const t = numberData(this.settings.numberStyle, this.settings.numberFont, size, this.fg, this.bg, text)
+    const c = renderText(t)
+    const layer = this.newLayer(`#${text}`, c, Math.round(x - c.width / 2), Math.round(y - c.height / 2), 'Number Tool')
+    if (layer) {
+      layer.textData = t
+      this.emit()
+    }
+    return layer
+  }
+
   setText(layer: PixelLayer, patch: Partial<TextData>): void {
     if (!layer.textData) return
     const before = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
     const t = { ...layer.textData, ...patch }
     setLayerText(layer, t, this.doc!)
-    if (patch.text !== undefined) layer.name = (t.text.split('\n')[0] || 'Text').slice(0, 40)
+    if (patch.text !== undefined) layer.name = t.number ? `#${t.text.trim() || '?'}`.slice(0, 40) : (t.text.split('\n')[0] || 'Text').slice(0, 40)
     const after = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
     const now = performance.now()
     const c = this.propCoalesce

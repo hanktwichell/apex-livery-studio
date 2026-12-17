@@ -130,7 +130,14 @@ export function transformDocument(doc: LiveryDocument, m: DOMMatrix, w: number, 
       const t = l.textData
       // Rounded to 1/10000 so sizing down and back up sets the same type.
       const r4 = (v: number): number => Math.round(v * k * 1e4) / 1e4
-      const nt = { ...t, size: r4(t.size), letterSpacing: r4(t.letterSpacing), strokeWidth: t.strokeWidth !== undefined ? r4(t.strokeWidth) : undefined }
+      const nt = {
+        ...t,
+        size: r4(t.size),
+        letterSpacing: r4(t.letterSpacing),
+        strokeWidth: t.strokeWidth !== undefined ? r4(t.strokeWidth) : undefined,
+        ...(t.outlines ? { outlines: t.outlines.map((o) => ({ ...o, width: r4(o.width) })) } : {}),
+        ...(t.shadow ? { shadow: { ...t.shadow, x: r4(t.shadow.x), y: r4(t.shadow.y) } } : {})
+      }
       // From the exact spot it was set at, if it hasn't moved since, so a round trip doesn't drift.
       const o = textOrigin.get(l)
       const from = o && Math.round(o.x) === l.x && Math.round(o.y) === l.y ? o : { x: l.x, y: l.y }

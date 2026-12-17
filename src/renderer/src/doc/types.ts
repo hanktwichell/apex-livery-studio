@@ -32,6 +32,27 @@ export interface TextData {
   letterSpacing: number
   strokeColor?: string
   strokeWidth?: number
+  /** Outlines from the inside out, each `width` px wide around the type and the outlines inside it. */
+  outlines?: TextOutline[]
+  /** Slant in degrees, positive leaning right. Set into the type, so outlines keep an even width. */
+  skew?: number
+  /** Width as a fraction of the font's own (1 = as drawn). */
+  stretch?: number
+  /** A hard shadow of the type and its outlines, offset in px. */
+  shadow?: TextShadow
+  /** A racing number, edited with the number controls. */
+  number?: boolean
+}
+
+export interface TextOutline {
+  color: string
+  width: number
+}
+
+export interface TextShadow {
+  color: string
+  x: number
+  y: number
 }
 
 interface LayerBase {

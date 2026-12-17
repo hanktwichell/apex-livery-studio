@@ -24,7 +24,7 @@ const KEY_TOOLS: Record<string, ToolId[]> = {
   s: ['clone'],
   g: ['fill', 'gradient'],
   u: ['rect', 'ellipse', 'line'],
-  t: ['text'],
+  t: ['text', 'number'],
   i: ['eyedropper'],
   h: ['hand'],
   z: ['zoom']

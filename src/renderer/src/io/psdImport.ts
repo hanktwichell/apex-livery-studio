@@ -6,6 +6,7 @@ import PsdWorker from './psdWorker?worker'
 import { placedSource } from './sourceFile'
 import { readAppXmp } from './decalXmp'
 import { renderText } from '../editor/text'
+import { loadBundledFonts } from '../editor/fonts'
 import { rasterSource } from '../editor/layerSource'
 
 /** ag-psd fields the app manages itself; everything else is kept for saving. */
@@ -223,6 +224,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     if (f && f.length === 3 && f.every((v) => typeof v === 'number')) layer.finish = [f[0], f[1], f[2]]
   }
   // Type set here: text again where the layer is still the size it was saved at.
+  if (app.texts) await loadBundledFonts()
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id
     const st = layer.kind === 'pixel' && typeof id === 'number' ? app.texts?.[id] : undefined
