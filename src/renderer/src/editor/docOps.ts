@@ -105,7 +105,8 @@ export function transformDocument(doc: LiveryDocument, m: DOMMatrix, w: number, 
     if (l.source) {
       const s = l.source
       const xf = decompose(m.multiply(xfMatrix(s.xf, s.width, s.height)), s.width, s.height)
-      renderInto(l, { ...s, xf }, doc)
+      // A logo wrapped on the car stays where it is on the car: projected again into the new texture.
+      renderInto(l, s.decal ? { ...s, xf, decal: { ...s.decal, xf } } : { ...s, xf }, doc)
       if (!s.placed && l.source && isIdentityPlacement(l.source) && !l.source.clipped) l.source = undefined
       l.textData = undefined
       if (!s.placed) markEdited(l)

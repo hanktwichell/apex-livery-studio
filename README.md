@@ -45,6 +45,19 @@ To try the 3D view right away, click **Demo car** on the start screen: a made-up
 - Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVGs as vector smart objects), and open as logos again here or in Photoshop.
 - To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask.
 
+## Logos on the car
+
+With a car model loaded, logos and shapes can be placed and moved on the car itself, and the 2D file follows.
+
+- **Place on car** (in the 3D view's toolbar) opens a bar with **Logo file...** and four shapes (Rectangle, Ellipse, Circle, Stripe, in the foreground colour). Pick one, then click the car where it should go.
+- **Wrap** bends the logo over the bodywork, so it looks right from the side, across curves and seams between UV islands. **Flat** places it as a plain logo on the 2D texture, the way the 2D tools would, which can look stretched on a curved panel.
+- Drag a logo on the car to slide it over the body. **Ctrl + wheel** resizes the selected logo, **Shift + wheel** turns it. **W** sets its width in centimetres (in model units when the model's scale isn't clear) and **Angle** its angle. Right drag orbits while this mode is on.
+- **Mirror to other side** puts a copy on the other side of the car, the right way round to read there.
+- A wrapped logo is still a logo layer in 2D, marked **3D** in the Layers panel. Moving, turning, scaling or flipping it in 2D redraws it on the car from its original file, so edits in either view stay in step and never lose quality. In the Layers panel, **Flatten** turns it back into a plain logo and **Wrap to car** wraps a logo placed in 2D.
+- Undo works the same in both views: a drag on the car is one step, and a run of wheel steps is one step.
+- A wrapped logo is saved in the .psd as a smart object with its original file, plus the data needed to wrap it again here. Photoshop shows it as wrapped. If it is moved, turned or scaled in Photoshop, it is wrapped again at its new place when the file opens here.
+- Wrapped logos belong to the model they were placed on. If a template opens with another model, or none, they keep their pixels and stay put until that model is loaded again.
+
 ## Image editor
 
 - **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a colour or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
@@ -174,6 +187,7 @@ On macOS use Cmd where this page says Ctrl.
 - Adjustment layers from Photoshop other than the four above (Curves, Color Balance and others) are kept in the file but not drawn.
 - The iRacing export is untested in the sim itself: check the files load before relying on them.
 - The Photoshop plugin is untested on a real Photoshop install.
+- Wrapping is tested on the demo car only. A logo wrapped across a very sharp edge (over 80° from where it was placed) fades out there rather than bending round it.
 
 ## Building from source
 

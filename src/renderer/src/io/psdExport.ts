@@ -3,6 +3,8 @@ import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { Layer, LayerMask, PixelLayer } from '../doc/types'
 import { corners, gridXf } from '../editor/layerSource'
 import { sourceFileData } from './sourceFile'
+import { writeDecals } from './decalXmp'
+import type { Decal } from '../doc/types'
 
 // Saves the document as a layered PSD that Photoshop opens with the same layers, masks,
 // blend modes, adjustment layers and effects. Fields the app doesn't edit (smart objects,
@@ -35,6 +37,9 @@ function uuid(): string {
   return crypto.randomUUID()
 }
 
+/** 3D anchors of the logos wrapped on the car, by smart object id, gathered while writing. */
+let decals: Record<string, Decal> = {}
+
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
 function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<string, LinkedFile>): PlacedLayer {
   const s = l.source!
@@ -44,7 +49,8 @@ function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<st
     const f = sourceFileData(s)
     files.set(s.uid, { id: s.uid, name: s.fileName || `${l.name}.${s.kind === 'svg' ? 'svg' : 'png'}`, type: f.type, data: f.data })
   }
-  const transform = corners(gridXf(s.xf, s.width, s.height, false), s.width, s.height).flat()
+  // A wrapped logo's pixels come from the car, not this box: its exact placement is kept.
+  const transform = corners(s.decal ? s.xf : gridXf(s.xf, s.width, s.height, false), s.width, s.height).flat()
   const out: PlacedLayer = {
     ...(prev ?? {}),
     id: prev?.placed === s.uid && prev.id ? prev.id : uuid(),
@@ -55,6 +61,9 @@ function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<st
     height: s.height
   }
   delete out.nonAffineTransform
+  if (s.decal) {
+    decals[out.id!] = { ...s.decal }
+  }
   // No warp, written as Photoshop writes it: left out, ag-psd would write a custom mesh.
   out.warp = {
     style: 'none',
@@ -162,7 +171,12 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   }
   const files = new Map<string, LinkedFile>()
   for (const f of (doc.extras.linkedFiles ?? []) as LinkedFile[]) files.set(f.id, f)
+  decals = {}
   psd.children = doc.root.children.map((c) => convertLayer(c, doc, files))
+  const xmp = writeDecals(res.xmpMetadata as string | undefined, decals)
+  if (xmp) res.xmpMetadata = xmp
+  else delete res.xmpMetadata
+  decals = {}
   if (files.size) psd.linkedFiles = [...files.values()]
   if (doc.extras.globalLayerMaskInfo) psd.globalLayerMaskInfo = doc.extras.globalLayerMaskInfo as Psd['globalLayerMaskInfo']
   const buf = writePsd(psd, { generateThumbnail: true, noBackground: true, compress: false })

@@ -174,7 +174,7 @@ export function calc(text: string): number {
 }
 
 /** A number field that applies on Enter or when it loses focus; arrow keys step it (Shift: x10). */
-function NumField({ label, value, onSet, unit, step = 1, digits = 1, width = 58, title }: { label: string; value: number; onSet: (v: number) => void; unit?: string; step?: number; digits?: number; width?: number; title?: string }) {
+export function NumField({ label, value, onSet, unit, step = 1, digits = 1, width = 58, title }: { label: string; value: number; onSet: (v: number) => void; unit?: string; step?: number; digits?: number; width?: number; title?: string }) {
   const shown = String(Math.round(value * 10 ** digits) / 10 ** digits)
   const [text, setText] = useState(shown)
   const [focus, setFocus] = useState(false)

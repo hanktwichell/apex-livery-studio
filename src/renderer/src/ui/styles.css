@@ -362,6 +362,43 @@ label {
 .toolbar3d button.on {
   background: var(--sel);
 }
+.place-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+.place-bar > * {
+  pointer-events: auto;
+}
+.place-bar button {
+  background: rgba(30, 32, 36, 0.86);
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.place-bar .seg button {
+  padding: 3px 10px;
+}
+.place-bar .seg button.on {
+  background: var(--sel);
+}
+.place-bar .sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.place-bar .num-field {
+  background: rgba(30, 32, 36, 0.86);
+  padding: 1px 6px;
+  border-radius: var(--radius);
+}
 .hint3d {
   position: absolute;
   left: 10px;

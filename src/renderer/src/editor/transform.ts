@@ -2,7 +2,7 @@ import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { LayerMask, LayerSource, PixelLayer, Rect, TextData, XForm } from '../doc/types'
 import type { HistoryEntry } from './history'
 import { crop } from './pixels'
-import { corners, gridXf, isIdentityPlacement, normDeg, rasterSource, renderSource, tidyXf, translation, xfMatrix } from './layerSource'
+import { corners, gridXf, isIdentityPlacement, normDeg, rasterSource, renderSource, tidyXf, translation, xfMatrix, type Rendered } from './layerSource'
 
 // Free Transform for pixel layers: move, scale, rotate, skew, flip. The layer's original is
 // kept (a logo's file, or the layer's own pixels the first time it is transformed) and every
@@ -71,13 +71,40 @@ export function sameXf(a: XForm, b: XForm): boolean {
   return sameShape(a, b) && a.tx === b.tx && a.ty === b.ty
 }
 
+/**
+ * Projects a logo wrapped on the car for a 2D placement: the pixels and the source with its
+ * 3D anchor moved to match. Set by the editor; null when no matching model is loaded.
+ */
+export type DecalProjector = (source: LayerSource, xf: XForm) => { canvas: HTMLCanvasElement; x: number; y: number; source: LayerSource } | null
+
+let projector: DecalProjector | null = null
+
+export function setDecalProjector(p: DecalProjector | null): void {
+  projector = p
+}
+
+/** Renders a source at a placement: flat, or wrapped on the car. */
+export function renderPlaced(source: LayerSource, doc: LiveryDocument, xf: XForm = source.xf): { r: Rendered; source: LayerSource } {
+  const clip = { x: 0, y: 0, w: doc.width, h: doc.height }
+  if (source.decal) {
+    const p = projector?.(source, xf)
+    if (p) return { r: { canvas: p.canvas, x: p.x, y: p.y, clipped: false }, source: p.source }
+    // No car to wrap it on: drawn flat until a matching model is loaded.
+    const r = renderSource(source, clip, xf)
+    return { r, source: { ...source, xf, clipped: r.clipped, decal: { ...source.decal, stale: true } } }
+  }
+  const r = renderSource(source, clip, xf)
+  const same = r.clipped === !!source.clipped && xf === source.xf
+  return { r, source: same ? source : { ...source, xf, clipped: r.clipped } }
+}
+
 /** Renders a source into a layer (canvas, position and the source itself). */
 export function renderInto(layer: PixelLayer, source: LayerSource, doc: LiveryDocument): void {
-  const r = renderSource(source, { x: 0, y: 0, w: doc.width, h: doc.height })
+  const { r, source: s } = renderPlaced(source, doc)
   layer.canvas = r.canvas
   layer.x = r.x
   layer.y = r.y
-  layer.source = r.clipped === !!source.clipped ? source : { ...source, clipped: r.clipped }
+  layer.source = s
 }
 
 /**
@@ -139,6 +166,8 @@ export class TransformSession {
   ref: [number, number] = [0, 0]
   readonly orig: LayerSnap
   private shown: { xf: XForm; clipped: boolean } | null = null
+  /** A wrapped logo's source as last projected, with its anchor moved. */
+  private projected: LayerSource | null = null
 
   constructor(
     readonly doc: LiveryDocument,
@@ -232,6 +261,17 @@ export class TransformSession {
     const xf = this.xf
     const l = this.layer
     const shown = this.shown
+    if (this.source.decal) {
+      // Wrapped on the car: every placement is projected again.
+      const p = renderPlaced(this.source, this.doc, xf)
+      l.canvas = p.r.canvas
+      l.x = p.r.x
+      l.y = p.r.y
+      this.projected = p.source
+      this.shown = { xf: { ...xf }, clipped: false }
+      this.updateMask()
+      return
+    }
     // A whole-pixel move only shifts what is already rendered.
     if (shown && !shown.clipped && sameShape(shown.xf, xf)) {
       const dx = xf.tx - shown.xf.tx
@@ -302,7 +342,7 @@ export class TransformSession {
     } else {
       this.xf = xf
       this.preview()
-      const kept: LayerSource = { ...this.source, xf, clipped: this.shown?.clipped ?? false }
+      const kept: LayerSource = this.source.decal && this.projected ? { ...this.projected, xf } : { ...this.source, xf, clipped: this.shown?.clipped ?? false }
       // A transformed layer back at 100% and on whole pixels is plain pixels again.
       layer.source = !kept.placed && isIdentityPlacement(kept) && !kept.clipped ? undefined : kept
       if (layer.psdExtra && !kept.placed && !move) layer.psdExtra.__pixelsEdited = true

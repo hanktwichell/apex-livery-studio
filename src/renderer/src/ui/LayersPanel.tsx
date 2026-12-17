@@ -155,6 +155,11 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       {layer.role === 'guide' && <span className="badge guide">Wire</span>}
       {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
       {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
+      {layer.kind === 'pixel' && (layer as PixelLayer).source?.decal && (
+        <span className="badge logo" title="Wrapped to the car's shape">
+          3D
+        </span>
+      )}
       {layer.kind === 'pixel' && (layer as PixelLayer).source?.placed && (
         <span className="badge logo" title={(layer as PixelLayer).source!.fileName || undefined}>
           {(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'Logo'}
@@ -256,7 +261,8 @@ function LayerProperties() {
     return (
       <div className="layer-props logo-props">
         <span className="muted" title={src.fileName}>
-          {src.placed ? (src.kind === 'svg' ? 'SVG logo' : 'Logo') : 'Transformed'} {editor.describeSource(a)}
+          {src.placed ? (src.kind === 'svg' ? 'SVG logo' : 'Logo') : 'Transformed'}
+          {src.decal ? ', wrapped on the car' : ''} {editor.describeSource(a)}
         </span>
         <button className="ghost" onClick={() => editor.beginTransform()} title="Free Transform (Ctrl+T)">
           Transform
@@ -274,6 +280,16 @@ function LayerProperties() {
         <button className="ghost" onClick={() => editor.resetLogoTransform()} title="Back to 100%, unturned">
           Reset
         </button>
+        {editor.viewer?.modelObject && (
+          <>
+            <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its centre"}>
+              {src.decal ? 'Flatten' : 'Wrap to car'}
+            </button>
+            <button className="ghost" onClick={() => editor.mirrorLogo(a)} title="A copy on the other side of the car, reading the right way round">
+              Other side
+            </button>
+          </>
+        )}
         <button className="ghost" onClick={() => editor.rasterize()} title="Convert to plain pixels to paint on it">
           Rasterize
         </button>

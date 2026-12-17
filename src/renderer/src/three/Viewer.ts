@@ -73,6 +73,8 @@ export class Viewer {
   docWidth = 4096
   docHeight = 4096
   turntable = false
+  /** Bumped when the model or its parts' roles change. */
+  modelVersion = 0
   onRender?: () => void
 
   constructor(readonly container: HTMLElement, liveryCanvas: HTMLCanvasElement, regionCanvas: HTMLCanvasElement) {
@@ -253,6 +255,7 @@ export class Viewer {
       })
     }
     this.model = object
+    this.modelVersion++
     this.modelRoot.rotation.set(0, 0, 0)
     this.flipY = opts.flipY
     this.liveryTexture.flipY = opts.flipY
@@ -351,6 +354,7 @@ export class Viewer {
     const p = this.parts.find((q) => q.key === key)
     if (!p) return
     p.role = role
+    this.modelVersion++
     this.applyRole(p)
     this.requestRender()
   }
@@ -453,10 +457,43 @@ export class Viewer {
     return r ? [r.x, r.y, r.z] : [0, 0, 0]
   }
 
+  get modelObject(): THREE.Object3D | null {
+    return this.model
+  }
+
+  liveryMeshes(): THREE.Mesh[] {
+    return this.parts.filter((p) => p.role === 'livery').map((p) => p.mesh)
+  }
+
+  /** A world point in the model's own space. */
+  toModel(p: THREE.Vector3): THREE.Vector3 {
+    if (!this.model) return p.clone()
+    this.model.updateMatrixWorld(true)
+    return p.clone().applyMatrix4(new THREE.Matrix4().copy(this.model.matrixWorld).invert())
+  }
+
+  /** The screen's up direction in the model's own space. */
+  screenUp(): THREE.Vector3 {
+    this.camera.updateMatrixWorld()
+    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1)
+    if (!this.model) return up
+    this.model.updateMatrixWorld(true)
+    return up.transformDirection(new THREE.Matrix4().copy(this.model.matrixWorld).invert())
+  }
+
+  /** The model's matrix inside the turntable (its own space to the car's: +x front, +y up, z across). */
+  modelMatrix(): THREE.Matrix4 {
+    if (!this.model) return new THREE.Matrix4()
+    this.model.updateMatrix()
+    return this.model.matrix.clone()
+  }
+
   /** Livery-mapped surface under a client point, in document pixels. */
   pick(clientX: number, clientY: number): PickResult | null {
     const rect = this.renderer.domElement.getBoundingClientRect()
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    // A view change sets the camera before the next frame updates its world matrix.
+    this.camera.updateMatrixWorld()
     this.raycaster.setFromCamera(ndc, this.camera)
     const targets = this.parts.filter((p) => p.role !== 'hidden').map((p) => p.mesh)
     const hits = this.raycaster.intersectObjects(targets, false)

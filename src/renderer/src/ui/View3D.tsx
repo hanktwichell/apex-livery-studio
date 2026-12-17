@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { Viewer, type CameraView } from '../three/Viewer'
 import { publishCursor, type CursorInfo } from './CanvasView'
+import { NumField } from './Toolbars'
 import { useEditor } from './useEditor'
+import type { PixelLayer } from '../doc/types'
 
 // The live 3D preview. With the brush, eraser, bucket or eyedropper selected, the left button
-// works on the car itself; the right button (or the left button off the car) orbits.
+// works on the car itself; the right button (or the left button off the car) orbits. In
+// "Place on car" mode the left button places logos and shapes and slides them over the car.
 
 const VIEWS: [CameraView, string][] = [
   ['front34', '3/4 Front'],
@@ -37,6 +40,9 @@ export default function View3D() {
     const canvas = viewer.renderer.domElement
 
     let painting = false
+    let dragging = false
+    let dragAt: { x: number; y: number } | null = null
+    let dragFrame = 0
     let last: { x: number; y: number; cx: number; cy: number } | null = null
     const paintTools = (): boolean => editor.paintOn3D && ['brush', 'eraser', 'fill', 'eyedropper'].includes(editor.tool)
 
@@ -56,7 +62,38 @@ export default function View3D() {
       last = { x: hit.x, y: hit.y, cx, cy }
     }
 
+    const placeDown = (e: PointerEvent): boolean => {
+      if (editor.placePending) return editor.placePendingAt(e.clientX, e.clientY, e.shiftKey)
+      const hit = editor.carHit(e.clientX, e.clientY)
+      const logo = hit && editor.logoAt(hit.x, hit.y)
+      if (!logo) return false
+      viewer.controls.enabled = false
+      canvas.setPointerCapture(e.pointerId)
+      editor.beginCarDrag(logo)
+      dragging = true
+      return true
+    }
+
+    const dragTo = (cx: number, cy: number): void => {
+      dragAt = { x: cx, y: cy }
+      if (dragFrame) return
+      // One projection per frame, however fast the pointer moves.
+      dragFrame = requestAnimationFrame(() => {
+        dragFrame = 0
+        if (!dragging || !dragAt) return
+        const hit = editor.carHit(dragAt.x, dragAt.y)
+        if (hit) editor.dragOnCar(hit)
+      })
+    }
+
     const onDown = (e: PointerEvent): void => {
+      if (e.button === 0 && editor.place3D && editor.doc) {
+        if (placeDown(e)) {
+          e.stopImmediatePropagation()
+          e.preventDefault()
+        }
+        return
+      }
       if (e.button !== 0 || !paintTools() || !editor.doc) return
       const hit = viewer.pick(e.clientX, e.clientY)
       if (!hit) return
@@ -80,6 +117,14 @@ export default function View3D() {
     }
 
     const onMove = (e: PointerEvent): void => {
+      if (dragging) {
+        dragTo(e.clientX, e.clientY)
+        return
+      }
+      if (editor.place3D && !e.buttons && editor.doc) {
+        const hit = editor.carHit(e.clientX, e.clientY)
+        canvas.style.cursor = !hit ? '' : editor.placePending ? 'crosshair' : editor.logoAt(hit.x, hit.y) ? 'move' : ''
+      } else if (canvas.style.cursor) canvas.style.cursor = ''
       if (painting) {
         const evs = e.getCoalescedEvents?.() ?? [e]
         for (const ev of evs.length ? evs : [e]) {
@@ -108,6 +153,22 @@ export default function View3D() {
     }
 
     const onUp = (e: PointerEvent): void => {
+      if (dragging) {
+        dragging = false
+        if (dragFrame) cancelAnimationFrame(dragFrame)
+        dragFrame = 0
+        const hit = dragAt && editor.carHit(dragAt.x, dragAt.y)
+        if (hit) editor.dragOnCar(hit)
+        dragAt = null
+        viewer.controls.enabled = true
+        try {
+          canvas.releasePointerCapture(e.pointerId)
+        } catch {
+          /* released */
+        }
+        editor.endCarDrag()
+        return
+      }
       if (!painting) return
       painting = false
       last = null
@@ -134,6 +195,21 @@ export default function View3D() {
       viewer.setCursor(info && brushy ? info : null, editor.settings.size / 2)
     }
 
+    // Over the car in "Place on car" mode, Ctrl + wheel resizes the selected logo and Shift +
+    // wheel turns it; the plain wheel still zooms.
+    const onWheel = (e: WheelEvent): void => {
+      if (!editor.place3D || !(e.ctrlKey || e.metaKey || e.shiftKey)) return
+      const l = editor.activeLayer
+      if (l?.kind !== 'pixel' || !l.source) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      const d = e.deltaY || e.deltaX
+      if (!d) return
+      if (e.shiftKey) editor.adjustLogo(l, { rotate: d > 0 ? 2 : -2 }, 'Turn Logo')
+      else editor.adjustLogo(l, { scale: Math.exp(-Math.max(-100, Math.min(100, d)) * 0.002) }, 'Logo Size')
+    }
+
+    host.addEventListener('wheel', onWheel, { capture: true, passive: false })
     canvas.addEventListener('pointerdown', onDown, { capture: true })
     canvas.addEventListener('pointermove', onMove)
     canvas.addEventListener('pointerup', onUp)
@@ -141,6 +217,8 @@ export default function View3D() {
     canvas.addEventListener('pointerleave', onLeave)
     window.addEventListener('lmu-cursor', onCursor)
     return () => {
+      host.removeEventListener('wheel', onWheel, { capture: true })
+      if (dragFrame) cancelAnimationFrame(dragFrame)
       window.removeEventListener('lmu-cursor', onCursor)
       editor.attachViewer(null)
       viewer.dispose()
@@ -181,11 +259,24 @@ export default function View3D() {
               className={editor.paintOn3D ? 'on' : ''}
               onClick={() => {
                 editor.paintOn3D = !editor.paintOn3D
+                if (editor.paintOn3D) editor.place3D = false
                 editor.emit()
               }}
               title="Paint, fill and pick colours directly on the car"
             >
               Paint on car
+            </button>
+            <button
+              className={editor.place3D ? 'on' : ''}
+              onClick={() => {
+                editor.place3D = !editor.place3D
+                if (editor.place3D) editor.paintOn3D = false
+                else editor.placePending = null
+                editor.emit()
+              }}
+              title="Place logos and shapes on the car and move them over it"
+            >
+              Place on car
             </button>
             <button
               className={turntable ? 'on' : ''}
@@ -218,11 +309,70 @@ export default function View3D() {
               </div>
             </div>
           )}
+          {editor.place3D && <PlaceBar />}
           <div className="hint3d">
-            {editor.paintOn3D && ['brush', 'eraser', 'fill', 'eyedropper'].includes(editor.tool)
-              ? 'Left drag on the car paints. Right drag, or left drag off the car, orbits. Middle drag or Shift + drag pans. Wheel zooms.'
-              : 'Drag to orbit. Middle drag or Shift + drag pans. Wheel zooms.'}
+            {editor.place3D
+              ? editor.placePending
+                ? `Click the car to place ${editor.placePending.name}. Shift + click places another. Right drag orbits.`
+                : 'Drag a logo to slide it over the car. Ctrl + wheel resizes the selected logo, Shift + wheel turns it. Right drag orbits.'
+              : editor.paintOn3D && ['brush', 'eraser', 'fill', 'eyedropper'].includes(editor.tool)
+                ? 'Left drag on the car paints. Right drag, or left drag off the car, orbits. Middle drag or Shift + drag pans. Wheel zooms.'
+                : 'Drag to orbit. Middle drag or Shift + drag pans. Wheel zooms.'}
           </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Options for "Place on car": what to place, wrapped or flat, and the selected logo's size and angle. */
+function PlaceBar() {
+  const a = editor.activeLayer
+  const logo: PixelLayer | null = a?.kind === 'pixel' && a.source ? a : null
+  const wrapped = logo ? !!logo.source!.decal : editor.placeWrap
+  const width = logo ? editor.logoWidth(logo) : null
+  const setWrap = (on: boolean): void => {
+    editor.placeWrap = on
+    if (logo) editor.setLogoWrap(logo, on)
+    editor.emit()
+  }
+  return (
+    <div className="place-bar">
+      <button onClick={() => void editor.armLogoFile()} title="Choose an SVG or image, then click the car">
+        Logo file...
+      </button>
+      <button onClick={() => void editor.armShape('rect')} title="A rectangle in the foreground colour">
+        Rectangle
+      </button>
+      <button onClick={() => void editor.armShape('ellipse')}>Ellipse</button>
+      <button onClick={() => void editor.armShape('circle')}>Circle</button>
+      <button onClick={() => void editor.armShape('stripe')}>Stripe</button>
+      {editor.placePending && (
+        <button
+          onClick={() => {
+            editor.placePending = null
+            editor.emit()
+          }}
+        >
+          Cancel
+        </button>
+      )}
+      <span className="sep" />
+      <div className="seg" title={logo ? `${logo.name}: wrapped to the car's shape, or flat on the texture` : 'How new logos are placed'}>
+        <button className={wrapped ? 'on' : ''} onClick={() => setWrap(true)}>
+          Wrap
+        </button>
+        <button className={!wrapped ? 'on' : ''} onClick={() => setWrap(false)}>
+          Flat
+        </button>
+      </div>
+      {logo && width && (
+        <>
+          <NumField label="W" value={width.value} unit={width.unit} digits={1} width={52} onSet={(v) => editor.setLogoWidth(logo, v)} title="Width of the selected logo" />
+          <NumField label="Angle" value={logo.source!.xf.rot} unit="°" digits={1} width={44} onSet={(v) => editor.adjustLogo(logo, { angle: v }, 'Turn Logo')} />
+          <button onClick={() => editor.mirrorLogo(logo)} title="A copy on the other side of the car, reading the right way round">
+            Mirror to other side
+          </button>
         </>
       )}
     </div>

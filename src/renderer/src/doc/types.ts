@@ -63,6 +63,32 @@ export interface XForm {
 }
 
 /**
+ * A logo wrapped onto the car in 3D. The layer's pixels are the logo projected along the
+ * surface normal at its centre. Positions and directions are in the model's own space.
+ */
+export interface Decal {
+  origin: [number, number, number]
+  normal: [number, number, number]
+  /** The logo's up; squared against the normal where it is used. */
+  up: [number, number, number]
+  /** Size in model units. */
+  width: number
+  height: number
+  /** How far either side of the surface the projection reaches, as a share of the longer side. */
+  depth: number
+  /** Faces turned further than this from the projection are left clear, in degrees. */
+  maxAngle: number
+  /** Mirrored left to right. */
+  flip: boolean
+  /** The model it was placed on (its geometry's signature). */
+  model: string
+  /** The 2D placement it was last projected for; a different source.xf means it moved in 2D. */
+  xf: XForm
+  /** Drawn flat because no matching model was loaded; projected again once one is. */
+  stale?: boolean
+}
+
+/**
  * The original of a placed logo, or of a layer that has been scaled or rotated. The layer's
  * pixels are rendered from it, so transforms never lose quality. Treated as immutable: a
  * change makes a new object, so undo steps can keep the old one.
@@ -86,6 +112,8 @@ export interface LayerSource {
   uid?: string
   /** The last render was cut to the area around the document. */
   clipped?: boolean
+  /** Wrapped onto the car in 3D. */
+  decal?: Decal
 }
 
 export interface PixelLayer extends LayerBase {

@@ -12,8 +12,8 @@ import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, t
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { guessGame } from '../io/psdImport'
-import { TransformSession, alphaBounds, applySnap, renderInto, snapLayer, type LayerSnap } from './transform'
-import { describeXf, recolorSvg, scaling, svgColors, svgSource, translation } from './layerSource'
+import { TransformSession, alphaBounds, applySnap, renderInto, setDecalProjector, snapLayer, type LayerSnap } from './transform'
+import { describeXf, normDeg, recolorSvg, scaling, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
@@ -27,6 +27,8 @@ import { buildDemoSetup } from '../three/demoTemplate'
 import { loadModel } from '../three/modelLoader'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
+import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
+import type { Decal, XForm } from '../doc/types'
 
 export type ToolId =
   | 'move'
@@ -238,6 +240,7 @@ export class Editor {
     ctx2d(this.texRegion).fillStyle = '#000'
     ctx2d(this.texRegion).fillRect(0, 0, 2048, 2048)
     this.history.onChange = () => this.emit()
+    setDecalProjector((source, xf) => this.projectDecal(source, xf))
   }
 
   // ---------------------------------------------------------------- store
@@ -342,6 +345,10 @@ export class Editor {
     // A plain image is edited in 2D; a livery opens in the layout last used.
     this.layout = doc.game === 'image' ? '2d' : (this.app?.layout ?? this.layout)
     this.unsubDoc = doc.subscribe((kind) => this.onDocChanged(kind))
+    // Logos wrapped on the car but drawn flat when saved are projected again if their car is loaded.
+    const wasDirty = doc.dirty
+    this.refreshDecals()
+    doc.dirty = wasDirty
     // Select the top design layer, as Photoshop selects the top layer.
     this.activeId = null
     for (const { layer } of doc.walk()) {
@@ -1299,11 +1306,17 @@ export class Editor {
   nudge(layer: Layer, dx: number, dy: number): void {
     const visit = (l: Layer): void => keepContentRect(l, () => move(l))
     const move = (l: Layer): void => {
-      if (l.kind === 'pixel') {
+      if (l.kind === 'pixel' && l.source?.decal && this.canProject(l.source)) {
+        // Wrapped on the car: projected again at the new place.
+        renderInto(l, { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + dx, ty: l.source.xf.ty + dy } }, this.doc!)
+      } else if (l.kind === 'pixel') {
         l.x += dx
         l.y += dy
         // The original moves with the pixels; a new object, so undo steps keep the old one.
-        if (l.source) l.source = { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + dx, ty: l.source.xf.ty + dy } }
+        if (l.source) {
+          const decal = l.source.decal ? { ...l.source.decal, stale: true } : undefined
+          l.source = { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + dx, ty: l.source.xf.ty + dy }, ...(decal ? { decal } : {}) }
+        }
       }
       if (l.mask) {
         l.mask.x += dx
@@ -1528,7 +1541,14 @@ export class Editor {
         const k = Math.min(b.w / next.width, b.h / next.height)
         xf = { tx: b.x + b.w / 2, ty: b.y + b.h / 2, sx: k, sy: k, rot: 0, skew: 0 }
       }
-      this.setLayerSource(l, { ...next, xf }, 'Replace Contents')
+      let decal = old?.decal
+      if (old && decal) {
+        // Same box on the car, sized as the new file's box is to the old one.
+        const kw = (Math.abs(xf.sx) * next.width) / (Math.abs(old.xf.sx) * old.width)
+        const kh = (Math.abs(xf.sy) * next.height) / (Math.abs(old.xf.sy) * old.height)
+        decal = { ...decal, width: decal.width * kw, height: decal.height * kh, xf }
+      }
+      this.setLayerSource(l, { ...next, xf, decal }, 'Replace Contents')
     })
   }
 
@@ -1570,7 +1590,7 @@ export class Editor {
     const seq = ++r.seq
     const changed = Object.entries(map).filter(([a, b]) => a !== b.toLowerCase())
     const src = changed.length
-      ? { ...(await svgSource(recolorSvg(r.source.svg!, Object.fromEntries(changed)), r.source.fileName ?? 'logo.svg', r.source.xf)), uid: undefined }
+      ? { ...(await svgSource(recolorSvg(r.source.svg!, Object.fromEntries(changed)), r.source.fileName ?? 'logo.svg', r.source.xf)), uid: undefined, decal: r.source.decal }
       : r.source
     if (seq !== r.seq || this.recolor !== r) return
     renderInto(r.layer, src, doc)
@@ -2451,6 +2471,7 @@ export class Editor {
       return
     }
     this.model.parts = this.viewer.setModel(object, { flipY, uvChannel, roles })
+    this.refreshDecals()
     this.emit()
   }
 
@@ -2468,12 +2489,14 @@ export class Editor {
     v.regionTexture.needsUpdate = true
     v.liveryMaterial.needsUpdate = true
     v.requestRender()
+    this.refreshDecals(true)
     this.emit()
   }
 
   setPartRole(key: string, role: PartRole): void {
     this.viewer?.setPartRole(key, role)
     if (this.model && this.viewer) this.model.parts = this.viewer.partInfo()
+    this.refreshDecals(true)
     this.emit()
   }
 
@@ -2527,6 +2550,401 @@ export class Editor {
       doc.root.children.push(wire, mask)
     })
     this.invalidateOverlay()
+  }
+
+  // ---------------------------------------------------------------- logos on the car
+
+  /** "Place on car" mode of the 3D view. */
+  place3D = false
+  /** Logos placed from the 3D view wrap to the car's shape; off, they are placed flat. */
+  placeWrap = true
+  /** Width of a logo placed from the 3D view, as a share of the car's length. */
+  placeWidth = 0.15
+  /** A logo or shape waiting for a click on the car. */
+  placePending: { source: LayerSource; name: string } | null = null
+  private surfaceCache: { key: string; viewer: Viewer; surf: Surface } | null = null
+  private carDrag: { layer: PixelLayer; before: LayerSnap; moved: boolean } | null = null
+  private logoCoalesce: { layer: PixelLayer; label: string; time: number; after: LayerSnap; entry: HistoryEntry } | null = null
+
+  /** The loaded model's livery surface, for placing and wrapping logos. */
+  decalSurface(): Surface | null {
+    const v = this.viewer
+    const m = this.model
+    const doc = this.doc
+    const root = v?.modelObject
+    if (!v || !m || !doc || !root) return null
+    const key = `${v.modelVersion}|${doc.width}x${doc.height}|${m.flipY}|${m.uvChannel}`
+    const c = this.surfaceCache
+    if (c && c.key === key && c.viewer === v) return c.surf
+    const surf = new Surface({ root, key: modelSignature(root), meshes: v.liveryMeshes(), width: doc.width, height: doc.height, flipY: m.flipY, channel: m.uvChannel })
+    this.surfaceCache = { key, viewer: v, surf }
+    return surf
+  }
+
+  /** True when the layer's logo is wrapped on the car and the loaded model is the one it was placed on. */
+  canProject(s: LayerSource | undefined): boolean {
+    if (!s?.decal) return false
+    const surf = this.decalSurface()
+    return !!surf && surf.key === s.decal.model
+  }
+
+  /** Moves a decal's 3D anchor to follow a change of its 2D placement. */
+  private decalForXf(surf: Surface, d: Decal, xf: XForm): Decal {
+    const old = d.xf
+    let origin = vec(d.origin)
+    let normal = vec(d.normal).normalize()
+    const up = vec(d.up)
+    let { width, height, flip } = d
+    let tri: number | null = null
+    if (xf.tx !== old.tx || xf.ty !== old.ty) {
+      const hit = surf.locate(xf.tx, xf.ty, origin, 64)
+      if (hit) {
+        origin = hit.point
+        normal = hit.normal
+        tri = hit.tri
+      }
+    }
+    const dRot = normDeg(xf.rot - old.rot)
+    if (Math.abs(dRot) > 1e-9) {
+      if (tri === null) tri = surf.locate(old.tx, old.ty, origin, 64)?.tri ?? null
+      const f = frameOf({ ...d, origin: arr(origin), normal: arr(normal) })
+      // A turn on the texture is a turn about the normal, the other way where the UVs are mirrored.
+      const sigma = tri === null ? 1 : uvOrientation(surf, tri, f)
+      const u = tangentUp(up, normal).applyAxisAngle(normal, THREE.MathUtils.degToRad(-dRot * sigma))
+      up.copy(u)
+    }
+    if (Math.sign(xf.sx) !== Math.sign(old.sx)) flip = !flip
+    if (Math.sign(xf.sy) !== Math.sign(old.sy)) {
+      flip = !flip
+      up.negate()
+    }
+    if (old.sx) width *= Math.abs(xf.sx / old.sx)
+    if (old.sy) height *= Math.abs(xf.sy / old.sy)
+    return { ...d, origin: arr(origin), normal: arr(normal), up: arr(up), width, height, flip }
+  }
+
+  /** Projects a wrapped logo for a 2D placement (the transform hook). */
+  private projectDecal(source: LayerSource, xf: XForm): { canvas: HTMLCanvasElement; x: number; y: number; source: LayerSource } | null {
+    const surf = this.decalSurface()
+    const v = this.viewer
+    const d = source.decal
+    if (!surf || !v || !d || surf.key !== d.model) return null
+    const next = this.decalForXf(surf, d, xf)
+    const f = frameOf(next)
+    const hit = surf.locate(xf.tx, xf.ty, f.origin, 64)
+    let want = 512
+    if (hit) {
+      const a = surf.toUv(hit.tri, f.right.clone().multiplyScalar(f.width))
+      want = Math.hypot(a[0], a[1])
+    }
+    const r = bakeDecal(v.renderer, surf, f, { image: source.image, kind: source.kind, width: source.width, height: source.height }, want)
+    const decal: Decal = { ...next, xf: { ...xf } }
+    delete decal.stale
+    return { ...r, source: { ...source, xf, clipped: false, decal } }
+  }
+
+  /** Projects wrapped logos again: those drawn flat while no model was loaded, or all of them. */
+  refreshDecals(force = false): void {
+    const doc = this.doc
+    if (!doc) return
+    const layers: PixelLayer[] = []
+    for (const { layer } of doc.walk()) if (layer.kind === 'pixel' && layer.source?.decal && (force || layer.source.decal.stale)) layers.push(layer)
+    if (!layers.length) return
+    const surf = this.decalSurface()
+    if (!surf) return
+    for (const l of layers) {
+      if (l.source!.decal!.model !== surf.key) continue
+      renderInto(l, l.source!, doc)
+      doc.changed('pixels', l)
+    }
+  }
+
+  private newDecal(f: Frame, model: string, xf: XForm): Decal {
+    return { origin: arr(f.origin), normal: arr(f.normal), up: arr(f.up), width: f.width, height: f.height, depth: 0.5, maxAngle: 80, flip: f.flip, model, xf: { ...xf } }
+  }
+
+  /** The livery surface under a point of the 3D view. */
+  carHit(clientX: number, clientY: number): SurfaceHit | null {
+    const v = this.viewer
+    const surf = this.decalSurface()
+    if (!v || !surf) return null
+    const p = v.pick(clientX, clientY)
+    if (!p) return null
+    return surf.locate(p.x, p.y, v.toModel(p.point), 4)
+  }
+
+  /** The top logo (or transformed layer) with a visible pixel at a document point. */
+  logoAt(x: number, y: number): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const l = pickLayerAt(doc, x, y, { region: false, group: false })
+    return l?.kind === 'pixel' && l.source && !l.locked ? l : null
+  }
+
+  /** Car length in model units. */
+  private carLength(surf: Surface): number {
+    const s = surf.bounds.getSize(new THREE.Vector3())
+    return Math.max(s.x, s.y, s.z) || 1
+  }
+
+  /** Centimetres per model unit, when the model's scale is clear. */
+  carUnit(): number | null {
+    const surf = this.decalSurface()
+    return surf ? cmPerUnit(surf) : null
+  }
+
+  private insertLogoLayer(layer: PixelLayer, label: string): void {
+    const doc = this.doc!
+    this.structural(label, () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    doc.changed('pixels', layer)
+  }
+
+  /** Places a logo where the car was clicked, upright as seen from the current view. */
+  placeOnCar(hit: SurfaceHit, src: LayerSource, name: string, wrap = this.placeWrap): PixelLayer | null {
+    const doc = this.doc
+    const v = this.viewer
+    const surf = this.decalSurface()
+    if (!doc || !v || !surf) return null
+    this.commitTransform()
+    const width = this.carLength(surf) * this.placeWidth
+    const height = (width * src.height) / src.width
+    const up = tangentUp(v.screenUp(), hit.normal)
+    const right = new THREE.Vector3().crossVectors(up, hit.normal).normalize()
+    const f: Frame = { origin: hit.point, normal: hit.normal, up, right, width, height, depth: 0.5 * Math.max(width, height), maxAngle: 80, flip: false }
+    const xf = descriptorXf(surf, hit, f, src.width, src.height)
+    const placed: LayerSource = { ...src, xf, placed: true, decal: wrap ? this.newDecal(f, surf.key, xf) : undefined }
+    const layer = makePixelLayer(name || 'Logo', createCanvas(1, 1))
+    renderInto(layer, placed, doc)
+    this.insertLogoLayer(layer, wrap ? 'Place on Car' : 'Place Flat on Car')
+    return layer
+  }
+
+  beginCarDrag(layer: PixelLayer): void {
+    this.commitTransform()
+    this.activeId = layer.id
+    this.editMask = false
+    this.carDrag = { layer, before: snapLayer(layer), moved: false }
+    this.emit()
+  }
+
+  /** Slides the dragged logo over the car: a wrapped one is projected again at its new place. */
+  dragOnCar(hit: SurfaceHit): void {
+    const dr = this.carDrag
+    const doc = this.doc
+    const surf = this.decalSurface()
+    if (!dr || !doc || !surf) return
+    const l = dr.layer
+    const s = l.source
+    if (!s) return
+    if (s.decal && s.decal.model === surf.key) {
+      const d = s.decal
+      const moved: Decal = { ...d, origin: arr(hit.point), normal: arr(hit.normal) }
+      const xf = descriptorXf(surf, hit, frameOf(moved), s.width, s.height)
+      renderInto(l, { ...s, xf, decal: { ...moved, xf } }, doc)
+    } else {
+      renderInto(l, { ...s, xf: { ...s.xf, tx: hit.x, ty: hit.y } }, doc)
+    }
+    dr.moved = true
+    doc.changed('pixels', l)
+  }
+
+  endCarDrag(): void {
+    const dr = this.carDrag
+    this.carDrag = null
+    if (dr?.moved) this.pushSnapEntry(dr.layer, dr.before, 'Move on Car')
+  }
+
+  get draggingOnCar(): boolean {
+    return !!this.carDrag
+  }
+
+  /** A change to a logo's placement as an undo step; quick repeats on one layer are one step. */
+  private logoStep(layer: PixelLayer, label: string, apply: () => void): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const now = performance.now()
+    const c = this.logoCoalesce
+    if (c && c.layer === layer && c.label === label && now - c.time < 1200 && this.history.top === c.entry) {
+      apply()
+      c.after = snapLayer(layer)
+      c.time = now
+    } else {
+      const before = snapLayer(layer)
+      apply()
+      const state = { layer, label, time: now, after: snapLayer(layer), entry: null as unknown as HistoryEntry }
+      state.entry = {
+        label,
+        bytes: layer.canvas.width * layer.canvas.height * 4,
+        undo: () => {
+          applySnap(layer, before)
+          doc.changed('pixels', layer)
+        },
+        redo: () => {
+          applySnap(layer, state.after)
+          doc.changed('pixels', layer)
+        }
+      }
+      this.history.push(state.entry)
+      this.logoCoalesce = state
+    }
+    doc.changed('pixels', layer)
+    this.emit()
+  }
+
+  /** Scales a logo about its centre and/or turns it, flat or wrapped. */
+  adjustLogo(layer: PixelLayer, change: { scale?: number; rotate?: number; angle?: number }, label = 'Adjust Logo'): void {
+    const s = layer.source
+    if (!s || !this.doc) return
+    const k = change.scale ?? 1
+    let rot = s.xf.rot
+    if (change.rotate) rot = normDeg(rot + change.rotate)
+    if (change.angle !== undefined) rot = normDeg(change.angle)
+    const xf = { ...s.xf, sx: s.xf.sx * k, sy: s.xf.sy * k, rot }
+    this.logoStep(layer, label, () => renderInto(layer, { ...s, xf }, this.doc!))
+  }
+
+  /** Width of a logo on the car: centimetres (or model units) when wrapped, pixels when flat. */
+  logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
+    const s = layer.source
+    if (!s) return null
+    if (s.decal) {
+      const cm = this.carUnit()
+      return cm ? { value: s.decal.width * cm, unit: 'cm' } : { value: s.decal.width, unit: 'units' }
+    }
+    return { value: Math.abs(s.xf.sx) * s.width, unit: 'px' }
+  }
+
+  setLogoWidth(layer: PixelLayer, value: number): void {
+    const now = this.logoWidth(layer)
+    if (!now || !(value > 0) || !Number.isFinite(value)) return
+    this.adjustLogo(layer, { scale: value / now.value }, 'Logo Size')
+  }
+
+  /** A pixel layer's original: its own if it has one, else its pixels cropped. */
+  private sourceOf(layer: PixelLayer): LayerSource | null {
+    if (layer.source) return layer.source
+    const b = alphaBounds(layer.canvas, 0)
+    if (!b) return null
+    return { kind: 'raster', image: crop(layer.canvas, b), width: b.w, height: b.h, xf: { tx: layer.x + b.x + b.w / 2, ty: layer.y + b.y + b.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 }, placed: false }
+  }
+
+  /** The 3D frame of a layer's logo: its own when wrapped, else read off the surface under it. */
+  private frameOfLayer(surf: Surface, s: LayerSource): { frame: Frame; hit: SurfaceHit } | null {
+    if (s.decal && s.decal.model === surf.key) {
+      const f = frameOf(s.decal)
+      const hit = surf.locate(s.xf.tx, s.xf.ty, f.origin, 64)
+      return hit ? { frame: f, hit } : null
+    }
+    const hit = surf.locate(s.xf.tx, s.xf.ty, undefined, 16)
+    if (!hit) return null
+    const m = xfMatrix(s.xf, s.width, s.height)
+    const r = frameFromXf(surf, hit, s.width, s.height, m)
+    const up = r.up
+    const right = new THREE.Vector3().crossVectors(up, hit.normal).normalize()
+    const frame: Frame = { origin: hit.point, normal: hit.normal, up, right, width: r.width, height: r.height, depth: 0.5 * Math.max(r.width, r.height), maxAngle: 80, flip: r.flip }
+    return { frame, hit }
+  }
+
+  /** Wraps a layer to the car's shape, or puts it back flat on the texture. */
+  setLogoWrap(layer: PixelLayer, wrap: boolean): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const s = this.sourceOf(layer)
+    if (!s) return this.toast('The layer is empty.', 'error')
+    if (!wrap) {
+      if (!s.decal) return
+      const flat = { ...s }
+      delete flat.decal
+      return this.setLayerSource(layer, flat, 'Place Flat')
+    }
+    if (s.decal && this.canProject(s)) return
+    const surf = this.decalSurface()
+    if (!surf) return this.toast('Load the car model to wrap logos to it.', 'error')
+    const fh = this.frameOfLayer(surf, { ...s, decal: undefined })
+    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    // Wrapped, it is a logo (a smart object in the PSD), so its original is kept on save.
+    this.setLayerSource(layer, { ...s, placed: true, decal: this.newDecal(fh.frame, surf.key, s.xf) }, 'Wrap to Car')
+  }
+
+  /** A copy of a logo on the other side of the car, reading the right way round there. */
+  mirrorLogo(layer: PixelLayer): void {
+    const doc = this.doc
+    const v = this.viewer
+    if (!doc || !v) return
+    this.commitTransform()
+    const s = this.sourceOf(layer)
+    if (!s) return this.toast('The layer is empty.', 'error')
+    const surf = this.decalSurface()
+    if (!surf) return this.toast('Load the car model to mirror logos across it.', 'error')
+    const fh = this.frameOfLayer(surf, s)
+    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    const m = mirrorFrame(surf, fh.frame, v.modelMatrix())
+    if (!m) return this.toast('No livery surface on the other side.', 'error')
+    const { frame: mf, hit } = m
+    const xf = descriptorXf(surf, hit, mf, s.width, s.height)
+    const next: LayerSource = { ...s, xf }
+    if (s.decal) next.decal = { ...this.newDecal(mf, surf.key, xf), depth: s.decal.depth, maxAngle: s.decal.maxAngle }
+    else delete next.decal
+    const copy: PixelLayer = { ...layer, id: newLayerId(), name: `${layer.name} (other side)`, canvas: createCanvas(1, 1), psdExtra: undefined, mask: undefined, textData: undefined }
+    renderInto(copy, next, doc)
+    this.insertLogoLayer(copy, 'Mirror to Other Side')
+  }
+
+  /** A filled shape in the foreground colour, as an SVG logo. */
+  async shapeSource(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<{ source: LayerSource; name: string }> {
+    const c = this.fg
+    const shapes = {
+      rect: ['Rectangle', 400, 200, `<rect width="400" height="200" fill="${c}"/>`],
+      ellipse: ['Ellipse', 400, 240, `<ellipse cx="200" cy="120" rx="200" ry="120" fill="${c}"/>`],
+      circle: ['Circle', 300, 300, `<circle cx="150" cy="150" r="150" fill="${c}"/>`],
+      stripe: ['Stripe', 1600, 100, `<rect width="1600" height="100" fill="${c}"/>`]
+    } as const
+    const [name, w, h, body] = shapes[kind]
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`
+    return { source: await svgSource(svg, `${name}.svg`), name }
+  }
+
+  /** Arms a shape: the next click on the car places it. */
+  async armShape(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<void> {
+    this.placePending = await this.shapeSource(kind)
+    this.place3D = true
+    this.paintOn3D = false
+    this.emit()
+  }
+
+  /** Asks for a logo file; the next click on the car places it. */
+  async armLogoFile(): Promise<void> {
+    const f = await window.api.openFile('image')
+    if (!f) return
+    const fileName = f.path.split(/[\\/]/).pop() || f.path
+    await this.run(`Opening ${fileName}...`, async () => {
+      this.placePending = { source: { ...(await sourceFromFile(fileName, f.data)), placed: true }, name: baseName(fileName) }
+      this.place3D = true
+      this.paintOn3D = false
+    })
+    this.emit()
+  }
+
+  /** Places the armed logo at a point of the 3D view. Returns false when the point is off the car. */
+  placePendingAt(clientX: number, clientY: number, keep = false): boolean {
+    const p = this.placePending
+    if (!p) return false
+    const hit = this.carHit(clientX, clientY)
+    if (!hit) return false
+    this.placeOnCar(hit, p.source, p.name)
+    if (!keep) this.placePending = null
+    this.emit()
+    return true
   }
 
   setView(view: CameraView): void {

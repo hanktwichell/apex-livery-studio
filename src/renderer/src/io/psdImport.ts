@@ -4,6 +4,7 @@ import type { Layer, LayerMask, LayerRole, GroupLayer } from '../doc/types'
 import type { WorkerLayerPixels } from './psdWorker'
 import PsdWorker from './psdWorker?worker'
 import { placedSource } from './sourceFile'
+import { readDecals } from './decalXmp'
 
 /** ag-psd fields the app manages itself; everything else is kept for saving. */
 const MANAGED = new Set([
@@ -209,13 +210,21 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   markUnnamedWire(doc.root.children)
   // Smart objects whose files can be drawn here keep their original: transforms stay lossless.
   const jobs: Promise<void>[] = []
+  const decals = readDecals(psd.imageResources?.xmpMetadata)
   for (const { layer } of doc.walk()) {
     const pl = layer.kind === 'pixel' ? (layer.psdExtra?.placedLayer as PlacedLayer | undefined) : undefined
     if (layer.kind !== 'pixel' || !pl) continue
     jobs.push(
       placedSource(pl, psd.linkedFiles)
         .then((s) => {
-          if (s) layer.source = s
+          if (!s) return
+          const d = pl.id ? decals[pl.id] : undefined
+          if (d?.xf && d.model) {
+            // The corners round-trip through 64-bit floats; keep the placement the anchor was made for.
+            const near = Math.abs(d.xf.tx - s.xf.tx) < 0.01 && Math.abs(d.xf.ty - s.xf.ty) < 0.01 && Math.abs(Math.abs(d.xf.sx) - Math.abs(s.xf.sx)) < 1e-4
+            // Moved, turned or scaled in Photoshop: wrapped again at the new place once the car is loaded.
+            layer.source = near ? { ...s, xf: { ...d.xf }, decal: d } : { ...s, decal: { ...d, stale: true } }
+          } else layer.source = s
         })
         .catch(() => undefined)
     )
