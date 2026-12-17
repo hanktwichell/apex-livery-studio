@@ -54,6 +54,9 @@ export interface LiveryUniforms {
   cursorRadius: { value: number }
   cursorOn: { value: number }
   texSize: { value: number }
+  /** The selection on the car: outside it is shaded. */
+  selMap: { value: THREE.Texture | null }
+  selOn: { value: number }
 }
 
 export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Texture): THREE.MeshPhysicalMaterial {
@@ -80,7 +83,9 @@ export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Textur
     cursorUv: { value: new THREE.Vector2(-10, -10) },
     cursorRadius: { value: 0 },
     cursorOn: { value: 0 },
-    texSize: { value: 4096 }
+    texSize: { value: 4096 },
+    selMap: { value: null },
+    selOn: { value: 0 }
   }
   mat.userData.uniforms = uniforms
   setRegionFinishes(mat, DEFAULT_REGION_FINISHES.map(finishById))
@@ -107,6 +112,8 @@ uniform vec2 cursorUv;
 uniform float cursorRadius;
 uniform float cursorOn;
 uniform float texSize;
+uniform sampler2D selMap;
+uniform float selOn;
 float rgW[5];
 float rgPick(float v[5]) { return v[0]*rgW[0] + v[1]*rgW[1] + v[2]*rgW[2] + v[3]*rgW[3] + v[4]*rgW[4]; }
 vec3 rgHash3(vec2 p) {
@@ -149,6 +156,10 @@ vec3 carbonWeave(vec2 uv) {
   // Plain black for now; carbonWeave() stays for when LMU's weave is matched.
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), clamp(rgCarbon, 0.0, 1.0));
   if (showRegion > 0.5) diffuseColor.rgb = rg * rg;
+  if (selOn > 0.5) {
+    float inSel = texture2D(selMap, rgUv).a;
+    diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.32, 0.34, 0.4), diffuseColor.rgb, inSel);
+  }
   if (cursorOn > 0.5) {
     float d = length((rgUv - cursorUv) * texSize);
     float aa = max(fwidth(d), 0.75);
@@ -190,7 +201,7 @@ vec3 carbonWeave(vec2 uv) {
 #endif`
       )
   }
-  mat.customProgramCacheKey = () => 'lmu-livery-v2'
+  mat.customProgramCacheKey = () => 'lmu-livery-v3'
   return mat
 }
 

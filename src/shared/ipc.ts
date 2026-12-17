@@ -272,5 +272,8 @@ export type MenuCommand =
   | 'view-rotate-right'
   | 'view-rotate-reset'
   | 'toggle-symmetry'
+  | 'mirror-left-to-right'
+  | 'mirror-right-to-left'
+  | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'

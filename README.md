@@ -58,6 +58,14 @@ With a car model loaded, logos and shapes can be placed and moved on the car its
 - A wrapped logo is saved in the .psd as a smart object with its original file, plus the data needed to wrap it again here. Photoshop shows it as wrapped. If it is moved, turned or scaled in Photoshop, it is wrapped again at its new place when the file opens here.
 - Wrapped logos belong to the model they were placed on. If a template opens with another model, or none, they keep their pixels and stay put until that model is loaded again.
 
+## Both sides of the car
+
+With a car model loaded, the app pairs each panel with its mirror image on the other side of the car, wherever the template puts it in 2D.
+
+- **Symmetry: Car sides** (the Symmetry box in the brush options, or **Mirror** in the 3D toolbar) repeats every brush, eraser and bucket stroke at the matching spot on the other side, whether you paint in 2D or on the 3D car.
+- **Layer > Mirror Left Side to Right** and **Mirror Right Side to Left** copy the layer from one side onto the other side's panels in one step. With a selection, only the selected part is copied. Text and logos come out reversed, as in a mirror, so place those on each side instead.
+- Parts with no match on the other side are left as they are, and the app says how many.
+
 ## Image editor
 
 - **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a colour or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
@@ -182,12 +190,13 @@ Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and P
 - **Pixel grid** (View > Pixel Grid): pixel edges drawn from 800% zoom up.
 - Undo and redo (Ctrl+Z, Ctrl+Y or Cmd+Shift+Z) cover painting, layer changes and transforms.
 - Layouts: 2D only, 2D + 3D, 3D only (Ctrl+1, Ctrl+2, Ctrl+3).
+- **Pop Out** in the 3D toolbar (or View > 3D View in Its Own Window) moves the 3D view to a window of its own, for a second screen. **Keep on Top** keeps that window above the others. **Dock**, or closing the window, puts the view back.
 
 ### Selections
 
 - Every selection tool has New, Add, Subtract and Intersect in its options bar. Shift adds and Alt subtracts while you drag, as in Photoshop and GIMP.
 - Polygonal Lasso: click the corners; click the first point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.
-- Magic Wand: pick by colour, with tolerance and Contiguous. **Sample: UV islands** selects a whole panel of the car in one click (from the template's mask layer, or from the 3D model's UVs).
+- Magic Wand: pick by colour, with tolerance and Contiguous. **Sample: UV islands** selects a whole panel of the car in one click (from the template's mask layer, or from the 3D model's UVs). With Paint on car on, clicking the 3D car with the Magic Wand selects that panel, and the car is shaded outside the selection.
 - **Select > Colour Range** selects every pixel close to a colour, anywhere (GIMP's Select by Colour). **Layer Transparency** selects a layer's pixels.
 - **Select > Feather, Grow, Shrink, Border, Smooth** change the selection's edge.
 
@@ -199,7 +208,7 @@ Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and P
 
 ### Painting aids (from Krita and GIMP)
 
-- **Symmetry** (Shift+Y, or the Symmetry box in the brush options): left/right, top/bottom or four ways, around an axis you can move. Useful for templates where both sides of the car are drawn mirrored.
+- **Symmetry** (Shift+Y, or the Symmetry box in the brush options): left/right, top/bottom or four ways, around an axis you can move, or **Car sides** (see [Both sides of the car](#both-sides-of-the-car)).
 - **Lock transparency** (/ or the lock icon in the layer properties): paint only where the layer already has pixels, as Photoshop's lock and Krita's alpha lock do.
 - **Smoothing** slider for the brush and eraser: steadies the line for long, clean stripes.
 - **Clone Stamp** (S): Alt+click sets the source, then paint. **All layers** copies what you see; off, it copies from the layer you paint on.

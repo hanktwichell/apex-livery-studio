@@ -623,6 +623,10 @@ export default function CanvasView() {
           if (sym === 'x' || sym === 'xy') mirrors.push([2 * editor.symmetryX - px, py])
           if (sym === 'y' || sym === 'xy') mirrors.push([px, 2 * editor.symmetryY - py])
           if (sym === 'xy') mirrors.push([2 * editor.symmetryX - px, 2 * editor.symmetryY - py])
+          if (sym === 'car') {
+            const m = editor.carMirror()?.map(px, py)
+            if (m) mirrors.push(m)
+          }
           g.save()
           g.strokeStyle = 'rgba(255,170,40,0.85)'
           g.lineWidth = 1

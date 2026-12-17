@@ -10,6 +10,9 @@ import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, 
 import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, TemplateSource } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
+/** The 3D view's own window, while it is out of the main window. */
+let view3DWindow: BrowserWindow | null = null
+const VIEW3D_FRAME = 'lmu-3d-view'
 let documentDirty = false
 let pendingOpenPath: string | null = null
 const watcher = new FileWatcher()
@@ -178,6 +181,9 @@ function buildMenu(): void {
         },
         item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+M'),
         { type: 'separator' },
+        item('Mirror Left Side to Right', 'mirror-left-to-right'),
+        item('Mirror Right Side to Left', 'mirror-right-to-left'),
+        { type: 'separator' },
         item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
         { type: 'separator' },
@@ -232,6 +238,7 @@ function buildMenu(): void {
         item('Show Model UV Wireframe', 'toggle-uv-wire', 'CmdOrCtrl+Shift+W'),
         item('Reset 3D Camera', 'reset-3d-view', 'CmdOrCtrl+Shift+R'),
         item('Save 3D Screenshot...', 'screenshot-3d'),
+        item('3D View in Its Own Window', 'pop-out-3d'),
         { type: 'separator' },
         { role: 'togglefullscreen' },
         { role: 'toggleDevTools' }
@@ -287,9 +294,38 @@ function createWindow(): void {
     if (choice === 1) e.preventDefault()
   })
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    // The 3D view's own window: a blank page the renderer fills (it shares the renderer's state).
+    if (frameName === VIEW3D_FRAME && (url === 'about:blank' || url === '')) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          title: '3D View',
+          width: 1100,
+          height: 760,
+          minWidth: 480,
+          minHeight: 320,
+          backgroundColor: '#16181c',
+          autoHideMenuBar: true,
+          icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
+          // As the main window's: a child with other settings gets a process of its own, and the opener no window.
+          webPreferences: { sandbox: false, contextIsolation: true, backgroundThrottling: false }
+        }
+      }
+    }
     shell.openExternal(url)
     return { action: 'deny' }
+  })
+  mainWindow.webContents.on('did-create-window', (win, { frameName }) => {
+    if (frameName !== VIEW3D_FRAME) return
+    view3DWindow = win
+    win.on('closed', () => {
+      if (view3DWindow === win) view3DWindow = null
+    })
+  })
+  mainWindow.on('closed', () => {
+    if (view3DWindow && !view3DWindow.isDestroyed()) view3DWindow.close()
+    view3DWindow = null
   })
 
   if (process.env['ELECTRON_RENDERER_URL']) {
@@ -498,6 +534,12 @@ function registerIpc(): void {
     await fsp.writeFile(path, data)
     return true
   })
+  ipcMain.handle('view3d:on-top', (_e, on: boolean) => {
+    if (!view3DWindow || view3DWindow.isDestroyed()) return false
+    view3DWindow.setAlwaysOnTop(!!on, 'floating')
+    return true
+  })
+
   ipcMain.handle('fs:trash', async (_e, path: string) => {
     try {
       await shell.trashItem(path)

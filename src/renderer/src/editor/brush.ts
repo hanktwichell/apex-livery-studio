@@ -24,6 +24,8 @@ export interface BrushOptions {
   /** Symmetry axes in document space: each dab is repeated mirrored across them. */
   mirrorX?: number | null
   mirrorY?: number | null
+  /** Symmetry across the car: the twin of a document point on the car's other side. */
+  mirrorFn?: ((x: number, y: number) => [number, number] | null) | null
   /** Clone stamp: dabs copy `source` (document space) from `dx, dy` away. */
   clone?: { source: HTMLCanvasElement; dx: number; dy: number } | null
 }
@@ -77,6 +79,8 @@ export class BrushStroke {
     if (mx != null) out.push([2 * mx - x, y])
     if (my != null) out.push([x, 2 * my - y])
     if (mx != null && my != null) out.push([2 * mx - x, 2 * my - y])
+    const m = this.o.mirrorFn?.(x, y)
+    if (m) out.push(m)
     return out
   }
 
@@ -103,20 +107,24 @@ export class BrushStroke {
       this.last = { x, y, p }
     }
     if (!pts.length) return null
-    // One changed area per mirror image, so symmetry doesn't redraw the space between them.
-    const areas: (Rect | null)[] = []
+    // Changed areas per mirror image, so symmetry doesn't redraw the space between them. A
+    // mirror across the car can jump between panels: a dab far from the last starts a new area.
+    const areas: Rect[][] = []
     for (const [px, py, pp] of pts) {
       this.mirrors(px, py).forEach(([mx, my], i) => {
         const c = this.stamp(mx, my, pp, px, py)
-        areas[i] = areas[i] ? union(areas[i]!, c) : c
+        const list = (areas[i] ??= [])
+        const last = list[list.length - 1]
+        if (last && near(last, c)) list[list.length - 1] = union(last, c)
+        else list.push(c)
       })
     }
     let all: Rect | null = null
-    for (const r of areas) {
-      if (!r) continue
-      this.apply(r)
-      all = all ? union(all, r) : r
-    }
+    for (const list of areas)
+      for (const r of list ?? []) {
+        this.apply(r)
+        all = all ? union(all, r) : r
+      }
     return all
   }
 
@@ -197,6 +205,12 @@ export class BrushStroke {
     }
     g.restore()
   }
+}
+
+/** Overlapping, or close enough that one area costs less than two. */
+function near(a: Rect, b: Rect): boolean {
+  const gap = Math.max(a.w, a.h, b.w, b.h)
+  return b.x <= a.x + a.w + gap && a.x <= b.x + b.w + gap && b.y <= a.y + a.h + gap && a.y <= b.y + b.h + gap
 }
 
 function union(a: Rect, b: Rect): Rect {
