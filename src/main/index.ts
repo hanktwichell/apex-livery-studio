@@ -62,7 +62,7 @@ function buildMenu(): void {
         item('Stop Following', 'stop-follow'),
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
-        item('Place Logo or Image (SVG, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
         item('Settings...', 'settings', 'CmdOrCtrl+,'),
@@ -339,16 +339,18 @@ function filtersFor(kind: string): FileFilter[] {
   switch (kind) {
     case 'livery':
       return [
-        { name: 'All supported', extensions: ['psd', 'psb', 'tga', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'svg'] },
+        { name: 'All supported', extensions: ['psd', 'psb', 'tga', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'svg', 'pdf', 'ai'] },
         { name: 'Photoshop', extensions: ['psd', 'psb'] },
         { name: 'Targa', extensions: ['tga'] },
         { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'] },
-        { name: 'SVG', extensions: ['svg'] }
+        { name: 'SVG', extensions: ['svg'] },
+        { name: 'PDF and Illustrator', extensions: ['pdf', 'ai'] }
       ]
     case 'image':
       return [
-        { name: 'Logos and images', extensions: ['svg', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif', 'psd', 'psb'] },
+        { name: 'Logos and images', extensions: ['svg', 'pdf', 'ai', 'png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif', 'psd', 'psb'] },
         { name: 'SVG', extensions: ['svg'] },
+        { name: 'PDF and Illustrator', extensions: ['pdf', 'ai'] },
         { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif'] },
         { name: 'Photoshop', extensions: ['psd', 'psb'] }
       ]

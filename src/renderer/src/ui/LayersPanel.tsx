@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { layerRev } from '../doc/document'
-import type { AdjustmentLayer, Layer, PixelLayer } from '../doc/types'
+import type { AdjustmentLayer, Layer, LayerSource, PixelLayer } from '../doc/types'
 import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
@@ -171,7 +171,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       )}
       {layer.kind === 'pixel' && (layer as PixelLayer).source?.placed && (
         <span className="badge logo" title={(layer as PixelLayer).source!.fileName || undefined}>
-          {(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'Logo'}
+          {logoKind((layer as PixelLayer).source!) ?? 'Logo'}
         </span>
       )}
     </div>
@@ -270,7 +270,7 @@ function LayerProperties() {
     return (
       <div className="layer-props logo-props">
         <span className="muted" title={src.fileName}>
-          {src.placed ? (src.kind === 'svg' ? 'SVG logo' : 'Logo') : 'Transformed'}
+          {src.placed ? (logoKind(src) ? `${logoKind(src)} logo` : 'Logo') : 'Transformed'}
           {src.decal ? ', wrapped on the car' : ''} {editor.describeSource(a)}
         </span>
         <button className="ghost" onClick={() => editor.beginTransform()} title="Free Transform (Ctrl+T)">
@@ -469,4 +469,11 @@ export default function LayersPanel() {
       </div>
     </>
   )
+}
+
+/** SVG, PDF or AI for a vector logo; null for a raster one. */
+function logoKind(s: LayerSource): string | null {
+  if (s.kind === 'svg') return 'SVG'
+  if (s.kind === 'pdf') return /\.ai$/i.test(s.fileName ?? '') ? 'AI' : 'PDF'
+  return null
 }

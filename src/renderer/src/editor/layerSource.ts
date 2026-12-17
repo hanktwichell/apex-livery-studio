@@ -158,6 +158,11 @@ export function cornersBounds(cs: [number, number][]): Rect {
 /** Halved copies of a raster original, so strong downscaling averages pixels instead of skipping them. */
 const mipCache = new WeakMap<object, HTMLCanvasElement[]>()
 
+/** After a picture is drawn again in place (a PDF's, at a larger size). */
+export function forgetMips(img: object): void {
+  mipCache.delete(img)
+}
+
 function mips(img: HTMLCanvasElement | HTMLImageElement, w: number, h: number): HTMLCanvasElement[] {
   let list = mipCache.get(img)
   if (!list) {
@@ -467,7 +472,7 @@ export function recolorSvg(text: string, map: Record<string, string>): string {
 
 // ---------------------------------------------------------------- files
 
-export type SourceFileKind = 'png' | 'jpeg' | 'gif' | 'webp' | 'bmp' | 'svg' | 'psd' | 'psb'
+export type SourceFileKind = 'png' | 'jpeg' | 'gif' | 'webp' | 'bmp' | 'svg' | 'psd' | 'psb' | 'pdf'
 
 /** What a file is, from its first bytes. */
 export function sniffFile(d: Uint8Array): SourceFileKind | null {
@@ -478,13 +483,14 @@ export function sniffFile(d: Uint8Array): SourceFileKind | null {
   if (b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 && b(8) === 0x57 && b(9) === 0x45) return 'webp'
   if (b(0) === 0x42 && b(1) === 0x4d) return 'bmp'
   if (b(0) === 0x38 && b(1) === 0x42 && b(2) === 0x50 && b(3) === 0x53) return b(5) === 2 ? 'psb' : 'psd'
+  if (b(0) === 0x25 && b(1) === 0x50 && b(2) === 0x44 && b(3) === 0x46) return 'pdf'
   const head = new TextDecoder().decode(d.subarray(0, Math.min(d.length, 2048))).replace(/^\uFEFF/, '')
   if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(head)) return 'svg'
   return null
 }
 
 /** Photoshop's four-letter type for a smart object's embedded file. */
-export const PSD_FILE_TYPE: Partial<Record<SourceFileKind, string>> = { png: 'png ', jpeg: 'JPEG', gif: 'GIFf', svg: 'SVG ', psd: '8BPS', psb: '8BPB' }
+export const PSD_FILE_TYPE: Partial<Record<SourceFileKind, string>> = { png: 'png ', jpeg: 'JPEG', gif: 'GIFf', svg: 'SVG ', psd: '8BPS', psb: '8BPB', pdf: 'PDF ' }
 
 /** The affine map of a w x h box onto four corners (top-left, top-right, bottom-right, bottom-left), or null if they aren't a parallelogram. */
 export function matrixFromCorners(q: number[], w: number, h: number): DOMMatrix | null {
