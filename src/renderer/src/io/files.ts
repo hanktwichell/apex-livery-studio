@@ -7,8 +7,8 @@ import { readTga, writeTga, type RGBAImage } from './tga'
 
 export const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'tga']
 /** Files placed as logo layers (dropped on an open document, or File > Place). */
-export const LOGO_EXTS = ['svg', ...IMAGE_EXTS, 'psd', 'psb']
-export const DOC_EXTS = ['psd', 'psb', 'svg', ...IMAGE_EXTS]
+export const LOGO_EXTS = ['svg', 'pdf', 'ai', ...IMAGE_EXTS, 'psd', 'psb']
+export const DOC_EXTS = ['psd', 'psb', 'svg', 'pdf', 'ai', ...IMAGE_EXTS]
 export const MODEL_EXTS = ['glb', 'gltf', 'obj', 'fbx']
 
 export function extOf(path: string): string {

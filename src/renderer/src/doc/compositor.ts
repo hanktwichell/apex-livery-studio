@@ -3,6 +3,7 @@ import type { Layer, LayerMask, PixelLayer, AdjustmentLayer, FillLayer, GroupLay
 import { compositeOp } from './blend'
 import { adjustmentFilter } from './adjustments'
 import { applyEffects, hasRenderableEffects, type Placed } from './effects'
+import { DEFAULT_SPEC } from '../iracing/spec'
 
 // Renders the layer tree the way Photoshop does for the features LMU templates use:
 // blend modes, opacity, layer masks, clipping masks, pass-through and isolated groups,
@@ -415,14 +416,108 @@ export class Compositor {
     g.setTransform(1, 0, 0, 1, 0, 0)
     g.globalCompositeOperation = 'source-over'
     g.globalAlpha = 1
-    g.fillStyle = '#000'
-    g.fillRect(0, 0, target.width, target.height)
     const root = this.doc.materialRoot()
-    if (!root) return false
-    const opts: CompositeOptions = { skipRoles: new Set(['guide', 'exportMask']), forceVisible: root }
-    if (root.kind === 'group') this.compositeChildren(root.children, target, opts)
-    else this.drawLayer(root, target, opts)
-    return true
+    // Without a spec map group, iRacing's car is gloss paint where no layer sets a finish.
+    g.fillStyle = !root && this.doc.game === 'iracing' ? `rgb(${DEFAULT_SPEC.join(',')})` : '#000'
+    g.fillRect(0, 0, target.width, target.height)
+    if (root) {
+      const opts: CompositeOptions = { skipRoles: new Set(['guide', 'exportMask']), forceVisible: root }
+      if (root.kind === 'group') this.compositeChildren(root.children, target, opts)
+      else this.drawLayer(root, target, opts)
+    }
+    const fin = this.renderFinishes()
+    if (fin) {
+      g.drawImage(fin, 0, 0)
+      this.pool.release(fin)
+    }
+    return !!root || !!fin
+  }
+
+  /**
+   * Layer finishes: each layer with one is drawn in its finish colour where it shows, in stack
+   * order. A normal layer over it without a finish takes the finish away where it covers it, and
+   * layers in a group with a finish take the group's. Null when no layer has a finish.
+   */
+  renderFinishes(): HTMLCanvasElement | null {
+    if (this.doc.game === 'image' || !this.doc.hasFinishes()) return null
+    const out = this.pool.acquire(this.doc.width, this.doc.height)
+    const st = { any: false }
+    this.finishChildren(this.doc.root.children, out, undefined, [], 1, st)
+    if (st.any) return out
+    this.pool.release(out)
+    return null
+  }
+
+  private finishChildren(children: Layer[], out: HTMLCanvasElement, inherited: Rgb | undefined, masks: LayerMask[], alpha: number, st: { any: boolean }): void {
+    const opts: CompositeOptions = { skipRoles: new Set(['region', 'spec', 'guide', 'exportMask']) }
+    let i = 0
+    while (i < children.length) {
+      const base = children[i]
+      const clipped: Layer[] = []
+      let j = i + 1
+      while (j < children.length && children[j].clipping) clipped.push(children[j++])
+      i = j
+      if (!this.isVisible(base, opts) || base.kind === 'adjustment') continue
+      const fin = base.finish ?? inherited
+      const a = alpha * base.opacity
+      if (base.kind === 'group' && ownFinishInside(base.children)) {
+        const inner = base.mask && !base.mask.disabled ? [...masks, base.mask] : masks
+        this.finishChildren(base.children, out, fin, inner, a, st)
+      } else if (fin || (st.any && coversBelow(base))) {
+        const p = this.footprintAt(base, masks, opts)
+        this.stamp(out, p.canvas, fin, a, p.x, p.y)
+        this.pool.release(p.canvas)
+        if (fin) st.any = true
+      }
+      // A layer clipped to this one can set its own finish, inside this one's shape.
+      const own = clipped.filter((c) => c.finish && c.kind !== 'adjustment' && this.isVisible(c, opts))
+      if (!own.length) continue
+      const shape = this.footprint(base, masks, opts)
+      for (const c of own) {
+        const iso = this.renderIsolated(c, opts)
+        const ig = ctx2d(iso)
+        ig.globalCompositeOperation = 'destination-in'
+        ig.drawImage(shape, 0, 0)
+        ig.globalCompositeOperation = 'source-over'
+        this.stamp(out, iso, c.finish, a * c.opacity)
+        this.pool.release(iso)
+        st.any = true
+      }
+      this.pool.release(shape)
+    }
+  }
+
+  /** Where a layer shows, as alpha in a doc-size canvas, inside the masks of the groups around it. */
+  private footprint(layer: Layer, masks: LayerMask[], opts: CompositeOptions): HTMLCanvasElement {
+    const c = this.renderIsolated(layer, opts)
+    for (const m of masks) this.applyMaskTo(c, m)
+    return c
+  }
+
+  /** The same, in a canvas only as big as a pixel layer's pixels where that is enough. */
+  private footprintAt(layer: Layer, masks: LayerMask[], opts: CompositeOptions): Placed {
+    if (layer.kind !== 'pixel' || masks.length) return { canvas: this.footprint(layer, masks, opts), x: 0, y: 0 }
+    const p = this.pixelContent(layer)
+    const c = this.pool.acquire(p.canvas.width, p.canvas.height)
+    ctx2d(c).drawImage(p.canvas, 0, 0)
+    return { canvas: c, x: p.x, y: p.y }
+  }
+
+  /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no colour). */
+  private stamp(out: HTMLCanvasElement, shape: HTMLCanvasElement, rgb: Rgb | undefined, alpha: number, x = 0, y = 0): void {
+    if (rgb) {
+      const sg = ctx2d(shape)
+      sg.globalCompositeOperation = 'source-in'
+      sg.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
+      sg.fillRect(0, 0, shape.width, shape.height)
+      sg.globalCompositeOperation = 'source-over'
+    }
+    const g = ctx2d(out)
+    g.save()
+    g.globalAlpha = alpha
+    g.globalCompositeOperation = rgb ? 'source-over' : 'destination-out'
+    g.drawImage(shape, x, y)
+    g.restore()
   }
 
   /** Guide layers (wireframe, export mask) drawn over a 2D view, in stack order. */
@@ -449,6 +544,18 @@ export class Compositor {
     g.drawImage(iso, 0, 0, target.width, target.height)
     this.pool.release(iso)
   }
+}
+
+type Rgb = [number, number, number]
+
+/** A finish set on a layer somewhere in these, so the group can't be taken as one shape. */
+function ownFinishInside(children: Layer[]): boolean {
+  return children.some((l) => !!l.finish || (l.kind === 'group' && ownFinishInside(l.children)))
+}
+
+/** Hides what is under it: normal blending (shadows and highlights in Multiply or Screen don't). */
+function coversBelow(l: Layer): boolean {
+  return l.blendMode === 'normal' || l.blendMode === 'pass through'
 }
 
 export function hasGroupChildren(l: Layer): l is GroupLayer {

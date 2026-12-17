@@ -835,6 +835,9 @@ export default function CanvasView() {
         case 'text':
           editor.addText(dx, dy)
           break
+        case 'number':
+          editor.addNumber(dx, dy)
+          break
         case 'zoom':
           zoomAt(e.altKey ? 1 / 1.6 : 1.6, x, y)
           break

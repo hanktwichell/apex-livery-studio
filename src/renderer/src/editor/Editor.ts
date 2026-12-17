@@ -12,13 +12,15 @@ import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, t
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { guessGame } from '../io/psdImport'
-import { guardTemplate, markTemplate, templateParts } from './templateGuard'
+import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
+import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
+import { numberData, numberToken, type NumberStyleId } from './numbers'
 import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
-import { TransformSession, alphaBounds, applySnap, renderInto, setDecalProjector, snapLayer, type LayerSnap } from './transform'
-import { describeXf, normDeg, recolorSvg, scaling, svgColors, svgSource, translation, xfMatrix } from './layerSource'
+import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
+import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
@@ -26,6 +28,7 @@ import { defaultText, renderText, setLayerText } from './text'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { sourceFromFile } from '../io/sourceFile'
+import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
@@ -48,6 +51,7 @@ export type ToolId =
   | 'ellipse'
   | 'line'
   | 'text'
+  | 'number'
   | 'eyedropper'
   | 'hand'
   | 'zoom'
@@ -99,6 +103,7 @@ export type DialogId =
   | 'roster'
   | 'save-version'
   | 'compare'
+  | 'update-template'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
@@ -126,6 +131,18 @@ export interface ToolSettings {
   symmetry: Symmetry
   /** The clone stamp copies from the whole image instead of the active layer. */
   cloneAll: boolean
+  /** The Number tool's preset and font for new numbers. */
+  numberStyle: NumberStyleId
+  numberFont: string
+}
+
+export interface TemplateUpdate {
+  path: string
+  name: string
+  tpl: LiveryDocument
+  rows: UpdateRow[]
+  /** The two UV layouts compared; null when either file has no export mask. */
+  layout: LayoutDiff | null
 }
 
 export interface ModelState {
@@ -190,7 +207,9 @@ export class Editor {
     wandSample: 'all',
     smoothing: 0,
     symmetry: 'off',
-    cloneAll: true
+    cloneAll: true,
+    numberStyle: 'double',
+    numberFont: 'Saira Condensed Black'
   }
   /** Symmetry axes in document space (the vertical axis's x, the horizontal axis's y). */
   symmetryX = 0
@@ -244,6 +263,8 @@ export class Editor {
   private compositeQueued = false
   private lastLivery = -1
   private lastRegion = -1
+  private lastFinish = -1
+  private finishTimer = 0
   private emitQueued = false
   private lastPixelsEmit = 0
   private texTimer: number | null = null
@@ -394,7 +415,10 @@ export class Editor {
     const wasDirty = doc.dirty
     this.refreshDecals()
     // The first time an LMU template opens here, its protected parts are locked and noted.
-    if (doc.game === 'lmu' && !doc.templateMarks && templateParts(doc).length) doc.templateMarks = guardTemplate(doc)
+    if (doc.game === 'lmu' && !doc.templateMarks && templateParts(doc).length) {
+      doc.templateMarks = guardTemplate(doc)
+      doc.templateName ??= doc.path ? baseName(doc.path) : doc.name
+    }
     doc.dirty = wasDirty
     // Select the top design layer, as Photoshop selects the top layer.
     this.activeId = null
@@ -421,6 +445,7 @@ export class Editor {
     this.overlayCanvas = null
     this.lastLivery = -1
     this.lastRegion = -1
+    this.lastFinish = -1
     this.selection = null
     this.cloneSource = null
     this.cloneOffset = null
@@ -454,11 +479,12 @@ export class Editor {
     this.compositeQueued = true
     requestAnimationFrame(() => {
       this.compositeQueued = false
-      this.compositeNow()
+      this.compositeNow(false)
     })
   }
 
-  compositeNow(): void {
+  /** Brings the livery and material map up to date. `now` false: paint under layer finishes waits for a pause. */
+  compositeNow(now = true): void {
     const doc = this.doc
     const comp = this.compositor
     if (!doc || !comp) return
@@ -470,14 +496,66 @@ export class Editor {
       liveryChanged = true
       this.renderOverlay()
     }
-    if (doc.regionVersion !== this.lastRegion) {
+    const finishDue = doc.finishVersion !== this.lastFinish
+    window.clearTimeout(this.finishTimer)
+    if (doc.regionVersion !== this.lastRegion || (finishDue && now)) {
       this.hasRegion = comp.renderRegion(this.regionCanvas)
       this.lastRegion = doc.regionVersion
+      this.lastFinish = doc.finishVersion
       regionChanged = true
-    }
+    } else if (finishDue) this.finishTimer = window.setTimeout(() => this.compositeNow(), 300)
     for (const fn of this.compositeListeners) fn()
     if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
+    if (liveryChanged) this.sharpenVectors()
     this.updateTitle()
+  }
+
+  /**
+   * PDF logos shown bigger than their picture holds: the page is drawn again from the file, at
+   * the new size, and every layer showing it is redrawn. Waits until a transform is done.
+   */
+  private sharpenVectors(): void {
+    const doc = this.doc
+    if (!doc || this.transform) return
+    const maxLong = 2 * Math.max(doc.width, doc.height)
+    for (const { layer } of doc.walk()) {
+      if (layer.kind !== 'pixel' || layer.source?.kind !== 'pdf' || layer.source.decal) continue
+      const s = layer.source
+      const m = sourceMatrix(s)
+      const need = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d))
+      if (need <= pdfScale(s) * 1.01) continue
+      const img = s.image
+      void sharpenPdf(s, need, maxLong).then((ok) => {
+        if (ok && this.doc === doc) this.redrawFrom(img)
+      })
+    }
+  }
+
+  /** Draws again every flat layer placed from this picture, after the picture changed. */
+  private redrawFrom(img: LayerSource['image']): void {
+    const doc = this.doc
+    if (!doc) return
+    for (const { layer } of doc.walk()) {
+      if (layer.kind !== 'pixel' || layer.source?.image !== img || layer.source.decal) continue
+      if (this.transform?.layer === layer) continue
+      const { r } = renderPlaced(layer.source, doc)
+      const c = layer.canvas
+      if (r.x === layer.x && r.y === layer.y && r.canvas.width === c.width && r.canvas.height === c.height) {
+        // In place: undo steps holding this canvas get the sharper pixels too.
+        const g = c.getContext('2d')!
+        g.save()
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.globalAlpha = 1
+        g.globalCompositeOperation = 'copy'
+        g.drawImage(r.canvas, 0, 0)
+        g.restore()
+      } else {
+        layer.canvas = r.canvas
+        layer.x = r.x
+        layer.y = r.y
+      }
+      doc.changed('pixels', layer, false)
+    }
   }
 
   /**
@@ -834,6 +912,12 @@ export class Editor {
       this.propCoalesce = { layer, label, time: now, before, entry }
     }
     doc.changed('props', layer)
+  }
+
+  /** The finish a layer gives the car in the region or spec map; undefined clears it. */
+  setFinish(layer: Layer, rgb: [number, number, number] | undefined): void {
+    if (!this.doc || layer.role || this.doc.isInRegion(layer) || layer.kind === 'adjustment') return
+    this.setProps(layer, { finish: rgb ? [rgb[0], rgb[1], rgb[2]] : undefined }, 'Layer Finish')
   }
 
   /** Visibility isn't an undo step in Photoshop either. */
@@ -1420,12 +1504,28 @@ export class Editor {
     }
   }
 
+  /** A racing number centred on (x, y), in the Number tool's style: the roster's number when there is a roster. */
+  addNumber(x: number, y: number): PixelLayer | null {
+    const doc = this.doc
+    if (!doc) return null
+    const size = Math.max(24, Math.round(Math.min(doc.width, doc.height) * 0.12))
+    const text = doc.roster?.rows.length ? numberToken(doc.roster) : '00'
+    const t = numberData(this.settings.numberStyle, this.settings.numberFont, size, this.fg, this.bg, text)
+    const c = renderText(t)
+    const layer = this.newLayer(`#${text}`, c, Math.round(x - c.width / 2), Math.round(y - c.height / 2), 'Number Tool')
+    if (layer) {
+      layer.textData = t
+      this.emit()
+    }
+    return layer
+  }
+
   setText(layer: PixelLayer, patch: Partial<TextData>): void {
     if (!layer.textData) return
     const before = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
     const t = { ...layer.textData, ...patch }
     setLayerText(layer, t, this.doc!)
-    if (patch.text !== undefined) layer.name = (t.text.split('\n')[0] || 'Text').slice(0, 40)
+    if (patch.text !== undefined) layer.name = t.number ? `#${t.text.trim() || '?'}`.slice(0, 40) : (t.text.split('\n')[0] || 'Text').slice(0, 40)
     const after = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
     const now = performance.now()
     const c = this.propCoalesce
@@ -1681,8 +1781,9 @@ export class Editor {
     if (!f) return
     await this.run('Replacing contents...', async () => {
       const fileName = f.path.split(/[\\/]/).pop() || f.path
-      const next = await sourceFromFile(fileName, f.data)
       const old = l.source
+      const box = old ? { w: Math.abs(old.xf.sx) * old.width, h: Math.abs(old.xf.sy) * old.height } : (this.contentBounds(l) ?? { w: l.canvas.width, h: l.canvas.height })
+      const next = await sourceFromFile(fileName, f.data, { pdf: { long: (w, h) => Math.ceil(Math.min(box.w / w, box.h / h) * Math.max(w, h) * 1.25) } })
       let xf: LayerSource['xf']
       if (old) {
         const bw = Math.abs(old.xf.sx) * old.width
@@ -1914,35 +2015,8 @@ export class Editor {
   islandMask(): HTMLCanvasElement | null {
     const doc = this.doc
     if (!doc) return null
-    for (const { layer } of doc.walk()) {
-      if (layer.role !== 'exportMask') continue
-      const c = createCanvas(doc.width, doc.height)
-      const g = ctx2d(c)
-      if (layer.mask) {
-        // The mask shows the grey cover outside the UVs: the islands are where it is clear.
-        g.fillStyle = '#fff'
-        g.fillRect(0, 0, doc.width, doc.height)
-        g.globalCompositeOperation = 'destination-out'
-        const m = layer.mask
-        if (m.defaultColor >= 128) {
-          const full = createCanvas(doc.width, doc.height)
-          const fg = ctx2d(full)
-          fg.fillStyle = '#fff'
-          fg.fillRect(0, 0, doc.width, doc.height)
-          fg.clearRect(m.x, m.y, m.canvas.width, m.canvas.height)
-          fg.drawImage(m.canvas, m.x, m.y)
-          g.drawImage(full, 0, 0)
-        } else g.drawImage(m.canvas, m.x, m.y)
-        return c
-      }
-      if (layer.kind === 'pixel') {
-        g.fillStyle = '#fff'
-        g.fillRect(0, 0, doc.width, doc.height)
-        g.globalCompositeOperation = 'destination-out'
-        g.drawImage(layer.canvas, layer.x, layer.y)
-        return c
-      }
-    }
+    const fromMask = islandMaskOf(doc)
+    if (fromMask) return fromMask
     const v = this.viewer
     const m = this.model
     const root = v ? (v as unknown as { model: THREE.Object3D | null }).model : null
@@ -2228,8 +2302,8 @@ export class Editor {
     if (MODEL_EXTS.includes(ext)) return this.loadModelPath(path)
     if (!DOC_EXTS.includes(ext)) return this.toast(`Can't open .${ext} files.`, 'error')
     if (!(await this.confirmDiscard())) return
-    if (ext === 'svg') {
-      await this.run(`Opening ${baseName(path)}...`, () => this.openSvgDocument(path, data))
+    if (ext === 'svg' || ext === 'pdf' || ext === 'ai') {
+      await this.run(`Opening ${baseName(path)}...`, () => this.openVectorDocument(path, data))
       await window.api.addRecent(path)
       return
     }
@@ -2269,14 +2343,37 @@ export class Editor {
     if (!doc) return
     const fileName = path.split(/[\\/]/).pop() || path
     await this.run(`Placing ${fileName}...`, async () => {
-      const src = await sourceFromFile(fileName, data)
+      const src = await sourceFromFile(fileName, data, { pdf: { long: (w, h) => Math.ceil(this.placeScale(w, h, 'pdf') * Math.max(w, h) * 1.25) } })
       this.placeSource(src, baseName(fileName))
     })
   }
 
+  /** The scale a file of this size is placed at (see placeSource). */
+  private placeScale(w: number, h: number, kind: LayerSource['kind'], at?: [number, number]): number {
+    const doc = this.doc
+    if (!doc) return 1
+    let k = 1
+    const sel = this.selection?.bounds()
+    if (sel && sel.w >= 4 && sel.h >= 4 && !at) {
+      k = Math.min(sel.w / w, sel.h / h)
+      if (kind === 'raster') k = Math.min(1, k)
+    } else {
+      const short = Math.min(doc.width, doc.height)
+      if (kind !== 'raster' && Math.max(w, h) < short * 0.25) k = (short * 0.25) / Math.max(w, h)
+      const fit = Math.min((doc.width * 0.9) / w, (doc.height * 0.9) / h)
+      if (fit < k) k = fit
+    }
+    // A vector file gets a whole number of pixels on its long side.
+    if (kind !== 'raster' && k !== 1) {
+      const long = Math.max(w, h)
+      k = Math.max(1, Math.round(long * k)) / long
+    }
+    return k
+  }
+
   /**
    * Adds a logo layer that keeps its original. A raster file comes in at 100% (fitted inside
-   * the document if it is bigger); an SVG at its own size, scaled up to a quarter of the
+   * the document if it is bigger); an SVG or PDF at its own size, scaled up to a quarter of the
    * document if it is small. With a selection, the logo is fitted into it.
    */
   placeSource(src: LayerSource, name: string, opts: { at?: [number, number]; transform?: boolean; label?: string } = {}): PixelLayer | null {
@@ -2285,22 +2382,8 @@ export class Editor {
     this.commitTransform()
     const w = src.width
     const h = src.height
-    let k = 1
+    const k = this.placeScale(w, h, src.kind, opts.at)
     const sel = this.selection?.bounds()
-    if (sel && sel.w >= 4 && sel.h >= 4 && !opts.at) {
-      k = Math.min(sel.w / w, sel.h / h)
-      if (src.kind !== 'svg') k = Math.min(1, k)
-    } else {
-      const short = Math.min(doc.width, doc.height)
-      if (src.kind === 'svg' && Math.max(w, h) < short * 0.25) k = (short * 0.25) / Math.max(w, h)
-      const fit = Math.min((doc.width * 0.9) / w, (doc.height * 0.9) / h)
-      if (fit < k) k = fit
-    }
-    // An SVG gets a whole number of pixels on its long side.
-    if (src.kind === 'svg' && k !== 1) {
-      const long = Math.max(w, h)
-      k = Math.max(1, Math.round(long * k)) / long
-    }
     const [cx, cy] = opts.at ?? (sel && sel.w >= 4 && sel.h >= 4 ? [sel.x + sel.w / 2, sel.y + sel.h / 2] : [doc.width / 2, doc.height / 2])
     // The box's top-left corner sits on a pixel corner.
     const bw = w * k
@@ -2323,11 +2406,16 @@ export class Editor {
     return layer
   }
 
-  /** Opens an SVG as a new document the size of the drawing (at least 1024 px on its long side). */
-  private async openSvgDocument(path: string, data: Uint8Array): Promise<void> {
+  /**
+   * Opens an SVG, PDF or .ai file as a new document the size of the drawing: an SVG at least
+   * 1024 px on its long side, a PDF's first page at 300 ppi (1024 to 8192 px on the long side).
+   */
+  private async openVectorDocument(path: string, data: Uint8Array): Promise<void> {
     const fileName = path.split(/[\\/]/).pop() || path
-    const src = await sourceFromFile(fileName, data)
-    const k = Math.max(1, 1024 / Math.max(src.width, src.height))
+    const pdfLong = (w: number, h: number): number => Math.round(Math.min(8192, Math.max(1024, (Math.max(w, h) * 300) / 72)))
+    const src = await sourceFromFile(fileName, data, { pdf: { long: pdfLong } })
+    const long = Math.max(src.width, src.height)
+    const k = src.kind === 'pdf' ? pdfLong(src.width, src.height) / long : Math.max(1, 1024 / long)
     const w = Math.max(1, Math.ceil(src.width * k))
     const h = Math.max(1, Math.ceil(src.height * k))
     const doc = new LiveryDocument(w, h, baseName(fileName))
@@ -2476,12 +2564,11 @@ export class Editor {
     }
     let stale = 0
     for (const { layer } of doc.walk()) if (layer.kind === 'pixel' && layer.source?.decal?.stale && layer.visible) stale++
-    const material = opts.game === 'iracing' ? doc.specRoot() : doc.regionRoot()
     return runExportChecks({
       doc,
       game: opts.game,
       livery: this.liveryCanvas,
-      region: material && this.hasRegion ? this.regionCanvas : null,
+      region: this.hasRegion ? this.regionCanvas : null,
       size: opts.size,
       snap: opts.snap ?? true,
       spec: opts.spec ?? false,
@@ -3243,6 +3330,196 @@ export class Editor {
     this.invalidateOverlay()
   }
 
+  // ---------------------------------------------------------------- template updates
+
+  /** A newer template read for File > Update Template, with what would change. */
+  templateUpdate: TemplateUpdate | null = null
+
+  async updateTemplateDialog(path?: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const f = path ?? (await window.api.pickPath('template', this.app?.templatesFolder ?? undefined))
+    if (!f) return
+    await this.run(`Reading ${baseName(f)}...`, async () => {
+      const tpl = await openDocument(f, (await window.api.readFile(f)).data)
+      if (tpl.width !== doc.width || tpl.height !== doc.height) {
+        this.toast(`Could not update the template because "${baseName(f)}" is ${tpl.width} x ${tpl.height} and this file is ${doc.width} x ${doc.height}.`, 'error', 8000)
+        return
+      }
+      this.commitTransform()
+      const a = islandMaskOf(doc)
+      const b = islandMaskOf(tpl)
+      const layout = a && b ? compareLayouts(a, b) : null
+      const rows = planRows(doc, tpl)
+      this.templateUpdate = { path: f, name: baseName(f), tpl, rows, layout }
+      this.dialog = 'update-template'
+    })
+  }
+
+  closeTemplateUpdate(): void {
+    this.templateUpdate = null
+    if (this.dialog === 'update-template') this.dialog = null
+    this.emit()
+  }
+
+  /** The open file's livery and wire, and the same livery under the new template's wire. */
+  templateUpdateImages(max: number): { before: HTMLCanvasElement; after: HTMLCanvasElement } | null {
+    const u = this.templateUpdate
+    const doc = this.doc
+    if (!u || !doc) return null
+    this.compositeNow()
+    const k = Math.min(1, max / Math.max(doc.width, doc.height))
+    const w = Math.round(doc.width * k)
+    const h = Math.round(doc.height * k)
+    const draw = (d: LiveryDocument): HTMLCanvasElement => {
+      // The wire over the livery with its own blend, as in the 2D view.
+      const full = createCanvas(doc.width, doc.height)
+      ctx2d(full).drawImage(this.liveryCanvas, 0, 0)
+      new Compositor(d).renderOverlays(full, ['guide'])
+      const out = createCanvas(w, h)
+      const g = ctx2d(out)
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(full, 0, 0, w, h)
+      return out
+    }
+    // The wire shows here whether or not it is switched on in the file.
+    const show = (d: LiveryDocument): (() => void) => {
+      const hidden = d.root.children.filter((l) => l.role === 'guide' && !l.visible)
+      for (const l of hidden) l.visible = true
+      return () => hidden.forEach((l) => (l.visible = false))
+    }
+    const r1 = show(doc)
+    const before = draw(doc)
+    r1()
+    const r2 = show(u.tpl)
+    const after = draw(u.tpl)
+    r2()
+    return { before, after }
+  }
+
+  /** Swaps in the rows picked; with moveUv, paint on parts that moved in the new layout follows them. */
+  async applyTemplateUpdate(moveUv: boolean): Promise<void> {
+    const u = this.templateUpdate
+    const doc = this.doc
+    if (!u || !doc) return
+    this.dialog = null
+    this.templateUpdate = null
+    await this.run('Updating template...', async () => {
+      this.commitTransform()
+      const swapped = new Set<Layer>()
+      for (const r of u.rows) if (r.use && r.mine && r.status !== 'same') swapped.add(r.mine)
+      const before = doc.snapshotTree()
+      const marksBefore = doc.templateMarks
+      const nameBefore = doc.templateName
+      const activeBefore = this.activeId
+      let moved = { layers: 0, wrapped: 0 }
+      if (moveUv && u.layout?.moved) moved = this.followLayout(doc, u.layout, swapped)
+      const added = applyRows(doc, u.tpl, u.rows)
+      for (const l of added) if (isTemplatePart(l.name)) l.locked = true
+      if (doc.game === 'lmu' && doc.templateMarks) {
+        // The new template's parts become the reference; parts kept from the file keep theirs.
+        const old = doc.templateMarks
+        const inNew = new Set<Layer>()
+        for (const l of added) [l, ...(l.kind === 'group' ? layersUnder(l) : [])].forEach((x) => inNew.add(x))
+        const marks: TemplateMarks = {}
+        for (const { path, layer } of templateParts(doc)) marks[path] = inNew.has(layer) || !old[path] ? markOf(layer) : old[path]
+        doc.templateMarks = marks
+      }
+      doc.templateName = u.name
+      if (this.activeId != null && !doc.findById(this.activeId)) this.activeId = null
+      const after = doc.snapshotTree()
+      const marksAfter = doc.templateMarks
+      const activeAfter = this.activeId
+      this.history.push({
+        label: 'Update Template',
+        bytes: 1000 + moved.layers * doc.width * doc.height * 4,
+        undo: () => {
+          doc.restoreTree(before)
+          doc.templateMarks = marksBefore
+          doc.templateName = nameBefore
+          this.activeId = activeBefore
+          this.invalidateOverlay()
+          this.notifyStructure()
+        },
+        redo: () => {
+          doc.restoreTree(after)
+          doc.templateMarks = marksAfter
+          doc.templateName = u.name
+          this.activeId = activeAfter
+          this.invalidateOverlay()
+          this.notifyStructure()
+        }
+      })
+      doc.changed('structure')
+      this.invalidateOverlay()
+      const n = added.length + u.rows.filter((r) => r.use && r.status === 'removed').length
+      const parts = [`${n} template layer${n === 1 ? '' : 's'} updated`]
+      if (moved.layers) parts.push(`paint moved on ${u.layout!.moved} UV part${u.layout!.moved === 1 ? '' : 's'}`)
+      if (moved.wrapped) parts.push(`${moved.wrapped} wrapped logo${moved.wrapped === 1 ? '' : 's'} left in place`)
+      this.toast(`Updated to "${u.name}": ${parts.join(', ')}.`, 'ok', 5000)
+    })
+  }
+
+  /** Moves the design's paint, logos and text with the UV parts that moved. */
+  private followLayout(doc: LiveryDocument, d: LayoutDiff, skip: Set<Layer>): { layers: number; wrapped: number } {
+    const from = remapTable(d)
+    const W = doc.width
+    const H = doc.height
+    const box = remapBounds(from, W)
+    if (!box) return { layers: 0, wrapped: 0 }
+    const touches = (x: number, y: number, w: number, h: number): boolean => x < box.x + box.w && y < box.y + box.h && x + w > box.x && y + h > box.y
+    let layers = 0
+    let wrapped = 0
+    const visit = (l: Layer): void => {
+      if (skip.has(l) || l.role === 'guide' || l.role === 'exportMask') return
+      if (l.mask && touches(l.mask.x, l.mask.y, l.mask.canvas.width, l.mask.canvas.height)) {
+        const m = l.mask
+        const full = createCanvas(W, H)
+        const g = ctx2d(full)
+        if (m.defaultColor >= 128) {
+          g.fillStyle = '#fff'
+          g.fillRect(0, 0, W, H)
+          g.clearRect(m.x, m.y, m.canvas.width, m.canvas.height)
+        }
+        g.drawImage(m.canvas, m.x, m.y)
+        l.mask = { ...m, canvas: remapPixels(full, 0, 0, from, W, H), x: 0, y: 0 }
+      }
+      if (l.kind === 'group') {
+        l.children.forEach(visit)
+        return
+      }
+      if (l.kind !== 'pixel') return
+      if (l.source?.decal) {
+        wrapped++
+        return
+      }
+      if (l.source) {
+        const o = offsetAt(d, l.source.xf.tx, l.source.xf.ty)
+        if (o) {
+          renderInto(l, { ...l.source, xf: { ...l.source.xf, tx: l.source.xf.tx + o.dx, ty: l.source.xf.ty + o.dy } }, doc)
+          layers++
+        }
+        return
+      }
+      if (l.textData) {
+        const o = offsetAt(d, l.x + l.canvas.width / 2, l.y + l.canvas.height / 2)
+        if (o) {
+          l.x += o.dx
+          l.y += o.dy
+          layers++
+        }
+        return
+      }
+      if (!touches(l.x, l.y, l.canvas.width, l.canvas.height)) return
+      l.canvas = remapPixels(l.canvas, l.x, l.y, from, W, H)
+      l.x = 0
+      l.y = 0
+      layers++
+    }
+    doc.root.children.forEach(visit)
+    return { layers, wrapped }
+  }
+
   // ---------------------------------------------------------------- logos on the car
 
   /** "Place on car" mode of the 3D view. */
@@ -3544,7 +3821,7 @@ export class Editor {
       const a = surf.toUv(hit.tri, f.right.clone().multiplyScalar(f.width))
       want = Math.hypot(a[0], a[1])
     }
-    const r = bakeDecal(v.renderer, surf, f, { image: source.image, kind: source.kind, width: source.width, height: source.height }, want)
+    const r = bakeDecal(v.renderer, surf, f, { image: source.image, kind: source.kind === 'svg' ? 'svg' : 'raster', width: source.width, height: source.height }, want)
     const decal: Decal = { ...next, xf: { ...xf } }
     delete decal.stale
     return { ...r, source: { ...source, xf, clipped: false, decal } }
@@ -4229,6 +4506,7 @@ export class Editor {
     doc.game = game
     doc.regionVersion++
     this.lastRegion = -1
+    this.lastFinish = -1
     this.viewer?.setSpecMode(game === 'iracing')
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
@@ -4254,7 +4532,6 @@ export class Editor {
       this.activeId = grp.children[1].id
     })
     if (doc.game !== 'iracing') this.setGame('iracing')
-    this.toast('Paint the spec map with the presets in the Materials panel. Red is metallic, green roughness, blue clear coat.', 'info', 8000)
   }
 
   async newIracing(color = '#d8d8d8'): Promise<void> {
@@ -4289,7 +4566,7 @@ export class Editor {
       const g = ctx2d(spec)
       g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
       g.fillRect(0, 0, s.size, s.size)
-      if (this.hasRegion && this.doc?.specRoot()) {
+      if (this.hasRegion) {
         g.imageSmoothingQuality = 'high'
         g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
       }
@@ -4688,6 +4965,8 @@ export class Editor {
         this.dialog = 'save-version'
         this.emit()
         return
+      case 'update-template':
+        return this.updateTemplateDialog()
       case 'compare-versions':
         return this.openCompare()
       case 'approval-sheet':

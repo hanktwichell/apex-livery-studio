@@ -7,7 +7,7 @@ import { createCanvas, ctx2d } from '../doc/document'
 // series' own. They are locked the first time a template opens here, and the state they had then
 // is kept in the file, so the export check can say when one has been moved, changed or hidden.
 
-const PARTS: RegExp[] = [/number\s*plates?/i, /^levels\b/i, /^carbon\b/i, /class\s*stickers?/i, /car\s*stickers?/i, /display\s*panel/i]
+const PARTS: RegExp[] = [/number\s*(plates?|boards?)/i, /^levels\b/i, /^carbon\b/i, /class\s*stickers?/i, /car\s*stickers?/i, /display\s*panel/i]
 
 export interface TemplateMark {
   /** Shown when the template was opened. */
@@ -104,9 +104,13 @@ export function pixelsHash(c: HTMLCanvasElement, h: number, max = HASH_MAX, alph
   return h
 }
 
+export function markOf(layer: Layer): TemplateMark {
+  return { v: layer.visible, h: layerHash(layer, 2166136261).toString(36) }
+}
+
 export function markTemplate(doc: LiveryDocument): TemplateMarks {
   const marks: TemplateMarks = {}
-  for (const { path, layer } of templateParts(doc)) marks[path] = { v: layer.visible, h: layerHash(layer, 2166136261).toString(36) }
+  for (const { path, layer } of templateParts(doc)) marks[path] = markOf(layer)
   return marks
 }
 

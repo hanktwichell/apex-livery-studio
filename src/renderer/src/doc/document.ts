@@ -50,6 +50,9 @@ export class LiveryDocument {
   version = 1
   /** Bumped only when something inside the region group changes. */
   regionVersion = 1
+  /** Bumped when paint changes in a document with layer finishes: the material map follows, a little later. */
+  finishVersion = 1
+  private hadFinishes = false
   extras: PsdExtras = {}
   /** Pattern pixel data for Pattern Overlay effects, by pattern id. */
   patterns = new Map<string, HTMLCanvasElement>()
@@ -58,6 +61,8 @@ export class LiveryDocument {
   game: Game = 'lmu'
   /** LMU's protected template layers as they were when the template first opened here. */
   templateMarks?: TemplateMarks
+  /** The template file the livery was made on, or last updated to. */
+  templateName?: string
   /** Numbers, names and sponsors for a set of cars made from this design (File > Export Roster Set). */
   roster?: Roster
   private listeners = new Set<(kind: ChangeKind) => void>()
@@ -92,6 +97,15 @@ export class LiveryDocument {
     this.version++
     if (layer) touchLayer(layer)
     if (kind === 'structure' || kind === 'region' || (layer && this.isInRegion(layer))) this.regionVersion++
+    else {
+      // Also once the last finish is gone, so the map loses it.
+      const f = this.hasFinishes()
+      if (f || this.hadFinishes) {
+        if (kind === 'props') this.regionVersion++
+        else this.finishVersion++
+      }
+      this.hadFinishes = f
+    }
     if (markDirty) this.dirty = true
     for (const fn of this.listeners) fn(kind)
   }
@@ -139,6 +153,19 @@ export class LiveryDocument {
   specRoot(): Layer | null {
     for (const { layer } of this.walk()) if (layer.role === 'spec') return layer
     return null
+  }
+
+  /** Does any layer outside the material map carry a finish? */
+  hasFinishes(): boolean {
+    const look = (children: Layer[]): boolean => {
+      for (const l of children) {
+        if (l.role === 'region' || l.role === 'spec') continue
+        if (l.finish) return true
+        if (l.kind === 'group' && look(l.children)) return true
+      }
+      return false
+    }
+    return look(this.root.children)
   }
 
   /** The material map for this document's game. */

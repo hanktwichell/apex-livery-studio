@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { layerRev } from '../doc/document'
-import type { AdjustmentLayer, Layer, PixelLayer } from '../doc/types'
+import type { AdjustmentLayer, Layer, LayerSource, PixelLayer, TextData, TextOutline } from '../doc/types'
 import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
 import { FONTS } from '../editor/text'
+import { finishName, finishOptions, sameRgb } from '../editor/finish'
+import { numberToken } from '../editor/numbers'
+import { NumField } from './Toolbars'
 import { Icons } from './icons'
 import { useEditor } from './useEditor'
 
@@ -148,6 +151,9 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
         )}
       </div>
       {fx && <span className="fx">fx</span>}
+      {layer.finish && editor.doc && editor.doc.game !== 'image' && (
+        <span className="finish-chip" style={{ background: toHex(...layer.finish) }} title={`Finish: ${finishName(editor.doc.game, layer.finish, editor.regionFinishes)}`} />
+      )}
       {layer.locked && <span style={{ width: 14, color: 'var(--text3)' }}>{Icons.lock}</span>}
       {layer.kind === 'pixel' && layer.lockAlpha && <span style={{ width: 14, color: 'var(--text3)' }} title="Alpha locked">{Icons.alphaLock}</span>}
       {layer.role === 'region' && <span className="badge region">Region</span>}
@@ -159,7 +165,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
           Template
         </span>
       )}
-      {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
+      {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">{(layer as PixelLayer).textData!.number ? '#' : 'T'}</span>}
       {layer.kind === 'pixel' && (layer as PixelLayer).source?.decal && (
         <span className="badge logo" title="Wrapped to the car's shape">
           3D
@@ -167,7 +173,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       )}
       {layer.kind === 'pixel' && (layer as PixelLayer).source?.placed && (
         <span className="badge logo" title={(layer as PixelLayer).source!.fileName || undefined}>
-          {(layer as PixelLayer).source!.kind === 'svg' ? 'SVG' : 'Logo'}
+          {logoKind((layer as PixelLayer).source!) ?? 'Logo'}
         </span>
       )}
     </div>
@@ -266,7 +272,7 @@ function LayerProperties() {
     return (
       <div className="layer-props logo-props">
         <span className="muted" title={src.fileName}>
-          {src.placed ? (src.kind === 'svg' ? 'SVG logo' : 'Logo') : 'Transformed'}
+          {src.placed ? (logoKind(src) ? `${logoKind(src)} logo` : 'Logo') : 'Transformed'}
           {src.decal ? ', wrapped on the car' : ''} {editor.describeSource(a)}
         </span>
         <button className="ghost" onClick={() => editor.beginTransform()} title="Free Transform (Ctrl+T)">
@@ -301,6 +307,7 @@ function LayerProperties() {
       </div>
     )
   }
+  if (a.kind === 'pixel' && a.textData?.number) return <NumberProps layer={a} t={a.textData} />
   if (a.kind === 'pixel' && a.textData) {
     const t = a.textData
     return (
@@ -341,6 +348,116 @@ function LayerProperties() {
     )
   }
   return null
+}
+
+/** A racing number's settings: the number or the roster's field, font, slant, width, outlines and shadow. */
+function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
+  const set = (patch: Partial<TextData>): void => editor.setText(layer, patch)
+  const token = /^\s*\{[^{}]+\}\s*$/.test(t.text)
+  const outlines = t.outlines ?? []
+  const setOutline = (i: number, patch: Partial<TextOutline>): void => set({ outlines: outlines.map((o, j) => (j === i ? { ...o, ...patch } : o)) })
+  const step = Math.max(1, Math.round(t.size * 0.01))
+  return (
+    <div className="layer-props text-edit number-edit" style={{ display: 'block' }}>
+      <div className="row">
+        <input type="text" className="number-text" value={t.text} title="Number" onChange={(e) => set({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+        <button className={token ? 'on' : ''} title="Take each car's number from the roster's number column" onClick={() => set({ text: token ? '00' : numberToken(editor.doc?.roster) })}>
+          Roster
+        </button>
+      </div>
+      <div className="row">
+        <select value={t.font} onChange={(e) => set({ font: e.target.value })}>
+          {[...new Set([t.font, ...FONTS])].map((f) => (
+            <option key={f}>{f}</option>
+          ))}
+        </select>
+        <input type="number" value={t.size} min={4} max={4000} title="Size (px)" onChange={(e) => set({ size: Math.max(4, +e.target.value) })} />
+        <input type="color" value={t.color} title="Fill" onChange={(e) => set({ color: e.target.value })} />
+      </div>
+      <div className="row">
+        <NumField label="Slant" value={t.skew ?? 0} unit="°" width={40} title="Leans the number; outlines keep an even width" onSet={(v) => set({ skew: Math.max(-45, Math.min(45, v)) })} />
+        <NumField label="Width" value={(t.stretch ?? 1) * 100} unit="%" width={44} step={5} onSet={(v) => set({ stretch: Math.max(20, Math.min(500, v)) / 100 })} />
+        <NumField label="Track" value={t.letterSpacing} unit="px" width={40} title="Space between the digits" onSet={(v) => set({ letterSpacing: v })} />
+      </div>
+      {outlines.map((o, i) => (
+        <div className="row" key={i}>
+          <span className="muted">Outline {i + 1}</span>
+          <input type="color" value={o.color} onChange={(e) => setOutline(i, { color: e.target.value })} />
+          <NumField label="" value={o.width} unit="px" width={40} step={step} onSet={(v) => setOutline(i, { width: Math.max(0, v) })} />
+          <button className="ghost" title="Remove Outline" onClick={() => set({ outlines: outlines.filter((_, j) => j !== i) })}>
+            ×
+          </button>
+        </div>
+      ))}
+      {outlines.length < 4 && (
+        <div className="row">
+          <button
+            className="ghost"
+            title="Outlines are numbered from the inside out"
+            onClick={() => set({ outlines: [...outlines, { color: outlines.length % 2 ? editor.fg : editor.bg, width: Math.max(1, Math.round(t.size * 0.035)) }] })}
+          >
+            Add Outline
+          </button>
+        </div>
+      )}
+      <div className="row">
+        <label className="number-shadow" title="A hard shadow of the number and its outlines">
+          <input
+            type="checkbox"
+            checked={!!t.shadow}
+            onChange={(e) => set({ shadow: e.target.checked ? { color: '#000000', x: Math.round(t.size * 0.03), y: Math.round(t.size * 0.03) } : undefined })}
+          />
+          Shadow
+        </label>
+        {t.shadow && (
+          <>
+            <input type="color" value={t.shadow.color} title="Shadow colour" onChange={(e) => set({ shadow: { ...t.shadow!, color: e.target.value } })} />
+            <NumField label="X" value={t.shadow.x} unit="px" width={36} onSet={(v) => set({ shadow: { ...t.shadow!, x: v } })} />
+            <NumField label="Y" value={t.shadow.y} unit="px" width={36} onSet={(v) => set({ shadow: { ...t.shadow!, y: v } })} />
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** The finish the active layer gives the car in the region or spec map. */
+function FinishRow() {
+  const doc = editor.doc
+  const a = editor.activeLayer
+  if (!doc || doc.game === 'image') return null
+  const can = !!a && !a.role && a.kind !== 'adjustment' && !doc.isInRegion(a)
+  const options = finishOptions(doc.game, editor.regionFinishes)
+  const cur = can ? a!.finish : undefined
+  const key = !cur ? 'none' : (options.find((o) => sameRgb(o.rgb, cur))?.key ?? 'custom')
+  const map = doc.game === 'iracing' ? 'spec map' : 'region map'
+  const pick = (k: string): void => {
+    if (!a) return
+    if (k === 'none') editor.setFinish(a, undefined)
+    else if (k === 'fg') editor.setFinish(a, parseColor(editor.fg))
+    else {
+      const o = options.find((x) => x.key === k)
+      if (o) editor.setFinish(a, o.rgb)
+    }
+  }
+  return (
+    <div className="layer-props">
+      <span className="muted" title={`Writes a finish into the ${map} where this layer shows. Layers above it without a finish cover it.`}>
+        Finish
+      </span>
+      <select disabled={!can} value={key} onChange={(e) => pick(e.target.value)} style={{ flex: '1 1 auto', width: 'auto', minWidth: 0 }}>
+        <option value="none">None</option>
+        {options.map((o) => (
+          <option key={o.key} value={o.key}>
+            {o.label}
+          </option>
+        ))}
+        {doc.game === 'iracing' && <option value="fg">Foreground Colour</option>}
+        {key === 'custom' && cur && <option value="custom">{finishName(doc.game, cur, editor.regionFinishes)}</option>}
+      </select>
+      {cur && <span className="finish-chip" style={{ background: toHex(...cur) }} />}
+    </div>
+  )
 }
 
 export default function LayersPanel() {
@@ -397,6 +514,7 @@ export default function LayersPanel() {
           ↳
         </button>
       </div>
+      <FinishRow />
       <LayerProperties />
       <div className="layer-list" onDragEnd={() => setDrop(null)}>
         {rows.map(({ layer, depth }) => (
@@ -425,4 +543,11 @@ export default function LayersPanel() {
       </div>
     </>
   )
+}
+
+/** SVG, PDF or AI for a vector logo; null for a raster one. */
+function logoKind(s: LayerSource): string | null {
+  if (s.kind === 'svg') return 'SVG'
+  if (s.kind === 'pdf') return /\.ai$/i.test(s.fileName ?? '') ? 'AI' : 'PDF'
+  return null
 }

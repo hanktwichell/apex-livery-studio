@@ -196,6 +196,7 @@ export type MenuCommand =
   | 'roster'
   | 'save-version'
   | 'compare-versions'
+  | 'update-template'
   | 'cut'
   | 'copy'
   | 'copy-merged'

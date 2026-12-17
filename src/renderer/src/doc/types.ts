@@ -32,6 +32,27 @@ export interface TextData {
   letterSpacing: number
   strokeColor?: string
   strokeWidth?: number
+  /** Outlines from the inside out, each `width` px wide around the type and the outlines inside it. */
+  outlines?: TextOutline[]
+  /** Slant in degrees, positive leaning right. Set into the type, so outlines keep an even width. */
+  skew?: number
+  /** Width as a fraction of the font's own (1 = as drawn). */
+  stretch?: number
+  /** A hard shadow of the type and its outlines, offset in px. */
+  shadow?: TextShadow
+  /** A racing number, edited with the number controls. */
+  number?: boolean
+}
+
+export interface TextOutline {
+  color: string
+  width: number
+}
+
+export interface TextShadow {
+  color: string
+  x: number
+  y: number
 }
 
 interface LayerBase {
@@ -48,6 +69,11 @@ interface LayerBase {
   mask?: LayerMask
   effects?: LayerEffectsInfo
   role?: LayerRole
+  /**
+   * The finish this layer gives the car where it shows: the colour written into LMU's region
+   * map or iRacing's spec map over the material group. Normal layers above without one take it away.
+   */
+  finish?: [number, number, number]
   /** ag-psd fields kept so a PSD saved back keeps what this app doesn't edit. */
   psdExtra?: Record<string, unknown>
 }
@@ -94,8 +120,9 @@ export interface Decal {
  * change makes a new object, so undo steps can keep the old one.
  */
 export interface LayerSource {
-  kind: 'raster' | 'svg'
-  /** What is drawn: the original pixels, or the decoded SVG. */
+  /** pdf: a PDF or Illustrator file, drawn from a picture of its page made at about the size it is used. */
+  kind: 'raster' | 'svg' | 'pdf'
+  /** What is drawn: the original pixels, the decoded SVG, or the picture of a PDF's page. */
   image: HTMLCanvasElement | HTMLImageElement
   /** Size of the original in its own pixels (an SVG's intrinsic size). */
   width: number

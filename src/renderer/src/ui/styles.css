@@ -954,6 +954,28 @@ label {
   resize: vertical;
 }
 
+.number-edit .number-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.number-edit .row {
+  gap: 6px;
+}
+.number-edit .row select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.number-edit input[type='color'] {
+  flex: 0 0 auto;
+}
+.number-shadow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .drop-hint {
   position: absolute;
   inset: 12px;
@@ -1142,6 +1164,40 @@ a.link {
   background: #18283a;
   color: #9cc8ff;
   border-color: #24406a;
+}
+.finish-chip {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid #888;
+  margin-left: 4px;
+  flex: 0 0 auto;
+}
+.finish-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.finish-row:hover {
+  background: var(--bg3);
+}
+.finish-row.on {
+  background: var(--bg4);
+}
+.finish-row.off {
+  opacity: 0.5;
+}
+.finish-row .finish-chip {
+  margin-left: 0;
+}
+.finish-row .finish-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .layer .badge.spec {
   background: #1f3550;
@@ -1734,4 +1790,61 @@ textarea.roster-text {
 }
 .cmp-path {
   word-break: break-word;
+}
+
+/* Update Template */
+.tu-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tu-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-left: 2px solid var(--bg4);
+  padding-left: 6px;
+}
+.tu-row.changed {
+  border-color: #ff2bd6;
+}
+.tu-row.new {
+  border-color: var(--ok);
+}
+.tu-row.removed {
+  border-color: var(--err);
+}
+.tu-row.same {
+  color: var(--text2);
+}
+.tu-name {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+.tu-status {
+  font-size: 11px;
+  color: var(--text2);
+}
+.tu-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tu-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+.tu-key.moved {
+  background: rgb(70, 200, 110);
+}
+.tu-key.changed {
+  background: rgb(240, 150, 40);
+}
+.tu-key.new {
+  background: rgb(70, 150, 240);
 }

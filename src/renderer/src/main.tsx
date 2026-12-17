@@ -5,6 +5,8 @@ import { editor } from './editor/Editor'
 import { importPsd } from './io/psdImport'
 import { Compositor } from './doc/compositor'
 import { createCanvas } from './doc/document'
+import { loadBundledFonts } from './editor/fonts'
+import { renderText } from './editor/text'
 
 declare global {
   interface Window {
@@ -39,6 +41,8 @@ window.__test = {
 
 // Test hooks for the end-to-end tests (tests/e2e).
 window.__test.editor = editor
+window.__test.renderText = renderText
 
+void loadBundledFonts()
 createRoot(document.getElementById('root')!).render(<App />)
 void editor.init()
