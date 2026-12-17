@@ -1227,6 +1227,48 @@ input.num {
   pointer-events: none;
 }
 
+/* Parts */
+.parts .parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+}
+.parts .part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  justify-content: flex-start;
+  background: transparent;
+  border: none;
+  padding: 4px 8px;
+  color: var(--text);
+}
+.parts .part:hover {
+  background: var(--bg3);
+}
+.parts .part.cur {
+  background: var(--sel);
+}
+.parts .part .grow {
+  flex: 1;
+}
+.parts .part-surface {
+  margin: 2px 0;
+}
+.parts .part-surface label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.parts .part-surface select {
+  max-width: 150px;
+}
+
 /* History */
 .history {
   display: flex;

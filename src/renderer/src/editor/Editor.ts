@@ -32,6 +32,7 @@ import { loadModel } from '../three/modelLoader'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
+import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, XForm } from '../doc/types'
 
@@ -3269,6 +3270,161 @@ export class Editor {
     const surf = new Surface({ root, key: modelSignature(root), meshes: v.liveryMeshes(), width: doc.width, height: doc.height, flipY: m.flipY, channel: m.uvChannel })
     this.surfaceCache = { key, viewer: v, surf }
     return surf
+  }
+
+  // ---------------------------------------------------------------- car parts
+
+  private partsCache: { surf: Surface; key: string; base: CarParts; moves: string; parts: CarParts } | null = null
+  /** Parts picked in the Parts panel ('hood', 'door:left'). */
+  partsPicked: string[] = []
+  /** Surfaces of the picked parts left out of the selection. */
+  partsExcluded = new Set<string>()
+  /** The selection the picked parts made: they are active while it is the selection. */
+  private partsSelection: Selection | null = null
+
+  /** The loaded car's surfaces sorted into parts, or null with no model. */
+  carParts(): CarParts | null {
+    const surf = this.decalSurface()
+    const v = this.viewer
+    const m = this.model
+    const root = v?.modelObject
+    if (!surf || !v || !m || !root || !surf.count) return null
+    const edits = this.app?.carParts?.[surf.key]
+    const mm = v.modelMatrix()
+    const key = `${mm.elements.map((x) => x.toFixed(4)).join(',')}|${edits?.style ?? ''}`
+    const moves = edits?.moves ?? {}
+    const movesKey = JSON.stringify(moves)
+    let c = this.partsCache
+    if (!c || c.surf !== surf || c.key !== key) {
+      let tyres = v.meshesWithRole('tyre')
+      if (tyres.length < 2) tyres = v.meshesWithRole('rim')
+      const base = analyseCar({
+        surf,
+        modelMatrix: mm,
+        meshRanges: meshRanges(v.liveryMeshes(), m.uvChannel, (mesh) => `${mesh.name} ${v.originalMaterialName(mesh)}`.trim()),
+        wheels: carBoxes(root, mm, tyres),
+        style: edits?.style
+      })
+      c = this.partsCache = { surf, key, base, moves: '', parts: base }
+    }
+    if (c.moves !== movesKey || c.parts === c.base) {
+      // The user's corrections on top of what the model gave.
+      const valid = new Set(partKeys(c.base.style))
+      c.parts = { ...c.base, surfaces: c.base.surfaces.map((sf) => ({ ...sf, part: valid.has(moves[sf.key]) ? moves[sf.key] : sf.auto })) }
+      c.moves = movesKey
+    }
+    return c.parts
+  }
+
+  /** True once the parts of the loaded model are worked out. */
+  get hasCarParts(): boolean {
+    const surf = this.decalSurface()
+    return !surf || !surf.count || (!!this.partsCache && this.partsCache.surf === surf)
+  }
+
+  /** Works the parts out with the busy indicator up (a large model takes a moment). */
+  async prepareCarParts(): Promise<void> {
+    if (this.hasCarParts || this.busy) return
+    await this.run('Finding car parts...', async () => void this.carParts())
+  }
+
+  /** True while the picked parts are the selection. */
+  get partsActive(): boolean {
+    return !!this.selection && this.selection === this.partsSelection && this.partsPicked.length > 0
+  }
+
+  /** Picks parts: replace, add (Shift) or take away (Alt), and selects their surfaces. */
+  pickParts(keys: string[], mode: 'replace' | 'add' | 'subtract' = 'replace'): void {
+    const cur = this.partsActive ? this.partsPicked : []
+    let next: string[]
+    if (mode === 'add') next = [...cur, ...keys.filter((k) => !cur.includes(k))]
+    else if (mode === 'subtract') next = cur.filter((k) => !keys.includes(k))
+    else next = [...keys]
+    if (mode === 'replace' || !this.partsActive) this.partsExcluded.clear()
+    this.partsPicked = next
+    this.selectPickedParts()
+  }
+
+  /** Leaves a surface of the picked parts in or out. */
+  setPartSurfaceIncluded(key: string, on: boolean): void {
+    if (on) this.partsExcluded.delete(key)
+    else this.partsExcluded.add(key)
+    this.selectPickedParts()
+  }
+
+  private selectPickedParts(): void {
+    const doc = this.doc
+    const parts = this.carParts()
+    const surf = this.decalSurface()
+    if (!doc || !parts || !surf || !this.partsPicked.length) {
+      if (this.partsActive) this.selection = null
+      this.partsSelection = null
+      this.partsPicked = []
+      this.emit()
+      return
+    }
+    this.commitTransform()
+    const list = parts.surfaces.filter((sf) => this.partsPicked.includes(sf.part) && !this.partsExcluded.has(sf.key))
+    if (!list.length) {
+      this.selection = null
+      this.partsSelection = null
+      this.emit()
+      return
+    }
+    // Grown a little so paint reaches the edge pixels the car's texture filtering reads.
+    const pad = Math.max(1, Math.round(doc.width / 2048))
+    const sel = Selection.fromMask(doc.width, doc.height, drawSurfaces(surf, list, doc.width, doc.height, pad))
+    this.selection = sel
+    this.partsSelection = sel
+    this.emit()
+  }
+
+  private async saveCarPartsEdits(fn: (e: { style?: BodyStyle; moves: Record<string, string> }) => void): Promise<void> {
+    const surf = this.decalSurface()
+    if (!surf || !this.app) return
+    const all = { ...(this.app.carParts ?? {}) }
+    const e = { style: all[surf.key]?.style, moves: { ...(all[surf.key]?.moves ?? {}) } }
+    fn(e)
+    all[surf.key] = e
+    await this.saveAppSettings({ carParts: all })
+    this.carParts()
+    if (this.partsActive) this.selectPickedParts()
+  }
+
+  /** Moves a surface to another part; kept for this model. */
+  async moveCarSurface(key: string, part: string): Promise<void> {
+    await this.saveCarPartsEdits((e) => {
+      const sf = this.carParts()?.surfaces.find((s) => s.key === key)
+      if (sf && sf.auto === part) delete e.moves[key]
+      else e.moves[key] = part
+    })
+  }
+
+  async setBodyStyle(style: BodyStyle): Promise<void> {
+    await this.run('Finding car parts...', () =>
+      this.saveCarPartsEdits((e) => {
+        e.style = style
+      })
+    )
+  }
+
+  /** Shows one surface on the car while the pointer is over it in the Parts panel; null puts the selection back. */
+  previewCarSurface(key: string | null): void {
+    const v = this.viewer
+    const doc = this.doc
+    const surf = this.decalSurface()
+    const sf = key ? this.carParts()?.surfaces.find((s) => s.key === key) : null
+    if (!v || !doc || !surf || !sf) return this.syncSelection3D()
+    const k = Math.min(1, 2048 / Math.max(doc.width, doc.height))
+    v.setSelectionMask(drawSurfaces(surf, [sf], doc.width, doc.height, 2, k))
+  }
+
+  /** Puts every surface of this model back in the part it was found in. */
+  async resetCarParts(): Promise<void> {
+    await this.saveCarPartsEdits((e) => {
+      e.moves = {}
+      e.style = undefined
+    })
   }
 
   private mirrorCache: { surf: Surface; key: string; mirror: CarMirror } | null = null

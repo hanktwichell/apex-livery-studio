@@ -5,11 +5,12 @@ import CanvasView, { isTyping } from './CanvasView'
 import View3D from './View3D'
 import LayersPanel from './LayersPanel'
 import { ColorPanel, MaterialsPanel, CarPanel, HistoryPanel, VersionsPanel } from './SidePanels'
+import { PartsPanel } from './PartsPanel'
 import { OptionsBar, StatusBar, Toolbox } from './Toolbars'
 import { Overlays, Welcome } from './Dialogs'
 import { useEditor } from './useEditor'
 
-type Tab = 'color' | 'materials' | 'car' | 'history' | 'versions'
+type Tab = 'color' | 'materials' | 'car' | 'parts' | 'history' | 'versions'
 
 // A key picks its group's tool; with Shift it steps to the group's next tool, as in Photoshop.
 const KEY_TOOLS: Record<string, ToolId[]> = {
@@ -134,7 +135,7 @@ export default function App() {
   const [tabPicked, setTab] = useState<Tab>('color')
   // A plain image has no materials or car: those tabs go.
   const image = editor.doc?.game === 'image'
-  const tab: Tab = image && (tabPicked === 'materials' || tabPicked === 'car') ? 'color' : tabPicked
+  const tab: Tab = image && (tabPicked === 'materials' || tabPicked === 'car' || tabPicked === 'parts') ? 'color' : tabPicked
   const [split, setSplit] = useState(0.5)
   const [panelsW, setPanelsW] = useState(330)
   const [drag, setDrag] = useState(false)
@@ -233,6 +234,11 @@ export default function App() {
                 Car
               </button>
             )}
+            {!image && (
+              <button className={`tab${tab === 'parts' ? ' on' : ''}`} onClick={() => setTab('parts')}>
+                Parts
+              </button>
+            )}
             <button className={`tab${tab === 'history' ? ' on' : ''}`} onClick={() => setTab('history')}>
               History
             </button>
@@ -245,6 +251,7 @@ export default function App() {
           {tab === 'versions' && <VersionsPanel />}
           {tab === 'materials' && <MaterialsPanel />}
           {tab === 'car' && <CarPanel />}
+          {tab === 'parts' && <PartsPanel />}
         </div>
         <div className="panel grow">
           <div className="panel-head">

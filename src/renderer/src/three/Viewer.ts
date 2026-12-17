@@ -512,6 +512,18 @@ export class Viewer {
     return this.parts.filter((p) => p.role === 'livery').map((p) => p.mesh)
   }
 
+  /** Meshes with a role, with their original material names (for car parts). */
+  meshesWithRole(role: PartRole): THREE.Mesh[] {
+    return this.parts.filter((p) => p.role === role).map((p) => p.mesh)
+  }
+
+  /** A part's own material name (its mesh wears the livery material). */
+  originalMaterialName(mesh: THREE.Mesh): string {
+    const p = this.parts.find((q) => q.mesh === mesh)
+    const m = p ? (Array.isArray(p.original) ? p.original[0] : p.original) : null
+    return m?.name ?? ''
+  }
+
   /** A world point in the model's own space. */
   toModel(p: THREE.Vector3): THREE.Vector3 {
     if (!this.model) return p.clone()

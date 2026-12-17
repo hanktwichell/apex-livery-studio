@@ -31,6 +31,8 @@ export interface AppSettings {
   background3D: string
   /** The 3D view's lighting. */
   lighting3D?: Lighting3D
+  /** Car parts per model (by model signature): body style and surfaces moved to another part. */
+  carParts?: Record<string, CarPartsEdits>
   fg: string
   bg: string
   /** Model used last, kept loaded when a template has no linked model. */
@@ -59,6 +61,12 @@ export interface AppSettings {
   pixelGrid: boolean
   /** The approval sheet's last settings. */
   approvalSheet?: ApprovalSheetSettings
+}
+
+export interface CarPartsEdits {
+  style?: 'gt' | 'prototype'
+  /** Surface key to part key ('door:left'). */
+  moves: Record<string, string>
 }
 
 export interface Lighting3D {
