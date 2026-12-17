@@ -7,7 +7,7 @@ import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
-import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, TemplateSource } from '../shared/ipc'
+import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateSource } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
 /** The 3D view's own window, while it is out of the main window. */
@@ -537,6 +537,22 @@ function registerIpc(): void {
     if (!mainWindow) return { response: 0 }
     return dialog.showMessageBox(mainWindow, opts)
   })
+
+  // A menu at the pointer; answers with the picked item's id, or null when it was closed.
+  ipcMain.handle(
+    'menu:popup',
+    (e, items: PopupItem[]) =>
+      new Promise<string | null>((resolve) => {
+        const menu = Menu.buildFromTemplate(
+          items.map((it): MenuItemConstructorOptions =>
+            it.type === 'separator' ? { type: 'separator' } : { label: it.label, enabled: it.enabled !== false, click: () => resolve(it.id ?? null) }
+          )
+        )
+        const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
+        // On some systems the click comes after the menu closes.
+        menu.popup({ window: win, callback: () => setTimeout(() => resolve(null), 100) })
+      })
+  )
 
   ipcMain.handle('fs:read', async (_e, path: string) => readFileResult(path))
   ipcMain.handle('clipboard:writeImage', async (_e, png: Uint8Array) => writeClipboardImage(png))

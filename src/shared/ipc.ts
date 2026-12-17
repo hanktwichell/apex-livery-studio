@@ -65,6 +65,22 @@ export interface AppSettings {
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
   showZones?: boolean
+  /** Swatch groups shown in every file. */
+  swatchLibrary?: SwatchGroupData[]
+}
+
+export interface SwatchGroupData {
+  id: string
+  name: string
+  colors: { hex: string; name?: string }[]
+}
+
+/** An item of a menu shown at the pointer. */
+export interface PopupItem {
+  id?: string
+  label?: string
+  enabled?: boolean
+  type?: 'separator'
 }
 
 /** A zone as kept in settings and zone files (zones.ts's Zone). */

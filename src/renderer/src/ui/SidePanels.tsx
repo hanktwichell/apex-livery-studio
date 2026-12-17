@@ -8,6 +8,7 @@ import { toHex, parseColor } from '../editor/pixels'
 import { finishName } from '../editor/finish'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 import type { VersionEntry } from '../editor/versions'
+import type { SwatchGroup, SwatchPlace } from '../editor/swatches'
 import { useEditor } from './useEditor'
 
 const PRESETS = [
@@ -179,6 +180,103 @@ export function ColorPanel() {
           <div key={c} className="s" style={{ background: c }} title={c} onClick={() => use(c)} />
         ))}
       </div>
+      {(['file', 'library'] as const).map((place) => editor.swatchGroups(place).map((g) => <SwatchGroupView key={g.id} place={place} g={g} use={use} />))}
+      <div className="row swatch-actions">
+        <button onClick={() => editor.newSwatchGroup()} title={editor.doc ? 'New Swatch Group in This File' : 'New Swatch Group in the Library'}>
+          New Group
+        </button>
+        <button onClick={() => editor.addLayerColors(editor.doc ? 'file' : 'library')} disabled={editor.activeLayer?.kind !== 'pixel'} title="New Swatch Group from Layer Colours">
+          From Layer
+        </button>
+        <button onClick={() => void editor.importSwatches()} title="Import Swatches (.ase, .aco, .gpl)">
+          Import...
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** One swatch group: click a colour for the foreground, Ctrl+click for the background, Alt+click to delete it. */
+function SwatchGroupView({ place, g, use }: { place: SwatchPlace; g: SwatchGroup; use: (c: string) => void }) {
+  const [open, setOpen] = useState(true)
+  const rename = async (): Promise<void> => {
+    const n = await editor.prompt('Group Name', 'Name', g.name)
+    if (n !== null) editor.renameSwatchGroup(place, g.id, n)
+  }
+  const groupMenu = async (e: React.MouseEvent): Promise<void> => {
+    e.preventDefault()
+    const pick = await window.api.popupMenu([
+      { id: 'add', label: 'New Swatch from Foreground Colour' },
+      { id: 'layer', label: 'Add Colours from Layer', enabled: editor.activeLayer?.kind === 'pixel' },
+      { type: 'separator' },
+      { id: 'rename', label: 'Rename Group...' },
+      { id: 'copy', label: place === 'file' ? 'Add to Library' : 'Add to File', enabled: place === 'file' || !!editor.doc },
+      { id: 'export', label: 'Export Swatches...', enabled: g.colors.length > 0 },
+      { type: 'separator' },
+      { id: 'delete', label: 'Delete Group' }
+    ])
+    if (pick === 'add') editor.addSwatch(place, g.id, toHex(...parseColor(editor.fg)))
+    else if (pick === 'layer') editor.addLayerColors(place, g.id)
+    else if (pick === 'rename') await rename()
+    else if (pick === 'copy') editor.copySwatchGroup(place, g.id)
+    else if (pick === 'export') await editor.exportSwatchGroup(place, g.id)
+    else if (pick === 'delete') editor.deleteSwatchGroup(place, g.id)
+  }
+  const swatchMenu = async (e: React.MouseEvent, i: number): Promise<void> => {
+    e.preventDefault()
+    const pick = await window.api.popupMenu([
+      { id: 'rename', label: 'Rename Swatch...' },
+      { id: 'bg', label: 'Set Background Colour' },
+      { type: 'separator' },
+      { id: 'delete', label: 'Delete Swatch' }
+    ])
+    if (pick === 'rename') await renameSwatch(i)
+    else if (pick === 'bg') editor.setColor('bg', g.colors[i].hex)
+    else if (pick === 'delete') editor.removeSwatch(place, g.id, i)
+  }
+  const renameSwatch = async (i: number): Promise<void> => {
+    const c = g.colors[i]
+    const n = await editor.prompt('Swatch Name', 'Name', c.name ?? '')
+    if (n !== null) editor.renameSwatch(place, g.id, i, n)
+  }
+  return (
+    <div className="swatch-group">
+      <div className="swatch-group-head" onContextMenu={(e) => void groupMenu(e)} onDoubleClick={() => void rename()}>
+        <button className="ghost twisty" onClick={() => setOpen(!open)} onDoubleClick={(e) => e.stopPropagation()}>
+          {open ? '\u25BE' : '\u25B8'}
+        </button>
+        <span className="grow">{g.name}</span>
+        {place === 'library' && (
+          <span className="lib-tag" title="Library Group, Shown in Every File">
+            Library
+          </span>
+        )}
+        <button className="ghost" title="New Swatch from Foreground Colour" onClick={() => editor.addSwatch(place, g.id, toHex(...parseColor(editor.fg)))} onDoubleClick={(e) => e.stopPropagation()}>
+          +
+        </button>
+        <button className="ghost" title="Group Options" onClick={(e) => void groupMenu(e)} onDoubleClick={(e) => e.stopPropagation()}>
+          {'\u22EF'}
+        </button>
+      </div>
+      {open && (
+        <div className="swatch-grid">
+          {g.colors.map((c, i) => (
+            <div
+              key={`${i}${c.hex}`}
+              className="s"
+              style={{ background: c.hex }}
+              title={c.name ? `${c.name} (${c.hex.toUpperCase()})` : c.hex.toUpperCase()}
+              onClick={(e) => {
+                if (e.altKey) editor.removeSwatch(place, g.id, i)
+                else if (e.ctrlKey || e.metaKey) editor.setColor('bg', c.hex)
+                else use(c.hex)
+              }}
+              onDoubleClick={(e) => !e.altKey && void renameSwatch(i)}
+              onContextMenu={(e) => void swatchMenu(e, i)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

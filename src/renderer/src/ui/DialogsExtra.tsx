@@ -642,6 +642,47 @@ function SaveVersionDialog() {
   )
 }
 
+/** A name for a swatch or a group. */
+function PromptDialog() {
+  const p = editor.promptState
+  const [value, setValue] = useState(p?.value ?? '')
+  if (!p) return null
+  const cancel = (): void => p.resolve(null)
+  const ok = (): void => p.resolve(value)
+  return (
+    <Modal
+      title={p.title}
+      width={380}
+      onClose={cancel}
+      foot={
+        <>
+          <button onClick={cancel}>Cancel</button>
+          <button className="primary" onClick={ok}>
+            OK
+          </button>
+        </>
+      }
+    >
+      <div className="row">
+        <span className="lbl">{p.label}</span>
+        <input
+          className="grow"
+          type="text"
+          autoFocus
+          maxLength={60}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === 'Enter') ok()
+          }}
+        />
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- roster
 
 const ROSTER_TARGETS = [
@@ -1219,6 +1260,8 @@ export function ExtraDialogs() {
       return <RosterDialog />
     case 'update-template':
       return <TemplateUpdateDialog />
+    case 'prompt':
+      return <PromptDialog />
     default:
       return null
   }

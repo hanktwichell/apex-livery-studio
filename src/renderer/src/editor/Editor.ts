@@ -18,6 +18,8 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
+import { cleanGroups, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
+import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
 import { applyRosterRow, fillTokens, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
@@ -105,6 +107,7 @@ export type DialogId =
   | 'save-version'
   | 'compare'
   | 'update-template'
+  | 'prompt'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
@@ -232,6 +235,9 @@ export class Editor {
   private zoneDragBefore: Zone[] | null = null
   /** The Zones panel is open: zones take pointer drags on the canvas. */
   zonesPanelOpen = false
+  /** The name prompt that is open (Swatch Name, Group Name). */
+  promptState: { title: string; label: string; value: string; resolve: (v: string | null) => void } | null = null
+  private libraryCache: { src: unknown; groups: SwatchGroup[] } | null = null
   /** Clone stamp: where Alt+click set the source, and the offset once painting starts. */
   cloneSource: { x: number; y: number } | null = null
   cloneOffset: { dx: number; dy: number } | null = null
@@ -1820,6 +1826,196 @@ export class Editor {
     this.setZones(scaled, 'Load Zones')
     if (!this.showZones) this.setShowZones(true)
     this.toast(`${scaled.length} zone${scaled.length > 1 ? 's' : ''} from ${f.name}.`, 'ok', 2500)
+  }
+
+  // ---------------------------------------------------------------- prompt
+
+  /** Asks for a name in a small dialog; null when it is cancelled. */
+  prompt(title: string, label: string, value: string): Promise<string | null> {
+    this.promptState?.resolve(null)
+    return new Promise((resolve) => {
+      this.promptState = {
+        title,
+        label,
+        value,
+        resolve: (v) => {
+          this.promptState = null
+          if (this.dialog === 'prompt') this.dialog = null
+          this.emit()
+          resolve(v)
+        }
+      }
+      this.dialog = 'prompt'
+      this.emit()
+    })
+  }
+
+  // ---------------------------------------------------------------- swatches
+
+  /** Swatch groups kept in the app's settings, shown in every file. */
+  get swatchLibrary(): SwatchGroup[] {
+    const src = this.app?.swatchLibrary
+    if (!this.libraryCache || this.libraryCache.src !== src) this.libraryCache = { src, groups: cleanGroups(src) }
+    return this.libraryCache.groups
+  }
+
+  swatchGroups(place: SwatchPlace): SwatchGroup[] {
+    return place === 'file' ? (this.doc?.swatches ?? []) : this.swatchLibrary
+  }
+
+  private putSwatchGroups(place: SwatchPlace, groups: SwatchGroup[]): void {
+    const copy = groups.map((g) => ({ ...g, colors: g.colors.map((c) => ({ ...c })) }))
+    if (place === 'file') {
+      const doc = this.doc
+      if (!doc) return
+      doc.swatches = copy.length ? copy : undefined
+      doc.dirty = true
+      void window.api.setDirty(true)
+      this.updateTitle()
+    } else {
+      if (this.app) this.app = { ...this.app, swatchLibrary: copy }
+      void window.api.setSettings({ swatchLibrary: copy })
+    }
+    this.emit()
+  }
+
+  /** Changes a place's groups, as one step to undo. */
+  private setSwatchGroups(place: SwatchPlace, next: SwatchGroup[], label: string): void {
+    if (place === 'file' && !this.doc) return
+    const before = this.swatchGroups(place).map((g) => ({ ...g, colors: g.colors.map((c) => ({ ...c })) }))
+    const after = next.map((g) => ({ ...g, colors: g.colors.map((c) => ({ ...c })) }))
+    if (this.doc) {
+      this.history.push({
+        label,
+        bytes: 200,
+        undo: () => this.putSwatchGroups(place, before),
+        redo: () => this.putSwatchGroups(place, after)
+      })
+    }
+    this.putSwatchGroups(place, after)
+  }
+
+  private editGroup(place: SwatchPlace, id: string, label: string, fn: (g: SwatchGroup) => SwatchGroup | null): void {
+    const groups = this.swatchGroups(place)
+    if (!groups.some((g) => g.id === id)) return
+    const next: SwatchGroup[] = []
+    for (const g of groups) {
+      if (g.id !== id) next.push(g)
+      else {
+        const n = fn(g)
+        if (n) next.push(n)
+      }
+    }
+    this.setSwatchGroups(place, next, label)
+  }
+
+  /** A new group in the file (in the library with no file open); returns its id. */
+  newSwatchGroup(place: SwatchPlace = 'file', name?: string, colors: Swatch[] = []): string | null {
+    if (place === 'file' && !this.doc) place = 'library'
+    const all = [...this.swatchGroups('file'), ...this.swatchLibrary]
+    let n = name?.trim().slice(0, 60)
+    if (!n) for (let i = 1; !n || all.some((g) => g.name === n); i++) n = `Group ${i}`
+    const g: SwatchGroup = { id: newSwatchId(), name: n, colors }
+    this.setSwatchGroups(place, [...this.swatchGroups(place), g], 'New Swatch Group')
+    return g.id
+  }
+
+  addSwatch(place: SwatchPlace, id: string, hex: string, name?: string): void {
+    const h = normHex(hex)
+    if (!h) return
+    this.editGroup(place, id, 'New Swatch', (g) => (g.colors.some((c) => c.hex === h) ? g : { ...g, colors: [...g.colors, name ? { hex: h, name } : { hex: h }] }))
+  }
+
+  removeSwatch(place: SwatchPlace, id: string, index: number): void {
+    this.editGroup(place, id, 'Delete Swatch', (g) => ({ ...g, colors: g.colors.filter((_, i) => i !== index) }))
+  }
+
+  renameSwatch(place: SwatchPlace, id: string, index: number, name: string): void {
+    const n = name.trim().slice(0, 60)
+    this.editGroup(place, id, 'Rename Swatch', (g) => ({ ...g, colors: g.colors.map((c, i) => (i !== index ? c : n ? { ...c, name: n } : { hex: c.hex })) }))
+  }
+
+  renameSwatchGroup(place: SwatchPlace, id: string, name: string): void {
+    const n = name.trim().slice(0, 60)
+    if (n) this.editGroup(place, id, 'Rename Swatch Group', (g) => ({ ...g, name: n }))
+  }
+
+  deleteSwatchGroup(place: SwatchPlace, id: string): void {
+    this.editGroup(place, id, 'Delete Swatch Group', () => null)
+  }
+
+  /** A copy of a group in the other place: the library from the file, the file from the library. */
+  copySwatchGroup(place: SwatchPlace, id: string): void {
+    const g = this.swatchGroups(place).find((v) => v.id === id)
+    const to: SwatchPlace = place === 'file' ? 'library' : 'file'
+    if (!g || (to === 'file' && !this.doc)) return
+    this.setSwatchGroups(to, [...this.swatchGroups(to), { ...g, id: newSwatchId() }], to === 'library' ? 'Add Group to Library' : 'Add Group to File')
+    this.toast(to === 'library' ? `${g.name} added to the library.` : `${g.name} added to the file.`, 'ok', 2000)
+  }
+
+  /** The active layer's colours into a group, or into a new group named after the layer. */
+  addLayerColors(place: SwatchPlace, id?: string): number {
+    const l = this.activeLayer
+    if (!l || l.kind !== 'pixel') {
+      this.toast('No pixel layer selected.', 'info', 2000)
+      return 0
+    }
+    const colors = layerColors(l).map((hex) => ({ hex }))
+    if (!colors.length) {
+      this.toast(`No solid colours in "${l.name}".`, 'info', 2000)
+      return 0
+    }
+    if (id) {
+      const before = this.swatchGroups(place).find((g) => g.id === id)?.colors.length ?? 0
+      this.editGroup(place, id, 'Add Layer Colours', (g) => withColors(g, colors))
+      return (this.swatchGroups(place).find((g) => g.id === id)?.colors.length ?? 0) - before
+    }
+    this.newSwatchGroup(place, l.name.replace(/\.(svg|png|pdf|ai|jpe?g)$/i, ''), withColors({ id: '', name: '', colors: [] }, colors).colors)
+    return colors.length
+  }
+
+  /** Swatch groups from an .ase, .aco or .gpl file. */
+  async importSwatches(): Promise<void> {
+    const f = await window.api.openFile('swatches')
+    if (f) this.loadSwatchFile(f.name, f.data)
+  }
+
+  loadSwatchFile(name: string, data: Uint8Array, place: SwatchPlace = this.doc ? 'file' : 'library'): number {
+    let groups: SwatchGroup[]
+    try {
+      groups = cleanGroups(readSwatchFile(name, data)).filter((g) => g.colors.length)
+    } catch {
+      this.toast(`Could not open "${baseName(name)}" because it is not a swatch file.`, 'error')
+      return 0
+    }
+    if (!groups.length) {
+      this.toast(`${baseName(name)} has no colours.`, 'info')
+      return 0
+    }
+    this.setSwatchGroups(place, [...this.swatchGroups(place), ...groups], 'Import Swatches')
+    const n = groups.reduce((s, g) => s + g.colors.length, 0)
+    this.toast(`${n} colour${n > 1 ? 's' : ''} from ${baseName(name)}.`, 'ok', 2500)
+    return groups.length
+  }
+
+  /** A group as the bytes of a .ase, .aco or .gpl file. */
+  swatchFileBytes(place: SwatchPlace, id: string, ext: 'ase' | 'aco' | 'gpl'): Uint8Array | null {
+    const g = this.swatchGroups(place).find((v) => v.id === id)
+    return g ? swatchBytes(`x.${ext}`, g) : null
+  }
+
+  /** Saves a group as .ase, .aco or .gpl (by the extension picked). */
+  async exportSwatchGroup(place: SwatchPlace, id: string): Promise<void> {
+    const g = this.swatchGroups(place).find((v) => v.id === id)
+    if (!g) return
+    const path = await window.api.saveDialog(`${g.name.replace(/[\\/:*?"<>|]/g, '_')}.ase`, [
+      { name: 'Adobe Swatch Exchange', extensions: ['ase'] },
+      { name: 'Photoshop Swatches', extensions: ['aco'] },
+      { name: 'GIMP and Krita Palette', extensions: ['gpl'] }
+    ])
+    if (!path) return
+    const ok = await window.api.writeFile(path, swatchBytes(path, g))
+    this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
   }
 
   /** The paint under a layer: everything below it in the stack, without it or anything above. */
@@ -5397,4 +5593,10 @@ function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bo
     case 'vcenter':
       return [0, Math.round(r.y + r.h / 2 - (b.y + b.h / 2))]
   }
+}
+
+/** A swatch group in the format its file name asks for: .aco, .gpl, or .ase. */
+export function swatchBytes(path: string, g: SwatchGroup): Uint8Array {
+  const ext = extOf(path)
+  return ext === 'aco' ? writeAco(g) : ext === 'gpl' ? writeGpl(g) : writeAse([g])
 }

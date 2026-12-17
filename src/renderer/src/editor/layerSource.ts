@@ -422,10 +422,11 @@ const NAMED: Record<string, string> = {
 
 /**
  * One pass finds every colour: hex and rgb() values anywhere (not id references such as
- * url(#a1b2c3) or href="#abc"), and colour names given to a paint property.
+ * url(#a1b2c3) or href="#abc"), and colour names given to a paint property (a name followed
+ * by "(" is a function such as rgb(), found by the first branch).
  */
 const COLOR_TOKEN =
-  /(?<!url\(\s*['"]?)(?<!href\s*=\s*['"])(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*\d+(?:\.\d+)?%?\s*[ ,]\s*\d+(?:\.\d+)?%?\s*[ ,]\s*\d+(?:\.\d+)?%?(?:\s*[,/]\s*[\d.]+%?)?\s*\))|((?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*(?:=\s*["']|:\s*))([a-zA-Z]+)\b/g
+  /(?<!url\(\s*['"]?)(?<!href\s*=\s*['"])(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*\d+(?:\.\d+)?%?\s*[ ,]\s*\d+(?:\.\d+)?%?\s*[ ,]\s*\d+(?:\.\d+)?%?(?:\s*[,/]\s*[\d.]+%?)?\s*\))|((?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*(?:=\s*["']|:\s*))([a-zA-Z]+)\b(?!\s*\()/g
 
 /** Turns one colour value into #rrggbb, or null if it isn't a plain colour. */
 export function normColor(v: string): string | null {

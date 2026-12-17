@@ -1924,3 +1924,43 @@ textarea.roster-text {
   gap: 4px;
   margin-left: auto;
 }
+
+/* Swatch groups */
+.swatch-group {
+  margin-top: 8px;
+}
+.swatch-group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--text2);
+  user-select: none;
+}
+.swatch-group-head .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.swatch-group-head button.ghost {
+  min-width: 0;
+  height: 20px;
+  padding: 0 5px;
+  line-height: 1;
+}
+.swatch-group-head .twisty {
+  width: 18px;
+  padding: 0;
+}
+.swatch-group-head .lib-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg3);
+  color: var(--text3);
+}
+.swatch-actions {
+  margin-top: 8px;
+}

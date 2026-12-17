@@ -1,6 +1,7 @@
 import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
 import type { Zone } from '../editor/zones'
+import type { SwatchGroup } from '../editor/swatches'
 import type { GroupLayer, Layer, LayerRole, PixelLayer, FillLayer, Rect } from './types'
 
 let nextId = 1
@@ -68,6 +69,8 @@ export class LiveryDocument {
   roster?: Roster
   /** Number, sponsor and keep-clear zones on the template (the Zones panel). */
   zones?: Zone[]
+  /** Brand swatch groups kept with the file. */
+  swatches?: SwatchGroup[]
   private listeners = new Set<(kind: ChangeKind) => void>()
 
   constructor(

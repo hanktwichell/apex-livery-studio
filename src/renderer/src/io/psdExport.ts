@@ -208,7 +208,8 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     roster: doc.roster,
     templateInfo: doc.templateName ? { name: doc.templateName } : undefined,
     finishes,
-    zones: doc.zones
+    zones: doc.zones,
+    swatches: doc.swatches
   })
   texts = {}
   finishes = {}

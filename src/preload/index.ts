@@ -8,6 +8,7 @@ import type {
   LmuExportResult,
   MenuCommand,
   OpenFileResult,
+  PopupItem,
   TemplateEntry
 } from '../shared/ipc'
 
@@ -37,6 +38,8 @@ const api = {
     cancelId?: number
   }): Promise<{ response: number }> => ipcRenderer.invoke('dialog:message', opts),
   readFile: (path: string): Promise<OpenFileResult> => ipcRenderer.invoke('fs:read', path),
+  /** A menu at the pointer: the picked item's id, or null. */
+  popupMenu: (items: PopupItem[]): Promise<string | null> => ipcRenderer.invoke('menu:popup', items),
   /** Puts a PNG on the system clipboard (so other apps can paste it). */
   writeClipboardImage: (png: Uint8Array): Promise<void> => ipcRenderer.invoke('clipboard:writeImage', png),
   /** What the system clipboard holds: SVG markup, an image, copied files, or this app's own copy. */

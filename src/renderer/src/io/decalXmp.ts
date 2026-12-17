@@ -2,6 +2,7 @@ import type { Decal, TextData, XForm } from '../doc/types'
 import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
 import type { Zone } from '../editor/zones'
+import type { SwatchGroup } from '../editor/swatches'
 
 // The app's own data in the PSD's XMP metadata: logos wrapped on the car keep their 3D anchor,
 // keyed by smart object, and a template keeps the state its protected layers had when it was
@@ -28,6 +29,8 @@ export interface AppXmp {
   finishes?: Record<string, [number, number, number]>
   /** Number, sponsor and keep-clear zones. */
   zones?: Zone[]
+  /** Brand swatch groups. */
+  swatches?: SwatchGroup[]
 }
 
 const NS = 'https://github.com/hanktwichell/le-mans-ultimate-paint-booth/ns/1.0/'
@@ -57,6 +60,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
   if (data.finishes && Object.keys(data.finishes).length) parts.push(`<lmupb:finishes>${encode(JSON.stringify(data.finishes))}</lmupb:finishes>`)
   if (data.zones && data.zones.length) parts.push(`<lmupb:zones>${encode(JSON.stringify(data.zones))}</lmupb:zones>`)
+  if (data.swatches && data.swatches.length) parts.push(`<lmupb:swatches>${encode(JSON.stringify(data.swatches))}</lmupb:swatches>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
   if (!parts.length) return clean
   const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
@@ -83,6 +87,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     roster: readField<Roster>(xmp, 'roster'),
     templateInfo: readField<{ name: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
-    zones: readField<Zone[]>(xmp, 'zones')
+    zones: readField<Zone[]>(xmp, 'zones'),
+    swatches: readField<SwatchGroup[]>(xmp, 'swatches')
   }
 }

@@ -19,6 +19,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
+- Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.

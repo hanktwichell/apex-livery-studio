@@ -197,6 +197,15 @@ Zones mark the parts of a template kept for something: the number boards, a wind
 - **Save for Template** keeps the zones for the template, and every new file from it starts with them. **Export...** saves them as a .json file for a league or team to share, and **Import...** loads one, scaled to the template's size.
 - Zones are saved in the .psd, and move with the file on Image Size, Canvas Size, Crop and turns. **View > Show Zones** (Ctrl+;) hides them.
 
+## Brand swatches
+
+The Colour tab keeps named groups of colours under the basic swatches: a sponsor's or team's colours, a series' palette.
+
+- **New Group** makes an empty group in the file. **From Layer** makes one from the selected layer's colours: an SVG logo's own values, exactly, or the main colours of a PNG or other pixel layer.
+- Click a swatch for the foreground colour, Ctrl+click (Cmd+click) for the background, Alt+click to delete it, and double-click to name it. **+** on a group adds the foreground colour. Double-click a group's name to rename it.
+- Right-click a group, or click its **...** button, to add the selected layer's colours, export it, or delete it. **Add to Library** keeps a copy in the app, shown in every file; **Add to File** copies a library group into the open file.
+- File groups are saved in the .psd. **Import...** reads Adobe Swatch Exchange (.ase, from Photoshop, Illustrator, InDesign and Affinity), Photoshop swatches (.aco) and GIMP and Krita palettes (.gpl). CMYK and Lab colours become their nearest RGB. **Export Swatches...** writes any of the three.
+
 ## Roster sets
 
 One design, a whole grid of cars:
@@ -270,6 +279,7 @@ On macOS use Cmd where this page says Ctrl.
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
 | Zones .json | Zones tab > Import... | Zones tab > Export... |
+| Swatches .ase, .aco, .gpl | Colour tab > Import... | A swatch group's Export Swatches... |
 
 ## Limits of the beta
 

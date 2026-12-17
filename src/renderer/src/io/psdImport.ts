@@ -8,6 +8,7 @@ import { readAppXmp } from './decalXmp'
 import { renderText } from '../editor/text'
 import { loadBundledFonts } from '../editor/fonts'
 import { rasterSource } from '../editor/layerSource'
+import { cleanGroups } from '../editor/swatches'
 
 /** ag-psd fields the app manages itself; everything else is kept for saving. */
 const MANAGED = new Set([
@@ -218,6 +219,8 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   doc.templateMarks = app.template
   doc.roster = app.roster
   if (Array.isArray(app.zones)) doc.zones = app.zones
+  const sw = cleanGroups(app.swatches)
+  if (sw.length) doc.swatches = sw
   doc.templateName = app.templateInfo?.name
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id
