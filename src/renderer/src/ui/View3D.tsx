@@ -6,9 +6,10 @@ import { NumField } from './Toolbars'
 import { useEditor } from './useEditor'
 import type { PixelLayer } from '../doc/types'
 
-// The live 3D preview. With the brush, eraser, bucket or eyedropper selected, the left button
-// works on the car itself; the right button (or the left button off the car) orbits. In
-// "Place on car" mode the left button places logos and shapes and slides them over the car.
+// The live 3D preview. With the brush, eraser, bucket, eyedropper or magic wand selected, the
+// left button works on the car itself (the wand selects the panel clicked); the right button
+// (or the left button off the car) orbits. In "Place on car" mode the left button places
+// logos and shapes and slides them over the car. The view can move to a window of its own.
 
 const VIEWS: [CameraView, string][] = [
   ['front34', '3/4 Front'],
@@ -20,7 +21,9 @@ const VIEWS: [CameraView, string][] = [
   ['top', 'Top']
 ]
 
-export default function View3D() {
+const CAR_TOOLS = ['brush', 'eraser', 'fill', 'eyedropper', 'magic-wand']
+
+export default function View3D({ popped = false }: { popped?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [turntable, setTurntable] = useState(false)
@@ -29,6 +32,7 @@ export default function View3D() {
 
   useEffect(() => {
     const host = hostRef.current!
+    const win = host.ownerDocument.defaultView ?? window
     let viewer: Viewer
     try {
       viewer = new Viewer(host, editor.texLivery, editor.texRegion)
@@ -37,6 +41,7 @@ export default function View3D() {
       return
     }
     editor.attachViewer(viewer)
+    setTurntable(viewer.turntable)
     const canvas = viewer.renderer.domElement
 
     let painting = false
@@ -44,7 +49,7 @@ export default function View3D() {
     let dragAt: { x: number; y: number } | null = null
     let dragFrame = 0
     let last: { x: number; y: number; cx: number; cy: number } | null = null
-    const paintTools = (): boolean => editor.paintOn3D && ['brush', 'eraser', 'fill', 'eyedropper'].includes(editor.tool)
+    const paintTools = (): boolean => editor.paintOn3D && CAR_TOOLS.includes(editor.tool)
 
     const addAt = (cx: number, cy: number, pressure: number): void => {
       const hit = viewer.pick(cx, cy)
@@ -78,7 +83,7 @@ export default function View3D() {
       dragAt = { x: cx, y: cy }
       if (dragFrame) return
       // One projection per frame, however fast the pointer moves.
-      dragFrame = requestAnimationFrame(() => {
+      dragFrame = win.requestAnimationFrame(() => {
         dragFrame = 0
         if (!dragging || !dragAt) return
         const hit = editor.carHit(dragAt.x, dragAt.y)
@@ -100,6 +105,10 @@ export default function View3D() {
       e.stopImmediatePropagation()
       e.preventDefault()
       const tool = editor.tool
+      if (tool === 'magic-wand') {
+        editor.selectIsland(hit.x, hit.y, editor.selModeFor(e.shiftKey, e.altKey))
+        return
+      }
       if (tool === 'eyedropper' || e.altKey) {
         editor.eyedrop(hit.x, hit.y)
         return
@@ -155,7 +164,7 @@ export default function View3D() {
     const onUp = (e: PointerEvent): void => {
       if (dragging) {
         dragging = false
-        if (dragFrame) cancelAnimationFrame(dragFrame)
+        if (dragFrame) win.cancelAnimationFrame(dragFrame)
         dragFrame = 0
         const hit = dragAt && editor.carHit(dragAt.x, dragAt.y)
         if (hit) editor.dragOnCar(hit)
@@ -218,7 +227,7 @@ export default function View3D() {
     window.addEventListener('lmu-cursor', onCursor)
     return () => {
       host.removeEventListener('wheel', onWheel, { capture: true })
-      if (dragFrame) cancelAnimationFrame(dragFrame)
+      if (dragFrame) win.cancelAnimationFrame(dragFrame)
       window.removeEventListener('lmu-cursor', onCursor)
       editor.attachViewer(null)
       viewer.dispose()
@@ -245,6 +254,8 @@ export default function View3D() {
             {editor.regionView3D && <span className="chip warn">Region map</span>}
             {editor.followPath && <span className="chip live">Following file</span>}
             {editor.liveDocName && <span className="chip live">Photoshop live</span>}
+            {editor.settings.symmetry === 'car' && <span className="chip">Mirror</span>}
+            {editor.place3D && editor.placePending && <span className="chip live">Placing {editor.placePending.name}</span>}
           </div>
           <div className="toolbar3d">
             {VIEWS.map(([id, label]) => (
@@ -262,9 +273,16 @@ export default function View3D() {
                 if (editor.paintOn3D) editor.place3D = false
                 editor.emit()
               }}
-              title="Paint, fill and pick colours directly on the car"
+              title="Brush, Eraser, Paint Bucket, Eyedropper and Magic Wand work on the car. Right drag orbits, middle drag pans."
             >
               Paint on car
+            </button>
+            <button
+              className={editor.settings.symmetry === 'car' ? 'on' : ''}
+              onClick={() => editor.setSymmetry(editor.settings.symmetry === 'car' ? 'off' : 'car')}
+              title="Car sides symmetry: strokes and fills repeat on the other side of the car"
+            >
+              Mirror
             </button>
             <button
               className={editor.place3D ? 'on' : ''}
@@ -274,7 +292,7 @@ export default function View3D() {
                 else editor.placePending = null
                 editor.emit()
               }}
-              title="Place logos and shapes on the car and move them over it"
+              title="Place logos and shapes on the car (Ctrl + wheel resizes, Shift + wheel rotates)"
             >
               Place on car
             </button>
@@ -289,6 +307,25 @@ export default function View3D() {
               Turntable
             </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
+            <span className="sep" />
+            {popped ? (
+              <>
+                <button
+                  className={editor.view3DOnTop ? 'on' : ''}
+                  onClick={() => void editor.setView3DOnTop(!editor.view3DOnTop)}
+                  title="Keep this window above others"
+                >
+                  Keep on Top
+                </button>
+                <button onClick={() => editor.setView3DWindow(false)} title="Put the 3D view back in the main window">
+                  Dock
+                </button>
+              </>
+            ) : (
+              <button onClick={() => editor.setView3DWindow(true)} title="Move the 3D view to its own window">
+                Pop Out
+              </button>
+            )}
           </div>
           {editor.doc && !editor.demoDoc && m?.format === 'built-in' && !dismissed && (
             <div className="no-model">
@@ -310,15 +347,6 @@ export default function View3D() {
             </div>
           )}
           {editor.place3D && <PlaceBar />}
-          <div className="hint3d">
-            {editor.place3D
-              ? editor.placePending
-                ? `Click the car to place ${editor.placePending.name}. Shift + click places another. Right drag orbits.`
-                : 'Drag a logo to slide it over the car. Ctrl + wheel resizes the selected logo, Shift + wheel turns it. Right drag orbits.'
-              : editor.paintOn3D && ['brush', 'eraser', 'fill', 'eyedropper'].includes(editor.tool)
-                ? 'Left drag on the car paints. Right drag, or left drag off the car, orbits. Middle drag or Shift + drag pans. Wheel zooms.'
-                : 'Drag to orbit. Middle drag or Shift + drag pans. Wheel zooms.'}
-          </div>
         </>
       )}
     </div>
@@ -338,7 +366,7 @@ function PlaceBar() {
   }
   return (
     <div className="place-bar">
-      <button onClick={() => void editor.armLogoFile()} title="Choose an SVG or image, then click the car">
+      <button onClick={() => void editor.armLogoFile()} title="Choose an SVG or image, then click the car (Shift + click places another)">
         Logo file...
       </button>
       <button onClick={() => void editor.armShape('rect')} title="A rectangle in the foreground colour">

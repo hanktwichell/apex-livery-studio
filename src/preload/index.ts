@@ -47,6 +47,8 @@ const api = {
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
   /** Moves a file to the Recycle Bin or Trash. */
   trashFile: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:trash', path),
+  /** Keeps the 3D view's own window above other windows, or not. */
+  setView3DOnTop: (on: boolean): Promise<boolean> => ipcRenderer.invoke('view3d:on-top', on),
   listFiles: (folder: string, exts: string[]): Promise<{ path: string; name: string; size: number }[]> =>
     ipcRenderer.invoke('fs:list', folder, exts),
   listDirs: (folder: string): Promise<string[]> => ipcRenderer.invoke('fs:listDirs', folder),

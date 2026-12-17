@@ -84,16 +84,17 @@ function SymmetryControls() {
   const d = editor.doc
   return (
     <>
-      <span className="slider" title="Mirror strokes across an axis (Shift+Y turns it on and off)">
+      <span className="slider" title="Mirror strokes across an axis, or across the car to its other side (Shift+Y turns it on and off)">
         <span>Symmetry</span>
         <select value={s.symmetry} onChange={(e) => editor.setSymmetry(e.target.value as Symmetry)}>
           <option value="off">Off</option>
           <option value="x">Left / right</option>
           <option value="y">Top / bottom</option>
           <option value="xy">Four ways</option>
+          {d?.game !== 'image' && <option value="car">Car sides</option>}
         </select>
       </span>
-      {s.symmetry !== 'off' && d && (
+      {s.symmetry !== 'off' && s.symmetry !== 'car' && d && (
         <>
           {(s.symmetry === 'x' || s.symmetry === 'xy') && (
             <label title="The vertical axis's position, in pixels">

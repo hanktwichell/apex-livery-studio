@@ -32,6 +32,7 @@ import { buildDemoSetup } from '../three/demoTemplate'
 import { loadModel } from '../three/modelLoader'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
+import { CarMirror, type CarSide } from '../three/carMirror'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, XForm } from '../doc/types'
 
@@ -100,7 +101,8 @@ export type DialogId =
   | 'compare'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
-export type Symmetry = 'off' | 'x' | 'y' | 'xy'
+/** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
+export type Symmetry = 'off' | 'x' | 'y' | 'xy' | 'car'
 
 export interface ToolSettings {
   size: number
@@ -281,7 +283,26 @@ export class Editor {
 
   emit(): void {
     this.version++
+    if (this.viewer && this.selection !== this.selectionOnCar) this.syncSelection3D()
     for (const fn of this.listeners) fn()
+  }
+
+  private selectionOnCar: Selection | null | undefined = undefined
+
+  /** Shows the selection on the car: the 3D view shades what is outside it. */
+  syncSelection3D(): void {
+    const v = this.viewer
+    this.selectionOnCar = this.selection
+    if (!v) return
+    const sel = this.doc?.game === 'image' ? null : this.selection
+    if (!sel) return v.setSelectionMask(null)
+    const m = sel.mask()
+    const k = Math.min(1, 2048 / Math.max(m.width, m.height))
+    const c = createCanvas(Math.max(1, Math.round(m.width * k)), Math.max(1, Math.round(m.height * k)))
+    const g = ctx2d(c)
+    g.imageSmoothingEnabled = true
+    g.drawImage(m, 0, 0, c.width, c.height)
+    v.setSelectionMask(c)
   }
 
   private emitSoon(): void {
@@ -550,7 +571,91 @@ export class Editor {
     }
   }
 
+  /** The 3D view's own window, while it is out of the main window. */
+  view3DWindow: Window | null = null
+  view3DOnTop = false
+
+  /** Moves the 3D view into a window of its own (another screen, or kept on top), or back. */
+  setView3DWindow(open: boolean): void {
+    const cur = this.view3DWindow
+    if (!open) {
+      if (!cur) return
+      this.view3DWindow = null
+      this.emit()
+      // After React has taken the view out of it.
+      setTimeout(() => {
+        if (!cur.closed) cur.close()
+      }, 50)
+      return
+    }
+    if (cur && !cur.closed) {
+      cur.focus()
+      return
+    }
+    if (this.doc?.game === 'image') return
+    const w = window.open('about:blank', 'lmu-3d-view')
+    if (!w) return this.toast('Could not open a window for the 3D view.', 'error')
+    const d = w.document
+    d.title = '3D View'
+    // The same styles as the main window.
+    for (const n of Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))) {
+      const c = n.cloneNode(true) as HTMLElement
+      if (c.tagName === 'LINK') (c as HTMLLinkElement).href = (n as HTMLLinkElement).href
+      d.head.appendChild(c)
+    }
+    d.body.className = document.body.className
+    d.body.style.margin = '0'
+    d.body.style.overflow = 'hidden'
+    const root = d.createElement('div')
+    root.id = 'view3d-root'
+    root.className = 'view3d-window'
+    d.body.appendChild(root)
+    // Shortcuts pressed in the 3D window work as in the main one.
+    const forward = (e: KeyboardEvent): void => {
+      const t = e.target as HTMLElement | null
+      if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return
+      const ev = new KeyboardEvent(e.type, { key: e.key, code: e.code, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, repeat: e.repeat, bubbles: true, cancelable: true })
+      window.dispatchEvent(ev)
+      if (ev.defaultPrevented) e.preventDefault()
+    }
+    d.addEventListener('keydown', forward)
+    d.addEventListener('keyup', forward)
+    const gone = (): void => {
+      if (this.view3DWindow !== w) return
+      this.view3DWindow = null
+      this.view3DOnTop = false
+      this.emit()
+    }
+    w.addEventListener('pagehide', gone)
+    w.addEventListener('beforeunload', gone)
+    // Closed with the main window, reloads included.
+    window.addEventListener('pagehide', () => w.close(), { once: true })
+    this.view3DWindow = w
+    this.view3DOnTop = false
+    this.emit()
+  }
+
+  async setView3DOnTop(on: boolean): Promise<void> {
+    if (!this.view3DWindow) return
+    if (await window.api.setView3DOnTop(on)) this.view3DOnTop = on
+    this.emit()
+  }
+
+  /** The camera of the last view, for the next (the 3D view moving between windows). */
+  private carriedCamera: ReturnType<Viewer['cameraState']> | null = null
+
   attachViewer(v: Viewer | null): void {
+    const old = this.viewer
+    if (old && old !== v && this.model) {
+      // Keep the model for the next view: the same object, its parts' roles and the camera.
+      const r = old.releaseModel()
+      if (r) {
+        this.pendingModel = { object: r.object, flipY: this.model.flipY, uvChannel: this.model.uvChannel, roles: r.roles }
+        this.carriedCamera = old.cameraState()
+      }
+      this.surfaceCache = null
+      this.mirrorCache = null
+    }
     this.viewer = v
     if (!v) return
     v.setCanvases(this.texLivery, this.texRegion)
@@ -562,13 +667,16 @@ export class Editor {
       v.docWidth = this.doc.width
       v.docHeight = this.doc.height
     }
+    this.selectionOnCar = undefined
     if (this.pendingModel) {
       const p = this.pendingModel
       this.pendingModel = null
       this.applyModel(p.object, p.flipY, p.uvChannel, this.model?.name ?? 'Model', this.model?.path ?? null, this.model?.format ?? '', p.roles)
+      if (this.carriedCamera) v.setCameraState(this.carriedCamera)
     } else if (!this.model) {
       this.useDemoModel(false)
     }
+    this.carriedCamera = null
     this.schedule3D(true, true)
   }
 
@@ -1032,8 +1140,10 @@ export class Editor {
       else sg.drawImage(a.canvas, a.x, a.y)
       cloneOpt = { source: src, ...this.cloneOffset }
     }
-    const edit = new PixelEdit(this.doc, t.layer, t.which)
     const sym = this.settings.symmetry
+    const cm = sym === 'car' ? this.carMirror() : null
+    if (sym === 'car' && !cm) this.toast('Could not mirror the stroke because no car model with livery parts is loaded.', 'error', 4000)
+    const edit = new PixelEdit(this.doc, t.layer, t.which)
     this.stroke = new BrushStroke(edit, {
       size: this.settings.size,
       hardness: this.settings.hardness,
@@ -1048,6 +1158,7 @@ export class Editor {
       eraseColor: this.bg,
       mirrorX: sym === 'x' || sym === 'xy' ? this.symmetryX : null,
       mirrorY: sym === 'y' || sym === 'xy' ? this.symmetryY : null,
+      mirrorFn: cm ? (px, py) => cm.map(px, py) : null,
       clone: cloneOpt
     })
     this.interacting = true
@@ -1129,6 +1240,11 @@ export class Editor {
       sample = ctx2d(full, true).getImageData(0, 0, doc.width, doc.height)
     }
     const m = floodMask(sample!, x, y, this.settings.tolerance, this.settings.contiguous)
+    // Car Sides symmetry: the same fill at the twin point on the other side.
+    const twin = this.settings.symmetry === 'car' ? this.carMirror()?.map(x, y) : null
+    if (twin && twin[0] >= 0 && twin[1] >= 0 && twin[0] < doc.width && twin[1] < doc.height) {
+      ctx2d(m).drawImage(floodMask(sample!, twin[0], twin[1], this.settings.tolerance, this.settings.contiguous), 0, 0)
+    }
     const fillC = createCanvas(doc.width, doc.height)
     const g = ctx2d(fillC)
     g.fillStyle = t.which === 'mask' ? '#fff' : this.fg
@@ -3069,6 +3185,7 @@ export class Editor {
       return
     }
     this.model.parts = this.viewer.setModel(object, { flipY, uvChannel, roles })
+    this.selectionOnCar = undefined
     this.refreshDecals()
     this.emit()
   }
@@ -3088,6 +3205,7 @@ export class Editor {
     v.liveryMaterial.needsUpdate = true
     v.requestRender()
     this.refreshDecals(true)
+    this.selectionOnCar = undefined
     this.emit()
   }
 
@@ -3177,6 +3295,66 @@ export class Editor {
     const surf = new Surface({ root, key: modelSignature(root), meshes: v.liveryMeshes(), width: doc.width, height: doc.height, flipY: m.flipY, channel: m.uvChannel })
     this.surfaceCache = { key, viewer: v, surf }
     return surf
+  }
+
+  private mirrorCache: { surf: Surface; key: string; mirror: CarMirror } | null = null
+
+  /** The car's two sides matched up (for Car Sides symmetry and Mirror Side), or null with no model. */
+  carMirror(): CarMirror | null {
+    const surf = this.decalSurface()
+    const v = this.viewer
+    if (!surf || !v || !surf.count) return null
+    const key = v.modelMatrix().elements.map((n) => n.toFixed(5)).join(',')
+    const c = this.mirrorCache
+    if (c && c.surf === surf && c.key === key) return c.mirror
+    const mirror = new CarMirror(surf, v.modelMatrix())
+    this.mirrorCache = { surf, key, mirror }
+    return mirror
+  }
+
+  /** Layer > Mirror Left Side to Right (or back): one side of the car copied onto the other's panels. */
+  async mirrorSide(to: CarSide): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const t = this.editTarget()
+    if (!t) return
+    const label = to === 'right' ? 'Mirror Left Side to Right' : 'Mirror Right Side to Left'
+    const v = this.viewer
+    if (!v || !this.carMirror()) return this.toast('Could not mirror the layer because no car model with livery parts is loaded.', 'error', 5000)
+    this.commitTransform()
+    await this.run(`${label}...`, async () => {
+      const cm = this.carMirror()!
+      const edit = new PixelEdit(doc, t.layer, t.which)
+      const full = createCanvas(doc.width, doc.height)
+      ctx2d(full).drawImage(edit.canvas, edit.ox, edit.oy)
+      let r: ReturnType<CarMirror['copySide']>
+      try {
+        r = cm.copySide(v.renderer, full, this.selection ? this.selection.mask() : null, to)
+      } catch (err) {
+        edit.cancel()
+        this.toast(`Could not mirror the layer. ${(err as Error).message}`, 'error', 6000)
+        return
+      }
+      if (!r) {
+        edit.cancel()
+        this.toast(`Could not mirror the layer because no panels were found on the ${to === 'right' ? 'right' : 'left'} side of the car.`, 'error', 5000)
+        return
+      }
+      const g = ctx2d(edit.canvas)
+      g.save()
+      g.translate(-edit.ox, -edit.oy)
+      g.globalCompositeOperation = 'destination-out'
+      g.drawImage(r.cover, 0, 0)
+      g.globalCompositeOperation = 'lighter'
+      g.drawImage(r.pixels, 0, 0)
+      g.restore()
+      edit.markAll()
+      const e = edit.commit(label, () => doc.changed('pixels', t.layer))
+      if (e) this.history.push(e)
+      doc.changed('pixels', t.layer)
+      const all = r.triangles + r.skipped
+      if (r.skipped > all * 0.02) this.toast(`${r.skipped} of ${all} triangles have no match on the other side of the car and were left unchanged.`, 'info', 6000)
+    })
   }
 
   /** True when the layer's logo is wrapped on the car and the loaded model is the one it was placed on. */
@@ -3900,7 +4078,8 @@ export class Editor {
       this.lastSymmetry = this.settings.symmetry
       this.setSymmetry('off')
     }
-    this.toast(this.settings.symmetry === 'off' ? 'Symmetry off' : `Symmetry on (${this.settings.symmetry === 'x' ? 'left/right' : this.settings.symmetry === 'y' ? 'top/bottom' : 'four ways'})`, 'info', 1800)
+    const names: Record<Symmetry, string> = { off: '', x: 'left/right', y: 'top/bottom', xy: 'four ways', car: 'car sides' }
+    this.toast(this.settings.symmetry === 'off' ? 'Symmetry off' : `Symmetry on (${names[this.settings.symmetry]})`, 'info', 1800)
   }
 
   setSymmetryAxis(x: number | null, y: number | null): void {
@@ -4218,6 +4397,12 @@ export class Editor {
         return this.viewCommand('rotate-reset')
       case 'toggle-symmetry':
         return this.toggleSymmetry()
+      case 'mirror-left-to-right':
+        return void this.mirrorSide('right')
+      case 'mirror-right-to-left':
+        return void this.mirrorSide('left')
+      case 'pop-out-3d':
+        return this.setView3DWindow(!this.view3DWindow)
       case 'export-image':
         if (!this.doc) return
         this.dialog = 'export-image'

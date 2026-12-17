@@ -76,10 +76,14 @@ export class Viewer {
   /** Bumped when the model or its parts' roles change. */
   modelVersion = 0
   onRender?: () => void
+  /** The window the view is in: the main one, or the 3D view's own. */
+  private readonly win: Window
 
   constructor(readonly container: HTMLElement, liveryCanvas: HTMLCanvasElement, regionCanvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.win = container.ownerDocument.defaultView ?? window
+    const canvas = container.ownerDocument.createElement('canvas')
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false })
+    this.renderer.setPixelRatio(Math.min(this.win.devicePixelRatio, 2))
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.0
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -148,7 +152,7 @@ export class Viewer {
     this.controls.addEventListener('start', () => (this.presetView = null))
     this.camera.position.set(4, 2, 5)
 
-    this.resizeObserver = new ResizeObserver(() => this.resize())
+    this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.resize())
     this.resizeObserver.observe(container)
     this.resize()
     this.loop()
@@ -168,7 +172,7 @@ export class Viewer {
 
   private loop = (): void => {
     if (this.disposed) return
-    requestAnimationFrame(this.loop)
+    this.win.requestAnimationFrame(this.loop)
     if (this.turntable) {
       this.modelRoot.rotation.y += 0.004
       this.needsRender = true
@@ -182,6 +186,9 @@ export class Viewer {
   }
 
   private resize(): void {
+    // The window may have moved to a screen of another pixel density.
+    const ratio = Math.min(this.win.devicePixelRatio, 2)
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio)
     const w = Math.max(1, this.container.clientWidth)
     const h = Math.max(1, this.container.clientHeight)
     this.renderer.setSize(w, h, false)
@@ -220,6 +227,35 @@ export class Viewer {
   /** iRacing documents: read the material map as a spec map instead of LMU regions. */
   setSpecMode(on: boolean): void {
     liveryUniforms(this.liveryMaterial).specMode.value = on ? 1 : 0
+    this.requestRender()
+  }
+
+  private selTexture: THREE.CanvasTexture | null = null
+
+  /** Shades the car outside the selection; null clears it. */
+  setSelectionMask(mask: HTMLCanvasElement | null): void {
+    const u = liveryUniforms(this.liveryMaterial)
+    if (!mask) {
+      u.selOn.value = 0
+      u.selMap.value = null
+      this.selTexture?.dispose()
+      this.selTexture = null
+      this.requestRender()
+      return
+    }
+    if (!this.selTexture || this.selTexture.image !== mask) {
+      this.selTexture?.dispose()
+      this.selTexture = new THREE.CanvasTexture(mask)
+      this.selTexture.colorSpace = THREE.NoColorSpace
+      this.selTexture.wrapS = this.selTexture.wrapT = THREE.RepeatWrapping
+      this.selTexture.generateMipmaps = false
+      this.selTexture.minFilter = THREE.LinearFilter
+    }
+    this.selTexture.flipY = this.liveryTexture.flipY
+    this.selTexture.channel = this.liveryTexture.channel
+    this.selTexture.needsUpdate = true
+    u.selMap.value = this.selTexture
+    u.selOn.value = 1
     this.requestRender()
   }
 
@@ -300,6 +336,46 @@ export class Viewer {
     this.modelRoot.add(object)
     this.setView('front34')
     return this.partInfo()
+  }
+
+  /**
+   * Takes the model out of this view, with its own materials back on, to load into another
+   * view (the 3D view moving between windows). Its geometry is kept.
+   */
+  releaseModel(): { object: THREE.Object3D; roles: Record<string, PartRole> } | null {
+    const m = this.model
+    if (!m) return null
+    this.highlightPart(null)
+    const roles: Record<string, PartRole> = {}
+    for (const p of this.parts) {
+      roles[p.key] = p.role
+      p.mesh.material = p.original
+      p.mesh.visible = true
+    }
+    this.modelRoot.remove(m)
+    this.model = null
+    this.parts = []
+    this.modelVersion++
+    return { object: m, roles }
+  }
+
+  /** The camera and turntable, to carry over to another view. */
+  cameraState(): { position: THREE.Vector3; target: THREE.Vector3; preset: CameraView | null; turntable: boolean; spin: number } {
+    return { position: this.camera.position.clone(), target: this.controls.target.clone(), preset: this.presetView, turntable: this.turntable, spin: this.modelRoot.rotation.y }
+  }
+
+  setCameraState(s: ReturnType<Viewer['cameraState']>): void {
+    this.turntable = s.turntable
+    this.modelRoot.rotation.y = s.spin
+    if (s.preset) {
+      this.setView(s.preset)
+      return
+    }
+    this.presetView = null
+    this.camera.position.copy(s.position)
+    this.controls.target.copy(s.target)
+    this.controls.update()
+    this.requestRender()
   }
 
   /** Stands the model on the ground, centred, and sizes lights and camera limits to it. */
@@ -543,8 +619,10 @@ export class Viewer {
     const u = liveryUniforms(this.liveryMaterial)
     const oldRegion = u.showRegion.value
     const oldCursor = u.cursorOn.value
+    const oldSel = u.selOn.value
     u.showRegion.value = 0
     u.cursorOn.value = 0
+    u.selOn.value = 0
     const out: HTMLCanvasElement[] = []
     try {
       this.renderer.setPixelRatio(1)
@@ -572,6 +650,7 @@ export class Viewer {
       this.presetView = oldPreset
       u.showRegion.value = oldRegion
       u.cursorOn.value = oldCursor
+      u.selOn.value = oldSel
       this.requestRender()
     }
     return out
@@ -581,12 +660,20 @@ export class Viewer {
     const oldSize = this.renderer.getSize(new THREE.Vector2())
     const oldRatio = this.renderer.getPixelRatio()
     const oldAspect = this.camera.aspect
+    // The paint cursor and the selection's shading stay out of the picture.
+    const u = liveryUniforms(this.liveryMaterial)
+    const oldCursor = u.cursorOn.value
+    const oldSel = u.selOn.value
+    u.cursorOn.value = 0
+    u.selOn.value = 0
     this.renderer.setPixelRatio(1)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
     this.renderer.render(this.scene, this.camera)
     const url = this.renderer.domElement.toDataURL('image/png')
+    u.cursorOn.value = oldCursor
+    u.selOn.value = oldSel
     this.renderer.setPixelRatio(oldRatio)
     this.renderer.setSize(oldSize.x, oldSize.y, false)
     this.camera.aspect = oldAspect

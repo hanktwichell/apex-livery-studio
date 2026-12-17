@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { editor, type ToolId } from '../editor/Editor'
 import CanvasView, { isTyping } from './CanvasView'
 import View3D from './View3D'
@@ -145,8 +146,11 @@ export default function App() {
   }, [])
 
   const layout = editor.layout
-  const show2d = layout !== '3d'
-  const show3d = layout !== '2d'
+  // With the 3D view in its own window, the 2D view has the main window.
+  const popped = editor.view3DWindow
+  const poppedRoot = popped && !popped.closed ? popped.document.getElementById('view3d-root') : null
+  const show2d = layout !== '3d' || !!poppedRoot
+  const show3d = layout !== '2d' && !poppedRoot
 
   const startSplit = (e: React.PointerEvent): void => {
     const ws = wsRef.current
@@ -209,6 +213,7 @@ export default function App() {
             <View3D />
           </div>
         )}
+        {poppedRoot && createPortal(<View3D popped />, poppedRoot)}
         {drag && <div className="drop-hint">Drop a .psd, image or .svg to open it (or place it as a layer when a file is open), or a .glb / .fbx / .obj car model</div>}
       </div>
       <div className="panels">
