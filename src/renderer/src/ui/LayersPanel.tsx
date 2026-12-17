@@ -222,7 +222,7 @@ function AdjustmentProps({ layer }: { layer: AdjustmentLayer }) {
   }
   return (
     <div className="layer-props">
-      <span className="muted small">{describeAdjustment(adj)}: adjusts the layers under it. Paint its mask to limit where.</span>
+      <span className="muted small">{describeAdjustment(adj)}</span>
     </div>
   )
 }

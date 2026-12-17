@@ -289,7 +289,7 @@ const CROP_RATIOS: [string, number | null][] = [
 function CropBar() {
   const r = editor.cropRect
   const doc = editor.doc
-  if (!r || !doc) return <span className="muted small">Open an image to crop it.</span>
+  if (!r || !doc) return null
   const ratio = editor.cropRatio
   const pick = (v: number | null): void => {
     const k = v === -1 ? doc.width / doc.height : v
@@ -313,7 +313,7 @@ function CropBar() {
   }
   return (
     <>
-      <span className="slider" title="Keep the box to this width-to-height ratio. Shift keeps the box's own while dragging.">
+      <span className="slider" title="Aspect ratio">
         <span>Ratio</span>
         <select value={sel < 0 ? 0 : sel} onChange={(e) => pick(CROP_RATIOS[+e.target.value][1])}>
           {CROP_RATIOS.map(([label], i) => (
@@ -333,7 +333,6 @@ function CropBar() {
       <button className="primary" onClick={() => editor.applyCrop()} title="Crop to the box (Enter, or double-click inside it)">
         Crop
       </button>
-      <span className="muted small">Drag to draw a box, drag its handles to change it. Outside the canvas adds transparent space.</span>
     </>
   )
 }
@@ -365,7 +364,6 @@ function MoveBar() {
           </button>
         ))}
       </span>
-      <span className="muted small">Alt-drag copies. Shift keeps to one axis. Arrows nudge 1 px, Shift+arrows 10 px.</span>
     </>
   )
 }
@@ -451,7 +449,6 @@ export function OptionsBar() {
                   </label>
                 )}
                 {t !== 'clone' && <SymmetryControls />}
-                {t === 'clone' && <span className="muted small">{editor.cloneSource ? 'Paint to copy. Alt+click sets a new source.' : 'Alt+click where to copy from.'}</span>}
               </>
             )}
             {t === 'fill' && (
@@ -498,7 +495,6 @@ export function OptionsBar() {
                   </div>
                 )}
                 {(t === 'line' || !s.shapeFill) && <Slider label="Width" value={s.strokeWidth} min={1} max={200} onChange={(v) => set({ strokeWidth: v })} unit="px" />}
-                <span className="muted small">Each shape goes on a new layer. Shift keeps it square.</span>
               </>
             )}
             {(t === 'marquee' || t === 'ellipse-marquee' || t === 'lasso' || t === 'poly-lasso' || t === 'magic-wand') && <SelModeButtons />}
@@ -523,17 +519,11 @@ export function OptionsBar() {
                 )}
               </>
             )}
-            {(t === 'marquee' || t === 'ellipse-marquee') && <span className="muted small">Ctrl+D deselects, Ctrl+Shift+I inverts. Painting stays inside the selection.</span>}
-            {t === 'lasso' && <span className="muted small">Drag around an area.</span>}
-            {t === 'poly-lasso' && <span className="muted small">Click the corners. Click the first point, double-click or press Enter to close. Backspace removes a point, Esc cancels.</span>}
-            {t === 'magic-wand' && s.wandSample === 'islands' && <span className="muted small">Click a panel of the car to select it, using the template's export mask (or the loaded model's UVs).</span>}
-            {t === 'text' && <span className="muted small">Click to place text. Edit it in the Layers panel.</span>}
             {t === 'move' && <MoveBar />}
             {t === 'crop' && <CropBar />}
-            {t === 'eyedropper' && <span className="muted small">Click in 2D or on the car. Alt-click with the brush does the same.</span>}
             {editor.doc && ['brush', 'eraser', 'fill', 'gradient', 'clone'].includes(t) && (
               <span className="chip" style={{ marginLeft: 4 }}>
-                {target ? `On: ${target.layer.name}${target.which === 'mask' ? ' (mask)' : ''}${target.which === 'pixels' && target.layer.lockAlpha ? ' (alpha locked)' : ''}` : 'Select a layer to paint on'}
+                {target ? `On: ${target.layer.name}${target.which === 'mask' ? ' (mask)' : ''}${target.which === 'pixels' && target.layer.lockAlpha ? ' (alpha locked)' : ''}` : 'No layer'}
               </span>
             )}
           </>

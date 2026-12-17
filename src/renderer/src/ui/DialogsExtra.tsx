@@ -767,7 +767,7 @@ function RosterDialog() {
               </span>
             </>
           ) : (
-            <span className="muted">No fields yet. Type {'{number}'} in a text layer to make one.</span>
+            <span className="muted">No fields.</span>
           )}
         </span>
       </div>
@@ -776,7 +776,7 @@ function RosterDialog() {
         <div className="grow">
           <textarea className="roster-text" rows={6} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
           <div className="row small" style={{ margin: '4px 0 0' }}>
-            <span className="muted grow">Paste from a spreadsheet, or type with tabs or commas. First line: the column names.</span>
+            <span className="grow" />
             <button onClick={() => void openTable()}>Open CSV...</button>
             {fields.length > 0 && (
               <button
@@ -1134,7 +1134,6 @@ function PatternDialog() {
           <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} /> Transparent background
         </label>
       </div>
-      <p className="small muted">{editor.selection ? 'Fills the selection.' : 'Fills the whole image. Make a selection first to fill only part of it.'} The pattern goes on a new layer.</p>
     </Modal>
   )
 }

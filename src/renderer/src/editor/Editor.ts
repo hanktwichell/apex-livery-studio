@@ -1007,7 +1007,7 @@ export class Editor {
     const idx = parent.children.indexOf(a)
     const below = parent.children[idx - 1]
     if (!below) return this.toast('There is no layer below to merge into.', 'error')
-    if (below.kind !== 'pixel') return this.toast('Merge Down needs a pixel layer below. Rasterize it first.', 'error')
+    if (below.kind !== 'pixel') return this.toast('Could not merge down because the layer below is not a pixel layer.', 'error')
     const merged = createCanvas(doc.width, doc.height)
     const tmp = new LiveryDocument(doc.width, doc.height)
     tmp.patterns = doc.patterns
@@ -1123,7 +1123,7 @@ export class Editor {
     let cloneOpt: { source: HTMLCanvasElement; dx: number; dy: number } | null = null
     if (clone) {
       if (!this.cloneSource) {
-        this.toast('Alt+click where to copy from first.', 'error')
+        this.toast('Could not use the Clone Stamp because no source is set (Alt+click).', 'error')
         return false
       }
       // Aligned, as in Photoshop: the first stroke fixes the offset to the source.
@@ -1190,7 +1190,7 @@ export class Editor {
   setCloneSource(x: number, y: number): void {
     this.cloneSource = { x, y }
     this.cloneOffset = null
-    this.toast('Clone source set. Paint to copy from it.', 'info', 2000)
+    this.toast('Clone source set.', 'info', 2000)
     this.emit()
   }
 
@@ -2535,7 +2535,7 @@ export class Editor {
       const { livery: liveryBytes, region: regionBytes } = this.lmuBytes(size, snap)
       const res = await window.api.exportLmu({ folder, baseName: name, livery: liveryBytes, region: regionBytes })
       await this.saveAppSettings({ exportFolder: folder, lastExportName: name, exportSize: size as 4096 | 2048, snapRegionColors: snap })
-      this.toast(`Exported ${baseName(res.liveryPath)}.tga${res.regionPath ? ` and ${baseName(res.regionPath)}.tga` : ' (no region map in this file)'} at ${fmtTime()}. Press RELOAD in LMU's showroom.`, 'ok', 7000)
+      this.toast(`Exported ${baseName(res.liveryPath)}.tga${res.regionPath ? ` and ${baseName(res.regionPath)}.tga` : ' (no region map in this file)'} at ${fmtTime()}.`, 'ok', 7000)
     })
   }
 
@@ -2744,7 +2744,7 @@ export class Editor {
       d.name = name
       d.dirty = true
       this.setDocument(d, true)
-      this.toast(`Back to "${e.label}". Save to keep it.`, 'ok')
+      this.toast(`Reverted to "${e.label}".`, 'ok')
       return true
     })
     return !!ok
@@ -2787,7 +2787,7 @@ export class Editor {
   openCompare(a?: VersionRef, b?: VersionRef): void {
     if (!this.doc) return
     if (!this.versions.length) {
-      this.toast('No versions of this file yet. Save one with File > Save Version.', 'info', 6000)
+      this.toast('No saved versions.', 'info', 4000)
       return
     }
     this.commitTransform()
@@ -3083,7 +3083,7 @@ export class Editor {
     await this.openPath(path)
     await window.api.watchStart(paths)
     this.followPath = path
-    this.toast(`Following ${baseName(path)}. Save it in Photoshop and the preview updates.`, 'ok', 6000)
+    this.toast(`Following ${baseName(path)}.`, 'ok', 4000)
     this.emit()
   }
 
@@ -3148,7 +3148,7 @@ export class Editor {
       this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
       for (const w of m.warnings) this.toast(w, 'error', 6000)
       void this.saveAppSettings({ lastModelPath: path })
-      if (!profile) this.toast('Model loaded. Check the parts list in the 3D panel: livery parts must use the template\'s UV layout.', 'info', 8000)
+      if (!profile) this.toast('Model loaded.', 'info', 3000)
     })
   }
 
@@ -4151,7 +4151,7 @@ export class Editor {
 
   cropToSelection(): void {
     const sel = this.selection
-    if (!sel || sel.inverted) return this.toast('Make a selection first.', 'error')
+    if (!sel || sel.inverted) return this.toast('Could not complete the command because there is no selection.', 'error')
     const b = sel.bounds()
     if (b.w < 1 || b.h < 1) return this.toast('The selection is empty.', 'error')
     this.cropTo(b, 'Crop to Selection')
@@ -4233,9 +4233,7 @@ export class Editor {
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
-    if (game === 'iracing' && !doc.specRoot()) this.toast('iRacing mode. Add a spec map with Layer > Create Spec Map Group (iRacing) to set metallic, roughness and clear coat.', 'info', 7000)
-    else if (game === 'image') this.toast('Image mode. Ctrl+E exports PNG, JPG, WebP or TGA.', 'info', 4000)
-    else this.toast(game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
+    this.toast(game === 'image' ? 'Image mode' : game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
     this.emit()
   }
 
@@ -4324,7 +4322,7 @@ export class Editor {
         ...(s.kind === 'team' ? { iracingTeamId: cleanId } : { iracingCustomerId: cleanId })
       })
       const where = names.inCarFolder ? `paint\\${s.carFolder.trim()}` : 'paint'
-      this.toast(`Exported ${written.join(' and ')} to ${where} at ${fmtTime()}. In the sim, press Ctrl+R to reload paints.`, 'ok', 8000)
+      this.toast(`Exported ${written.join(' and ')} to ${where} at ${fmtTime()}.`, 'ok', 6000)
     })
   }
 
@@ -4489,7 +4487,7 @@ export class Editor {
       case 'select-shrink':
       case 'select-border':
       case 'select-smooth':
-        if (!this.selection) return this.toast('Make a selection first.', 'info', 2500)
+        if (!this.selection) return this.toast('Could not complete the command because there is no selection.', 'info', 2500)
         this.modifyOp = cmd.slice(7) as SelectModifyOp
         this.dialog = 'select-modify'
         return this.emit()
