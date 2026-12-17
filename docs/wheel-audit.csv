@@ -1,0 +1,59 @@
+code,car,year,original_X_mm,original_Y_mm,original_Z_mm,final_X_mm,final_Y_mm,final_Z_mm
+studio-00,ADESS AD25,2026,1.596,0.036,0.0,1.596,0.036,0.0
+studio-01,Alpine A424,2024,4.329,25.0,0.0,4.329,0.0,0.0
+studio-02,Alpine A424,2025,4.329,25.0,0.0,4.329,0.0,0.0
+valkyrie,Aston Martin Valkyrie,2026,0.273,0.003,0.001,0.273,0.003,0.001
+studio-04,Aston Martin Vantage AMR GTE,2023,0.22,0.054,0.172,0.22,0.054,0.172
+studio-05,Aston Martin Vantage LMGT3 Evo,2026,4.1,0.088,0.056,4.1,0.088,0.056
+studio-06,Aston Martin Vantage LMGT3 Evo,2024,4.1,0.088,0.056,4.1,0.088,0.056
+studio-07,Aston Martin Vantage LMGT3 Evo,2026,4.1,0.088,0.056,4.1,0.088,0.056
+studio-08,BMW M Hybrid V8,2024,0.573,0.0,0.0,0.573,0.0,0.0
+studio-09,BMW M Hybrid V8,2026,0.573,0.0,0.0,0.573,0.0,0.0
+studio-10,BMW M4 LMGT3,2024,5.384,269.149,0.165,5.384,0.0,0.165
+studio-11,BMW M4 LMGT3,2026,5.384,269.149,0.165,5.384,0.0,0.165
+studio-12,Cadillac V-Series.R,2024,2.258,0.036,0.001,2.258,0.036,0.001
+studio-13,Cadillac V-Series.R,2025,2.258,0.036,0.001,2.258,0.036,0.001
+studio-14,Cadillac V-Series.R,2026,2.258,0.036,0.001,2.258,0.036,0.001
+studio-15,Chevrolet Corvette C8.R,2023,2.0,1.06,0.273,2.0,1.06,0.273
+studio-16,Chevrolet Corvette Z06 GT3.R,2026,2.752,0.103,0.001,2.752,0.103,0.001
+corvette,Chevrolet Corvette Z06 GT3.R,2026,2.752,0.103,0.001,2.752,0.103,0.001
+studio-18,Duqueine D09,2026,1.596,0.036,0.014,1.596,0.036,0.014
+studio-19,Ferrari 296 LMGT3,2025,1.456,0.287,0.222,1.456,0.287,0.222
+studio-20,Ferrari 296 LMGT3,2026,1.456,0.287,0.222,1.456,0.287,0.222
+studio-21,Ferrari 296 LMGT3,2024,1.456,0.287,0.222,1.456,0.287,0.222
+ferrari,Ferrari 296 LMGT3,2025,1.456,0.287,0.222,1.456,0.287,0.222
+studio-23,Ferrari 296 LMGT3,2026,1.456,0.287,0.222,1.456,0.287,0.222
+studio-24,Ferrari 488 GTE,2023,0.946,0.357,0.101,0.946,0.357,0.101
+studio-25,Ferrari 499P,2023,0.96,0.016,0.001,0.96,0.016,0.001
+studio-26,Ferrari 499P,2024,0.96,0.016,0.001,0.96,0.016,0.001
+studio-27,Ford Mustang LMGT3,2024,1.221,0.357,0.124,1.221,0.357,0.124
+studio-28,Ford Mustang LMGT3,2025,1.221,0.357,0.124,1.221,0.357,0.124
+studio-29,Ford Mustang LMGT3,2026,6.042,0.0,0.0,6.042,0.0,0.0
+studio-30,Genesis GMR-001,2026,5.464,0.0,0.0,5.464,0.0,0.0
+studio-31,Ginetta G61-LT-P3 Evo,2026,0.899,0.061,0.0,0.899,0.061,0.0
+studio-32,Glickenhaus SCG 007,2023,0.3,0.011,0.119,0.3,0.011,0.119
+studio-33,Isotta Fraschini Tipo 6,2024,0.0,0.0,0.001,0.0,0.0,0.001
+studio-34,Lamborghini Huracan GT3 Evo2,2024,0.398,0.0,0.0,0.398,0.0,0.0
+studio-35,Lamborghini SC63,2024,0.01,0.328,0.0,0.01,0.328,0.0
+studio-36,Lexus RC F LMGT3,2024,0.666,0.019,0.033,0.666,0.019,0.033
+studio-37,Ligier JS P325,2026,1.708,0.669,0.661,1.708,0.669,0.661
+studio-38,McLaren 720S GT3 Evo,2026,0.694,0.342,0.034,0.694,0.342,0.034
+studio-39,McLaren 720S GT3 Evo,2024,0.694,0.342,0.034,0.694,0.342,0.034
+studio-40,McLaren 720S GT3 Evo,2025,0.694,0.342,0.034,0.694,0.342,0.034
+studio-41,McLaren 720S GT3 Evo,2026,0.694,0.342,0.034,0.694,0.342,0.034
+studio-42,McLaren 720S GT3 Evo G Challenge,2026,0.694,0.342,0.034,0.694,0.342,0.034
+studio-43,Mercedes-AMG LMGT3,2026,4.809,0.0,0.0,4.809,0.0,0.0
+studio-44,ORECA 07 ELMS,2026,6.893,0.0,0.001,6.893,0.0,0.001
+studio-45,ORECA 07 WEC / Le Mans,2024,6.893,0.0,0.001,6.893,0.0,0.001
+studio-46,ORECA 07 WEC / Le Mans,2026,6.893,0.0,0.001,6.893,0.0,0.001
+studio-47,Peugeot 9X8 (2023),2024,0.927,0.0,0.0,0.927,0.0,0.0
+studio-48,Peugeot 9X8 (2024),2024,2.243,0.624,0.09,2.243,0.624,0.09
+studio-49,Porsche 911 GT3 R (992),2024,2.855,0.828,0.0,2.855,0.828,0.0
+studio-50,Porsche 911 GT3 R (992),2026,2.855,0.828,0.0,2.855,0.828,0.0
+studio-51,Porsche 911 RSR-19,2023,2.726,0.036,0.001,2.726,0.036,0.001
+studio-52,Porsche 963,2024,1.78,0.073,0.0,1.78,0.073,0.0
+studio-53,Porsche 963,2025,1.78,0.073,0.0,1.78,0.073,0.0
+studio-54,Porsche 992S Pace Car,2023,5.355,0.219,0.0,5.355,0.219,0.0
+studio-55,Toyota GR010 / TR010 Hybrid,2025,2.133,0.0,0.0,2.133,0.0,0.0
+studio-56,Toyota GR010 / TR010 Hybrid,2026,2.133,0.0,0.0,2.133,0.0,0.0
+studio-57,Vanwall Vandervell 680,2023,2.003,0.016,0.031,2.003,0.016,0.031
