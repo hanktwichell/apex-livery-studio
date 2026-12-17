@@ -1,0 +1,44 @@
+# LMU Paint Booth
+
+A desktop livery editor for Le Mans Ultimate, with an iRacing side, that also works as a standalone photo editor. It
+is built like Photoshop, with a live 3D view of the car next to the 2D file being edited.
+
+## What it does
+
+- Opens the layered template PSDs that LMU ships and exports what LMU reads: the livery as `<name>.tga` and a second
+  `<name>_region.tga` in red, green, blue, white and black (the material map).
+- Saves and exports .psd and .tga, plus .png, .jpg and the other common image formats.
+- Shows the car in 3D while the 2D file is edited, and updates as you paint.
+- Places shapes and logos directly on the 3D car, either wrapped to the car's contours or flat. Whatever is placed in
+  3D appears in the 2D file. You can design in 2D, in 3D, or both at once, and everything stays in sync.
+- Takes SVG and PNG logos, with precise tools for moving, scaling and turning them.
+- Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
+- Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
+- Makes iRacing liveries: paint, spec map and the file names iRacing reads.
+- Adds features that answer common complaints from livery designers, and key features of the tools used to design
+  NASCAR liveries: export checks, locked template parts, approval sheets, roster sets.
+- Runs on Windows and macOS.
+
+## Rules from the owner
+
+- Every layer looks aligned to the pixel grid, but transforms are lossless. Rotating a logo 10° twenty times, or
+  scaling it down and back up, must not lose quality, and the user never has to import the logo again to get it back.
+- The tools for moving logos have to be exact.
+- No AI-sounding labels in the app's text or the docs. Example of what was removed: "SVG logos stay sharp at any
+  size". Write labels, hints and messages plainly.
+
+## Stack and layout
+
+Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
+
+- `src/main/`: the Electron main process (menus, file dialogs, file writes, finding LMU and iRacing folders).
+- `src/preload/`, `src/shared/ipc.ts`: the bridge between the main process and the app, and the settings types.
+- `src/renderer/src/doc/`: the layered document and the compositor.
+- `src/renderer/src/editor/`: the editor (`Editor.ts`), tools, history, transforms, text, export checks, roster.
+- `src/renderer/src/io/`: PSD, TGA and image reading and writing.
+- `src/renderer/src/three/`: the 3D view, car models and logos placed on the car.
+- `src/renderer/src/ui/`: the React interface.
+- `photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
+
+`npm run dev` runs the app, `npm run typecheck` checks types, `npm run build` builds it. A push to `main` or a
+`claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
