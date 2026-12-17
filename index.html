@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LMU Paint Booth: 3D preview</title>
+</head>
+<body>
+  <aside id="panel">
+    <h1>LMU Paint Booth</h1>
+
+    <section>
+      <h2>Car model</h2>
+      <label class="file">Open .glb<input type="file" id="file-model" accept=".glb,.gltf" /></label>
+      <p id="model-info" class="muted">No model loaded. Put meshes in <code>models/</code>, never in git.</p>
+    </section>
+
+    <section>
+      <h2>Livery</h2>
+      <label class="file">Open customskin.tga<input type="file" id="file-livery" accept=".tga,.png,.jpg,.jpeg,.webp" /></label>
+      <label class="file">Open customskin_region.tga<input type="file" id="file-region" accept=".tga,.png,.webp" /></label>
+      <p id="livery-info" class="muted pre"></p>
+    </section>
+
+    <section>
+      <h2>Livery materials</h2>
+      <div id="material-list" class="list"></div>
+      <p class="muted">Tick the materials that use the livery texture.</p>
+    </section>
+
+    <section>
+      <h2>UV mapping</h2>
+      <label class="row"><span>UV set</span><select id="uv-channel"><option value="0">UV set 0</option></select></label>
+      <label class="check"><input type="checkbox" id="flip-v" /><span>Flip V</span></label>
+      <p id="uv-info" class="muted"></p>
+    </section>
+
+    <section>
+      <h2>Region finishes</h2>
+      <div id="finish-list" class="list"></div>
+    </section>
+
+    <section>
+      <h2>Orientation</h2>
+      <label class="row"><span>Up axis</span><select id="up-axis"><option value="y">Y up</option><option value="z">Z up</option></select></label>
+      <label class="check"><input type="checkbox" id="mirror" /><span>Mirror left/right</span></label>
+      <label class="check"><input type="checkbox" id="double-sided" /><span>Double-sided livery</span></label>
+    </section>
+
+    <section>
+      <h2>Export</h2>
+      <div class="buttons">
+        <button id="export-uv">UV layout PNG</button>
+        <button id="screenshot">Screenshot</button>
+      </div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <nav id="tabs">
+      <button data-view="3d" class="active">3D</button>
+      <button data-view="uv">UV layout</button>
+    </nav>
+    <div id="viewport"></div>
+    <canvas id="uv-canvas" hidden></canvas>
+    <div id="drop-hint">Drop a car .glb, customskin.tga and customskin_region.tga anywhere</div>
+    <div id="status" hidden></div>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
