@@ -40,7 +40,7 @@ export const PART_GROUPS: PartGroupDef[] = [
   { id: 'rear-quarter', label: 'Rear Quarter Panel', sided: true },
   { id: 'fin', label: 'Shark Fin', sided: false, styles: ['prototype'] },
   { id: 'engine-cover', label: 'Engine Cover', sided: false, styles: ['prototype'] },
-  { id: 'deck-lid', label: 'Rear Deck Lid', sided: false, styles: ['gt'] },
+  { id: 'deck-lid', label: 'Rear Deck Lid', sided: false, styles: ['gt', 'ic'] },
   { id: 'rear-wing', label: 'Rear Wing', sided: false },
   { id: 'tail', label: 'Rear Panel', protoLabel: 'Tail', sided: false },
   { id: 'rear-bumper', label: 'Rear Bumper', sided: false, styles: ['gt', 'ic'] },
@@ -445,8 +445,6 @@ export function analyseCar(input: CarPartsInput): CarParts {
   const style = input.style ?? autoStyle
   // Closed bodies: GT and the Innovative Car.
   const gt = style !== 'prototype'
-  // The Innovative Car has no deck lid part; its deck goes with the rear panel.
-  const noDeck = (part: string): string => (part === 'deck-lid' && style === 'ic' ? 'tail' : part)
 
   const frame: CarFrame = { front, rear, wheel, length: L, roofFront, roofRear, cowl, rearWindow, roofY, hoodY, deckY, beltY, cabinW, hoodW }
 
@@ -628,13 +626,13 @@ export function analyseCar(input: CarPartsInput): CarParts {
     if (hint && list.every((t) => meshOf[t] === meshOf[first])) {
       const mid = list[Math.floor(list.length / 2)]
       // Sided parts take the side of the piece as a whole.
-      const part = noDeck(hintPart(hint, W[mid] === 0 ? first : mid, list))
+      const part = hintPart(hint, W[mid] === 0 ? first : mid, list)
       const fixed = part.includes(':') ? `${part.split(':')[0]}:${wSum >= 0 ? 'right' : 'left'}` : part
       for (const t of list) label[t] = fixed
       surfaces.push({ key, part: fixed, auto: fixed, tris: Uint32Array.from(list), area: pieceArea, mesh: meshName(first) })
       continue
     }
-    for (const t of list) label[t] = noDeck(classify(t))
+    for (const t of list) label[t] = classify(t)
     // Mostly one part, or small: all of it (a vent on the hood is hood).
     const share = new Map<string, number>()
     for (const t of list) share.set(label[t], (share.get(label[t]) ?? 0) + area[t])
