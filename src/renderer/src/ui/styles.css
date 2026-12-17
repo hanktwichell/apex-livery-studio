@@ -954,6 +954,28 @@ label {
   resize: vertical;
 }
 
+.number-edit .number-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.number-edit .row {
+  gap: 6px;
+}
+.number-edit .row select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.number-edit input[type='color'] {
+  flex: 0 0 auto;
+}
+.number-shadow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .drop-hint {
   position: absolute;
   inset: 12px;
