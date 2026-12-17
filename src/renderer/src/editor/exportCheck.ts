@@ -30,6 +30,8 @@ export interface CheckInput {
   coverSize: number
   /** Wrapped logos last drawn without their model. */
   staleLogos: number
+  /** The zones' rules, checked by the editor (see zones.ts). */
+  zones?: ExportCheck[]
 }
 
 const SAMPLE = 512
@@ -132,6 +134,8 @@ export function runExportChecks(input: CheckInput): ExportCheck[] {
       }
     }
   }
+
+  if (input.zones) out.push(...input.zones)
 
   if (input.staleLogos)
     out.push({

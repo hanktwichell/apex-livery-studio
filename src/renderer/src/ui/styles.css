@@ -1028,6 +1028,10 @@ label {
   color: var(--text2);
   margin: 8px 0;
 }
+.no-model .box b {
+  display: block;
+  margin-bottom: 10px;
+}
 
 /* Template gallery */
 .welcome {
@@ -1847,4 +1851,76 @@ textarea.roster-text {
 }
 .tu-key.new {
   background: rgb(70, 150, 240);
+}
+
+/* Zones */
+.zones .zones-new button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 0;
+  justify-content: center;
+}
+.zone-chip {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+.zones .zones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 4px 0;
+  max-height: 150px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.zones .zones-empty {
+  padding: 6px 8px;
+}
+.zones .zone-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  justify-content: flex-start;
+  background: transparent;
+  border: none;
+  padding: 4px 8px;
+  color: var(--text);
+}
+.zones .zone-item:hover {
+  background: var(--bg3);
+}
+.zones .zone-item.cur {
+  background: var(--sel);
+}
+.zones .zone-item .grow {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zones .zone-edit {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+.zones .zone-rect,
+.zones .zone-rules {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.zones .zone-checks {
+  margin-top: 4px;
+  max-height: 180px;
+}
+.zones .zones-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }

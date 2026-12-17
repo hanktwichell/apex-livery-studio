@@ -188,6 +188,7 @@ function buildMenu(): void {
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
+        item('Fill Number Zones', 'fill-number-zones'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
@@ -232,6 +233,7 @@ function buildMenu(): void {
         item('Pixel Grid (when zoomed in)', 'toggle-pixel-grid'),
         item('Snap to Grid', 'toggle-snap', "CmdOrCtrl+Shift+'"),
         item('Grid Size...', 'grid-settings'),
+        item('Show Zones', 'toggle-zones', 'CmdOrCtrl+;'),
         item('Symmetry Painting (Shift+Y)', 'toggle-symmetry'),
         { type: 'separator' },
         item('Show Region Map', 'toggle-region-view', 'CmdOrCtrl+R'),
@@ -362,6 +364,15 @@ function filtersFor(kind: string): FileFilter[] {
       return [{ name: 'Photoshop', extensions: ['psd'] }]
     case 'table':
       return [{ name: 'Tables', extensions: ['csv', 'tsv', 'txt'] }]
+    case 'zones':
+      return [{ name: 'Zones', extensions: ['json'] }]
+    case 'swatches':
+      return [
+        { name: 'Swatches', extensions: ['ase', 'aco', 'gpl'] },
+        { name: 'Adobe Swatch Exchange', extensions: ['ase'] },
+        { name: 'Photoshop Swatches', extensions: ['aco'] },
+        { name: 'GIMP and Krita Palette', extensions: ['gpl'] }
+      ]
     default:
       return []
   }

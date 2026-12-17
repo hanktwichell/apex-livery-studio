@@ -249,13 +249,10 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
       ) : !m ? (
         <div className="no-model">
           <div className="box">
-            <b>{editor.doc ? 'No model loaded' : '3D preview'}</b>
-            <p>
-              {editor.doc
-                ? 'Load a car with matching UVs. Use Link to template in the Car panel to open it automatically next time.'
-                : 'Choose a template to see its linked car here.'}
-            </p>
-            <button onClick={() => void editor.loadModelDialog()}>Load car model...</button>
+            <b>{editor.doc ? 'No Car Model' : '3D Preview'}</b>
+            <button onClick={() => void editor.loadModelDialog()} title="A car whose UVs match the template. Link to Template in the Car panel opens it with the template from then on">
+              Load Car Model...
+            </button>
           </div>
         </div>
       ) : (

@@ -5,6 +5,7 @@ import { cornersBounds, decompose, normDeg } from '../editor/layerSource'
 import { guideLines, guideTargets, layerBox, snapLines, type LayerBox } from '../editor/bounds'
 import type { Layer, Rect, XForm } from '../doc/types'
 import { normRect, polyShape, type SelMode } from '../editor/selection'
+import { ZONE_COLORS, type Zone } from '../editor/zones'
 
 // The 2D document view: zoom and pan, the tools' pointer handling, and screen-space overlays
 // (brush cursor, selection outline, transform box, drag previews).
@@ -34,6 +35,7 @@ type Drag =
   | { kind: 'xf-skew'; m0: DOMMatrix; x0: number; y0: number; e: [number, number]; n: [number, number]; ax: number; ay: number; d: number }
   | { kind: 'xf-pivot' }
   | { kind: 'crop'; mode: string; x0: number; y0: number; r0: Rect }
+  | { kind: 'zone'; id: string; mode: string; x0: number; y0: number; r0: Rect }
 
 const HANDLE = 7
 
@@ -243,6 +245,33 @@ export default function CanvasView() {
       return dx >= r.x && dy >= r.y && dx <= r.x + r.w && dy <= r.y + r.h ? 'in' : ''
     }
 
+    /** Zones take pointer drags while the Zones panel is open. */
+    const zonesLive = (): boolean => !!editor.doc && editor.zonesPanelOpen && editor.showZones && !editor.transform && editor.tool !== 'crop'
+
+    /**
+     * The zone under the pointer: the active zone's handles first, then the smallest zone that
+     * holds the point. mode is a handle's name or 'in'.
+     */
+    const zoneHit = (x: number, y: number): { zone: Zone; mode: string } | null => {
+      if (!zonesLive()) return null
+      const zones = editor.zones
+      const active = zones.find((z) => z.id === editor.activeZoneId)
+      if (active) {
+        const pt = cornerPt(rectCorners(active))
+        for (const [name, [fx, fy]] of Object.entries(HANDLES)) {
+          const [hx, hy] = toScreen(...pt(fx, fy))
+          if (Math.abs(hx - x) <= HANDLE / 2 + 4 && Math.abs(hy - y) <= HANDLE / 2 + 4) return { zone: active, mode: name }
+        }
+      }
+      const [dx, dy] = toDoc(x, y)
+      let best: Zone | null = null
+      for (const z of zones) {
+        if (dx < z.x || dy < z.y || dx > z.x + z.w || dy > z.y + z.h) continue
+        if (!best || z.w * z.h < best.w * best.h) best = z
+      }
+      return best ? { zone: best, mode: 'in' } : null
+    }
+
     /** A resize cursor that follows the handle's direction on screen. */
     const handleCursor = (pt: BoxPt, name: string, skew: boolean): string => {
       const [fx, fy] = HANDLES[name]
@@ -357,6 +386,48 @@ export default function CanvasView() {
         g.restore()
       }
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      // Zones: a tinted box per zone with its name; the picked one gets handles while the panel is open.
+      if (editor.showZones && d.zones?.length) {
+        g.save()
+        g.font = '11px system-ui, sans-serif'
+        g.textBaseline = 'top'
+        for (const z of d.zones) {
+          const active = z.id === editor.activeZoneId && editor.zonesPanelOpen
+          const col = ZONE_COLORS[z.kind]
+          const cs = rectCorners(z).map(([a, b]) => toScreen(a, b))
+          g.beginPath()
+          cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+          g.closePath()
+          g.globalAlpha = active ? 0.2 : 0.1
+          g.fillStyle = col
+          g.fill()
+          g.globalAlpha = 1
+          g.setLineDash(active ? [] : [6, 4])
+          g.lineWidth = active ? 2 : 1.5
+          g.strokeStyle = col
+          g.stroke()
+          const [lx, ly] = cs.reduce((m, p) => (p[1] < m[1] || (p[1] === m[1] && p[0] < m[0]) ? p : m))
+          const tw = g.measureText(z.name).width
+          g.fillStyle = col
+          g.fillRect(Math.round(lx), Math.round(ly) - 15, Math.ceil(tw) + 8, 15)
+          g.fillStyle = '#111'
+          g.fillText(z.name, Math.round(lx) + 4, Math.round(ly) - 13)
+          if (active) {
+            g.setLineDash([])
+            const pt = cornerPt(rectCorners(z))
+            for (const [fx, fy] of Object.values(HANDLES)) {
+              const [x, y] = toScreen(...pt(fx, fy))
+              g.fillStyle = '#fff'
+              g.fillRect(Math.round(x) - HANDLE / 2, Math.round(y) - HANDLE / 2, HANDLE, HANDLE)
+              g.lineWidth = 1
+              g.strokeStyle = col
+              g.strokeRect(Math.round(x) - HANDLE / 2 + 0.5, Math.round(y) - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1)
+            }
+          }
+        }
+        g.restore()
+      }
 
       // Selection outline.
       if (editor.selection) {
@@ -671,6 +742,12 @@ export default function CanvasView() {
         if (h === 'pivot') return 'crosshair'
         if (h === 'rot') return 'grab'
         if (HANDLES[h]) return handleCursor((fx, fy) => t.boxPoint(fx, fy), h, s.ctrl)
+      } else if (s.drag?.kind === 'zone' || (!s.drag && s.hoverHandle.startsWith('z:'))) {
+        const h = s.drag?.kind === 'zone' ? s.drag.mode : s.hoverHandle.slice(2)
+        const id = s.drag?.kind === 'zone' ? s.drag.id : editor.activeZoneId
+        const z = editor.zones.find((v) => v.id === id)
+        if (HANDLES[h] && z) return handleCursor(cornerPt(rectCorners(z)), h, false)
+        return 'move'
       } else if (tool === 'crop' && !s.drag?.kind.startsWith('pan')) {
         const h = s.drag?.kind === 'crop' ? s.drag.mode : s.hoverHandle
         if (HANDLES[h] && editor.cropRect) return handleCursor(cornerPt(rectCorners(editor.cropRect)), h, false)
@@ -770,6 +847,13 @@ export default function CanvasView() {
       const t = editor.transform
       if (t) {
         startXfDrag(t, transformHit(t, x, y), rx, ry, e)
+        return
+      }
+      const zh = zoneHit(x, y)
+      if (zh) {
+        if (editor.activeZoneId !== zh.zone.id) editor.pickZone(zh.zone.id)
+        s.drag = { kind: 'zone', id: zh.zone.id, mode: zh.mode, x0: Math.round(rx), y0: Math.round(ry), r0: { x: zh.zone.x, y: zh.zone.y, w: zh.zone.w, h: zh.zone.h } }
+        updateCursor()
         return
       }
       if (tool === 'move') {
@@ -906,7 +990,16 @@ export default function CanvasView() {
       if (d) publishCursor({ x: dx, y: dy, source: '2d' })
       const dr = s.drag
       if (!dr) {
-        const h = editor.transform ? transformHit(editor.transform, x, y) : editor.tool === 'move' ? moveBoxHit(x, y) : editor.tool === 'crop' ? cropHit(x, y) : ''
+        const zh = editor.transform ? null : zoneHit(x, y)
+        const h = editor.transform
+          ? transformHit(editor.transform, x, y)
+          : zh
+            ? `z:${zh.zone.id === editor.activeZoneId ? zh.mode : 'in'}`
+            : editor.tool === 'move'
+              ? moveBoxHit(x, y)
+              : editor.tool === 'crop'
+                ? cropHit(x, y)
+                : ''
         if (h !== s.hoverHandle) {
           s.hoverHandle = h
           updateCursor()
@@ -965,6 +1058,32 @@ export default function CanvasView() {
             dr.dx = nx
             dr.dy = ny
           }
+          break
+        }
+        case 'zone': {
+          const W = d?.width ?? 1
+          const H = d?.height ?? 1
+          const px = Math.min(W, Math.max(0, Math.round(rx)))
+          const py = Math.min(H, Math.max(0, Math.round(ry)))
+          const r0 = dr.r0
+          let r: Rect
+          if (dr.mode === 'in') {
+            const x0 = Math.min(W - r0.w, Math.max(0, r0.x + px - dr.x0))
+            const y0 = Math.min(H - r0.h, Math.max(0, r0.y + py - dr.y0))
+            r = { ...r0, x: x0, y: y0 }
+          } else {
+            const [fx, fy] = HANDLES[dr.mode]
+            let x0 = r0.x
+            let y0 = r0.y
+            let x1 = r0.x + r0.w
+            let y1 = r0.y + r0.h
+            if (fx < 0) x0 = px
+            if (fx > 0) x1 = px
+            if (fy < 0) y0 = py
+            if (fy > 0) y1 = py
+            r = normRect(x0, y0, x1, y1)
+          }
+          if (r.w >= 1 && r.h >= 1) editor.dragZone(dr.id, r)
           break
         }
         case 'crop': {
@@ -1171,6 +1290,9 @@ export default function CanvasView() {
           break
         case 'move':
           editor.moveWithHistory(dr.layer, dr.dx, dr.dy)
+          break
+        case 'zone':
+          editor.endZoneDrag(dr.mode === 'in' ? 'Move Zone' : 'Resize Zone')
           break
       }
       updateCursor()

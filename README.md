@@ -186,6 +186,17 @@ The **Number** tool (Shift+T, with the Type tool) puts a race number where you c
 - Seven fonts come with the app for numbers and lettering: Saira Condensed Black, Anton, Bebas Neue, Racing Sans One, Russo One, Alfa Slab One and Bungee, all under the SIL Open Font License (the license files are in the app's `fonts` folder). The Type tool can use them too.
 - In the .psd, a number is a pixel layer for Photoshop and stays editable when the file is opened here again.
 
+## Zones
+
+Zones mark the parts of a template kept for something: the number boards, a windshield banner, the series' decals, or areas where nothing may go. They show over the 2D view in colour and are not part of the export. Open the **Zones** tab beside Layers.
+
+- **Number**, **Sponsor** and **Keep Clear** make a zone over the selection, or in the middle of the template when there is none. While the Zones tab is open, drag a zone to move it and drag its handles to resize it, or type its position and size.
+- Clicking inside a number zone with the **Number** tool puts a number sized to fill the zone and centred in it. **Fill Number Zones** puts one in each number zone that has none, as one step.
+- A number zone can carry a series' rules: **Min Height** for the digits (outlines not counted) and **Min Contrast** between the digits and their first outline, or the paint under them when they have none. 4.5:1 is the WCAG figure for text; the default is 3:1.
+- **Check** tests the livery against the zones: a number layer in each number zone, the height and contrast rules, and no logo, text or number in a Keep Clear zone. The export window runs the same checks.
+- **Save for Template** keeps the zones for the template, and every new file from it starts with them. **Export...** saves them as a .json file for a league or team to share, and **Import...** loads one, scaled to the template's size.
+- Zones are saved in the .psd, and move with the file on Image Size, Canvas Size, Crop and turns. **View > Show Zones** (Ctrl+;) hides them.
+
 ## Roster sets
 
 One design, a whole grid of cars:
@@ -258,6 +269,7 @@ On macOS use Cmd where this page says Ctrl.
 | 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
+| Zones .json | Zones tab > Import... | Zones tab > Export... |
 
 ## Limits of the beta
 

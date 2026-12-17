@@ -4,6 +4,7 @@ import { crop } from './pixels'
 import { affine, decompose, isIdentityPlacement, rasterSource, translation, xfMatrix } from './layerSource'
 import { alphaBounds, applySnap, identityXf, renderInto, snapLayer, transformMask, type LayerSnap } from './transform'
 import { renderText } from './text'
+import type { Zone } from './zones'
 
 // Changes to the whole document's size or orientation: Image Size, Canvas Size, Crop, Trim,
 // and turning or mirroring the canvas. Every layer goes through one document-space matrix.
@@ -16,6 +17,7 @@ export interface DocState {
   h: number
   pixel: Map<PixelLayer, LayerSnap>
   masks: Map<Layer, LayerMask | undefined>
+  zones?: Zone[]
 }
 
 function allLayers(doc: LiveryDocument): Layer[] {
@@ -29,7 +31,7 @@ export function captureDoc(doc: LiveryDocument): DocState {
     if (l.kind === 'pixel') pixel.set(l, snapLayer(l))
     else masks.set(l, l.mask)
   }
-  return { w: doc.width, h: doc.height, pixel, masks }
+  return { w: doc.width, h: doc.height, pixel, masks, zones: doc.zones?.map((z) => ({ ...z })) }
 }
 
 export function restoreDoc(doc: LiveryDocument, s: DocState): void {
@@ -37,6 +39,7 @@ export function restoreDoc(doc: LiveryDocument, s: DocState): void {
   doc.height = s.h
   for (const [l, snap] of s.pixel) applySnap(l, snap)
   for (const [l, m] of s.masks) l.mask = m
+  doc.zones = s.zones?.map((z) => ({ ...z }))
 }
 
 /** Memory a state holds beyond the other (new canvases), for history trimming. */
@@ -93,12 +96,32 @@ function moveMask(l: Layer, m: DOMMatrix, doc: LiveryDocument, exact: boolean): 
  * Puts every layer through a document-space matrix, the document becoming w x h.
  * Call with the matrix from the old document's pixels to the new one's.
  */
+/** Zones through the document's matrix, as the box round their moved corners; those left outside go. */
+function moveZones(zones: Zone[], m: DOMMatrix, w: number, h: number): Zone[] {
+  // Kept to 1/10000 px, as text sizes are, so sizing down and back up gives the same zones.
+  const r4 = (v: number): number => Math.round(v * 1e4) / 1e4
+  const k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c))
+  const out: Zone[] = []
+  for (const z of zones) {
+    const ps = [new DOMPoint(z.x, z.y), new DOMPoint(z.x + z.w, z.y), new DOMPoint(z.x, z.y + z.h), new DOMPoint(z.x + z.w, z.y + z.h)].map((p) => m.transformPoint(p))
+    const x0 = Math.max(0, r4(Math.min(...ps.map((p) => p.x))))
+    const y0 = Math.max(0, r4(Math.min(...ps.map((p) => p.y))))
+    const x1 = Math.min(w, r4(Math.max(...ps.map((p) => p.x))))
+    const y1 = Math.min(h, r4(Math.max(...ps.map((p) => p.y))))
+    if (x1 - x0 < 1 || y1 - y0 < 1) continue
+    // A rule in px scales with the image.
+    out.push({ ...z, x: x0, y: y0, w: r4(x1 - x0), h: r4(y1 - y0), ...(z.minHeight ? { minHeight: r4(z.minHeight * k) } : {}) })
+  }
+  return out
+}
+
 export function transformDocument(doc: LiveryDocument, m: DOMMatrix, w: number, h: number): void {
   const exact = isExact(m)
   const shiftOnly = exact && m.a === 1 && m.d === 1
   const uniform = !m.b && !m.c && m.a > 0 && Math.abs(m.a - m.d) < 1e-9
   doc.width = w
   doc.height = h
+  if (doc.zones) doc.zones = moveZones(doc.zones, m, w, h)
   for (const l of allLayers(doc)) {
     moveMask(l, m, doc, exact)
     if (l.kind !== 'pixel') continue

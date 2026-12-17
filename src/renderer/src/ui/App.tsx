@@ -4,6 +4,7 @@ import { editor, type ToolId } from '../editor/Editor'
 import CanvasView, { isTyping } from './CanvasView'
 import View3D from './View3D'
 import LayersPanel from './LayersPanel'
+import { ZonesPanel } from './ZonesPanel'
 import { ColorPanel, MaterialsPanel, CarPanel, HistoryPanel, VersionsPanel } from './SidePanels'
 import { PartsPanel } from './PartsPanel'
 import { OptionsBar, StatusBar, Toolbox } from './Toolbars'
@@ -136,6 +137,9 @@ export default function App() {
   // A plain image has no materials or car: those tabs go.
   const image = editor.doc?.game === 'image'
   const tab: Tab = image && (tabPicked === 'materials' || tabPicked === 'car' || tabPicked === 'parts') ? 'color' : tabPicked
+  const [lowerPicked, setLower] = useState<'layers' | 'zones'>('layers')
+  const lower = image ? 'layers' : lowerPicked
+  useEffect(() => editor.setZonesPanelOpen(lower === 'zones'), [lower])
   const [split, setSplit] = useState(0.5)
   const [panelsW, setPanelsW] = useState(330)
   const [drag, setDrag] = useState(false)
@@ -255,11 +259,16 @@ export default function App() {
         </div>
         <div className="panel grow">
           <div className="panel-head">
-            <span className="tab on" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <button className={`tab${lower === 'layers' ? ' on' : ''}`} onClick={() => setLower('layers')}>
               Layers
-            </span>
+            </button>
+            {!image && (
+              <button className={`tab${lower === 'zones' ? ' on' : ''}`} onClick={() => setLower('zones')} title="Number, sponsor and keep-clear areas of the template">
+                Zones
+              </button>
+            )}
           </div>
-          <LayersPanel />
+          {lower === 'layers' ? <LayersPanel /> : <ZonesPanel />}
         </div>
       </div>
       <StatusBar />

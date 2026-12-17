@@ -61,6 +61,23 @@ export interface AppSettings {
   pixelGrid: boolean
   /** The approval sheet's last settings. */
   approvalSheet?: ApprovalSheetSettings
+  /** Zones per template (by zoneKey: template name and size). */
+  zonePresets?: Record<string, ZonePreset[]>
+  /** Zones drawn over the 2D view. */
+  showZones?: boolean
+}
+
+/** A zone as kept in settings and zone files (zones.ts's Zone). */
+export interface ZonePreset {
+  id: string
+  name: string
+  kind: 'number' | 'sponsor' | 'clear'
+  x: number
+  y: number
+  w: number
+  h: number
+  minHeight?: number
+  minContrast?: number
 }
 
 export interface CarPartsEdits {
@@ -253,6 +270,8 @@ export type MenuCommand =
   | 'new-pattern-layer'
   | 'lock-alpha'
   | 'toggle-grid'
+  | 'toggle-zones'
+  | 'fill-number-zones'
   | 'toggle-snap'
   | 'grid-settings'
   | 'view-flip'

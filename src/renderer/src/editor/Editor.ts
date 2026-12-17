@@ -18,7 +18,8 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
+import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
+import { applyRosterRow, fillTokens, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
@@ -37,7 +38,7 @@ import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
-import type { Decal, XForm } from '../doc/types'
+import type { Decal, Rect, XForm } from '../doc/types'
 
 export type ToolId =
   | 'move'
@@ -222,6 +223,15 @@ export class Editor {
   showTransformControls = true
   smartGuides = true
   pixelGrid = true
+  /** Zones drawn over the 2D view (View > Show Zones). */
+  showZones = true
+  /** The zone picked in the Zones panel. */
+  activeZoneId: string | null = null
+  private zoneCoalesce: { doc: LiveryDocument; label: string; key: string; time: number; entry: { after: Zone[] | undefined } } | null = null
+  /** The zones as they were when a drag on the canvas began. */
+  private zoneDragBefore: Zone[] | null = null
+  /** The Zones panel is open: zones take pointer drags on the canvas. */
+  zonesPanelOpen = false
   /** Clone stamp: where Alt+click set the source, and the offset once painting starts. */
   cloneSource: { x: number; y: number } | null = null
   cloneOffset: { dx: number; dy: number } | null = null
@@ -374,6 +384,7 @@ export class Editor {
     this.showTransformControls = a.showTransformControls ?? true
     this.smartGuides = a.smartGuides ?? true
     this.pixelGrid = a.pixelGrid ?? true
+    this.showZones = a.showZones ?? true
     this.setTexSize(a.textureResolution3D ?? 2048)
     window.api.onMenuCommand((cmd) => void this.command(cmd))
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
@@ -418,6 +429,12 @@ export class Editor {
     if (doc.game === 'lmu' && !doc.templateMarks && templateParts(doc).length) {
       doc.templateMarks = guardTemplate(doc)
       doc.templateName ??= doc.path ? baseName(doc.path) : doc.name
+    }
+    // A file with no zones starts with its template's.
+    this.activeZoneId = null
+    if (!doc.zones?.length && doc.game !== 'image') {
+      const p = this.app?.zonePresets?.[zoneKey(doc)]
+      if (p?.length) doc.zones = p.map((z) => ({ ...z }))
     }
     doc.dirty = wasDirty
     // Select the top design layer, as Photoshop selects the top layer.
@@ -1504,20 +1521,351 @@ export class Editor {
     }
   }
 
-  /** A racing number centred on (x, y), in the Number tool's style: the roster's number when there is a roster. */
-  addNumber(x: number, y: number): PixelLayer | null {
-    const doc = this.doc
-    if (!doc) return null
-    const size = Math.max(24, Math.round(Math.min(doc.width, doc.height) * 0.12))
+  /**
+   * A number in the Number tool's style for a click at (x, y): the roster's number when there is a
+   * roster. Inside a number zone it is sized to fill the zone and centred in it.
+   */
+  private numberAt(x: number, y: number): { t: TextData; c: HTMLCanvasElement; x: number; y: number; name: string } {
+    const doc = this.doc!
+    const s = this.settings
     const text = doc.roster?.rows.length ? numberToken(doc.roster) : '00'
-    const t = numberData(this.settings.numberStyle, this.settings.numberFont, size, this.fg, this.bg, text)
+    let size = Math.max(24, Math.round(Math.min(doc.width, doc.height) * 0.12))
+    let t = numberData(s.numberStyle, s.numberFont, size, this.fg, this.bg, text)
+    const zone = this.numberZoneAt(x, y)
+    if (zone) {
+      // Sized on the longest number the roster gives, or on the digits themselves.
+      const probe = renderText({ ...t, text: this.sampleNumber(text) })
+      const ink = alphaBounds(probe)
+      if (ink) {
+        size = Math.max(4, Math.round(size * Math.min((zone.w * 0.9) / ink.w, (zone.h * 0.9) / ink.h) * 10) / 10)
+        t = numberData(s.numberStyle, s.numberFont, size, this.fg, this.bg, text)
+      }
+      const c = renderText(t)
+      const fit = alphaBounds(renderText({ ...t, text: this.sampleNumber(text) }))
+      const cx = zone.x + zone.w / 2
+      const cy = zone.y + zone.h / 2
+      return { t, c, x: Math.round(cx - c.width / 2), y: Math.round(cy - (fit ? fit.y + fit.h / 2 : c.height / 2)), name: `#${text}` }
+    }
     const c = renderText(t)
-    const layer = this.newLayer(`#${text}`, c, Math.round(x - c.width / 2), Math.round(y - c.height / 2), 'Number Tool')
+    return { t, c, x: Math.round(x - c.width / 2), y: Math.round(y - c.height / 2), name: `#${text}` }
+  }
+
+  /** The longest number a roster token stands for, or the text itself. */
+  private sampleNumber(text: string): string {
+    const r = this.doc?.roster
+    if (!r?.rows.length || !/\{[^{}]+\}/.test(text)) return text
+    let best = ''
+    for (let i = 0; i < r.rows.length; i++) {
+      const v = fillTokens(text, rowValues(r, i)).trim()
+      if (v.length > best.length) best = v
+    }
+    return best || '00'
+  }
+
+  /** A racing number centred on (x, y), or fitted to the number zone there. */
+  addNumber(x: number, y: number): PixelLayer | null {
+    if (!this.doc) return null
+    const n = this.numberAt(x, y)
+    const layer = this.newLayer(n.name, n.c, n.x, n.y, 'Number Tool')
     if (layer) {
-      layer.textData = t
+      layer.textData = n.t
       this.emit()
     }
     return layer
+  }
+
+  // ---------------------------------------------------------------- zones
+
+  get zones(): Zone[] {
+    return this.doc?.zones ?? []
+  }
+
+  /** The smallest number zone at a point. */
+  numberZoneAt(x: number, y: number): Zone | null {
+    let best: Zone | null = null
+    for (const z of this.zones) if (z.kind === 'number' && zoneContains(z, x, y) && (!best || z.w * z.h < best.w * best.h)) best = z
+    return best
+  }
+
+  /** Sets the document's zones with undo; edits with the same fold key in a row become one step. */
+  private setZones(next: Zone[], label: string, foldKey = ''): void {
+    const doc = this.doc
+    if (!doc) return
+    const copy = (zs: Zone[] | undefined): Zone[] | undefined => (zs?.length ? zs.map((z) => ({ ...z })) : undefined)
+    const after = copy(next)
+    const now = performance.now()
+    const c = this.zoneCoalesce
+    if (foldKey && c && c.doc === doc && c.key === foldKey && now - c.time < 900 && this.history.undoLabel === label) {
+      c.entry.after = after
+      c.time = now
+    } else {
+      const before = copy(doc.zones)
+      const entry = {
+        label,
+        bytes: 200,
+        after,
+        undo: () => {
+          doc.zones = copy(before)
+          this.zonesChanged()
+        },
+        redo: () => {
+          doc.zones = copy(entry.after)
+          this.zonesChanged()
+        }
+      }
+      this.history.push(entry)
+      this.zoneCoalesce = { doc, label, key: foldKey, time: now, entry }
+    }
+    doc.zones = copy(after)
+    this.zonesChanged()
+  }
+
+  private zonesChanged(): void {
+    const doc = this.doc
+    if (!doc) return
+    if (this.activeZoneId && !this.zones.some((z) => z.id === this.activeZoneId)) this.activeZoneId = null
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.updateTitle()
+    this.emit()
+  }
+
+  /** A new zone over the selection's bounds, or in the middle of the view's file when there is none. */
+  addZone(kind: ZoneKind): void {
+    const doc = this.doc
+    if (!doc) return
+    const b = this.selection && !this.selection.inverted ? this.selection.bounds() : null
+    const w = Math.round(doc.width / 6)
+    const h = Math.round(doc.height / 10)
+    const r = b && b.w >= 1 && b.h >= 1 ? b : { x: Math.round((doc.width - w) / 2), y: Math.round((doc.height - h) / 2), w, h }
+    const z: Zone = { id: newZoneId(), name: nextZoneName(this.zones, kind), kind, x: r.x, y: r.y, w: r.w, h: r.h }
+    if (kind === 'number') z.minContrast = DEFAULT_MIN_CONTRAST
+    this.setZones([...this.zones, z], 'New Zone')
+    this.activeZoneId = z.id
+    if (!this.showZones) this.setShowZones(true)
+    this.emit()
+  }
+
+  updateZone(id: string, patch: Partial<Zone>): void {
+    this.setZones(
+      this.zones.map((z) => (z.id === id ? { ...z, ...patch } : z)),
+      'Edit Zone',
+      `${id}:${Object.keys(patch).sort().join(',')}`
+    )
+  }
+
+  /** A zone moved or resized by a drag on the canvas; endZoneDrag makes the drag one step. */
+  dragZone(id: string, r: Rect): void {
+    const doc = this.doc
+    if (!doc) return
+    if (!this.zoneDragBefore) this.zoneDragBefore = this.zones.map((z) => ({ ...z }))
+    doc.zones = this.zones.map((z) => (z.id === id ? { ...z, x: r.x, y: r.y, w: r.w, h: r.h } : z))
+    this.emit()
+  }
+
+  endZoneDrag(label: string): void {
+    const before = this.zoneDragBefore
+    this.zoneDragBefore = null
+    const doc = this.doc
+    if (!before || !doc) return
+    const after = this.zones
+    if (JSON.stringify(before) === JSON.stringify(after)) return
+    doc.zones = before
+    this.setZones(after, label)
+  }
+
+  /** The zone moved to the selection's bounds. */
+  zoneToSelection(id: string): void {
+    const b = this.selection && !this.selection.inverted ? this.selection.bounds() : null
+    if (!b || b.w < 1 || b.h < 1) return this.toast('No selection.', 'info', 2000)
+    this.setZones(
+      this.zones.map((z) => (z.id === id ? { ...z, x: b.x, y: b.y, w: b.w, h: b.h } : z)),
+      'Move Zone'
+    )
+  }
+
+  removeZone(id: string): void {
+    this.setZones(
+      this.zones.filter((z) => z.id !== id),
+      'Delete Zone'
+    )
+  }
+
+  pickZone(id: string | null): void {
+    this.activeZoneId = id
+    this.emit()
+  }
+
+  /** Selects the zone's area, as Load Selection does. */
+  selectZone(id: string): void {
+    const z = this.zones.find((v) => v.id === id)
+    if (!z) return
+    this.select({ type: 'rect', x: z.x, y: z.y, w: z.w, h: z.h }, 'replace')
+  }
+
+  setZonesPanelOpen(on: boolean): void {
+    if (this.zonesPanelOpen === on) return
+    this.zonesPanelOpen = on
+    this.emit()
+  }
+
+  setShowZones(on: boolean): void {
+    this.showZones = on
+    void this.saveAppSettings({ showZones: on })
+    this.emit()
+  }
+
+  /** A number in each number zone that has none, as one step. */
+  fillNumberZones(): void {
+    const doc = this.doc
+    if (!doc) return
+    const zs = this.zones.filter((z) => z.kind === 'number')
+    if (!zs.length) return this.toast('No number zones.', 'info', 2000)
+    const taken = [...doc.walk()]
+      .map((w) => w.layer)
+      .filter((l): l is PixelLayer => isNumberLayer(l) && l.visible)
+      .map((l) => layerRect(l))
+      .filter((r): r is Rect => !!r)
+    const empty = zs.filter((z) => !taken.some((r) => zoneContains(z, r.x + r.w / 2, r.y + r.h / 2)))
+    if (!empty.length) return this.toast('Every number zone has a number.', 'info', 2000)
+    this.structural('Fill Number Zones', () => {
+      for (const z of empty) {
+        const n = this.numberAt(z.x + z.w / 2, z.y + z.h / 2)
+        const layer = makePixelLayer(n.name, n.c, n.x, n.y)
+        layer.textData = n.t
+        doc.insertAbove(layer, this.insertionPoint())
+        this.activeId = layer.id
+      }
+    })
+    this.emit()
+  }
+
+  /** Saves the zones as the template's preset, for every file made from it. */
+  async saveZonePreset(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    // The key needs the template's name kept in the file.
+    if (!doc.templateName) {
+      doc.templateName = doc.name
+      doc.dirty = true
+      void window.api.setDirty(true)
+      this.updateTitle()
+    }
+    const all = { ...(this.app?.zonePresets ?? {}) }
+    const key = zoneKey(doc)
+    if (this.zones.length) all[key] = this.zones.map((z) => ({ ...z }))
+    else delete all[key]
+    await this.saveAppSettings({ zonePresets: all })
+    this.toast(this.zones.length ? `Zones saved for ${doc.templateName}.` : `Zones for ${doc.templateName} removed.`, 'ok', 2500)
+  }
+
+  hasZonePreset(): boolean {
+    return !!this.doc && !!this.app?.zonePresets?.[zoneKey(this.doc)]?.length
+  }
+
+  loadZonePreset(): void {
+    const doc = this.doc
+    const p = doc ? this.app?.zonePresets?.[zoneKey(doc)] : undefined
+    if (p?.length) this.setZones(p, 'Load Template Zones')
+  }
+
+  /** Writes the zones to a .json file another painter can load (a league's rules, say). */
+  async exportZones(): Promise<void> {
+    const doc = this.doc
+    if (!doc || !this.zones.length) return
+    const path = await window.api.saveDialog(`${baseName(doc.templateName ?? doc.name).replace(/\.[^.]+$/, '')} zones.json`, [{ name: 'Zones', extensions: ['json'] }])
+    if (!path) return
+    const data = { app: 'LMU Paint Booth', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
+    const ok = await window.api.writeFile(path, new TextEncoder().encode(JSON.stringify(data, null, 2)))
+    this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
+  }
+
+  /** Loads zones from a .json file, scaled when it was made on a template of another size. */
+  async importZones(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const f = await window.api.openFile('zones')
+    if (f) this.loadZonesFile(f.name, f.data)
+  }
+
+  /** Zones from a zones .json file's bytes. */
+  loadZonesFile(name: string, data: Uint8Array): void {
+    const doc = this.doc
+    if (!doc) return
+    const f = { name, data }
+    let zs: Zone[] = []
+    let w = doc.width
+    let h = doc.height
+    try {
+      const d = JSON.parse(new TextDecoder().decode(f.data)) as { zones?: Zone[]; width?: number; height?: number }
+      if (!Array.isArray(d.zones)) throw new Error('no zones')
+      zs = d.zones.filter((z) => z && typeof z.x === 'number' && typeof z.y === 'number' && typeof z.w === 'number' && typeof z.h === 'number' && z.w > 0 && z.h > 0 && ['number', 'sponsor', 'clear'].includes(z.kind))
+      if (d.width && d.height) {
+        w = d.width
+        h = d.height
+      }
+    } catch {
+      return this.toast(`${f.name} is not a zones file.`, 'error')
+    }
+    if (!zs.length) return this.toast(`${f.name} has no zones.`, 'info')
+    const kx = doc.width / w
+    const ky = doc.height / h
+    // Only the fields zones have; the rest of the file is ignored.
+    const scaled = zs.map((z) => {
+      const o: Zone = { id: newZoneId(), name: String(z.name ?? 'Zone').slice(0, 40), kind: z.kind, x: z.x * kx, y: z.y * ky, w: z.w * kx, h: z.h * ky }
+      if (typeof z.minHeight === 'number' && z.minHeight > 0) o.minHeight = Math.round(z.minHeight * ky * 100) / 100
+      if (typeof z.minContrast === 'number' && z.minContrast > 0) o.minContrast = Math.min(21, z.minContrast)
+      return o
+    })
+    this.setZones(scaled, 'Load Zones')
+    if (!this.showZones) this.setShowZones(true)
+    this.toast(`${scaled.length} zone${scaled.length > 1 ? 's' : ''} from ${f.name}.`, 'ok', 2500)
+  }
+
+  /** The paint under a layer: everything below it in the stack, without it or anything above. */
+  private paintBelow(layer: Layer): HTMLCanvasElement {
+    const doc = this.doc!
+    // walk() goes from the top: the layer and everything before it but its own groups is hidden.
+    const order = [...doc.walk()].map((w) => w.layer)
+    const i = order.indexOf(layer)
+    const own = new Set<Layer>()
+    for (let p = doc.parentOf(layer); p && p !== doc.root; p = doc.parentOf(p)) own.add(p)
+    const hidden = order.slice(0, i + 1).filter((l) => l.visible && !own.has(l))
+    for (const l of hidden) l.visible = false
+    const c = createCanvas(doc.width, doc.height)
+    try {
+      this.compositor!.renderLivery(c)
+    } finally {
+      for (const l of hidden) l.visible = true
+    }
+    return c
+  }
+
+  /** A number layer's digit height in the document, and the contrast the digits have. */
+  measureNumber(l: PixelLayer): NumberMeasure | null {
+    const t = l.textData
+    if (!t) return null
+    const sample = this.sampleNumber(t.text)
+    const ink = alphaBounds(renderText({ ...t, text: sample, outlines: undefined, shadow: undefined }))
+    if (!ink) return null
+    const m = l.source ? sourceMatrix(l.source) : null
+    const digits = ink.h * (m ? Math.hypot(m.c, m.d) : 1)
+    const outline = t.outlines?.find((o) => o.width > 0)
+    if (outline) return { digits, contrast: contrast(parseColor(t.color), parseColor(outline.color)), against: 'outline' }
+    const below = this.paintBelow(l)
+    const { x, y } = l
+    const w = l.canvas.width
+    const h = l.canvas.height
+    const bd = ctx2d(below, true).getImageData(x, y, w, h).data
+    const cd = ctx2d(l.canvas, true).getImageData(0, 0, w, h).data
+    return { digits, contrast: contrastWithPaint(t.color, bd, cd), against: 'paint' }
+  }
+
+  /** The zones' rules against the file, for the export window and the Zones panel. */
+  zoneChecks(): ExportCheck[] {
+    const doc = this.doc
+    if (!doc || !this.zones.length) return []
+    return zoneChecks(doc, this.zones, (l) => this.measureNumber(l), (l) => this.isTemplatePart(l))
   }
 
   setText(layer: PixelLayer, patch: Partial<TextData>): void {
@@ -2574,7 +2922,8 @@ export class Editor {
       spec: opts.spec ?? false,
       cover,
       coverSize: 512,
-      staleLogos: stale
+      staleLogos: stale,
+      zones: this.zoneChecks()
     })
   }
 
@@ -4786,6 +5135,10 @@ export class Editor {
         return this.toggleLockAlpha()
       case 'toggle-grid':
         return this.setGrid({ showGrid: !this.showGrid })
+      case 'toggle-zones':
+        return this.setShowZones(!this.showZones)
+      case 'fill-number-zones':
+        return this.fillNumberZones()
       case 'toggle-snap':
         return this.setGrid({ snapToGrid: !this.snapToGrid })
       case 'grid-settings':

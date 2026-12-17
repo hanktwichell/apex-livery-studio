@@ -1,5 +1,6 @@
 import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
+import type { Zone } from '../editor/zones'
 import type { GroupLayer, Layer, LayerRole, PixelLayer, FillLayer, Rect } from './types'
 
 let nextId = 1
@@ -65,6 +66,8 @@ export class LiveryDocument {
   templateName?: string
   /** Numbers, names and sponsors for a set of cars made from this design (File > Export Roster Set). */
   roster?: Roster
+  /** Number, sponsor and keep-clear zones on the template (the Zones panel). */
+  zones?: Zone[]
   private listeners = new Set<(kind: ChangeKind) => void>()
 
   constructor(
