@@ -3,8 +3,9 @@ import { editor } from '../editor/Editor'
 import { SPEC_PRESETS, describeSpec, specHex } from '../iracing/spec'
 import { REGION_COLORS } from '../doc/types'
 import { FINISHES } from '../three/liveryMaterial'
+import { LIGHTING_DEFAULTS, TIME_PRESETS, WEATHER, formatClock } from '../three/lighting'
 import { toHex, parseColor } from '../editor/pixels'
-import type { PartRole } from '../../../shared/ipc'
+import type { Lighting3D, PartRole } from '../../../shared/ipc'
 import type { VersionEntry } from '../editor/versions'
 import { useEditor } from './useEditor'
 
@@ -320,11 +321,23 @@ const ROLES: [PartRole, string][] = [
   ['hidden', 'Hidden']
 ]
 
+let lightingSave = 0
+
 export function CarPanel() {
   useEditor()
   const m = editor.model
   const v = editor.viewer
   const [filter, setFilter] = useState('')
+  const [light, setLight] = useState<Lighting3D>(() => ({ ...LIGHTING_DEFAULTS, ...editor.app?.lighting3D }))
+  const changeLight = (patch: Partial<Lighting3D>): void => {
+    const next = { ...light, ...patch }
+    setLight(next)
+    v?.setLighting(patch)
+    // Sliders fire on every step; save once they stop.
+    window.clearTimeout(lightingSave)
+    lightingSave = window.setTimeout(() => void editor.saveAppSettings({ lighting3D: next }), 400)
+  }
+  const preset = TIME_PRESETS.find((p) => p.time === light.time)
   const parts = (m?.parts ?? []).filter((p) => !filter || `${p.name} ${p.material}`.toLowerCase().includes(filter.toLowerCase()))
   return (
     <div className="panel-body">
@@ -399,19 +412,69 @@ export function CarPanel() {
       )}
       <div className="section-title">Scene</div>
       <div className="row">
-        <span className="lbl">Background</span>
-        <input
-          type="color"
-          defaultValue={editor.app?.background3D ?? '#2a2c30'}
-          onChange={(e) => {
-            v?.setBackground(e.target.value)
-            void window.api.setSettings({ background3D: e.target.value })
-          }}
-        />
-        <span className="lbl" style={{ width: 'auto' }}>
-          Exposure
-        </span>
-        <input type="range" min={40} max={200} defaultValue={100} onChange={(e) => v?.setExposure(+e.target.value / 100)} style={{ width: 90 }} />
+        <span className="lbl">Lighting</span>
+        <select className="grow" value={light.mode} onChange={(e) => changeLight({ mode: e.target.value as Lighting3D['mode'] })}>
+          <option value="studio">Studio</option>
+          <option value="track">Circuit de la Sarthe</option>
+        </select>
+      </div>
+      {light.mode === 'studio' ? (
+        <div className="row">
+          <span className="lbl">Background</span>
+          <input
+            type="color"
+            defaultValue={editor.app?.background3D ?? '#2a2c30'}
+            onChange={(e) => {
+              v?.setBackground(e.target.value)
+              void editor.saveAppSettings({ background3D: e.target.value })
+            }}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="row">
+            <span className="lbl">Preset</span>
+            <select
+              className="grow"
+              value={preset?.label ?? ''}
+              onChange={(e) => {
+                const p = TIME_PRESETS.find((q) => q.label === e.target.value)
+                if (p) changeLight({ time: p.time })
+              }}
+            >
+              {!preset && <option value="">Custom</option>}
+              {TIME_PRESETS.map((p) => (
+                <option key={p.label} value={p.label}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="row">
+            <span className="lbl">Time</span>
+            <input type="range" className="grow" min={0} max={23.75} step={0.25} value={light.time} onChange={(e) => changeLight({ time: +e.target.value })} />
+            <span style={{ width: 40, textAlign: 'right' }}>{formatClock(light.time)}</span>
+          </div>
+          <div className="row">
+            <span className="lbl">Heading</span>
+            <input type="range" className="grow" min={0} max={359} step={1} value={light.heading} onChange={(e) => changeLight({ heading: +e.target.value })} />
+            <span style={{ width: 40, textAlign: 'right' }}>{light.heading}°</span>
+          </div>
+          <div className="row">
+            <span className="lbl">Weather</span>
+            <select className="grow" value={light.weather} onChange={(e) => changeLight({ weather: e.target.value })}>
+              {WEATHER.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      )}
+      <div className="row">
+        <span className="lbl">Exposure</span>
+        <input type="range" className="grow" min={40} max={200} defaultValue={100} onChange={(e) => v?.setExposure(+e.target.value / 100)} />
       </div>
     </div>
   )

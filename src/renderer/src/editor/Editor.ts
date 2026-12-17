@@ -558,6 +558,7 @@ export class Editor {
     v.setShowRegion(this.regionView3D)
     v.setSpecMode(this.doc?.game === 'iracing')
     if (this.app?.background3D) v.setBackground(this.app.background3D)
+    if (this.app?.lighting3D) v.setLighting(this.app.lighting3D)
     if (this.doc) {
       v.docWidth = this.doc.width
       v.docHeight = this.doc.height

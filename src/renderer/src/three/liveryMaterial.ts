@@ -146,7 +146,8 @@ vec3 carbonWeave(vec2 uv) {
   spRgb = rg;
   if (specMode > 0.5) { for (int i = 0; i < 5; i++) rgW[i] = 0.0; }
   float rgCarbon = rgPick(rCarbon);
-  diffuseColor.rgb = mix(diffuseColor.rgb, carbonWeave(rgUv), clamp(rgCarbon, 0.0, 1.0));
+  // Plain black for now; carbonWeave() stays for when LMU's weave is matched.
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), clamp(rgCarbon, 0.0, 1.0));
   if (showRegion > 0.5) diffuseColor.rgb = rg * rg;
   if (cursorOn > 0.5) {
     float d = length((rgUv - cursorUv) * texSize);

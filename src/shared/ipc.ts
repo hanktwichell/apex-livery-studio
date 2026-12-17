@@ -29,6 +29,8 @@ export interface AppSettings {
   showWire: boolean
   showExportMask: boolean
   background3D: string
+  /** The 3D view's lighting. */
+  lighting3D?: Lighting3D
   fg: string
   bg: string
   /** Model used last, kept loaded when a template has no linked model. */
@@ -57,6 +59,16 @@ export interface AppSettings {
   pixelGrid: boolean
   /** The approval sheet's last settings. */
   approvalSheet?: ApprovalSheetSettings
+}
+
+export interface Lighting3D {
+  mode: 'studio' | 'track'
+  /** Clock time at Le Mans in race week, in hours. */
+  time: number
+  /** The car's compass heading in degrees. */
+  heading: number
+  /** An id from WEATHER in three/lighting.ts. */
+  weather: string
 }
 
 export interface ApprovalSheetSettings {

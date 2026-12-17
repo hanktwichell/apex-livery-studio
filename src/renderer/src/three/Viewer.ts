@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
-import type { PartRole } from '../../../shared/ipc'
+import { Lighting } from './lighting'
+import type { Lighting3D, PartRole } from '../../../shared/ipc'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
 
@@ -55,9 +55,7 @@ export class Viewer {
   private readonly rim: THREE.MeshStandardMaterial
   private readonly black: THREE.MeshStandardMaterial
   private readonly modelRoot = new THREE.Group()
-  private readonly ground: THREE.Mesh
-  private readonly shadowGround: THREE.Mesh
-  private readonly keyLight: THREE.DirectionalLight
+  readonly lighting: Lighting
   private model: THREE.Object3D | null = null
   private parts: { mesh: THREE.Mesh; key: string; original: THREE.Material | THREE.Material[]; role: PartRole }[] = []
   private needsRender = true
@@ -90,36 +88,12 @@ export class Viewer {
     this.renderer.domElement.style.height = '100%'
     container.appendChild(this.renderer.domElement)
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    this.scene.environmentIntensity = 0.9
-    pmrem.dispose()
-    this.scene.background = new THREE.Color(0x2a2c30)
-    this.scene.fog = new THREE.Fog(0x2a2c30, 12, 26)
-
-    this.keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
-    this.keyLight.position.set(4, 8, 3)
-    this.keyLight.castShadow = true
-    this.keyLight.shadow.mapSize.set(2048, 2048)
-    this.keyLight.shadow.camera.left = -4
-    this.keyLight.shadow.camera.right = 4
-    this.keyLight.shadow.camera.top = 4
-    this.keyLight.shadow.camera.bottom = -4
-    this.keyLight.shadow.radius = 6
-    this.keyLight.shadow.bias = -0.0004
-    this.scene.add(this.keyLight)
-    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x303030, 0.35))
-
-    this.ground = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.92, metalness: 0 }))
-    this.ground.rotation.x = -Math.PI / 2
-    this.ground.receiveShadow = false
-    this.scene.add(this.ground)
-    this.shadowGround = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.45 }))
-    this.shadowGround.rotation.x = -Math.PI / 2
-    this.shadowGround.position.y = 0.002
-    this.shadowGround.receiveShadow = true
-    this.scene.add(this.shadowGround)
+    // Studio or the Circuit de la Sarthe, with exposure metered like the game's.
+    this.lighting = new Lighting(this.renderer, this.scene)
+    this.lighting.onChange = () => this.requestRender()
     this.scene.add(this.modelRoot)
+    // The contact shadow turns with the car on the turntable.
+    this.modelRoot.add(this.lighting.contact)
 
     this.liveryTexture = new THREE.CanvasTexture(liveryCanvas)
     this.liveryTexture.colorSpace = THREE.SRGBColorSpace
@@ -158,6 +132,7 @@ export class Viewer {
     this.disposed = true
     this.resizeObserver.disconnect()
     this.controls.dispose()
+    this.lighting.dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
@@ -177,6 +152,8 @@ export class Viewer {
     if (moved) this.needsRender = true
     if (!this.needsRender) return
     this.needsRender = false
+    // Keep drawing while the exposure adapts.
+    if (this.lighting.expose(this.camera)) this.needsRender = true
     this.renderer.render(this.scene, this.camera)
     this.onRender?.()
   }
@@ -233,17 +210,20 @@ export class Viewer {
     this.requestRender()
   }
 
+  /** Studio backdrop colour. */
   setBackground(color: string): void {
-    this.scene.background = new THREE.Color(color)
-    if (this.scene.fog) (this.scene.fog as THREE.Fog).color = new THREE.Color(color)
-    const g = this.ground.material as THREE.MeshStandardMaterial
-    g.color = new THREE.Color(color).offsetHSL(0, 0, 0.04)
+    this.lighting.setBackground(color)
     this.requestRender()
   }
 
+  /** Multiplies the metered exposure. */
   setExposure(v: number): void {
-    this.renderer.toneMappingExposure = v
+    this.lighting.compensation = v
     this.requestRender()
+  }
+
+  setLighting(patch: Partial<Lighting3D>): void {
+    this.lighting.update(patch)
   }
 
   setModel(object: THREE.Object3D, opts: ViewerModelOptions): PartInfo[] {
@@ -315,19 +295,10 @@ export class Viewer {
     this.bounds.setFromObject(object)
     this.radius = Math.max(size.x, size.y, size.z) * 0.62
     this.center.set(0, size.y * 0.4, 0)
-    const s = this.radius * 1.6
-    this.keyLight.shadow.camera.left = -s
-    this.keyLight.shadow.camera.right = s
-    this.keyLight.shadow.camera.top = s
-    this.keyLight.shadow.camera.bottom = -s
-    this.keyLight.shadow.camera.updateProjectionMatrix()
-    this.keyLight.position.set(this.radius * 1.5, this.radius * 3.5, this.radius * 1.2)
-    if (this.scene.fog) {
-      ;(this.scene.fog as THREE.Fog).near = this.radius * 5
-      ;(this.scene.fog as THREE.Fog).far = this.radius * 11
-    }
+    this.lighting.fit(this.radius, this.center, size)
     this.camera.near = this.radius * 0.02
-    this.camera.far = this.radius * 60
+    // Far enough for the grass beyond the tree line.
+    this.camera.far = this.radius * 100
     this.camera.updateProjectionMatrix()
     this.controls.minDistance = this.radius * 0.3
     this.controls.maxDistance = this.radius * 12
@@ -551,6 +522,7 @@ export class Viewer {
       this.renderer.setSize(width, height, false)
       this.camera.aspect = width / height
       this.camera.updateProjectionMatrix()
+      this.lighting.settle(this.camera)
       for (const view of views) {
         this.setView(view)
         this.camera.updateMatrixWorld()
@@ -585,6 +557,7 @@ export class Viewer {
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
+    this.lighting.settle(this.camera)
     this.renderer.render(this.scene, this.camera)
     const url = this.renderer.domElement.toDataURL('image/png')
     this.renderer.setPixelRatio(oldRatio)
