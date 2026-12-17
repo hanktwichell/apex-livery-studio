@@ -943,3 +943,25 @@ label {
 .panel-resize:hover {
   background: var(--sel);
 }
+.no-model {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(24, 25, 28, 0.72);
+  z-index: 2;
+  padding: 20px;
+}
+.no-model .box {
+  max-width: 420px;
+  background: var(--bg2);
+  border: 1px solid var(--bg4);
+  border-radius: 8px;
+  padding: 16px 18px;
+  line-height: 1.45;
+  text-align: center;
+}
+.no-model p {
+  color: var(--text2);
+  margin: 8px 0;
+}

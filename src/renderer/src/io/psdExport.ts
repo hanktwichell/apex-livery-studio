@@ -32,6 +32,7 @@ function isEmptyCanvas(c: HTMLCanvasElement): boolean {
 function convertLayer(l: Layer, doc: LiveryDocument): PsdLayer {
   const extra: Record<string, unknown> = { ...(l.psdExtra ?? {}) }
   const edited = !!extra.__pixelsEdited
+  const wasPixel = !!extra.__wasPixelLayer
   for (const k of Object.keys(extra)) if (k.startsWith('__')) delete extra[k]
   if (edited || l.kind !== 'pixel') for (const k of DROP_WHEN_EDITED) delete extra[k]
   if (l.kind === 'pixel' && l.textData) delete extra.text
@@ -73,9 +74,21 @@ function convertLayer(l: Layer, doc: LiveryDocument): PsdLayer {
         out.bottom = l.y + l.canvas.height
       }
       break
-    case 'fill':
-      out.vectorFill = { type: 'color', color: { r: l.color.r, g: l.color.g, b: l.color.b } }
+    case 'fill': {
+      // Photoshop draws fill layers from their colour, but other programs read the
+      // pixels, so write both. A solid pixel layer read as a fill goes back as pixels.
+      const c = createCanvas(doc.width, doc.height)
+      const g = ctx2d(c)
+      g.fillStyle = `rgb(${l.color.r},${l.color.g},${l.color.b})`
+      g.fillRect(0, 0, c.width, c.height)
+      out.canvas = c
+      out.left = 0
+      out.top = 0
+      out.right = doc.width
+      out.bottom = doc.height
+      if (!wasPixel) out.vectorFill = { type: 'color', color: { r: l.color.r, g: l.color.g, b: l.color.b } }
       break
+    }
     case 'adjustment':
       out.adjustment = l.adjustment
       break

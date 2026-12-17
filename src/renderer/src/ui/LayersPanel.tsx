@@ -32,7 +32,16 @@ function Thumb({ layer, mask, target, onClick }: { layer: Layer; mask?: boolean;
         g.fillStyle = '#000'
         g.fillRect(ox + m.x * k, oy + m.y * k, m.canvas.width * k, m.canvas.height * k)
       }
-      g.drawImage(m.canvas, ox + m.x * k, oy + m.y * k, m.canvas.width * k, m.canvas.height * k)
+      // The mask lives in the canvas's alpha: show it as white on black, like Photoshop.
+      const tmp = document.createElement('canvas')
+      tmp.width = T
+      tmp.height = T
+      const tg = tmp.getContext('2d')!
+      tg.drawImage(m.canvas, ox + m.x * k, oy + m.y * k, m.canvas.width * k, m.canvas.height * k)
+      tg.globalCompositeOperation = 'source-in'
+      tg.fillStyle = '#fff'
+      tg.fillRect(0, 0, T, T)
+      g.drawImage(tmp, 0, 0)
       return
     }
     if (layer.kind === 'pixel') {

@@ -21,6 +21,7 @@ export default function View3D() {
   const hostRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [turntable, setTurntable] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
   useEditor()
 
   useEffect(() => {
@@ -198,6 +199,25 @@ export default function View3D() {
             </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
           </div>
+          {editor.doc && !editor.demoDoc && m?.format === 'built-in' && !dismissed && (
+            <div className="no-model">
+              <div className="box">
+                <b>No 3D model for this template yet</b>
+                <p>
+                  The car shown is the built-in demo car. Its layout only matches the demo template, so this livery lands in the wrong places on it.
+                </p>
+                <p>
+                  Load the real car's model (.glb, .gltf, .fbx or .obj, exported with the template's UVs) and link it to the template: next time it opens with the template.
+                </p>
+                <div className="row" style={{ justifyContent: 'center' }}>
+                  <button className="primary" onClick={() => void editor.loadModelDialog()}>
+                    Load car model...
+                  </button>
+                  <button onClick={() => setDismissed(true)}>Show the demo car anyway</button>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="hint3d">
             {editor.paintOn3D && ['brush', 'eraser', 'fill', 'eyedropper'].includes(editor.tool)
               ? 'Left drag on the car paints. Right drag, or left drag off the car, orbits. Middle drag or Shift + drag pans. Wheel zooms.'

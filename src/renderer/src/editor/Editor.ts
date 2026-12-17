@@ -86,6 +86,7 @@ export class Editor {
   /** Full-size composites. */
   liveryCanvas: HTMLCanvasElement = createCanvas(1, 1)
   regionCanvas: HTMLCanvasElement = createCanvas(1, 1)
+  /** The 2D view's image (livery with wire and mask blended on), or null to show the livery. */
   overlayCanvas: HTMLCanvasElement | null = null
   /** Scaled copies uploaded to the 3D view. */
   texLivery: HTMLCanvasElement
@@ -129,6 +130,8 @@ export class Editor {
   app: AppSettings | null = null
   regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
   model: ModelState | null = null
+  /** True while the open document is the demo car's own template. */
+  demoDoc = false
   viewer: Viewer | null = null
   cursorDoc: { x: number; y: number } | null = null
   version = 0
@@ -140,7 +143,6 @@ export class Editor {
   private compositeQueued = false
   private lastLivery = -1
   private lastRegion = -1
-  private overlayKey = ''
   private emitQueued = false
   private lastPixelsEmit = 0
   private texTimer: number | null = null
@@ -246,11 +248,11 @@ export class Editor {
     this.cancelTransform()
     this.unsubDoc?.()
     this.doc = doc
+    this.demoDoc = false
     this.compositor = new Compositor(doc)
     this.liveryCanvas = createCanvas(doc.width, doc.height)
     this.regionCanvas = createCanvas(doc.width, doc.height)
     this.overlayCanvas = null
-    this.overlayKey = ''
     this.lastLivery = -1
     this.lastRegion = -1
     this.selection = null
@@ -325,31 +327,41 @@ export class Editor {
     this.updateTitle()
   }
 
-  /** Wire and export-mask layers, drawn over the 2D view only. */
+  /**
+   * The 2D view's image: the livery with the template's wire and export-mask layers blended
+   * on top with their own blend modes (the wire is usually opaque black in Screen mode, so it
+   * can't be laid over the livery as a plain overlay). Null when no such layer is shown.
+   */
   private renderOverlay(): void {
     const doc = this.doc!
     const roles: string[] = []
     if (this.showWire) roles.push('guide')
     if (this.showExportMask) roles.push('exportMask')
-    const parts: string[] = []
-    for (const { layer } of doc.walk()) {
-      if (layer.role === 'guide' || layer.role === 'exportMask') parts.push(`${layer.id}:${layer.visible}:${layer.opacity}:${layer.blendMode}`)
-    }
-    // Revisions of overlay layers are part of the doc version; re-render only on a structural change.
-    const key = roles.join(',') + '|' + parts.join(';') + '|' + doc.width
-    if (key === this.overlayKey && this.overlayCanvas) return
-    this.overlayKey = key
-    if (!parts.length || !roles.length) {
+    let any = false
+    for (const { layer } of doc.walk()) if ((layer.role === 'guide' || layer.role === 'exportMask') && layer.visible) any = true
+    if (!any || !roles.length) {
       this.overlayCanvas = null
       return
     }
-    if (!this.overlayCanvas || this.overlayCanvas.width !== doc.width) this.overlayCanvas = createCanvas(doc.width, doc.height)
-    ctx2d(this.overlayCanvas).clearRect(0, 0, doc.width, doc.height)
+    if (!this.overlayCanvas || this.overlayCanvas.width !== doc.width || this.overlayCanvas.height !== doc.height) this.overlayCanvas = createCanvas(doc.width, doc.height)
+    const g = ctx2d(this.overlayCanvas)
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(this.liveryCanvas, 0, 0)
+    g.globalCompositeOperation = 'source-over'
     this.compositor!.renderOverlays(this.overlayCanvas, roles)
   }
 
+  /** The document as Photoshop shows it: the livery with its visible guide layers. */
+  viewComposite(): HTMLCanvasElement {
+    const doc = this.doc!
+    this.compositeNow()
+    const c = createCanvas(doc.width, doc.height)
+    ctx2d(c).drawImage(this.liveryCanvas, 0, 0)
+    this.compositor!.renderOverlays(c, ['guide', 'exportMask'])
+    return c
+  }
+
   invalidateOverlay(): void {
-    this.overlayKey = ''
     this.renderOverlay()
     for (const fn of this.compositeListeners) fn()
   }
@@ -1402,6 +1414,7 @@ export class Editor {
     await this.run('Building the demo car...', async () => {
       const { doc, model } = buildDemoSetup()
       this.setDocument(doc)
+      this.demoDoc = true
       this.applyModel(model, true, 0, 'Demo prototype', null, 'built-in')
     })
   }
@@ -1448,12 +1461,7 @@ export class Editor {
     }
     const target = path
     const ok = await this.run(`Saving ${baseName(target)}...`, async () => {
-      this.compositeNow()
-      const comp = createCanvas(doc.width, doc.height)
-      const g = ctx2d(comp)
-      g.drawImage(this.liveryCanvas, 0, 0)
-      if (this.overlayCanvas) g.drawImage(this.overlayCanvas, 0, 0)
-      const bytes = exportPsd(doc, comp)
+      const bytes = exportPsd(doc, this.viewComposite())
       // Ignore our own write in follow mode.
       this.followReloading = true
       await window.api.writeFile(target, bytes)
@@ -1521,11 +1529,7 @@ export class Editor {
       if (which === 'region') {
         src = scaledCanvas(this.regionCanvas, size, size)
       } else if (which === 'view') {
-        src = createCanvas(doc.width, doc.height)
-        const g = ctx2d(src)
-        g.drawImage(this.liveryCanvas, 0, 0)
-        if (this.overlayCanvas) g.drawImage(this.overlayCanvas, 0, 0)
-        src = scaledCanvas(src, size, Math.round((size * doc.height) / doc.width))
+        src = scaledCanvas(this.viewComposite(), size, Math.round((size * doc.height) / doc.width))
       } else src = scaledCanvas(this.liveryCanvas, size, Math.round((size * doc.height) / doc.width))
       let bytes: Uint8Array
       if (which === 'region' && format === 'tga') bytes = writeTga(quantizeRegion(canvasRgba(src)), { bits: 32, opaque: true })

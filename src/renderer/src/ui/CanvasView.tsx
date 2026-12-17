@@ -123,8 +123,7 @@ export default function CanvasView() {
       g.imageSmoothingQuality = 'high'
       g.fillStyle = '#808080'
       g.fillRect(0, 0, d.width, d.height)
-      g.drawImage(editor.regionView ? editor.regionCanvas : editor.liveryCanvas, 0, 0)
-      if (editor.overlayCanvas) g.drawImage(editor.overlayCanvas, 0, 0)
+      g.drawImage(editor.regionView ? editor.regionCanvas : (editor.overlayCanvas ?? editor.liveryCanvas), 0, 0)
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       g.strokeStyle = 'rgba(0,0,0,0.6)'
       g.lineWidth = 1

@@ -22,6 +22,7 @@ interface ContentCache {
   dy: number
 }
 const contentCache = new WeakMap<Layer, ContentCache>()
+const fillCache = new WeakMap<Layer, { key: string; maskCanvas?: HTMLCanvasElement; effects: unknown; placed: Placed }>()
 
 class CanvasPool {
   private free = new Map<string, HTMLCanvasElement[]>()
@@ -159,8 +160,39 @@ export class Compositor {
     this.pool.release(m)
   }
 
+  /** A fill layer with layer effects (LMU templates put a Color Overlay on the base layer). */
+  private fillContent(layer: FillLayer): Placed {
+    const m = layer.mask
+    const key = `${layerRev(layer)}:${layer.color.r},${layer.color.g},${layer.color.b}:${m ? `${m.x},${m.y},${m.disabled},${m.defaultColor}` : '-'}`
+    const cached = fillCache.get(layer)
+    if (cached && cached.key === key && cached.maskCanvas === m?.canvas && cached.effects === layer.effects) return cached.placed
+    const c = createCanvas(this.doc.width, this.doc.height)
+    const g = ctx2d(c)
+    g.fillStyle = `rgb(${layer.color.r},${layer.color.g},${layer.color.b})`
+    g.fillRect(0, 0, c.width, c.height)
+    if (m && !m.disabled) {
+      const mc = this.maskIn(m, c.width, c.height, 0, 0)
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(mc, 0, 0)
+      g.globalCompositeOperation = 'source-over'
+      this.pool.release(mc)
+    }
+    const placed = applyEffects({ canvas: c, x: 0, y: 0 }, layer.effects!, this.doc.patterns)
+    fillCache.set(layer, { key, maskCanvas: m?.canvas, effects: layer.effects, placed })
+    return placed
+  }
+
   private drawFill(layer: FillLayer, target: HTMLCanvasElement, op: GlobalCompositeOperation, alpha: number): void {
     const g = ctx2d(target)
+    if (hasRenderableEffects(layer.effects)) {
+      const p = this.fillContent(layer)
+      g.save()
+      g.globalAlpha = alpha
+      g.globalCompositeOperation = op
+      g.drawImage(p.canvas, p.x, p.y)
+      g.restore()
+      return
+    }
     const color = `rgb(${layer.color.r},${layer.color.g},${layer.color.b})`
     if (!layer.mask || layer.mask.disabled) {
       g.save()
