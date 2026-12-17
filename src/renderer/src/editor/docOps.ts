@@ -108,7 +108,8 @@ export function transformDocument(doc: LiveryDocument, m: DOMMatrix, w: number, 
       // A logo wrapped on the car stays where it is on the car: projected again into the new texture.
       renderInto(l, s.decal ? { ...s, xf, decal: { ...s.decal, xf } } : { ...s, xf }, doc)
       if (!s.placed && l.source && isIdentityPlacement(l.source) && !l.source.clipped) l.source = undefined
-      l.textData = undefined
+      // A text layer's source is the type as set: it stays text at the new placement.
+      if (s.placed || s.decal) l.textData = undefined
       if (!s.placed) markEdited(l)
       continue
     }

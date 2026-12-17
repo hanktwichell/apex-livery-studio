@@ -12,12 +12,16 @@ import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, t
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { guessGame } from '../io/psdImport'
+import { guardTemplate, markTemplate, templateParts } from './templateGuard'
+import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
+import { composeSheet, sheetLayout, today, type SheetOptions } from './approvalSheet'
+import { applyRosterRow, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { describeXf, normDeg, recolorSvg, scaling, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
-import { defaultText, renderText, updateTextLayer } from './text'
+import { defaultText, renderText, setLayerText } from './text'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { sourceFromFile } from '../io/sourceFile'
@@ -71,6 +75,8 @@ export type DialogId =
   | 'svg-colors'
   | 'image-size'
   | 'canvas-size'
+  | 'approval-sheet'
+  | 'roster'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 export type Symmetry = 'off' | 'x' | 'y' | 'xy'
@@ -348,6 +354,8 @@ export class Editor {
     // Logos wrapped on the car but drawn flat when saved are projected again if their car is loaded.
     const wasDirty = doc.dirty
     this.refreshDecals()
+    // The first time an LMU template opens here, its protected parts are locked and noted.
+    if (doc.game === 'lmu' && !doc.templateMarks && templateParts(doc).length) doc.templateMarks = guardTemplate(doc)
     doc.dirty = wasDirty
     // Select the top design layer, as Photoshop selects the top layer.
     this.activeId = null
@@ -486,7 +494,18 @@ export class Editor {
     this.pending3D.region ||= region
     if (this.texTimer !== null) return
     const wait = this.interacting ? Math.max(0, 90 - (performance.now() - this.lastTexUpdate)) : 0
-    this.texTimer = window.setTimeout(() => {
+    this.texTimer = window.setTimeout(() => this.apply3D(), wait)
+  }
+
+  /** Sends pending livery and region changes to the 3D view now. */
+  flush3D(): void {
+    if (this.texTimer === null) return
+    clearTimeout(this.texTimer)
+    this.apply3D()
+  }
+
+  private apply3D(): void {
+    {
       this.texTimer = null
       this.lastTexUpdate = performance.now()
       const { livery: l, region: r } = this.pending3D
@@ -506,7 +525,7 @@ export class Editor {
         if (this.hasRegion) g.drawImage(this.regionCanvas, 0, 0, this.texRegion.width, this.texRegion.height)
         this.viewer?.updateRegion()
       }
-    }, wait)
+    }
   }
 
   attachViewer(v: Viewer | null): void {
@@ -1269,11 +1288,11 @@ export class Editor {
 
   setText(layer: PixelLayer, patch: Partial<TextData>): void {
     if (!layer.textData) return
-    const before = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name }
+    const before = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
     const t = { ...layer.textData, ...patch }
-    updateTextLayer(layer, t)
+    setLayerText(layer, t, this.doc!)
     if (patch.text !== undefined) layer.name = (t.text.split('\n')[0] || 'Text').slice(0, 40)
-    const after = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name }
+    const after = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
     const now = performance.now()
     const c = this.propCoalesce
     if (c && c.layer === layer && c.label === 'Edit Type' && now - c.time < 1500 && this.history.undoLabel === 'Edit Type') {
@@ -2301,9 +2320,84 @@ export class Editor {
     return !!ok
   }
 
+  // ---------------------------------------------------------------- export check
+
+  private coverCache: { key: string; cover: Uint8Array } | null = null
+  private partIds: { doc: LiveryDocument; v: number; ids: Set<number> } | null = null
+
+  /** True for LMU template parts the export check watches (number plates, Levels, carbon, stickers). */
+  isTemplatePart(layer: Layer): boolean {
+    const doc = this.doc
+    if (!doc || doc.game !== 'lmu' || !doc.templateMarks) return false
+    const c = this.partIds
+    if (!c || c.doc !== doc || c.v !== doc.version) this.partIds = { doc, v: doc.version, ids: new Set(templateParts(doc).map((p) => p.layer.id)) }
+    return this.partIds!.ids.has(layer.id)
+  }
+
+  /** What could go wrong in the sim with this export. */
+  exportChecks(opts: { game: 'lmu' | 'iracing'; size: number; snap?: boolean; spec?: boolean }): ExportCheck[] {
+    const doc = this.doc
+    if (!doc) return []
+    this.commitTransform()
+    this.compositeNow()
+    // The built-in demo car only fits the demo template.
+    const fits = !!this.model && (this.demoDoc || this.model.format !== 'built-in')
+    const surf = fits ? this.decalSurface() : null
+    let cover: Uint8Array | null = null
+    if (surf) {
+      const key = `${surf.key}|${doc.width}x${doc.height}`
+      if (this.coverCache?.key !== key) this.coverCache = { key, cover: uvCover(surf.uv, surf.count, doc.width, doc.height, 512) }
+      cover = this.coverCache.cover
+    }
+    let stale = 0
+    for (const { layer } of doc.walk()) if (layer.kind === 'pixel' && layer.source?.decal?.stale && layer.visible) stale++
+    const material = opts.game === 'iracing' ? doc.specRoot() : doc.regionRoot()
+    return runExportChecks({
+      doc,
+      game: opts.game,
+      livery: this.liveryCanvas,
+      region: material && this.hasRegion ? this.regionCanvas : null,
+      size: opts.size,
+      snap: opts.snap ?? true,
+      spec: opts.spec ?? false,
+      cover,
+      coverSize: 512,
+      staleLogos: stale
+    })
+  }
+
+  /** Takes the template parts as they are now as intended. */
+  acceptTemplateChanges(): void {
+    const doc = this.doc
+    if (!doc) return
+    doc.templateMarks = markTemplate(doc)
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.updateTitle()
+    this.toast('The template parts as they are now are kept as the reference.', 'ok')
+    this.emit()
+  }
+
+  /** After a quick export (no dialog): a toast for anything the check warns about. */
+  private warnAfterExport(opts: { game: 'lmu' | 'iracing'; size: number; snap?: boolean; spec?: boolean }): void {
+    const warns = this.exportChecks(opts).filter((c) => c.level === 'warn')
+    if (warns.length) this.toast(`Export check: ${warns[0].text}${warns.length > 1 ? ` (and ${warns.length - 1} more: see the export window)` : ''}`, 'error', 9000)
+  }
+
   lmuDefaultName(): string {
     const n = this.doc?.name ?? 'livery'
     return n.replace(/^template_?/i, '').replace(/[^\w\- ]+/g, '').trim() || 'livery'
+  }
+
+  /** The livery and region map as LMU reads them, from the current composite. */
+  private lmuBytes(size: number, snap: boolean): { livery: Uint8Array; region: Uint8Array | null } {
+    const livery = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 32, opaque: true })
+    let region: Uint8Array | null = null
+    if (this.hasRegion) {
+      const img = canvasRgba(scaledCanvas(this.regionCanvas, size, size))
+      region = writeTga(snap ? quantizeRegion(img) : img, { bits: 32, opaque: true })
+    }
+    return { livery, region }
   }
 
   /** Writes <name>.tga and <name>_region.tga where LMU reads them. */
@@ -2313,14 +2407,7 @@ export class Editor {
     this.commitTransform()
     await this.run('Exporting to LMU...', async () => {
       this.compositeNow()
-      const livery = scaledCanvas(this.liveryCanvas, size, size)
-      const liveryBytes = writeTga(canvasRgba(livery), { bits: 32, opaque: true })
-      let regionBytes: Uint8Array | null = null
-      if (this.hasRegion) {
-        const region = scaledCanvas(this.regionCanvas, size, size)
-        const img = canvasRgba(region)
-        regionBytes = writeTga(snap ? quantizeRegion(img) : img, { bits: 32, opaque: true })
-      }
+      const { livery: liveryBytes, region: regionBytes } = this.lmuBytes(size, snap)
       const res = await window.api.exportLmu({ folder, baseName: name, livery: liveryBytes, region: regionBytes })
       await this.saveAppSettings({ exportFolder: folder, lastExportName: name, exportSize: size as 4096 | 2048, snapRegionColors: snap })
       this.toast(`Exported ${baseName(res.liveryPath)}.tga${res.regionPath ? ` and ${baseName(res.regionPath)}.tga` : ' (no region map in this file)'} at ${fmtTime()}. Press RELOAD in LMU's showroom.`, 'ok', 7000)
@@ -2336,6 +2423,7 @@ export class Editor {
       return
     }
     await this.exportLmu(a.exportFolder, a.lastExportName, a.exportSize ?? 4096, a.snapRegionColors ?? true)
+    this.warnAfterExport({ game: 'lmu', size: a.exportSize ?? 4096, snap: a.snapRegionColors ?? true })
   }
 
   async exportImage(which: 'livery' | 'region' | 'view', format: ImageFormat, size: number, quality: number): Promise<void> {
@@ -2369,6 +2457,180 @@ export class Editor {
     const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
     await window.api.writeFile(path, bytes)
     this.toast('Saved the 3D view', 'ok')
+  }
+
+  /** Renders the car from several sides with the flat livery and a header, and saves it as a PNG. */
+  async exportApprovalSheet(o: SheetOptions, to?: string): Promise<boolean> {
+    const doc = this.doc
+    const v = this.viewer
+    if (!doc) return false
+    if (!v || !v.modelObject) {
+      if (o.views.length) {
+        this.toast('Open the 3D view (2D + 3D or 3D) to render the car.', 'error', 6000)
+        return false
+      }
+    }
+    const name = `${this.lmuDefaultName()}${o.version.trim() ? '_' + o.version.trim().replace(/[^\w.-]+/g, '') : ''}_sheet.png`
+    const path = to ?? (await window.api.saveDialog(name, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined))
+    if (!path) return false
+    let ok = false
+    await this.run('Rendering the approval sheet...', async () => {
+      this.commitTransform()
+      this.compositeNow()
+      this.flush3D()
+      const L = sheetLayout(o)
+      const renders = v && o.views.length ? v.renderViews(o.views, L.tileW, L.tileH) : []
+      const sheet = composeSheet(o, renders, o.texture ? this.liveryCanvas : null, this.app?.background3D ?? '#2a2c31')
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
+      this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- roster
+
+  private rosterRestore: (() => void) | null = null
+  /** The roster row shown in the editor while the roster window is open. */
+  rosterPreviewRow: number | null = null
+
+  rosterFields(): RosterFields | null {
+    return this.doc ? rosterFields(this.doc) : null
+  }
+
+  /** Shows a row's car in 2D and 3D until another row, or none, is picked. */
+  previewRosterRow(r: Roster | null, i: number | null): void {
+    const doc = this.doc
+    if (!doc) return
+    this.rosterRestore?.()
+    this.rosterRestore = null
+    this.rosterPreviewRow = null
+    if (r && i !== null && r.rows[i]) {
+      this.commitTransform()
+      this.rosterRestore = applyRosterRow(doc, r, i)
+      this.rosterPreviewRow = i
+    }
+    this.emit()
+  }
+
+  /** Keeps the table with the file (saved in the PSD). */
+  setRoster(r: Roster | undefined): void {
+    const doc = this.doc
+    if (!doc) return
+    const keep = r && r.rows.length ? r : undefined
+    if (JSON.stringify(keep ?? null) === JSON.stringify(doc.roster ?? null)) return
+    doc.roster = keep
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.emit()
+  }
+
+  /**
+   * One set of files per row: LMU's two TGAs, iRacing's paint and spec map, or a PNG. With a
+   * fleet sheet, also one image of every car from the 3/4 front.
+   */
+  async exportRoster(r: Roster, rows: number[], o: RosterExport, sheetTo?: string): Promise<RosterResult | null> {
+    const doc = this.doc
+    if (!doc) return null
+    this.previewRosterRow(null, null)
+    this.commitTransform()
+    const base = this.lmuDefaultName()
+    const jobs: { i: number; name: string }[] = []
+    const skipped: number[] = []
+    const seen = new Set<string>()
+    for (const i of rows) {
+      let name = o.target === 'iracing' ? iracingRowId(r, i) : lmuRowName(r, i, base)
+      if (!name || (o.target === 'iracing' && seen.has(name))) {
+        skipped.push(i)
+        continue
+      }
+      for (let k = 2, n0 = name; seen.has(name.toLowerCase()); k++) name = `${n0}_${k}`
+      seen.add(name.toLowerCase())
+      jobs.push({ i, name })
+    }
+    if (!jobs.length) {
+      this.toast(o.target === 'iracing' ? 'No row has an iRacing ID (an "id" column, numbers only).' : 'No rows to export.', 'error', 7000)
+      return null
+    }
+    let folder = o.folder
+    if (o.target === 'iracing') {
+      const s = o.iracing!
+      const names = iracingFileNames(s.kind, jobs[0].name)
+      if (names.inCarFolder && !s.carFolder.trim()) {
+        this.toast("Choose the car's paint folder.", 'error', 5000)
+        return null
+      }
+      folder = names.inCarFolder ? joinPath(o.folder, s.carFolder.trim()) : o.folder
+    }
+    if (!folder) {
+      this.toast('Choose a folder to export to.', 'error', 5000)
+      return null
+    }
+    const v = this.viewer?.modelObject ? this.viewer : null
+    let sheetPath: string | null = null
+    if (o.sheet && v) {
+      sheetPath = sheetTo ?? (await window.api.saveDialog(`${base}_roster_sheet.png`, [{ name: 'PNG', extensions: ['png'] }], o.target === 'iracing' ? (this.app?.exportFolder ?? undefined) : folder))
+    }
+    const sheetOpts: SheetOptions = {
+      title: base,
+      subtitle: `${jobs.length} car${jobs.length === 1 ? '' : 's'}  |  ${doc.game === 'iracing' ? 'iRacing' : 'Le Mans Ultimate'}`,
+      version: this.app?.approvalSheet?.version ?? '',
+      designer: this.app?.approvalSheet?.designer ?? '',
+      notes: '',
+      date: today(),
+      views: jobs.map(() => 'front34' as const),
+      texture: false,
+      width: jobs.length > 12 ? 3840 : 1920,
+      height: jobs.length > 12 ? 2160 : 1080
+    }
+    const L = sheetLayout(sheetOpts)
+    const tiles: HTMLCanvasElement[] = []
+    const labels: string[] = []
+    const written: string[] = []
+    const label = `Exporting ${jobs.length} car${jobs.length === 1 ? '' : 's'}...`
+    let done = false
+    await this.run(label, async () => {
+      for (const [n, j] of jobs.entries()) {
+        this.busy = `Exporting car ${n + 1} of ${jobs.length}...`
+        this.emit()
+        await yieldUi()
+        const restore = applyRosterRow(doc, r, j.i)
+        try {
+          this.compositeNow()
+          if (o.target === 'lmu') {
+            const b = this.lmuBytes(o.size, o.snap)
+            const res = await window.api.exportLmu({ folder, baseName: j.name, livery: b.livery, region: b.region })
+            written.push(baseName(res.liveryPath) + '.tga')
+          } else if (o.target === 'iracing') {
+            written.push(...(await this.writeIracingFiles(folder, o.iracing!, j.name)))
+          } else {
+            await window.api.writeFile(joinPath(folder, `${j.name}.png`), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            written.push(`${j.name}.png`)
+          }
+          if (sheetPath && v) {
+            this.flush3D()
+            tiles.push(v.renderViews(['front34'], L.tileW, L.tileH)[0])
+            labels.push(rowLabel(r, j.i))
+          }
+        } finally {
+          restore()
+        }
+      }
+      this.compositeNow()
+      this.flush3D()
+      if (sheetPath && tiles.length) {
+        const sheet = composeSheet(sheetOpts, tiles, null, this.app?.background3D ?? '#2a2c31', labels)
+        await window.api.writeFile(sheetPath, await encodeCanvas(sheet, 'png'))
+      }
+      if (o.target === 'lmu') await this.saveAppSettings({ exportFolder: o.folder, exportSize: o.size as 4096 | 2048, snapRegionColors: o.snap })
+      if (o.target === 'iracing') await this.saveAppSettings({ iracingPaintFolder: o.folder, lastIracingExport: o.iracing! })
+      done = true
+    })
+    if (!done) return null
+    const skip = skipped.length ? ` Skipped row${skipped.length === 1 ? '' : 's'} ${skipped.map((i) => i + 1).join(', ')}: ${o.target === 'iracing' ? 'no iRacing ID, or an ID already used' : 'no name'}.` : ''
+    this.toast(`Exported ${jobs.length} car${jobs.length === 1 ? '' : 's'} (${written.length} files)${sheetPath ? ' and the fleet sheet' : ''} at ${fmtTime()}.${skip}`, skipped.length ? 'error' : 'ok', 9000)
+    return { written, skipped, folder, sheet: sheetPath }
   }
 
   // ---------------------------------------------------------------- follow a file
@@ -3372,6 +3634,27 @@ export class Editor {
     return { kind: last?.kind ?? 'car', carFolder, size: last?.size ?? 2048, spec: last?.spec ?? true }
   }
 
+  /** Writes the paint and spec map from the current composite; returns the file names. */
+  private async writeIracingFiles(folder: string, s: IracingExportSettings, id: string): Promise<string[]> {
+    const names = iracingFileNames(s.kind, id)
+    const paint = scaledCanvas(this.liveryCanvas, s.size, s.size)
+    await window.api.writeFile(joinPath(folder, names.paint), writeTga(canvasRgba(paint), { bits: 24 }))
+    const written = [names.paint]
+    if (s.spec && names.spec) {
+      const spec = createCanvas(s.size, s.size)
+      const g = ctx2d(spec)
+      g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
+      g.fillRect(0, 0, s.size, s.size)
+      if (this.hasRegion && this.doc?.specRoot()) {
+        g.imageSmoothingQuality = 'high'
+        g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
+      }
+      await window.api.writeFile(joinPath(folder, names.spec), writeTga(canvasRgba(spec), { bits: 24 }))
+      written.push(names.spec)
+    }
+    return written
+  }
+
   /** Writes the paint (and spec map) where iRacing reads custom paints. */
   async exportIracing(paintFolder: string, s: IracingExportSettings, id: string): Promise<void> {
     const doc = this.doc
@@ -3384,21 +3667,7 @@ export class Editor {
     const folder = names.inCarFolder ? joinPath(paintFolder, s.carFolder.trim()) : paintFolder
     await this.run('Exporting to iRacing...', async () => {
       this.compositeNow()
-      const paint = scaledCanvas(this.liveryCanvas, s.size, s.size)
-      await window.api.writeFile(joinPath(folder, names.paint), writeTga(canvasRgba(paint), { bits: 24 }))
-      const written = [names.paint]
-      if (s.spec && names.spec) {
-        const spec = createCanvas(s.size, s.size)
-        const g = ctx2d(spec)
-        g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
-        g.fillRect(0, 0, s.size, s.size)
-        if (this.hasRegion && doc.specRoot()) {
-          g.imageSmoothingQuality = 'high'
-          g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
-        }
-        await window.api.writeFile(joinPath(folder, names.spec), writeTga(canvasRgba(spec), { bits: 24 }))
-        written.push(names.spec)
-      }
+      const written = await this.writeIracingFiles(folder, s, cleanId)
       const cars = { ...(this.app?.iracingCarFolders ?? {}) }
       const key = this.iracingCarKey()
       if (names.inCarFolder && key) cars[key] = s.carFolder.trim()
@@ -3426,6 +3695,7 @@ export class Editor {
       return
     }
     await this.exportIracing(folder, s, id)
+    this.warnAfterExport({ game: 'iracing', size: s.size, spec: s.spec })
   }
 
   /** Ctrl+E: export for the game this file is for. */
@@ -3764,6 +4034,13 @@ export class Editor {
         return this.mergeDown()
       case 'screenshot-3d':
         return this.screenshot3D()
+      case 'approval-sheet':
+      case 'roster':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = cmd
+        this.emit()
+        return
     }
     if (typeof cmd === 'string' && cmd.startsWith('filter-')) return this.openFilter(cmd.slice(7))
   }

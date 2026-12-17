@@ -1,5 +1,5 @@
 import { LiveryDocument, createCanvas, ctx2d, ensureFullCanvas, unionRect, intersectRect } from '../doc/document'
-import type { Layer, LayerMask, LayerSource, Rect } from '../doc/types'
+import type { Layer, LayerMask, LayerSource, Rect, TextData } from '../doc/types'
 import type { HistoryEntry } from './history'
 
 // A pixel edit on a layer's pixels or its mask. The canvas is grown to cover the document
@@ -37,6 +37,8 @@ export class PixelEdit {
   private oldMask: LayerMask | null = null
   /** A transformed layer's original: painting bakes the pixels, so it is let go (and back on undo). */
   private oldSource: LayerSource | undefined
+  /** Painting on type makes it pixels, as Photoshop's rasterize does (back on undo). */
+  private oldText: TextData | undefined
 
   constructor(
     readonly doc: LiveryDocument,
@@ -47,6 +49,8 @@ export class PixelEdit {
       if (layer.kind !== 'pixel') throw new Error('Not a pixel layer')
       this.oldSource = layer.source
       layer.source = undefined
+      this.oldText = layer.textData
+      layer.textData = undefined
       this.replaced = ensureFullCanvas(layer, doc)
       this.canvas = layer.canvas
       this.ox = layer.x
@@ -105,6 +109,7 @@ export class PixelEdit {
       layer.y = this.replaced.y
     }
     if (layer.kind === 'pixel' && this.oldSource) layer.source = this.oldSource
+    if (layer.kind === 'pixel' && this.oldText) layer.textData = this.oldText
     if (this.oldMask) layer.mask = this.oldMask
   }
 
@@ -121,6 +126,7 @@ export class PixelEdit {
     const replaced = this.replaced
     const oldMask = this.oldMask
     const oldSource = this.oldSource
+    const oldText = this.oldText
     const newCanvas = this.canvas
     const newMask = layer.mask
     const pos = which === 'pixels' && layer.kind === 'pixel' ? { x: layer.x, y: layer.y } : null
@@ -145,6 +151,7 @@ export class PixelEdit {
         }
         if (oldMask) layer.mask = oldMask
         if (oldSource && layer.kind === 'pixel') layer.source = oldSource
+        if (oldText && layer.kind === 'pixel') layer.textData = oldText
         notify()
       },
       redo: () => {
@@ -156,6 +163,7 @@ export class PixelEdit {
         }
         if (oldMask) layer.mask = newMask
         if (oldSource && layer.kind === 'pixel') layer.source = undefined
+        if (oldText && layer.kind === 'pixel') layer.textData = undefined
         notify()
       }
     }

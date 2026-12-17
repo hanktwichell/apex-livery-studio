@@ -1,5 +1,7 @@
-import { createCanvas, ctx2d } from '../doc/document'
+import { createCanvas, ctx2d, type LiveryDocument } from '../doc/document'
 import type { PixelLayer, TextData } from '../doc/types'
+import { xfMatrix } from './layerSource'
+import { renderInto } from './transform'
 
 // Text layers: the text's settings are kept on the layer and its canvas is redrawn from them.
 
@@ -72,4 +74,34 @@ export function updateTextLayer(layer: PixelLayer, t: TextData): void {
   layer.textData = t
   layer.canvas = c
   layer.x = Math.round(t.align === 'center' ? anchorX - c.width / 2 : t.align === 'right' ? anchorX - c.width : anchorX)
+}
+
+/**
+ * Sets a moved, turned or scaled text layer's type again at the same placement: the side the
+ * text is aligned to stays where it was (the top for added lines). On the car, the middle stays.
+ */
+export function updatePlacedText(layer: PixelLayer, t: TextData, doc: LiveryDocument): void {
+  const s = layer.source!
+  const img = renderText(t)
+  let xf = s.xf
+  let decal = s.decal
+  if (decal) {
+    decal = { ...decal, width: (decal.width * img.width) / s.width, height: (decal.height * img.height) / s.height }
+  } else {
+    const dw = img.width - s.width
+    const dh = img.height - s.height
+    const ax = t.align === 'center' ? 0 : t.align === 'right' ? -dw / 2 : dw / 2
+    const m = xfMatrix(s.xf, s.width, s.height)
+    const p0 = m.transformPoint(new DOMPoint(0, 0))
+    const p1 = m.transformPoint(new DOMPoint(ax, dh / 2))
+    xf = { ...s.xf, tx: s.xf.tx + p1.x - p0.x, ty: s.xf.ty + p1.y - p0.y }
+  }
+  layer.textData = t
+  renderInto(layer, { ...s, image: img, width: img.width, height: img.height, xf, ...(decal ? { decal } : {}) }, doc)
+}
+
+/** Sets a text layer's type, wherever and however it is placed. */
+export function setLayerText(layer: PixelLayer, t: TextData, doc: LiveryDocument): void {
+  if (layer.source && !layer.source.placed) updatePlacedText(layer, t, doc)
+  else updateTextLayer(layer, t)
 }

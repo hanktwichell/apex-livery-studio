@@ -531,6 +531,52 @@ export class Viewer {
   }
 
   /** Renders at the given size and returns a PNG data URL. */
+  /** Renders the car from each preset view at width x height; the user's camera is left as it was. */
+  renderViews(views: CameraView[], width: number, height: number): HTMLCanvasElement[] {
+    const oldSize = this.renderer.getSize(new THREE.Vector2())
+    const oldRatio = this.renderer.getPixelRatio()
+    const oldAspect = this.camera.aspect
+    const oldPos = this.camera.position.clone()
+    const oldTarget = this.controls.target.clone()
+    const oldPreset = this.presetView
+    // The paint cursor and the region map preview stay out of the renders.
+    const u = liveryUniforms(this.liveryMaterial)
+    const oldRegion = u.showRegion.value
+    const oldCursor = u.cursorOn.value
+    u.showRegion.value = 0
+    u.cursorOn.value = 0
+    const out: HTMLCanvasElement[] = []
+    try {
+      this.renderer.setPixelRatio(1)
+      this.renderer.setSize(width, height, false)
+      this.camera.aspect = width / height
+      this.camera.updateProjectionMatrix()
+      for (const view of views) {
+        this.setView(view)
+        this.camera.updateMatrixWorld()
+        this.renderer.render(this.scene, this.camera)
+        const c = document.createElement('canvas')
+        c.width = width
+        c.height = height
+        c.getContext('2d')!.drawImage(this.renderer.domElement, 0, 0)
+        out.push(c)
+      }
+    } finally {
+      this.renderer.setPixelRatio(oldRatio)
+      this.renderer.setSize(oldSize.x, oldSize.y, false)
+      this.camera.aspect = oldAspect
+      this.camera.updateProjectionMatrix()
+      this.camera.position.copy(oldPos)
+      this.controls.target.copy(oldTarget)
+      this.controls.update()
+      this.presetView = oldPreset
+      u.showRegion.value = oldRegion
+      u.cursorOn.value = oldCursor
+      this.requestRender()
+    }
+    return out
+  }
+
   screenshot(width = 2560, height = 1440): string {
     const oldSize = this.renderer.getSize(new THREE.Vector2())
     const oldRatio = this.renderer.getPixelRatio()

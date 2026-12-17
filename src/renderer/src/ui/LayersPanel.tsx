@@ -154,6 +154,11 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       {layer.role === 'spec' && <span className="badge spec">Spec map</span>}
       {layer.role === 'guide' && <span className="badge guide">Wire</span>}
       {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
+      {editor.isTemplatePart(layer) && (
+        <span className="badge guide" title="Part of LMU's template. LMU's livery guide says the number plates, the Levels layer and the carbon areas must not change. The export check says if it has.">
+          Template
+        </span>
+      )}
       {!layer.role && role === undefined && layer.kind === 'pixel' && (layer as PixelLayer).textData && <span className="badge">T</span>}
       {layer.kind === 'pixel' && (layer as PixelLayer).source?.decal && (
         <span className="badge logo" title="Wrapped to the car's shape">

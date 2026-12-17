@@ -1,7 +1,27 @@
-import type { Decal } from '../doc/types'
+import type { Decal, TextData, XForm } from '../doc/types'
+import type { TemplateMarks } from '../editor/templateGuard'
+import type { Roster } from '../editor/roster'
 
-// Logos wrapped on the car keep their 3D anchor in the PSD's XMP metadata, keyed by smart
-// object. Photoshop keeps XMP it doesn't know; the layer's pixels already hold the result.
+// The app's own data in the PSD's XMP metadata: logos wrapped on the car keep their 3D anchor,
+// keyed by smart object, and a template keeps the state its protected layers had when it was
+// first opened. Text made here keeps its type (by layer id) so it can be edited again, and the
+// roster table is kept with the file. Photoshop keeps XMP it doesn't know; the layers' pixels
+// already hold the result.
+
+/** A text layer's type, its placement when moved or turned, and its box when saved. */
+export interface SavedText {
+  t: TextData
+  xf?: XForm
+  decal?: Decal
+  box: [number, number, number, number]
+}
+
+export interface AppXmp {
+  decals: Record<string, Decal>
+  template?: TemplateMarks
+  texts?: Record<string, SavedText>
+  roster?: Roster
+}
 
 const NS = 'https://github.com/hanktwichell/le-mans-ultimate-paint-booth/ns/1.0/'
 const BLOCK = /<rdf:Description[^>]*xmlns:lmupb="[^"]*"[^>]*>[\s\S]*?<\/rdf:Description>\s*/g
@@ -20,22 +40,36 @@ function decode(b64: string): string {
   return new TextDecoder().decode(bytes)
 }
 
-/** The XMP with the decals written in (or taken out when there are none). */
-export function writeDecals(xmp: string | undefined, decals: Record<string, Decal>): string | undefined {
+/** The XMP with the app's data written in (or taken out when there is none). */
+export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | undefined {
   const clean = xmp?.replace(BLOCK, '')
-  if (!Object.keys(decals).length) return clean
-  const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}"><lmupb:decals>${encode(JSON.stringify(decals))}</lmupb:decals></rdf:Description>`
+  const parts: string[] = []
+  if (Object.keys(data.decals).length) parts.push(`<lmupb:decals>${encode(JSON.stringify(data.decals))}</lmupb:decals>`)
+  if (data.template) parts.push(`<lmupb:template>${encode(JSON.stringify(data.template))}</lmupb:template>`)
+  if (data.texts && Object.keys(data.texts).length) parts.push(`<lmupb:texts>${encode(JSON.stringify(data.texts))}</lmupb:texts>`)
+  if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
+  if (!parts.length) return clean
+  const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
   if (clean && clean.includes('</rdf:RDF>')) return clean.replace('</rdf:RDF>', `${block}</rdf:RDF>`)
   return `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${block}</rdf:RDF></x:xmpmeta><?xpacket end="w"?>`
 }
 
-export function readDecals(xmp: string | undefined): Record<string, Decal> {
-  const m = xmp?.match(/<lmupb:decals>([^<]*)<\/lmupb:decals>/)
-  if (!m) return {}
+function readField<T>(xmp: string | undefined, name: string): T | undefined {
+  const m = xmp?.match(new RegExp(`<lmupb:${name}>([^<]*)</lmupb:${name}>`))
+  if (!m) return undefined
   try {
-    const v = JSON.parse(decode(m[1])) as Record<string, Decal>
-    return v && typeof v === 'object' ? v : {}
+    const v = JSON.parse(decode(m[1])) as T
+    return v && typeof v === 'object' ? v : undefined
   } catch {
-    return {}
+    return undefined
+  }
+}
+
+export function readAppXmp(xmp: string | undefined): AppXmp {
+  return {
+    decals: readField<Record<string, Decal>>(xmp, 'decals') ?? {},
+    template: readField<TemplateMarks>(xmp, 'template'),
+    texts: readField<Record<string, SavedText>>(xmp, 'texts'),
+    roster: readField<Roster>(xmp, 'roster')
   }
 }

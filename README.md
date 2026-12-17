@@ -120,6 +120,38 @@ The region map tells LMU which finish each area gets:
 
 The app reads the template's **Region** group as the region map. The **Materials** tab sets which finish each colour previews with in 3D (gloss, metallic, flake, satin, matte, chrome, brushed metal, carbon, vinyl, sticker); the real finish is still picked in LMU. **Show region map** (Ctrl+R) shows the map in 2D and on the car. On export the region map is snapped to the five pure colours, as LMU expects.
 
+## Before you export
+
+The LMU and iRacing export windows list what to look at before the files go out:
+
+- Transparent areas on the car. Transparent paint exports as black in the sim, and the check counts only the parts of the texture the car uses.
+- LMU: no Region group, or a region map with colours between the five LMU reads. Snapping fixes the second.
+- LMU: changes to the template's own parts (see below).
+- Logos wrapped on the car that need wrapping again.
+- Where others see the paint: iRacing's 2048 paint textures and Shader Quality settings, Trading Paints; LMU's driver line-up and RaceControl Pro.
+
+Ctrl+E exports without the window. When the check finds something, a message after the export says what.
+
+## Template parts
+
+LMU's guide says the number plates, the Levels layer and the carbon areas must not be changed. When an LMU template opens, those layers (and the class stickers, car stickers and display panel position) are locked and marked **Template** in the Layers panel. The export window says if one has been moved, hidden, deleted or painted on since. If that was on purpose, **The changes are intended** takes the current state as the new reference. The reference is saved in the .psd.
+
+## Approval sheet
+
+**File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version goes up by one each time (v3, then v4), and the designer and views are remembered.
+
+## Roster sets
+
+One design, a whole grid of cars:
+
+1. Make a text layer with the Type tool and type `{number}`, `{name}` or any other field in curly brackets. The text can be moved, turned and scaled and stays editable.
+2. For sponsors, make a group named `{sponsor}` with one layer per sponsor inside it, each named after the sponsor.
+3. **File > Export Roster Set**. Paste the table from a spreadsheet, or open a .csv. The first line names the columns: `number`, `name`, `sponsor` and so on. Add a `file` column for LMU file names, or an `id` column with each driver's iRacing customer ID.
+4. Click a row to see that car in 2D and 3D. Nothing in the file changes.
+5. Export: two TGAs per car for LMU, paint and spec map per ID for iRacing, or a PNG per car. **Fleet sheet** also saves one image of every car from the 3/4 front.
+
+The table is saved in the .psd with the design. Rows without an iRacing ID are skipped and listed.
+
 ## Working with Photoshop
 
 If you'd rather keep painting in Photoshop, the app can follow it:
@@ -175,11 +207,12 @@ On macOS use Cmd where this page says Ctrl.
 | .png, .jpg, .webp | Yes | Yes (File > Export Livery Image, or Export Image in image mode) |
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
-| 3D view | | .png screenshot, 3840 x 2160 |
+| 3D view | | .png screenshot, 3840 x 2160; approval sheet .png |
+| .csv, .tsv | Roster table | |
 
 ## Limits of the beta
 
-- Text layers from Photoshop show as they were rendered; editing their text needs Photoshop. Text added in this app stays editable here.
+- Text layers from Photoshop show as they were rendered; editing their text needs Photoshop, and roster fields work only in text made here. Text added in this app stays editable here, after a save and reopen too, unless Photoshop changed its size. Painting on a text layer turns it into pixels (undo brings the text back).
 - Smart objects whose file is an SVG, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (an .ai or .pdf inside, warped or filtered ones) keep their rendered pixels. Vector shapes are kept as long as their layer isn't painted on.
 - SVG logos are drawn by the app's Chromium engine, as a browser draws an SVG used as an image: it can't load linked files or web fonts. Text in an SVG uses the fonts installed on the machine, so convert text to outlines in Illustrator or Inkscape before sharing a logo.
 - Layer effects supported: Color Overlay, Stroke, Gradient Overlay, Pattern Overlay, Drop Shadow. Others are kept in the file but not drawn.

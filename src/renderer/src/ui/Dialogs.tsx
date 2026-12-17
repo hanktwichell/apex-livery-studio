@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { joinPath, type ImageFormat } from '../io/files'
 import { useEditor } from './useEditor'
-import { ExtraDialogs, TemplateGallery } from './DialogsExtra'
+import { ExportChecks, ExtraDialogs, TemplateGallery } from './DialogsExtra'
 import { ImageDialogs } from './DialogsImage'
 import type { Game } from '../../../shared/ipc'
 
@@ -110,10 +110,10 @@ function ExportLmuDialog() {
           Snap to pure black, red, green, blue and white
         </label>
       </div>
-      {!editor.hasRegion && <p className="small">This file has no Region group, so only the livery TGA is written. LMU then treats the whole car as base paint.</p>}
       <p className="small">
         In LMU's showroom, apply the livery to the car once, then press RELOAD after each export to see the change. Keep the same file name to overwrite it each time.
       </p>
+      <ExportChecks game="lmu" size={size} snap={snap} />
     </Modal>
   )
 }

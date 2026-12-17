@@ -3,7 +3,7 @@ import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { Layer, LayerMask, PixelLayer } from '../doc/types'
 import { corners, gridXf } from '../editor/layerSource'
 import { sourceFileData } from './sourceFile'
-import { writeDecals } from './decalXmp'
+import { writeAppXmp, type SavedText } from './decalXmp'
 import type { Decal } from '../doc/types'
 
 // Saves the document as a layered PSD that Photoshop opens with the same layers, masks,
@@ -39,6 +39,9 @@ function uuid(): string {
 
 /** 3D anchors of the logos wrapped on the car, by smart object id, gathered while writing. */
 let decals: Record<string, Decal> = {}
+/** Text layers' type by layer id, and the next id free for one. */
+let texts: Record<string, SavedText> = {}
+let nextTextId = 1
 
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
 function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<string, LinkedFile>): PlacedLayer {
@@ -132,6 +135,12 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
       }
       if (l.source?.placed) out.placedLayer = smartObject(l, extra.placedLayer as PlacedLayer | undefined, files)
       else if (l.source) delete out.placedLayer
+      if (l.textData && !l.source?.placed) {
+        // An id no other layer has, so the type finds its layer again when the file opens.
+        out.id = nextTextId++
+        const s = l.source
+        texts[out.id] = { t: l.textData, ...(s ? { xf: { ...s.xf } } : {}), ...(s?.decal ? { decal: { ...s.decal } } : {}), box: [l.x, l.y, l.canvas.width, l.canvas.height] }
+      }
       break
     case 'fill': {
       // Photoshop draws fill layers from their colour, but other programs read the
@@ -172,8 +181,16 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   const files = new Map<string, LinkedFile>()
   for (const f of (doc.extras.linkedFiles ?? []) as LinkedFile[]) files.set(f.id, f)
   decals = {}
+  texts = {}
+  let maxId = 0
+  for (const { layer } of doc.walk()) {
+    const id = layer.psdExtra?.id
+    if (typeof id === 'number' && id > maxId) maxId = id
+  }
+  nextTextId = maxId + 1
   psd.children = doc.root.children.map((c) => convertLayer(c, doc, files))
-  const xmp = writeDecals(res.xmpMetadata as string | undefined, decals)
+  const xmp = writeAppXmp(res.xmpMetadata as string | undefined, { decals, template: doc.templateMarks, texts, roster: doc.roster })
+  texts = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata
   decals = {}

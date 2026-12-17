@@ -50,6 +50,8 @@ function buildMenu(): void {
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
+        item('Export Approval Sheet...', 'approval-sheet'),
+        item('Export Roster Set...', 'roster'),
         { type: 'separator' },
         item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
         item('Stop Following', 'stop-follow'),
@@ -318,6 +320,8 @@ function filtersFor(kind: string): FileFilter[] {
       return [{ name: 'Templates', extensions: ['psd', 'psb', 'tga', 'png'] }]
     case 'psd':
       return [{ name: 'Photoshop', extensions: ['psd'] }]
+    case 'table':
+      return [{ name: 'Tables', extensions: ['csv', 'tsv', 'txt'] }]
     default:
       return []
   }

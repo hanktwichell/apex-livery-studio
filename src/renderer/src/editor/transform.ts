@@ -178,6 +178,11 @@ export class TransformSession {
       this.source = layer.source
       this.fresh = false
       this.empty = false
+    } else if (layer.textData) {
+      // Type keeps its whole box, so it can be set again at the same placement.
+      this.source = rasterSource(layer.canvas, layer.name, false, undefined, identityXf(layer.canvas.width, layer.canvas.height, layer.x, layer.y))
+      this.fresh = true
+      this.empty = false
     } else {
       // Every pixel with any alpha belongs to the original.
       const b = alphaBounds(layer.canvas, 0)
@@ -295,8 +300,8 @@ export class TransformSession {
   }
 
   private updateText(): void {
-    const move = sameShape(this.xf, this.xf0) && Number.isInteger(this.xf.tx - this.xf0.tx) && Number.isInteger(this.xf.ty - this.xf0.ty)
-    this.layer.textData = move ? this.orig.textData : undefined
+    // The source is the text as set, so the type stays editable at any placement.
+    this.layer.textData = this.orig.textData
   }
 
   private updateMask(): void {

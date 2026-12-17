@@ -55,6 +55,16 @@ export interface AppSettings {
   smartGuides: boolean
   /** Lines between pixels when zoomed in to 800% and more. */
   pixelGrid: boolean
+  /** The approval sheet's last settings. */
+  approvalSheet?: ApprovalSheetSettings
+}
+
+export interface ApprovalSheetSettings {
+  designer: string
+  version: string
+  views: string[]
+  texture: boolean
+  height: 1080 | 2160
 }
 
 /** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
@@ -163,6 +173,8 @@ export type MenuCommand =
   | 'new-group'
   | 'merge-down'
   | 'screenshot-3d'
+  | 'approval-sheet'
+  | 'roster'
   | 'cut'
   | 'copy'
   | 'copy-merged'

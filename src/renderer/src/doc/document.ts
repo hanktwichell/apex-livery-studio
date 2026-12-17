@@ -1,3 +1,5 @@
+import type { TemplateMarks } from '../editor/templateGuard'
+import type { Roster } from '../editor/roster'
 import type { GroupLayer, Layer, LayerRole, PixelLayer, FillLayer, Rect } from './types'
 
 let nextId = 1
@@ -54,6 +56,10 @@ export class LiveryDocument {
   dirty = false
   /** Which sim the livery is for: decides the material map (region or spec) and the export. */
   game: Game = 'lmu'
+  /** LMU's protected template layers as they were when the template first opened here. */
+  templateMarks?: TemplateMarks
+  /** Numbers, names and sponsors for a set of cars made from this design (File > Export Roster Set). */
+  roster?: Roster
   private listeners = new Set<(kind: ChangeKind) => void>()
 
   constructor(

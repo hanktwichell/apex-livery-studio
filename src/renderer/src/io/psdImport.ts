@@ -4,7 +4,9 @@ import type { Layer, LayerMask, LayerRole, GroupLayer } from '../doc/types'
 import type { WorkerLayerPixels } from './psdWorker'
 import PsdWorker from './psdWorker?worker'
 import { placedSource } from './sourceFile'
-import { readDecals } from './decalXmp'
+import { readAppXmp } from './decalXmp'
+import { renderText } from '../editor/text'
+import { rasterSource } from '../editor/layerSource'
 
 /** ag-psd fields the app manages itself; everything else is kept for saving. */
 const MANAGED = new Set([
@@ -210,7 +212,27 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   markUnnamedWire(doc.root.children)
   // Smart objects whose files can be drawn here keep their original: transforms stay lossless.
   const jobs: Promise<void>[] = []
-  const decals = readDecals(psd.imageResources?.xmpMetadata)
+  const app = readAppXmp(psd.imageResources?.xmpMetadata)
+  const decals = app.decals
+  doc.templateMarks = app.template
+  doc.roster = app.roster
+  // Type set here: text again where the layer is still the size it was saved at.
+  for (const { layer } of doc.walk()) {
+    const id = layer.psdExtra?.id
+    const st = layer.kind === 'pixel' && typeof id === 'number' ? app.texts?.[id] : undefined
+    if (!st || layer.kind !== 'pixel' || layer.psdExtra?.placedLayer) continue
+    const [bx, by, bw, bh] = st.box
+    if (layer.canvas.width !== bw || layer.canvas.height !== bh) continue
+    layer.textData = st.t
+    if (st.xf) {
+      // Moved in Photoshop by whole pixels: the placement moves with it.
+      const dx = layer.x - bx
+      const dy = layer.y - by
+      const img = renderText(st.t)
+      const xf = { ...st.xf, tx: st.xf.tx + dx, ty: st.xf.ty + dy }
+      layer.source = { ...rasterSource(img, layer.name, false, undefined, xf), ...(st.decal ? { decal: dx || dy ? { ...st.decal, stale: true } : st.decal } : {}) }
+    }
+  }
   for (const { layer } of doc.walk()) {
     const pl = layer.kind === 'pixel' ? (layer.psdExtra?.placedLayer as PlacedLayer | undefined) : undefined
     if (layer.kind !== 'pixel' || !pl) continue
