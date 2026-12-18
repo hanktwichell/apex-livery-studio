@@ -1,0 +1,168 @@
+[
+ {
+  "brand": "Red Bull Racing",
+  "source": "https://teamcolorcodes.com/red-bull-racing-color-codes/",
+  "colors": [
+   {
+    "name": "Red",
+    "hex": "#E30118"
+   },
+   {
+    "name": "Yellow",
+    "hex": "#FDD900"
+   },
+   {
+    "name": "Silver",
+    "hex": "#C0BFBF"
+   }
+  ]
+ },
+ {
+  "brand": "Scuderia Ferrari",
+  "source": "https://teamcolorcodes.com/scuderia-ferrari-color-codes/",
+  "colors": [
+   {
+    "name": "Yellow",
+    "hex": "#FFF200"
+   },
+   {
+    "name": "Black",
+    "hex": "#000000"
+   },
+   {
+    "name": "White",
+    "hex": "#FFFFFF"
+   },
+   {
+    "name": "Green",
+    "hex": "#00A551"
+   }
+  ]
+ },
+ {
+  "brand": "Williams Racing",
+  "source": "https://teamcolorcodes.com/williams-racing-color-codes/",
+  "colors": [
+   {
+    "name": "Sky Blue",
+    "hex": "#00A0DE"
+   },
+   {
+    "name": "Black",
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Aston Martin F1",
+  "source": "https://teamcolorcodes.com/aston-martin-f1-team-color-codes/",
+  "colors": [
+   {
+    "name": "Dark Green",
+    "hex": "#002420"
+   },
+   {
+    "name": "White",
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "bp",
+  "source": "https://www.designpieces.com/palette/bp-color-palette-hex-and-rgb/",
+  "colors": [
+   {
+    "name": "Green",
+    "hex": "#00A650"
+   },
+   {
+    "name": "Light Green",
+    "hex": "#80C242"
+   },
+   {
+    "name": "Yellow",
+    "hex": "#FFD903"
+   },
+   {
+    "name": "White",
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Suzuki",
+  "source": "https://www.brandcolorcode.com/suzuki",
+  "colors": [
+   {
+    "name": "Suzuki Red",
+    "hex": "#E20A17"
+   },
+   {
+    "name": "Suzuki Blue",
+    "hex": "#003399"
+   }
+  ]
+ },
+ {
+  "brand": "Bridgestone",
+  "source": "https://www.brandcolorcode.com/bridgestone",
+  "colors": [
+   {
+    "name": "Black",
+    "hex": "#000000"
+   },
+   {
+    "name": "Red",
+    "hex": "#E60012"
+   }
+  ]
+ },
+ {
+  "brand": "Bosch",
+  "source": "https://www.brandcolorcode.com/bosch",
+  "colors": [
+   {
+    "name": "Black",
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Lamborghini",
+  "source": "https://www.brandcolorcode.com/lamborghini",
+  "colors": [
+   {
+    "name": "Black",
+    "hex": "#000000"
+   },
+   {
+    "name": "Gold",
+    "hex": "#D8A016"
+   }
+  ]
+ },
+ {
+  "brand": "Škoda",
+  "source": "https://www.brandcolorcode.com/skoda",
+  "colors": [
+   {
+    "name": "Emerald Green",
+    "hex": "#0E3A2F"
+   },
+   {
+    "name": "Electric Green",
+    "hex": "#78FAAE"
+   }
+  ]
+ },
+ {
+  "brand": "Mitsubishi",
+  "source": "https://www.brandcolorcode.com/mitsubishi",
+  "colors": [
+   {
+    "name": "Red",
+    "hex": "#E60012"
+   }
+  ]
+ }
+]
