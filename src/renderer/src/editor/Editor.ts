@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, AppSettings, LibraryLogo, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -20,7 +20,7 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { cleanGroups, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
+import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
@@ -35,7 +35,8 @@ import { runLinkTool } from './aiLivery'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
-import { sourceFromFile } from '../io/sourceFile'
+import { sourceFileData, sourceFromFile } from '../io/sourceFile'
+import { extForType } from './logoLibrary'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
@@ -119,6 +120,7 @@ export type DialogId =
   | 'update-template'
   | 'prompt'
   | 'brand-colors'
+  | 'logo-library'
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
@@ -278,6 +280,10 @@ export class Editor {
   /** The name prompt that is open (Swatch Name, Group Name). */
   promptState: { title: string; label: string; value: string; resolve: (v: string | null) => void } | null = null
   private libraryCache: { src: unknown; groups: SwatchGroup[] } | null = null
+  /** Saved logos (see openLogoLibrary); null until first read. */
+  logoLibrary: LibraryLogo[] | null = null
+  /** The company open in the logo and palette library. */
+  libraryCompany: string | null = null
   /** Clone stamp: where Alt+click set the source, and the offset once painting starts. */
   cloneSource: { x: number; y: number } | null = null
   cloneOffset: { dx: number; dy: number } | null = null
@@ -2054,6 +2060,8 @@ export class Editor {
   /** Asks for a name in a small dialog; null when it is canceled. */
   prompt(title: string, label: string, value: string): Promise<string | null> {
     this.promptState?.resolve(null)
+    // The dialog the prompt was opened from comes back after it.
+    const back = this.dialog === 'prompt' ? null : this.dialog
     return new Promise((resolve) => {
       this.promptState = {
         title,
@@ -2061,7 +2069,7 @@ export class Editor {
         value,
         resolve: (v) => {
           this.promptState = null
-          if (this.dialog === 'prompt') this.dialog = null
+          if (this.dialog === 'prompt') this.dialog = back
           this.emit()
           resolve(v)
         }
@@ -2206,7 +2214,7 @@ export class Editor {
       if (!b) continue
       const colors = brandSwatches(b)
       const i = groups.findIndex((g) => g.name === b.name)
-      if (i < 0) groups.push({ id: newSwatchId(), name: b.name, colors })
+      if (i < 0) groups.push({ id: newSwatchId(), name: b.name, colors, company: b.name })
       else {
         const g = withColors(groups[i], colors)
         if (g.colors.length === groups[i].colors.length) {
@@ -2269,6 +2277,224 @@ export class Editor {
     if (!path) return
     const ok = await window.api.writeFile(path, swatchBytes(path, g))
     this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
+  }
+
+  // ---------------------------------------------------------------- logo and palette library
+
+  async openLogoLibrary(company?: string): Promise<void> {
+    if (company) this.libraryCompany = company
+    this.dialog = 'logo-library'
+    this.emit()
+    await this.refreshLogos()
+  }
+
+  async refreshLogos(): Promise<LibraryLogo[]> {
+    try {
+      this.logoLibrary = await window.api.listLogos()
+    } catch {
+      this.logoLibrary = this.logoLibrary ?? []
+    }
+    this.emit()
+    return this.logoLibrary
+  }
+
+  /** Places a saved logo in the open file, named after its company and variant. */
+  async placeLibraryLogo(logo: LibraryLogo): Promise<void> {
+    if (!this.doc) {
+      this.toast('Open a file to place a logo in.', 'info', 2500)
+      return
+    }
+    const name = logo.variant && logo.variant !== logo.company ? `${logo.company} ${logo.variant}` : logo.company
+    await this.run(`Placing ${name}...`, async () => {
+      const f = await window.api.readFile(logo.path)
+      const src = await sourceFromFile(`${logo.variant}.${logo.ext}`, f.data, { pdf: { long: (w, h) => Math.ceil(this.placeScale(w, h, 'pdf') * Math.max(w, h) * 1.25) } })
+      if (this.dialog === 'logo-library') this.dialog = null
+      this.placeSource(src, name)
+    })
+  }
+
+  /** Asks for logo files and copies them into a company's folder. */
+  async importLibraryLogos(company: string): Promise<number> {
+    const added = await window.api.importLogos(company)
+    if (added.length) {
+      this.libraryCompany = added[0].company
+      await this.refreshLogos()
+      this.toast(`${added.length} logo${added.length > 1 ? 's' : ''} added to ${added[0].company}.`, 'ok', 2500)
+    }
+    return added.length
+  }
+
+  /** The active logo layer's original file (or its pixels as PNG) saved as a variant of a company. */
+  async saveLayerLogo(company: string, variant?: string): Promise<LibraryLogo | null> {
+    const l = this.activeLayer
+    if (!l || l.kind !== 'pixel') {
+      this.toast('Select a logo layer to save.', 'info', 2500)
+      return null
+    }
+    let data: Uint8Array
+    let ext: string
+    if (l.source) {
+      const f = sourceFileData(l.source)
+      data = f.data
+      ext = extForType(f.type, l.source.fileName)
+    } else {
+      // The layer's own pixels, cut to what shows.
+      const b = alphaBounds(l.canvas, 1)
+      if (!b || b.w < 1 || b.h < 1) {
+        this.toast(`"${l.name}" is empty.`, 'info', 2500)
+        return null
+      }
+      const c = createCanvas(b.w, b.h)
+      c.getContext('2d')!.drawImage(l.canvas, -b.x, -b.y)
+      data = await encodeCanvas(c, 'png')
+      ext = 'png'
+    }
+    const name = (variant ?? l.name.replace(/\.(svg|png|pdf|ai|jpe?g|webp|gif|bmp|psd)$/i, '')).trim() || 'Logo'
+    try {
+      const saved = await window.api.saveLogo(company, name, ext, data)
+      this.libraryCompany = saved.company
+      await this.refreshLogos()
+      this.toast(`Saved ${saved.variant} to ${saved.company}.`, 'ok', 2500)
+      return saved
+    } catch (err) {
+      this.toast(`Could not save the logo: ${(err as Error).message}`, 'error')
+      return null
+    }
+  }
+
+  async renameLibraryLogo(logo: LibraryLogo, company: string, variant: string): Promise<void> {
+    const moved = await window.api.moveLogo(logo.path, company, variant)
+    if (!moved) {
+      this.toast('Could not move the logo.', 'error')
+      return
+    }
+    this.libraryCompany = moved.company
+    await this.refreshLogos()
+  }
+
+  async removeLibraryLogo(logo: LibraryLogo): Promise<void> {
+    if (await window.api.removeLogo(logo.path)) {
+      await this.refreshLogos()
+      this.toast(`${logo.variant} moved to the trash.`, 'ok', 2500)
+    }
+  }
+
+  /** Renames a company: its logo folder and the palettes tied to it. */
+  async renameLibraryCompany(from: string, to: string): Promise<void> {
+    const name = to.trim().slice(0, 80)
+    if (!name || name === from) return
+    await window.api.renameLogoCompany(from, name)
+    const groups = this.swatchLibrary
+    if (groups.some((g) => g.company === from)) this.setSwatchGroups('library', groups.map((g) => (g.company === from ? { ...g, company: name } : g)), 'Rename Company')
+    this.libraryCompany = name
+    await this.refreshLogos()
+  }
+
+  /** A logo pack (.zip or folder): its logos copied into the library, its palette files added as palettes. */
+  async importLogoPack(folder = false): Promise<void> {
+    const res = await window.api.importLogoPack(folder)
+    if (!res) return
+    let palettes = 0
+    const add: SwatchGroup[] = []
+    for (const p of res.palettes) {
+      try {
+        const groups = cleanGroups(readSwatchFile(p.file, p.data)).filter((g) => g.colors.length)
+        for (const g of groups) {
+          const name = groups.length === 1 ? p.name : g.name
+          if (this.swatchLibrary.some((h) => h.company === p.company && h.name === name)) continue
+          add.push({ ...g, name, company: p.company })
+          palettes++
+        }
+      } catch {
+        /* not a palette */
+      }
+    }
+    if (add.length) this.setSwatchGroups('library', [...this.swatchLibrary, ...add], 'Import Logo Pack')
+    if (res.companies.length === 1) this.libraryCompany = res.companies[0]
+    await this.refreshLogos()
+    const parts = [`${res.logos} logo${res.logos === 1 ? '' : 's'}`]
+    if (palettes) parts.push(`${palettes} palette${palettes === 1 ? '' : 's'}`)
+    const tail = res.skipped ? ` ${res.skipped} already in the library.` : ''
+    if (!res.logos && !palettes && !res.skipped) this.toast('No logos or palettes found. A pack has a folder per company with the logo files in it.', 'info', 5000)
+    else if (!res.logos && !palettes) this.toast(`Nothing new: the ${res.skipped} logo${res.skipped === 1 ? ' is' : 's are'} already in the library.`, 'info', 3000)
+    else this.toast(`Added ${parts.join(' and ')} for ${res.companies.length} compan${res.companies.length === 1 ? 'y' : 'ies'}.${tail}`, 'ok', 4000)
+  }
+
+  /** Swatch files (.ase, .aco, .gpl) as palettes of a company, in the library. */
+  async importCompanyPalette(company: string): Promise<void> {
+    const f = await window.api.openFile('swatches')
+    if (!f) return
+    let groups: SwatchGroup[]
+    try {
+      groups = cleanGroups(readSwatchFile(f.name, f.data)).filter((g) => g.colors.length)
+    } catch {
+      this.toast(`Could not open "${baseName(f.name)}" because it is not a swatch file.`, 'error')
+      return
+    }
+    if (!groups.length) {
+      this.toast(`${baseName(f.name)} has no colors.`, 'info')
+      return
+    }
+    const stem = baseName(f.name).replace(/\.[^.]+$/, '')
+    this.setSwatchGroups('library', [...this.swatchLibrary, ...groups.map((g) => ({ ...g, name: groups.length === 1 ? stem : g.name, company }))], 'Import Palette')
+    this.toast(`Palette added to ${company}.`, 'ok', 2500)
+  }
+
+  /** A new palette for a company, in the library; returns its id. */
+  saveCompanyPalette(company: string, colors: Swatch[], name?: string): string | null {
+    if (!colors.length) return null
+    const taken = this.swatchLibrary.filter((g) => g.company === company).map((g) => g.name)
+    let n = name?.trim().slice(0, 60) || company
+    for (let i = 2; taken.includes(n); i++) n = `${name?.trim() || company} ${i}`
+    const g: SwatchGroup = { id: newSwatchId(), name: n, colors, company }
+    this.setSwatchGroups('library', [...this.swatchLibrary, g], 'Save Palette')
+    this.toast(`Saved the palette ${n}.`, 'ok', 2000)
+    return g.id
+  }
+
+  /** The palette's company, or none. */
+  setPaletteCompany(id: string, company: string | null): void {
+    this.editGroup('library', id, 'Set Palette Company', (g) => {
+      const { company: _old, ...rest } = g
+      return company ? { ...rest, company } : rest
+    })
+  }
+
+  /** The colors of a saved logo: an SVG's own values, other files from their pixels. */
+  async libraryLogoColors(logo: LibraryLogo): Promise<string[]> {
+    const f = await window.api.readFile(logo.path)
+    const src = await sourceFromFile(`${logo.variant}.${logo.ext}`, f.data, { pdf: { long: () => 1024 } })
+    if (src.kind === 'svg' && src.svg) {
+      const cs = svgColors(src.svg)
+      if (cs.length) return cs.slice(0, 24)
+    }
+    let c = src.image as HTMLCanvasElement
+    if (!(c instanceof HTMLCanvasElement)) {
+      c = createCanvas(src.image.width, src.image.height)
+      c.getContext('2d')!.drawImage(src.image, 0, 0)
+    }
+    return imageColors(c)
+  }
+
+  /** A saved logo's colors as a new palette of its company. */
+  async paletteFromLibraryLogo(logo: LibraryLogo): Promise<void> {
+    try {
+      const colors = (await this.libraryLogoColors(logo)).map((hex) => ({ hex }))
+      if (!colors.length) {
+        this.toast(`No solid colors in ${logo.variant}.`, 'info', 2500)
+        return
+      }
+      this.saveCompanyPalette(logo.company, colors, `${logo.company} ${logo.variant}`)
+    } catch (err) {
+      this.toast(`Could not read ${logo.variant}: ${(err as Error).message}`, 'error')
+    }
+  }
+
+  /** A library palette copied into the open file. */
+  addPaletteToFile(g: SwatchGroup): void {
+    if (!this.doc) return
+    this.setSwatchGroups('file', [...this.swatchGroups('file'), { ...g, id: newSwatchId() }], 'Add Group to File')
+    this.toast(`${g.name} added to the file.`, 'ok', 2000)
   }
 
   /** The paint under a layer: everything below it in the stack, without it or anything above. */
@@ -6350,6 +6576,8 @@ export class Editor {
         return this.stopFollow()
       case 'import-image':
         return this.placeImageDialog()
+      case 'logo-library':
+        return this.openLogoLibrary()
       case 'import-model':
         return this.loadModelDialog()
       case 'undo':
