@@ -19,6 +19,7 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
+import { NUMBER_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
 import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
@@ -123,6 +124,28 @@ export type DialogId =
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
+  | 'race-numbers'
+
+/** What the Race Numbers window places. */
+export interface RaceNumberOptions {
+  text: string
+  font: string
+  style: NumberStyleId
+  color: string
+  outline: string
+  shadow: boolean
+  skew: number
+  panel: 'none' | 'rect' | 'roundel'
+  panelColor: string
+  panelBorder?: string
+  spots: NumberSpotId[]
+  noseFrom: ReadFrom
+  roofFrom: ReadFrom
+  /** 1 is the usual size for each spot. */
+  scale: number
+  /** Wrapped to the car's shape, or laid flat on the texture. */
+  wrap: boolean
+}
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -1780,6 +1803,139 @@ export class Editor {
     return layer
   }
 
+  /** The spots a race number can go on the loaded car, with their names for its body style. */
+  raceNumberSpots(): { id: NumberSpotId; label: string; found: boolean }[] {
+    const parts = this.carParts()
+    const surf = this.decalSurface()
+    const v = this.viewer
+    if (!parts || !surf || !v) return []
+    const mm = v.modelMatrix()
+    return NUMBER_SPOTS.filter((d) => !d.proto || parts.style === 'prototype').map((d) => ({ id: d.id, label: spotLabel(d, parts.style), found: !!findSpot(surf, parts, mm, d, 'left', 1, true) }))
+  }
+
+  /**
+   * Race Numbers: one number at every chosen spot on the car (sides, nose or hood, roof, fin), found
+   * on the 3D model and wrapped to it, as linked number layers in one group. With no car loaded,
+   * the number goes into each number zone instead.
+   */
+  placeRaceNumbers(o: RaceNumberOptions): PixelLayer[] {
+    const doc = this.doc
+    if (!doc) return []
+    this.commitTransform()
+    const link = newLinkId()
+    const size = Math.max(48, Math.round(Math.min(doc.width, doc.height) * 0.06))
+    const t: TextData = { ...numberData(o.style, o.font, size, o.color, o.outline, o.text.trim() || '0'), link }
+    if (o.shadow && !t.shadow) t.shadow = { color: '#000000', x: Math.round(size * 0.03), y: Math.round(size * 0.03) }
+    if (!o.shadow) delete t.shadow
+    if (o.skew) t.skew = Math.max(-45, Math.min(45, o.skew))
+    if (o.panel !== 'none') t.panel = { shape: o.panel, color: o.panelColor, ...(o.panelBorder ? { border: { color: o.panelBorder, width: Math.max(1, Math.round(size * 0.04)) } } : {}) }
+    const img = renderText(t)
+    // The digits alone, for sizing: the panel and outlines are round them.
+    const digits = alphaBounds(renderText({ ...t, panel: undefined, outlines: undefined, shadow: undefined })) ?? { x: 0, y: 0, w: img.width, h: img.height }
+    const inkAll = alphaBounds(img) ?? { x: 0, y: 0, w: img.width, h: img.height }
+    const name = `#${t.text}`
+    const layers: PixelLayer[] = []
+    const missed: string[] = []
+    const parts = this.carParts()
+    const surf = this.decalSurface()
+    const v = this.viewer
+    if (parts && surf && v) {
+      const mm = v.modelMatrix()
+      const aspect = img.width / img.height
+      const lift = Math.max(0.05, this.carLength(surf) * 0.03)
+      const covered = (p: THREE.Vector3, n: THREE.Vector3): boolean => v.coveredAt(p, n, lift)
+      const anchors = new Map<NumberSpotId, SpotAnchor | null>()
+      for (const id of o.spots) {
+        const def = NUMBER_SPOTS.find((d) => d.id === id)
+        if (!def || (def.proto && parts.style !== 'prototype')) continue
+        anchors.set(id, findSpot(surf, parts, mm, def, id === 'nose' ? o.noseFrom : o.roofFrom, aspect, false, undefined, covered))
+      }
+      // The two sides match: the side that takes the bigger number is mirrored to the other, so
+      // both numbers sit in the same place on the car.
+      for (const [l, r] of [['side:left', 'side:right'], ['fin:left', 'fin:right']] as [NumberSpotId, NumberSpotId][]) {
+        const al = anchors.get(l)
+        const ar = anchors.get(r)
+        if (!al && !ar) continue
+        const [weak, strong] = !ar || (al && al.size >= ar.size) ? [r, al!] : [l, ar]
+        if (!anchors.has(weak)) continue
+        const m = mirrorSpot(surf, parts, mm, strong)
+        if (m) anchors.set(weak, m)
+      }
+      // Sizes per spot, the two sides of a pair made the same (the smaller of the two).
+      const sizes = new Map<NumberSpotId, { width: number; height: number }>()
+      for (const [id, a] of anchors) {
+        const def = NUMBER_SPOTS.find((d) => d.id === id)!
+        if (!a) continue
+        // The whole number (panel and outlines too) fills this much of the part.
+        const fill = def.face === 'top' ? 0.6 : def.id.startsWith('fin') ? 0.8 : 0.62
+        const sz = spotSize(a.room, a.flat, { w: img.width, h: img.height }, o.panel === 'none' ? digits : inkAll, fill)
+        // The Size slider goes past the fit on purpose: the user can see the result and undo.
+        sizes.set(id, { width: sz.width * o.scale, height: sz.height * o.scale })
+      }
+      for (const [l, r] of [['side:left', 'side:right'], ['fin:left', 'fin:right']] as [NumberSpotId, NumberSpotId][]) {
+        const sl = sizes.get(l)
+        const sr = sizes.get(r)
+        if (sl && sr) sizes.set(sl.height < sr.height ? r : l, sl.height < sr.height ? sl : sr)
+      }
+      for (const id of o.spots) {
+        const def = NUMBER_SPOTS.find((d) => d.id === id)
+        if (!def || !anchors.has(id)) continue
+        const label = spotLabel(def, parts.style)
+        const a = anchors.get(id)
+        if (!a) {
+          missed.push(label)
+          continue
+        }
+        const sz = sizes.get(id)!
+        const normal = a.hit.normal.clone().normalize()
+        const up = tangentUp(a.up, normal)
+        const right = new THREE.Vector3().crossVectors(up, normal).normalize()
+        const f: Frame = { origin: a.hit.point.clone(), normal, up, right, width: sz.width, height: sz.height, depth: 0.5 * Math.max(sz.width, sz.height), maxAngle: 80, flip: false }
+        const xf = descriptorXf(surf, a.hit, f, img.width, img.height)
+        const src: LayerSource = { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(f, surf.key, xf) } : {}) }
+        const layer = makePixelLayer(`${name} ${label}`, createCanvas(1, 1))
+        layer.textData = { ...t }
+        renderInto(layer, src, doc)
+        layers.push(layer)
+      }
+    } else {
+      for (const z of this.zones.filter((q) => q.kind === 'number')) {
+        const k = Math.min((z.w * 0.9) / (o.panel === 'none' ? digits.w : inkAll.w), (z.h * 0.9) / (o.panel === 'none' ? digits.h : inkAll.h))
+        const cx = z.x + z.w / 2
+        const cy = z.y + z.h / 2
+        const xf: XForm = { tx: cx, ty: cy, sx: k, sy: k, rot: 0, skew: 0 }
+        const layer = makePixelLayer(`${name} ${z.name}`, createCanvas(1, 1))
+        layer.textData = { ...t }
+        renderInto(layer, { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false }, doc)
+        layers.push(layer)
+      }
+      if (!layers.length) {
+        this.toast('Load the car model to place race numbers on it, or add number zones to the template.', 'error', 6000)
+        return []
+      }
+    }
+    if (!layers.length) {
+      this.toast(`No place for a number was found on this car (${missed.join(', ')}). Check the car's parts in the Parts panel.`, 'error', 7000)
+      return []
+    }
+    // LMU: the white region (logos and number plates), so carbon or chrome in the region map
+    // under a spot doesn't take the number away.
+    if (doc.game === 'lmu') for (const l of layers) l.finish = [255, 255, 255]
+    this.addLayerGroup(`Race Number ${name}`, layers)
+    this.activeId = layers[0].id
+    if (missed.length) this.toast(`No ${missed.join(', ').toLowerCase()} was found on this car, so no number was put there.`, 'info', 6000)
+    this.emit()
+    return layers
+  }
+
+  /** Takes a race number out of its linked set, so changes to it stay with it. */
+  unlinkNumber(layer: PixelLayer): void {
+    if (!layer.textData?.link) return
+    const t = { ...layer.textData }
+    delete t.link
+    this.setProps(layer, { textData: t } as Partial<Layer>, 'Unlink Number')
+  }
+
   // ---------------------------------------------------------------- zones
 
   get zones(): Zone[] {
@@ -2494,12 +2650,13 @@ export class Editor {
     const t = l.textData
     if (!t) return null
     const sample = this.sampleNumber(t.text)
-    const ink = alphaBounds(renderText({ ...t, text: sample, outlines: undefined, shadow: undefined }))
+    const ink = alphaBounds(renderText({ ...t, text: sample, outlines: undefined, shadow: undefined, panel: undefined }))
     if (!ink) return null
     const m = l.source ? sourceMatrix(l.source) : null
     const digits = ink.h * (m ? Math.hypot(m.c, m.d) : 1)
     const outline = t.outlines?.find((o) => o.width > 0)
     if (outline) return { digits, contrast: contrast(parseColor(t.color), parseColor(outline.color)), against: 'outline' }
+    if (t.panel) return { digits, contrast: contrast(parseColor(t.color), parseColor(t.panel.color)), against: 'outline' }
     const below = this.paintBelow(l)
     const { x, y } = l
     const w = l.canvas.width
@@ -2516,37 +2673,63 @@ export class Editor {
     return zoneChecks(doc, this.zones, (l) => this.measureNumber(l), (l) => this.isTemplatePart(l))
   }
 
+  /** The race numbers made together with this one (itself included), or just itself. */
+  linkedNumbers(layer: PixelLayer): PixelLayer[] {
+    const link = layer.textData?.link
+    const doc = this.doc
+    if (!link || !doc) return [layer]
+    const out: PixelLayer[] = []
+    for (const { layer: l } of doc.walk()) if (l.kind === 'pixel' && l.textData?.link === link) out.push(l)
+    return out.includes(layer) ? out : [layer, ...out]
+  }
+
+  /** Changes a text layer's type; a linked race number changes all the numbers it is linked with. */
   setText(layer: PixelLayer, patch: Partial<TextData>): void {
     if (!layer.textData) return
-    const before = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
-    const t = { ...layer.textData, ...patch }
-    setLayerText(layer, t, this.doc!)
-    if (patch.text !== undefined) layer.name = t.number ? `#${t.text.trim() || '?'}`.slice(0, 40) : (t.text.split('\n')[0] || 'Text').slice(0, 40)
-    const after = { canvas: layer.canvas, x: layer.x, y: layer.y, textData: layer.textData, name: layer.name, source: layer.source }
+    const doc = this.doc!
+    const layers = this.linkedNumbers(layer).filter((l) => l.textData)
+    const snap = (l: PixelLayer): Record<string, unknown> => ({ canvas: l.canvas, x: l.x, y: l.y, textData: l.textData, name: l.name, source: l.source })
+    const before = layers.map(snap)
+    for (const l of layers) {
+      const t = { ...l.textData!, ...patch }
+      setLayerText(l, t, doc)
+      if (patch.text !== undefined) {
+        const name = t.number ? `#${t.text.trim() || '?'}` : t.text.split('\n')[0] || 'Text'
+        // A linked number keeps the spot in its name ("#27 Left Door").
+        const spot = t.link ? / [A-Z][A-Za-z]*( [A-Z][A-Za-z]*)*$/.exec(l.name.replace(/^#\S*/, ''))?.[0] ?? '' : ''
+        l.name = `${name}${spot}`.slice(0, 40)
+      }
+    }
+    const after = layers.map(snap)
     const now = performance.now()
     const c = this.propCoalesce
     if (c && c.layer === layer && c.label === 'Edit Type' && now - c.time < 1500 && this.history.undoLabel === 'Edit Type') {
-      Object.assign(c.entry.after, after)
+      ;(c.entry.after as unknown as { list: Record<string, unknown>[] }).list = after
       c.time = now
     } else {
-      const doc = this.doc!
+      const state = { list: after }
       const entry = {
         label: 'Edit Type',
-        bytes: after.canvas.width * after.canvas.height * 4,
-        after: after as unknown as Record<string, unknown>,
+        bytes: after.reduce((n, a) => n + (a.canvas as HTMLCanvasElement).width * (a.canvas as HTMLCanvasElement).height * 4, 0),
+        after: state as unknown as Record<string, unknown>,
         undo: () => {
-          Object.assign(layer, before)
-          doc.changed('pixels', layer)
+          layers.forEach((l, i) => {
+            Object.assign(l, before[i])
+            doc.changed('pixels', l)
+          })
         },
         redo: () => {
-          Object.assign(layer, entry.after)
-          doc.changed('pixels', layer)
+          layers.forEach((l, i) => {
+            Object.assign(l, state.list[i])
+            doc.changed('pixels', l)
+          })
         }
       }
       this.history.push(entry)
-      this.propCoalesce = { layer, label: 'Edit Type', time: now, before: before as unknown as Record<string, unknown>, entry }
+      this.propCoalesce = { layer, label: 'Edit Type', time: now, before: {}, entry }
     }
-    this.doc!.changed('pixels', layer)
+    for (const l of layers) doc.changed('pixels', l)
+    if (layers.length > 1) this.emit()
   }
 
   // ---------------------------------------------------------------- move and transform
@@ -5230,6 +5413,11 @@ export class Editor {
   /** A pixel layer's original: its own if it has one, else its pixels cropped. */
   private sourceOf(layer: PixelLayer): LayerSource | null {
     if (layer.source) return layer.source
+    // Type: its whole canvas, which is what setting the type again draws.
+    if (layer.textData) {
+      const c = layer.canvas
+      return { kind: 'raster', image: c, width: c.width, height: c.height, xf: { tx: layer.x + c.width / 2, ty: layer.y + c.height / 2, sx: 1, sy: 1, rot: 0, skew: 0 }, placed: false }
+    }
     const b = alphaBounds(layer.canvas, 0)
     if (!b) return null
     return { kind: 'raster', image: crop(layer.canvas, b), width: b.w, height: b.h, xf: { tx: layer.x + b.x + b.w / 2, ty: layer.y + b.y + b.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 }, placed: false }
@@ -5270,8 +5458,8 @@ export class Editor {
     if (!surf) return this.toast('Load the car model to wrap logos to it.', 'error')
     const fh = this.frameOfLayer(surf, { ...s, decal: undefined })
     if (!fh) return this.toast('The logo\'s center is not on the car\'s livery area.', 'error')
-    // Wrapped, it is a logo (a smart object in the PSD), so its original is kept on save.
-    this.setLayerSource(layer, { ...s, placed: true, decal: this.newDecal(fh.frame, surf.key, s.xf) }, 'Wrap to Car')
+    // Wrapped, it is a logo (a smart object in the PSD), so its original is kept on save. Type stays type.
+    this.setLayerSource(layer, { ...s, placed: !layer.textData, decal: this.newDecal(fh.frame, surf.key, s.xf) }, 'Wrap to Car')
   }
 
   /** A copy of a logo on the other side of the car, reading the right way round there. */
@@ -6232,6 +6420,12 @@ export class Editor {
         return this.setGrid({ showGrid: !this.showGrid })
       case 'toggle-zones':
         return this.setShowZones(!this.showZones)
+      case 'race-numbers':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = 'race-numbers'
+        this.emit()
+        return
       case 'fill-number-zones':
         return this.fillNumberZones()
       case 'toggle-snap':

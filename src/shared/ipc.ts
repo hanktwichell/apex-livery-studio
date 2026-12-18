@@ -531,6 +531,7 @@ export type MenuCommand =
   | 'lock-alpha'
   | 'toggle-grid'
   | 'toggle-zones'
+  | 'race-numbers'
   | 'fill-number-zones'
   | 'livery-assistant'
   | 'toggle-snap'

@@ -211,6 +211,7 @@ function buildMenu(): void {
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
+        item('Race Numbers on Car...', 'race-numbers', 'CmdOrCtrl+Alt+R'),
         item('Fill Number Zones', 'fill-number-zones'),
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),

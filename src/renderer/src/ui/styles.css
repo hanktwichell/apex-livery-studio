@@ -2268,3 +2268,45 @@ textarea.roster-text {
   display: flex;
   gap: 2px;
 }
+
+/* Race Numbers on Car */
+.race-numbers {
+  display: flex;
+  gap: 18px;
+}
+.race-numbers-look {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.race-numbers-spots {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.race-numbers .row {
+  gap: 6px;
+}
+.race-numbers .row > .lbl {
+  width: 56px;
+}
+.race-numbers .number-text {
+  width: 80px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.race-numbers .row select {
+  min-width: 0;
+}
+.race-numbers p.muted {
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 8px 0 0;
+}
+.race-number-preview {
+  display: block;
+  width: 100%;
+  height: 130px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: #3a4048;
+  object-fit: contain;
+}

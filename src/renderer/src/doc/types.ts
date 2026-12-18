@@ -47,6 +47,19 @@ export interface TextData {
    * like a bridge, negative bends it down like a smile. 0 or missing is straight type.
    */
   arc?: number
+  /** A plate or roundel drawn behind a number. */
+  panel?: NumberPanel
+  /** Race numbers made together share this: a change to one is made to all of them. */
+  link?: string
+}
+
+export interface NumberPanel {
+  shape: 'rect' | 'roundel'
+  color: string
+  /** A border around the panel, `width` px wide. */
+  border?: TextOutline
+  /** Space round the digits as a share of the type size (default 0.2). */
+  pad?: number
 }
 
 export interface TextOutline {

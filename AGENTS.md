@@ -22,6 +22,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
+- Has Race Numbers on Car (Layer menu, `editor/raceNumbers.ts`, `ui/RaceNumbersDialog.tsx`): one number placed in one step
+  at the sides, hood or nose, roof and a prototype's fin, found from the car's parts on the 3D model and kept off creases,
+  openings and parts over the body. The layers are linked race numbers (`TextData.link`): editing one edits all. A
+  number can sit on a plate or roundel (`TextData.panel`).
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
