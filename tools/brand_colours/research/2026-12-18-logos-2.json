@@ -5,9 +5,6 @@
   "kind": "logo-file",
   "colors": [
    {
-    "hex": "#C6C7C2"
-   },
-   {
     "hex": "#FB1819"
    }
   ]
@@ -248,16 +245,6 @@
    },
    {
     "hex": "#000000"
-   }
-  ]
- },
- {
-  "brand": "Kubota",
-  "source": "https://commons.wikimedia.org/wiki/File:Kubota-Logo.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#00B09B"
    }
   ]
  },
