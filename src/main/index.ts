@@ -1,3 +1,4 @@
+import { bundledAssets } from './bundled'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
@@ -7,7 +8,10 @@ import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
-import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateSource } from '../shared/ipc'
+import { cancelDownload, downloadsFolder, downloadTemplate, feedThumbnail, templateFeed } from './templateFeed'
+import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
+
+const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
 let mainWindow: BrowserWindow | null = null
 /** The 3D view's own window, while it is out of the main window. */
@@ -469,7 +473,7 @@ async function writeClipboardImage(png: Uint8Array): Promise<void> {
 }
 
 async function readFileResult(path: string): Promise<{ path: string; name: string; data: Uint8Array }> {
-  const buf = await fsp.readFile(path)
+  const buf = await bundled.read(path)
   return { path, name: basename(path), data: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) }
 }
 
@@ -603,17 +607,49 @@ function registerIpc(): void {
     }
   })
 
-  ipcMain.handle('templates:list', async () => {
+  // The game's templates, then the ones downloaded from the template list.
+  const lmuFolders = (): { source: TemplateSource; folder: string | null }[] => {
     const s = getSettings()
-    const lmuTemplates = s.templatesFolder ?? (s.lmuInstallPath ? join(s.lmuInstallPath, 'Support', 'LiveryTemplates') : null)
+    return [
+      { source: 'lmu', folder: s.templatesFolder ?? (s.lmuInstallPath ? join(s.lmuInstallPath, 'Support', 'LiveryTemplates') : null) },
+      { source: 'lmu', folder: downloadsFolder() }
+    ]
+  }
+  ipcMain.handle('fleet:list', () => bundled.cars)
+  ipcMain.handle('templates:list', async () => {
     const folders: { source: TemplateSource; folder: string | null }[] = [
       { source: 'library', folder: libraryFolder() },
-      { source: 'lmu', folder: lmuTemplates },
-      { source: 'iracing', folder: s.iracingTemplatesFolder }
+      ...lmuFolders(),
+      { source: 'iracing', folder: getSettings().iracingTemplatesFolder }
     ]
-    return listTemplates(folders)
+    // One card per LMU template: the game's copy over a downloaded one.
+    const lmu = new Set<string>()
+    const all = await listTemplates(folders)
+    for (const e of all) if (e.source === 'lmu' && e.folder !== downloadsFolder()) lmu.add(e.name.toLowerCase())
+    const local = all.filter((e) => e.source !== 'lmu' || e.folder !== downloadsFolder() || !lmu.has(e.name.toLowerCase()))
+    const have = new Set(local.filter(e => e.source === 'lmu').map(e => e.name.toLowerCase()))
+    return local.concat(bundled.entries.filter(e => !have.has(e.name.toLowerCase())))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   })
-  ipcMain.handle('templates:thumb', (_e, path: string) => templateThumbnail(path))
+  /** Templates in the template list that are not on disk. */
+  ipcMain.handle('templates:feed', async (): Promise<TemplateEntry[]> => {
+    if (bundled.entries.length) return []
+    const feed = await templateFeed()
+    if (!feed.length) return []
+    const have = new Set((await listTemplates(lmuFolders())).map((e) => e.name.toLowerCase()))
+    const dir = downloadsFolder()
+    return feed
+      .filter((t) => !have.has(t.name.toLowerCase()))
+      .map((t) => ({ path: join(dir, t.file), name: t.name, source: 'lmu', folder: dir, size: t.size, mtime: 0, remote: { download: t.download } }))
+  })
+  ipcMain.handle('templates:download', (e, name: string) =>
+    downloadTemplate(name, (p) => {
+      if (!e.sender.isDestroyed()) e.sender.send('templates:progress', p)
+    })
+  )
+  ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
+  ipcMain.handle('templates:feedThumb', (_e, name: string) => feedThumbnail(name))
+  ipcMain.handle('templates:thumb', (_e, path: string) => bundled.thumbnail(path) ?? templateThumbnail(path))
   ipcMain.handle('templates:saveThumb', (_e, path: string, png: Uint8Array) => saveTemplateThumbnail(path, png))
   ipcMain.handle('templates:add', (_e, path: string) => addToLibrary(path))
   ipcMain.handle('templates:remove', (_e, path: string) => removeFromLibrary(path))

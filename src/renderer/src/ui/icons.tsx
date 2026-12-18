@@ -37,6 +37,7 @@ export const Icons = {
   adjust: svg([<circle key="a" cx="12" cy="12" r="8" />, <path key="b" d="M12 4a8 8 0 010 16z" fill="currentColor" />]),
   plus: svg(<path d="M12 5v14M5 12h14" />),
   trash: svg([<path key="a" d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" />]),
+  download: svg([<path key="a" d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />, <path key="b" d="M5 19.5h14" />]),
   dup: svg([<rect key="a" x="8" y="8" width="12" height="12" rx="1" />, <path key="b" d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3" />]),
   mask: svg([<rect key="a" x="3.5" y="4.5" width="17" height="15" rx="1" />, <circle key="b" cx="12" cy="12" r="4.5" />]),
   lock: svg([<rect key="a" x="6" y="11" width="12" height="9" rx="1" />, <path key="b" d="M8.5 11V8a3.5 3.5 0 017 0v3" />]),

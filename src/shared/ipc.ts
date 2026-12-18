@@ -141,6 +141,15 @@ export interface TemplateEntry {
   folder: string
   size: number
   mtime: number
+  /** An LMU template from the template list that is not on disk yet; path is where it will go. */
+  remote?: { download: number }
+}
+
+/** A download in progress: bytes received of the total. */
+export interface TemplateProgress {
+  name: string
+  got: number
+  total: number
 }
 
 /** How a 3D model maps onto a livery template. Stored per model in settings. */

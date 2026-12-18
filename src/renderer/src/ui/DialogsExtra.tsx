@@ -4,7 +4,7 @@ import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
-import type { IracingExportSettings, IracingPaintKind, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { IracingExportSettings, IracingPaintKind, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
 import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
 import type { CameraView } from '../three/Viewer'
@@ -69,7 +69,48 @@ function Range({ label, value, min, max, step = 1, unit = '', onChange }: { labe
 
 // ---------------------------------------------------------------- template library
 
-const CLASS_LABELS: Record<string, string> = { HYPER: 'Hypercar', LMP2: 'LMP2', LMP3: 'LMP3', GT3: 'LMGT3', GTE: 'GTE' }
+const CLASS_LABELS: Record<string, string> = { HYPER: 'Hypercar', LMP2: 'LMP2', LMP3: 'LMP3', GT3: 'LMGT3', GTE: 'GTE', IC: 'Innovative Car' }
+
+// Car names for LMU's template files, keyed by the file name's car part in lower case.
+const CAR_NAMES: Record<string, string> = {
+  astonmartinvantage: 'Aston Martin Vantage AMR',
+  bmwm4lmgt3: 'BMW M4 LMGT3',
+  corvettez06lmgt3: 'Corvette Z06 LMGT3.R',
+  ferrari296lmgt3: 'Ferrari 296 LMGT3',
+  'ferrari296lmgt3 evo': 'Ferrari 296 LMGT3 Evo',
+  fordmustanglmgt3: 'Ford Mustang LMGT3',
+  'fordmustang evo lmgt3': 'Ford Mustang LMGT3 Evo',
+  lamborghinihuracan: 'Lamborghini Huracán LMGT3 Evo2',
+  lexusrcf: 'Lexus RC F LMGT3',
+  mclaren720evo: 'McLaren 720S LMGT3 Evo',
+  mercedesamg: 'Mercedes-AMG LMGT3',
+  porsche911lmgt3r: 'Porsche 911 GT3 R LMGT3',
+  corvettec8r: 'Corvette C8.R',
+  ferrari488: 'Ferrari 488 GTE Evo',
+  porschersr: 'Porsche 911 RSR-19',
+  alpinea424: 'Alpine A424',
+  astonmartinvalkyrie: 'Aston Martin Valkyrie',
+  bmwmhybrid: 'BMW M Hybrid V8',
+  'bmwmhybrid evo': 'BMW M Hybrid V8 Evo',
+  cadillacvseries: 'Cadillac V-Series.R',
+  'cadillacvseries evo': 'Cadillac V-Series.R Evo',
+  ferrari499p: 'Ferrari 499P',
+  genesisgmr001: 'Genesis GMR-001',
+  glickenhausscg007: 'Glickenhaus SCG 007 LMH',
+  isottafraschinitipo6: 'Isotta Fraschini Tipo 6',
+  lamborghinisc63: 'Lamborghini SC63',
+  peugeot9x8: 'Peugeot 9X8',
+  porsche963: 'Porsche 963',
+  toyotagr010: 'Toyota GR010 Hybrid',
+  toyotatr010: 'Toyota TR010 Hybrid',
+  vanwall680: 'Vanwall Vandervell 680',
+  camarozl1: 'Chevrolet Camaro ZL1',
+  oreca07: 'Oreca 07',
+  'adess ad25': 'ADESS AD25',
+  'duqueine d09': 'Duqueine D09',
+  'ginetta g61evo': 'Ginetta G61-LT-P3 Evo',
+  'ligier jsp325': 'Ligier JS P325'
+}
 
 /** "Template_GT3_AstonMartinVantage_2025_ELMS" -> class GT3, "Aston Martin Vantage", "2025 ELMS". */
 export function prettyTemplate(name: string): { cls: string | null; title: string; tags: string } {
@@ -82,16 +123,62 @@ export function prettyTemplate(name: string): { cls: string | null; title: strin
   if (parts.length > 1 && CLASS_LABELS[parts[0].toUpperCase()]) cls = parts.shift()!.toUpperCase()
   const tags = parts.filter((p) => /^(\d{4}|ELMS|WEC|IMSA)$/i.test(p))
   const rest = parts.filter((p) => !tags.includes(p))
-  const title = rest
-    .join(' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/([a-z])(\d)/g, '$1 $2')
+  const title =
+    CAR_NAMES[rest.join(' ').toLowerCase()] ??
+    rest
+      .join(' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/([a-z])(\d)/g, '$1 $2')
   return { cls, title: title || name, tags: tags.join(' ') }
 }
 
 const thumbCache = new Map<string, string | null>()
 
-function Thumb({ entry, onMissing }: { entry: TemplateEntry; onMissing: (missing: boolean) => void }) {
+// Template downloads in progress, by template name.
+const downloads = new Map<string, TemplateProgress>()
+const downloadSubs = new Set<() => void>()
+let progressHooked = false
+
+function setDownload(name: string, p: TemplateProgress | null): void {
+  if (p) downloads.set(name, p)
+  else downloads.delete(name)
+  for (const f of downloadSubs) f()
+}
+
+function useDownloads(): ReadonlyMap<string, TemplateProgress> {
+  const [, bump] = useState(0)
+  useEffect(() => {
+    if (!progressHooked) {
+      progressHooked = true
+      window.api.onTemplateProgress((p) => {
+        if (downloads.has(p.name)) setDownload(p.name, p)
+      })
+    }
+    const f = (): void => bump((n) => n + 1)
+    downloadSubs.add(f)
+    return () => void downloadSubs.delete(f)
+  }, [])
+  return downloads
+}
+
+const megabytes = (n: number): string => `${n < 10e6 ? (n / 1e6).toFixed(1) : Math.round(n / 1e6)} MB`
+
+/** Downloads a template from the template list; false when it failed or was cancelled. */
+async function fetchTemplate(entry: TemplateEntry): Promise<boolean> {
+  setDownload(entry.name, { name: entry.name, got: 0, total: entry.remote?.download ?? 0 })
+  try {
+    await window.api.downloadTemplate(entry.name)
+    return true
+  } catch (err) {
+    const why = String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
+    if (why !== 'cancelled') editor.toast(`Could not download "${entry.path.split(/[\\/]/).pop()}" because ${why}.`, 'error', 8000)
+    return false
+  } finally {
+    setDownload(entry.name, null)
+  }
+}
+
+function Thumb({ entry, onMissing, progress }: { entry: TemplateEntry; onMissing: (missing: boolean) => void; progress?: TemplateProgress }) {
   const key = `${entry.path}|${entry.mtime}`
   const [url, setUrl] = useState<string | null | undefined>(thumbCache.has(key) ? thumbCache.get(key) : undefined)
   const ref = useRef<HTMLDivElement>(null)
@@ -106,7 +193,7 @@ function Thumb({ entry, onMissing }: { entry: TemplateEntry; onMissing: (missing
     const io = new IntersectionObserver((items) => {
       if (!items.some((i) => i.isIntersecting)) return
       io.disconnect()
-      void window.api.templateThumb(entry.path).then((u) => {
+      void (entry.remote ? window.api.feedThumb(entry.name) : window.api.templateThumb(entry.path)).then((u) => {
         thumbCache.set(key, u)
         if (live) {
           setUrl(u)
@@ -125,21 +212,35 @@ function Thumb({ entry, onMissing }: { entry: TemplateEntry; onMissing: (missing
   return (
     <div className="tpl-thumb" ref={ref}>
       {url ? <img src={url} alt="" draggable={false} /> : <span className="ph">{p.cls ?? (entry.source === 'iracing' ? 'iR' : 'PSD')}</span>}
+      {entry.remote && <span className="tpl-badge">{Icons.download}</span>}
+      {progress && (
+        <div className="tpl-progress">
+          <i style={{ width: `${progress.total ? Math.min(100, (100 * progress.got) / progress.total) : 0}%` }} />
+        </div>
+      )}
     </div>
   )
 }
 
-function TemplateCard({ entry, onRemoved }: { entry: TemplateEntry; onRemoved: () => void }) {
+function TemplateCard({ entry, onChanged, progress }: { entry: TemplateEntry; onChanged: () => void; progress?: TemplateProgress }) {
   const [missing, setMissing] = useState(false)
   const p = prettyTemplate(entry.name)
+  const open = async (): Promise<void> => {
+    if (!entry.remote) return void editor.openTemplate(entry, missing)
+    if (progress) return void window.api.cancelTemplateDownload(entry.name)
+    if (!(await fetchTemplate(entry))) return
+    onChanged()
+    await editor.openTemplate({ path: entry.path, source: 'lmu' }, true)
+  }
+  const size = entry.remote ? (progress ? `${Math.floor(progress.total ? (100 * progress.got) / progress.total : 0)}%` : megabytes(entry.remote.download)) : null
   return (
-    <div className="tpl-card" title={entry.path}>
-      <button className="tpl-open" onClick={() => void editor.openTemplate(entry, missing)}>
-        <Thumb entry={entry} onMissing={setMissing} />
+    <div className="tpl-card" title={entry.remote ? (progress ? 'Cancel Download' : 'Download and Open') : entry.path}>
+      <button className="tpl-open" onClick={() => void open()}>
+        <Thumb entry={entry} onMissing={setMissing} progress={progress} />
         <div className="tpl-meta">
           <b>{p.title}</b>
           <span className="muted small">
-            {[p.cls ? CLASS_LABELS[p.cls] : null, p.tags, entry.source === 'library' ? 'My library' : entry.source === 'iracing' ? 'iRacing' : null].filter(Boolean).join(' · ')}
+            {[p.cls ? CLASS_LABELS[p.cls] : null, p.tags, entry.source === 'library' ? 'My library' : entry.source === 'iracing' ? 'iRacing' : null, size].filter(Boolean).join(' · ')}
           </span>
         </div>
       </button>
@@ -149,7 +250,7 @@ function TemplateCard({ entry, onRemoved }: { entry: TemplateEntry; onRemoved: (
           title="Remove from my library (moves the file to the bin)"
           onClick={async () => {
             const r = await window.api.message({ type: 'question', message: `Remove "${p.title}" from your library?`, buttons: ['Remove', 'Cancel'], defaultId: 1, cancelId: 1 })
-            if (r.response === 0 && (await window.api.removeTemplate(entry.path))) onRemoved()
+            if (r.response === 0 && (await window.api.removeTemplate(entry.path))) onChanged()
           }}
         >
           {Icons.trash}
@@ -164,15 +265,42 @@ type GalleryTab = 'all' | TemplateSource
 /** Every template the app knows about, with thumbnails: click one to start a livery from it. */
 export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
   useEditor()
-  const [list, setList] = useState<TemplateEntry[] | null>(null)
+  const [local, setLocal] = useState<TemplateEntry[] | null>(null)
+  const [feed, setFeed] = useState<TemplateEntry[]>([])
   const [tab, setTab] = useState<GalleryTab>('all')
   const [cls, setCls] = useState<string>('all')
   const [q, setQ] = useState('')
+  const dls = useDownloads()
+  const [fetchingAll, setFetchingAll] = useState(false)
+  const stopAll = useRef(false)
   const reload = (): void => {
-    void window.api.listTemplates().then(setList)
+    void window.api.listTemplates().then(setLocal)
+    void window.api.templateFeed().then(setFeed)
   }
   useEffect(reload, [])
   const a = editor.app
+  // The templates on disk, and the ones in the template list that are not.
+  const list = useMemo(() => {
+    if (!local) return null
+    const have = new Set(local.filter((e) => e.source === 'lmu').map((e) => e.name.toLowerCase()))
+    return [...local, ...feed.filter((e) => !have.has(e.name.toLowerCase()))].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }))
+  }, [local, feed])
+  const remote = useMemo(() => (list ?? []).filter((e) => e.remote), [list])
+  const downloadAll = async (): Promise<void> => {
+    if (fetchingAll) {
+      stopAll.current = true
+      for (const n of downloads.keys()) void window.api.cancelTemplateDownload(n)
+      return
+    }
+    stopAll.current = false
+    setFetchingAll(true)
+    for (const e of remote) {
+      if (stopAll.current || downloads.has(e.name)) continue
+      if (!(await fetchTemplate(e))) break
+      reload()
+    }
+    setFetchingAll(false)
+  }
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: list?.length ?? 0, lmu: 0, iracing: 0, library: 0 }
     for (const e of list ?? []) c[e.source]++
@@ -238,6 +366,11 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
           </select>
         )}
         <input type="search" className="grow" placeholder="Search templates" value={q} onChange={(e) => setQ(e.target.value)} />
+        {remote.length > 0 && (
+          <button title={`LMU templates not on this computer: ${remote.length}, ${megabytes(remote.reduce((n, e) => n + (e.remote?.download ?? 0), 0))}`} onClick={() => void downloadAll()}>
+            {fetchingAll ? 'Stop Downloads' : 'Download All'}
+          </button>
+        )}
         <button
           title="Copy a .psd into your template library"
           onClick={async () => {
@@ -252,7 +385,7 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
       </div>
       <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
         {list === null && <div className="muted small">Looking for templates...</div>}
-        {list !== null && shown.map((e) => <TemplateCard key={e.path} entry={e} onRemoved={reload} />)}
+        {list !== null && shown.map((e) => <TemplateCard key={e.path} entry={e} onChanged={reload} progress={dls.get(e.name)} />)}
         {list !== null && !shown.length && (
           <div className="gallery-empty">
             {(tab === 'all' || tab === 'lmu') && !counts.lmu && (
