@@ -2523,3 +2523,27 @@ textarea.roster-text {
   border: 1px solid var(--bg4);
   border-radius: 3px;
 }
+
+/* Pen tool options */
+.pen-style {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+}
+.pen-style input[type='color'] {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #555;
+  background: none;
+}
+.pen-hint {
+  color: #9aa0a8;
+  font-size: 11px;
+  margin-left: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}

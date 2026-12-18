@@ -69,6 +69,8 @@ import { REGION_COLORS } from '../doc/types'
 import { detectPalette, splitByPalette } from './separate'
 import { STARTER_GRAPHICS } from './starterGraphics'
 import { UNPINNED, isConvexQuad, isUnpinned, type Quad } from './cornerPin'
+import { cloneShape, fitShape, parseShapeSvg, shapeSvg, type VectorShape } from './vectorPath'
+import { svgToShape } from './svgShapes'
 
 export type ToolId =
   | 'move'
@@ -81,6 +83,7 @@ export type ToolId =
   | 'rect'
   | 'ellipse'
   | 'line'
+  | 'pen'
   | 'text'
   | 'number'
   | 'eyedropper'
@@ -1924,6 +1927,186 @@ export class Editor {
     }
     const names = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line' }
     this.newLayer(`${names[kind]} ${this.countLayers() + 1}`, c, minX, minY, `${names[kind]} Tool`)
+  }
+
+  // ---------------------------------------------------------------- vector shapes (Pen tool)
+
+  private shapeCache = new WeakMap<LayerSource, VectorShape | null>()
+
+  /** A layer's editable shape (in its SVG's units), or null when it is not a vector layer. */
+  vectorShapeOf(l: Layer | null): VectorShape | null {
+    if (!l || l.kind !== 'pixel' || !l.source || l.source.kind !== 'svg' || !l.source.svg) return null
+    const s = l.source
+    if (!this.shapeCache.has(s)) this.shapeCache.set(s, parseShapeSvg(s.svg!))
+    return this.shapeCache.get(s) ?? null
+  }
+
+  /** The active layer when the Pen tool can edit its points. */
+  get vectorLayer(): PixelLayer | null {
+    const a = this.activeLayer
+    if (!a || a.kind !== 'pixel' || a.locked || !a.visible) return null
+    return this.vectorShapeOf(a) ? a : null
+  }
+
+  /** A new shape layer from a shape drawn in document pixels. */
+  async addVectorLayer(shape: VectorShape, name: string, label = 'Pen Tool'): Promise<PixelLayer | null> {
+    const doc = this.doc
+    if (!doc) return null
+    this.commitTransform()
+    const f = fitShape(shape)
+    const src = await svgSource(shapeSvg(f.shape), `${name}.svg`, { tx: -f.dx + f.shape.w / 2, ty: -f.dy + f.shape.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 })
+    this.shapeCache.set(src, cloneShape(f.shape))
+    const layer = makePixelLayer(name, createCanvas(1, 1))
+    renderInto(layer, src, doc)
+    // On LMU the shape is paint where it shows, so a carbon area of the region map can't hide it.
+    if (doc.game === 'lmu') layer.finish = [0, 0, 0]
+    this.structural(label, () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    doc.changed('pixels', layer)
+    return layer
+  }
+
+  nextShapeName(base = 'Shape'): string {
+    return `${base} ${this.countLayers() + 1}`
+  }
+
+  private vecEdit: { layer: PixelLayer; base: LayerSource; before: LayerSnap; seq: number; busy: Promise<void> } | null = null
+
+  /**
+   * Starts changing a vector layer's points. Returns false (with a message) when it can't be:
+   * a shape wrapped on the car is edited flat.
+   */
+  beginVectorEdit(layer: PixelLayer): boolean {
+    if (layer.source?.decal) {
+      this.toast(`"${layer.name}" is wrapped on the car. Set it flat (Place Flat) to edit its points, then wrap it again.`, 'error', 6000)
+      return false
+    }
+    this.commitTransform()
+    if (!this.vecEdit || this.vecEdit.layer !== layer) this.vecEdit = { layer, base: layer.source!, before: snapLayer(layer), seq: 0, busy: Promise.resolve() }
+    return true
+  }
+
+  /**
+   * Draws a vector layer from a changed shape (in its current SVG units). The box is fitted to the
+   * shape again and the placement moved to match, so nothing else on the layer shifts.
+   */
+  private async renderVector(layer: PixelLayer, local: VectorShape, seq: number): Promise<void> {
+    const doc = this.doc
+    const s = this.vecEdit?.layer === layer ? this.vecEdit.base : layer.source
+    if (!doc || !s) return
+    const f = fitShape(local)
+    const m = xfMatrix(s.xf, s.width, s.height)
+    // New center in the old SVG units, then through the old placement.
+    const c = m.transformPoint(new DOMPoint(-f.dx + f.shape.w / 2, -f.dy + f.shape.h / 2))
+    const o = m.transformPoint(new DOMPoint(s.width / 2, s.height / 2))
+    const xf = { ...s.xf, tx: s.xf.tx + c.x - o.x, ty: s.xf.ty + c.y - o.y }
+    const next = await svgSource(shapeSvg(f.shape), s.fileName ?? `${layer.name}.svg`, xf)
+    if (!this.vecEdit || this.vecEdit.layer !== layer || this.vecEdit.seq !== seq) return
+    this.shapeCache.set(next, cloneShape(f.shape))
+    renderInto(layer, { ...next, uid: undefined, pin: s.pin }, doc)
+    doc.changed('pixels', layer)
+  }
+
+  /** Shows a shape while a point is being dragged (no undo step yet). */
+  previewVector(local: VectorShape): void {
+    const e = this.vecEdit
+    if (!e) return
+    const seq = ++e.seq
+    const shape = cloneShape(local)
+    e.busy = e.busy.then(() => (e.seq === seq ? this.renderVector(e.layer, shape, seq) : undefined)).catch(() => undefined)
+  }
+
+  /** Finishes a change to a vector layer's points as one undo step. */
+  async endVectorEdit(local: VectorShape | null, label: string): Promise<void> {
+    const e = this.vecEdit
+    if (!e) return
+    if (local) {
+      const seq = ++e.seq
+      const shape = cloneShape(local)
+      e.busy = e.busy.then(() => this.renderVector(e.layer, shape, seq)).catch((err) => this.toast(String(err), 'error'))
+    }
+    await e.busy
+    if (this.vecEdit !== e) return
+    this.vecEdit = null
+    if (e.layer.source !== e.before.source) this.pushSnapEntry(e.layer, e.before, label)
+    this.emit()
+  }
+
+  /** Changes the fill or stroke of the active vector layer's paths (all of them, or one). */
+  async styleVector(patch: { fill?: string | null; stroke?: string | null; width?: number }, path?: number): Promise<void> {
+    const layer = this.vectorLayer
+    const shape = layer && this.vectorShapeOf(layer)
+    if (!layer || !shape || !this.beginVectorEdit(layer)) return
+    const next = cloneShape(shape)
+    next.paths.forEach((p, i) => {
+      if (path !== undefined && path !== i) return
+      if (patch.fill !== undefined) p.fill = patch.fill
+      if (patch.stroke !== undefined) p.stroke = patch.stroke
+      if (patch.width !== undefined) p.width = patch.width
+      if (p.stroke && !p.width) p.width = 1
+    })
+    if (next.paths.every((p) => !p.fill && !p.stroke)) {
+      this.vecEdit = null
+      return this.toast('A shape needs a fill or a stroke.', 'error')
+    }
+    await this.endVectorEdit(next, 'Shape Style')
+  }
+
+  /** File > Place SVG as Shapes: the file's shapes as one vector layer whose points can be edited. */
+  async placeSvgShapesDialog(): Promise<void> {
+    if (!this.doc) return
+    const f = await window.api.openFile('image')
+    if (!f) return
+    const fileName = f.path.split(/[\\/]/).pop() || f.path
+    if (!/\.svg$/i.test(fileName)) return this.toast('Choose an .svg file. Other files are placed with Place Logo or Image.', 'error', 6000)
+    await this.placeSvgShapes(fileName, new TextDecoder().decode(f.data))
+  }
+
+  async placeSvgShapes(fileName: string, text: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    await this.run(`Placing ${fileName}...`, async () => {
+      const r = svgToShape(text)
+      if (!r.shape) throw new Error(r.skipped.length ? `${fileName} has no shapes the app can edit (${r.skipped.join(', ')}). Place it as a logo instead.` : `${fileName} has no shapes.`)
+      if (r.skipped.some((x) => !x.startsWith('dashed'))) {
+        throw new Error(`${fileName} uses ${r.skipped.join(', ')}, which can't be edited as shapes. Place it with Place Logo or Image to keep everything.`)
+      }
+      // As Place Logo: SVG units at their size, scaled up to a quarter of the canvas if small.
+      const src = await svgSource(shapeSvg(r.shape), fileName)
+      this.shapeCache.set(src, cloneShape(r.shape))
+      const layer = this.placeSource({ ...src, placed: true }, baseName(fileName), { label: 'Place SVG as Shapes', transform: false })
+      // On LMU a logo shows as a sticker (white in the region map), as the Livery Assistant's logos do.
+      if (layer && doc.game === 'lmu') {
+        layer.finish = [255, 255, 255]
+        doc.changed('props', layer)
+      }
+      if (r.skipped.length) this.toast(`Dashed lines in ${fileName} are drawn solid.`, 'info', 5000)
+      this.setTool('pen')
+    })
+  }
+
+  /** Layer > Make Shapes Editable: an SVG logo layer becomes a vector layer with the same look. */
+  async makeShapesEditable(): Promise<void> {
+    const layer = this.activeLayer
+    if (!layer || layer.kind !== 'pixel' || !layer.source || layer.source.kind !== 'svg' || !layer.source.svg) return this.toast('Choose an SVG logo or shape layer first.', 'error')
+    if (this.vectorShapeOf(layer)) {
+      this.setTool('pen')
+      return this.toast('Its points can be edited with the Pen tool (P).', 'info')
+    }
+    const s = layer.source
+    const r = svgToShape(s.svg!, s.width, s.height)
+    if (!r.shape) return this.toast(`This logo has no shapes the app can edit${r.skipped.length ? ` (${r.skipped.join(', ')})` : ''}.`, 'error', 6000)
+    if (r.skipped.some((x) => !x.startsWith('dashed'))) return this.toast(`This logo uses ${r.skipped.join(', ')}, which can't be edited as shapes.`, 'error', 6000)
+    if (!this.beginVectorEdit(layer)) return
+    await this.endVectorEdit(r.shape, 'Make Shapes Editable')
+    this.setTool('pen')
   }
 
   addText(x: number, y: number): void {
@@ -8284,6 +8467,10 @@ export class Editor {
         return this.openLogoLibrary()
       case 'stripes':
         return void this.openStripes()
+      case 'place-svg-shapes':
+        return void this.placeSvgShapesDialog()
+      case 'make-shapes-editable':
+        return void this.makeShapesEditable()
       case 'import-model':
         return this.loadModelDialog()
       case 'undo':

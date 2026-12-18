@@ -615,6 +615,8 @@ export type MenuCommand =
   | 'mirror-other-side'
   | 'mirror-other-side-flipped'
   | 'stripes'
+  | 'place-svg-shapes'
+  | 'make-shapes-editable'
   | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'
