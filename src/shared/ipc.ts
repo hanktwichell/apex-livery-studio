@@ -587,6 +587,7 @@ export type MenuCommand =
   | 'logo-replace'
   | 'logo-reset'
   | 'logo-colors'
+  | 'logo-sharpen'
   | 'livery-colors'
   | 'align-left'
   | 'align-hcenter'

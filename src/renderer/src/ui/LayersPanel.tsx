@@ -291,6 +291,11 @@ function LayerProperties() {
             Save
           </button>
         )}
+        {src.kind === 'raster' && (
+          <button className="ghost" onClick={() => void editor.command('logo-sharpen')} title="Trace this picture into clean shapes in its colors, background removed">
+            Sharpen
+          </button>
+        )}
         {src.kind === 'svg' && (
           <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colors">
             Colors

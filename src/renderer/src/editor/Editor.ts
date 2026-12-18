@@ -32,6 +32,7 @@ import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
 import { applyRosterRow, fillTokens, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
+import { traceLogo, type TraceOptions, type TraceResult } from './trace/traceLogo'
 import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
@@ -126,6 +127,7 @@ export type DialogId =
   | 'color-range'
   | 'save-template'
   | 'svg-colors'
+  | 'sharpen-logo'
   | 'livery-colors'
   | 'image-size'
   | 'canvas-size'
@@ -3439,6 +3441,113 @@ export class Editor {
     else {
       applySnap(r.layer, r.before)
       this.doc?.changed('pixels', r.layer)
+    }
+    this.emit()
+  }
+
+  // ---------------------------------------------------------------- sharpen logo
+
+  /** The open Sharpen Logo dialog: the layer, how it was, and the picture being traced. */
+  private sharpen: {
+    layer: PixelLayer
+    before: LayerSnap
+    source: LayerSource | undefined
+    pixels: ImageData
+    xf: XForm
+    fileName: string
+    seq: number
+    result: TraceResult | null
+  } | null = null
+
+  /** The picture the open Sharpen Logo dialog traces, as a canvas for the before view. */
+  get sharpenPicture(): HTMLCanvasElement | null {
+    const s = this.sharpen
+    if (!s) return null
+    const c = createCanvas(s.pixels.width, s.pixels.height)
+    ctx2d(c).putImageData(s.pixels, 0, 0)
+    return c
+  }
+
+  /**
+   * Layer > Logo > Sharpen Logo: a picture logo (or a plain pixel layer) is traced into an SVG
+   * of clean shapes in its own colors, background left out. The layer keeps its place, size,
+   * turn, corner pin and wrap on the car.
+   */
+  beginSharpen(): boolean {
+    const l = this.activeLayer
+    const doc = this.doc
+    if (!doc || l?.kind !== 'pixel') {
+      this.toast('Select a logo layer to sharpen.', 'error')
+      return false
+    }
+    if (l.textData) {
+      this.toast('Text layers are drawn from the font and are already sharp.', 'error')
+      return false
+    }
+    if (l.source && l.source.kind !== 'raster') {
+      this.toast(`This logo is already a ${l.source.kind === 'svg' ? 'SVG' : 'PDF'}, made of shapes.`, 'error')
+      return false
+    }
+    this.commitTransform()
+    let pixels: ImageData
+    let xf: XForm
+    if (l.source) {
+      const src = l.source
+      const c = createCanvas(src.width, src.height)
+      ctx2d(c).drawImage(src.image, 0, 0, src.width, src.height)
+      pixels = ctx2d(c).getImageData(0, 0, src.width, src.height)
+      xf = src.xf
+    } else {
+      const b = this.contentBounds(l)
+      if (!b) {
+        this.toast('This layer is empty.', 'error')
+        return false
+      }
+      pixels = ctx2d(l.canvas).getImageData(b.x - l.x, b.y - l.y, b.w, b.h)
+      xf = { tx: b.x + b.w / 2, ty: b.y + b.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 }
+    }
+    if (pixels.width * pixels.height > 2400 * 2400) {
+      this.toast('This picture is large and should already be sharp. Sharpen Logo is for small or blurry logos.', 'error', 6000)
+      return false
+    }
+    const base = (l.source?.fileName ?? l.name).replace(/\.[a-z0-9]+$/i, '')
+    this.sharpen = { layer: l, before: snapLayer(l), source: l.source, pixels, xf, fileName: `${base} (sharpened).svg`, seq: 0, result: null }
+    return true
+  }
+
+  /** Traces with these settings and shows the result on the layer. Returns what was found. */
+  async previewSharpen(opts: TraceOptions): Promise<TraceResult | null> {
+    const s = this.sharpen
+    const doc = this.doc
+    if (!s || !doc) return null
+    const seq = ++s.seq
+    const r = traceLogo(s.pixels.data, s.pixels.width, s.pixels.height, opts)
+    if (!r.outlines) {
+      if (seq === s.seq) {
+        applySnap(s.layer, s.before)
+        doc.changed('pixels', s.layer)
+        s.result = r
+      }
+      return r
+    }
+    const src = await svgSource(r.svg, s.fileName, s.xf)
+    if (seq !== s.seq || this.sharpen !== s) return r
+    renderInto(s.layer, { ...src, decal: s.source?.decal, pin: s.source?.pin }, doc)
+    doc.changed('pixels', s.layer)
+    s.result = r
+    return r
+  }
+
+  endSharpen(apply: boolean): void {
+    const s = this.sharpen
+    this.sharpen = null
+    if (!s) return
+    if (apply && s.result?.outlines && s.layer.source !== s.source) {
+      if (!s.source) s.layer.name = s.layer.name.endsWith('(sharpened)') ? s.layer.name : `${s.layer.name} (sharpened)`
+      this.pushSnapEntry(s.layer, s.before, 'Sharpen Logo')
+    } else {
+      applySnap(s.layer, s.before)
+      this.doc?.changed('pixels', s.layer)
     }
     this.emit()
   }
@@ -8235,6 +8344,12 @@ export class Editor {
       case 'livery-colors':
         if (this.beginLiveryColors()) {
           this.dialog = 'livery-colors'
+          this.emit()
+        }
+        return
+      case 'logo-sharpen':
+        if (this.beginSharpen()) {
+          this.dialog = 'sharpen-logo'
           this.emit()
         }
         return
