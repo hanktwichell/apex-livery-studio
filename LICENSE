@@ -16,16 +16,29 @@ property of Hank Twichell. It is not open source.
      of it, in source or compiled form;
    - use the Software or any part of it in another product or service;
    - remove or alter any copyright, trademark or license notice in the Software;
-   - get around any license key or other access control in the Software.
+   - get around, share, or generate license keys, or any other access control in the
+     Software.
 
    Forking this repository on GitHub, as GitHub's Terms of Service allow, does not grant
    any of these rights.
 
-3. Your liveries
+3. License keys
+   Some features or versions of the Software may need a license key. Each key:
+   - can be activated only once, by one person, and is used up when activated;
+   - is personal to the person it was issued to and may not be shared, sold,
+     transferred or published;
+   - may be issued for free (for example to selected beta testers) or sold, at
+     Hank Twichell's sole choice. A free key gives the same rights as a paid one
+     unless the terms it was issued with say otherwise.
+   A key that is shared, resold, generated without permission or used more than once
+   may be cancelled without refund. Using the Software without a valid key where one
+   is required is not allowed.
+
+4. Your liveries
    Liveries, images and other work you create with the Software belong to you (or to
    whoever owns the material you put into them). This license claims no rights in them.
 
-4. Third-party material
+5. Third-party material
    The Software includes third-party libraries, fonts and other material that are
    licensed by their own authors under their own terms, listed in
    THIRD_PARTY_NOTICES.md. Those terms apply to that material, and nothing in this
@@ -38,7 +51,7 @@ property of Hank Twichell. It is not open source.
    is not affiliated with, endorsed by or sponsored by any racing simulator, its
    developers or publishers, or any car maker, team or sponsor.
 
-5. No warranty
+6. No warranty
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
    INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
    PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
@@ -46,7 +59,7 @@ property of Hank Twichell. It is not open source.
    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
    OTHER DEALINGS IN THE SOFTWARE.
 
-6. Ending
+7. Ending
    Your rights under this license end automatically if you break its terms.
 
 For permission to do anything this license does not allow, contact Hank Twichell
