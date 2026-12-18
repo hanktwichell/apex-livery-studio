@@ -64,7 +64,7 @@ export function showFontsFolder(): Promise<string> {
 
 /**
  * Lets the app list the fonts installed on the computer (the Local Font Access API). With no
- * handler Electron grants every permission, so the others keep that behaviour.
+ * handler Electron grants every permission, so the others keep that behavior.
  */
 export function allowLocalFonts(): void {
   const s = session.defaultSession

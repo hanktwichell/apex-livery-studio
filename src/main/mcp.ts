@@ -137,7 +137,7 @@ function bridgePath(): string {
   return p
 }
 
-function authorised(req: IncomingMessage): boolean {
+function authorized(req: IncomingMessage): boolean {
   const h = req.headers.authorization ?? ''
   const got = Buffer.from(h.replace(/^Bearer\s+/i, '').trim())
   const want = Buffer.from(token)
@@ -224,7 +224,7 @@ export function startMcp(o: { userData: string; port: number; appVersion: string
       const path = (req.url ?? '').split('?')[0]
       if (path !== '/mcp') return json(res, 404, { error: 'not found' })
       if (!originOk(req)) return json(res, 403, { error: 'forbidden' })
-      if (!authorised(req)) return json(res, 401, { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Wrong or missing link token.' } })
+      if (!authorized(req)) return json(res, 401, { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Wrong or missing link token.' } })
       if (req.method === 'DELETE') return void res.writeHead(200).end()
       if (req.method !== 'POST') return void res.writeHead(405, { allow: 'POST, DELETE' }).end()
       let body: unknown

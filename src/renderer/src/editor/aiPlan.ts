@@ -28,7 +28,7 @@ export const REPLY_FORMAT = `Reply with one JSON object and nothing else:
 }`
 
 /** The operations a plan can hold. */
-export const PLAN_FORMAT = `Positions and sizes are percentages of the canvas: x and w of its width, y and h of its height, 0 to 100, from the top left corner. x and y of rect, ellipse and text are the centre.
+export const PLAN_FORMAT = `Positions and sizes are percentages of the canvas: x and w of its width, y and h of its height, 0 to 100, from the top left corner. x and y of rect, ellipse and text are the center.
 Operations:
 {"type":"base","color":"#RRGGBB","parts":[optional part keys]}  a solid color over the whole livery, or only over the listed parts
 {"type":"rect","x":50,"y":50,"w":20,"h":5,"color":"#RRGGBB","rotation":0,"radius":0,"parts":[optional]}  rotation in degrees, clockwise

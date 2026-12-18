@@ -564,7 +564,7 @@ export class Editor {
 
   /**
    * Closes the open file and goes back to the start screen, where the user picks another car's template.
-   * Unsaved changes are offered for saving first. Answers false when the user cancelled.
+   * Unsaved changes are offered for saving first. Answers false when the user canceled.
    */
   async closeDocument(): Promise<boolean> {
     const doc = this.doc
