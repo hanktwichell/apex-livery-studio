@@ -6,6 +6,12 @@ A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery t
 
 Built as a proof of concept with Studio 397's permission, for the LMU livery community.
 
+## See it in action
+
+[![Apex Livery Studio demo: a Porsche 963 livery made in 60 seconds](docs/demo/apex-livery-studio-demo-poster.jpg)](docs/demo/apex-livery-studio-demo.mp4)
+
+A 60 second demo recorded from the real app: pick the official Porsche 963 template, paint the base color, draw and turn stripes in 2D, place numbers and logos straight onto the 3D car, change the paint finish and turn the finished car around. Click the picture to play it. The scripts that recorded it are in [`tools/demo-video`](tools/demo-video).
+
 ## Download
 
 Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/apex-livery-studio/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.

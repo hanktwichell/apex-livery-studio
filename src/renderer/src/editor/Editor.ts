@@ -4821,6 +4821,9 @@ export class Editor {
       const m = await loadModel(path)
       const flipY = profile?.flipV ? !m.flipY : m.flipY
       if (profile?.rotation) m.object.rotation.set(...profile.rotation)
+      // The bundled cars are modelled nose to +z. The viewer's views and the mirror tools expect
+      // the nose at +x (the width along z), so they are turned to face that way.
+      else if (this.fleet.some((car) => car.path === path)) m.object.rotation.set(0, Math.PI / 2, 0)
       this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
       for (const w of m.warnings) this.toast(w, 'error', 6000)
       await this.saveAppSettings({ lastModelPath: path })
