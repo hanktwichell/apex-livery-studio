@@ -1,14 +1,16 @@
 import type { LiveryDocument } from '../doc/document'
 import type { GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { IracingExportSettings } from '../../../shared/ipc'
-import { setLayerText } from './text'
 
-// One design, many cars. Text layers hold fields such as {number} or {name}; a group named
-// {sponsor} shows only its layer named after the row's sponsor. Each row of the table is a car.
+// Team Set: one design, many cars. Text layers hold fields such as {number} or {driver 1}; a group
+// named {sponsor} shows only its layer named after the row's sponsor; an accent column swaps one of
+// the design's colors for the car's own. Each row of the table is a car.
 
 export interface Roster {
   columns: string[]
   rows: string[][]
+  /** The design color (#rrggbb) that each car's accent column replaces. */
+  accent?: string
 }
 
 /** A field name as matched: lower case, anything but letters and digits as one underscore. */
@@ -21,21 +23,43 @@ export function fieldKey(s: string): string {
 }
 
 const TOKEN = /\{([^{}]{1,40})\}/g
-const SWITCH = /^\s*\{([^{}]{1,40})\}\s*$/
+export const SWITCH = /^\s*\{([^{}]{1,40})\}\s*$/
 
 /** The columns that name the files: LMU's file name, iRacing's customer or team ID. */
 export const FILE_KEYS = ['file', 'file_name', 'filename', 'livery']
 export const ID_KEYS = ['id', 'iracing_id', 'customer_id', 'member_id', 'team_id', 'cust_id']
+/** The column with each car's accent color. */
+export const ACCENT_KEYS = ['accent', 'accent_color', 'team_color']
+
+/** A color typed in a cell as #rrggbb, rrggbb or #rgb, lower case; '' when it is none of those. */
+export function cellColor(s: string): string {
+  const m = s.trim().match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i)
+  if (!m) return ''
+  const h = m[1].toLowerCase()
+  return '#' + (h.length === 3 ? [...h].map((c) => c + c).join('') : h)
+}
+
+/** A row's accent color, or '' when it has none. */
+export function rowAccent(r: Roster, i: number): string {
+  return cellColor(pick(rowValues(r, i), ACCENT_KEYS))
+}
+
+/** The column index for a field, or -1. */
+export function columnOf(r: Roster, keys: string[]): number {
+  return r.columns.findIndex((c) => keys.includes(fieldKey(c)))
+}
 
 export interface RosterExport {
-  target: 'lmu' | 'iracing' | 'png'
-  /** LMU's livery folder, iRacing's paint folder, or any folder for PNGs. */
+  target: 'lmu' | 'iracing' | 'acc' | 'png'
+  /** LMU's livery folder, iRacing's paint folder, ACC's Customs\\Liveries folder, or any folder for PNGs. */
   folder: string
   size: number
   snap: boolean
   iracing?: IracingExportSettings
   /** One image of every car from the 3/4 front. */
   sheet: boolean
+  /** Also a share package (.zip) for each car, in this folder. */
+  share?: { folder: string; designer: string; renders: boolean }
 }
 
 export interface RosterResult {
@@ -43,6 +67,8 @@ export interface RosterResult {
   skipped: number[]
   folder: string
   sheet: string | null
+  /** The share packages written. */
+  packages: string[]
 }
 
 export interface RosterFields {
@@ -138,6 +164,24 @@ export function fillTokens(text: string, values: Record<string, string>): string
   })
 }
 
+/**
+ * The text of a layer for one car. A line of fields that all come out empty is left out, so a name
+ * board of {driver 1}, {driver 2} and {driver 3} has two lines for a car with two drivers.
+ */
+export function fillText(text: string, values: Record<string, string>): string {
+  const lines = text.split('\n')
+  if (lines.length < 2) return fillTokens(text, values)
+  const out: string[] = []
+  for (const line of lines) {
+    const filled = fillTokens(line, values)
+    const hadField = filled !== line || TOKEN.test(line)
+    TOKEN.lastIndex = 0
+    if (hadField && !filled.replace(/[\s/|,;:.-]+/g, '')) continue
+    out.push(filled)
+  }
+  return out.join('\n') || ' '
+}
+
 export function pick(values: Record<string, string>, keys: string[]): string {
   for (const k of keys) if (values[k]?.trim()) return values[k].trim()
   return ''
@@ -146,8 +190,8 @@ export function pick(values: Record<string, string>, keys: string[]): string {
 /** A short name for a row: its number and name, or its first two cells. */
 export function rowLabel(r: Roster, i: number): string {
   const v = rowValues(r, i)
-  const num = v.number ?? v.no ?? v.car ?? v.car_number ?? ''
-  const name = v.name ?? v.driver ?? v.team ?? ''
+  const num = v.number || v.no || v.car || v.car_number || ''
+  const name = v.name || v.driver || v.driver_1 || v.drivers || v.team || ''
   const s = [num && `#${num.replace(/^#/, '')}`, name].filter(Boolean).join(' ')
   return s || (r.rows[i] ?? []).slice(0, 2).filter(Boolean).join(' ') || `Row ${i + 1}`
 }
@@ -172,57 +216,4 @@ export function lmuRowName(r: Roster, i: number, base: string): string {
 export function iracingRowId(r: Roster, i: number): string {
   const id = pick(rowValues(r, i), ID_KEYS).replace(/\s+/g, '')
   return /^\d+$/.test(id) ? id : ''
-}
-
-type Saved =
-  | { kind: 'text'; layer: PixelLayer; canvas: HTMLCanvasElement; x: number; y: number; textData: TextData; source: LayerSource | undefined }
-  | { kind: 'show'; layer: Layer; visible: boolean }
-
-/**
- * Puts a row's values into the design: text fields filled, switch groups set. Returns what puts
- * the design back. Nothing goes into the history and the file isn't marked as changed.
- */
-export function applyRosterRow(doc: LiveryDocument, r: Roster, i: number): () => void {
-  const values = rowValues(r, i)
-  const { texts, switches } = rosterFields(doc)
-  const saved: Saved[] = []
-  const dirty = doc.dirty
-  for (const layer of texts) {
-    const t = layer.textData!
-    const text = fillTokens(t.text, values)
-    if (text === t.text) continue
-    saved.push({ kind: 'text', layer, canvas: layer.canvas, x: layer.x, y: layer.y, textData: t, source: layer.source })
-    setLayerText(layer, { ...t, text }, doc)
-    doc.changed('pixels', layer, false)
-  }
-  for (const g of switches) {
-    const k = fieldKey(g.name.match(SWITCH)![1])
-    if (!(k in values)) continue
-    const want = fieldKey(values[k])
-    for (const c of g.children) {
-      const show = !!want && fieldKey(c.name) === want
-      if (c.visible === show) continue
-      saved.push({ kind: 'show', layer: c, visible: c.visible })
-      c.visible = show
-      doc.changed('props', c, false)
-    }
-  }
-  doc.dirty = dirty
-  return () => {
-    const was = doc.dirty
-    for (const s of saved.reverse()) {
-      if (s.kind === 'text') {
-        s.layer.canvas = s.canvas
-        s.layer.x = s.x
-        s.layer.y = s.y
-        s.layer.textData = s.textData
-        s.layer.source = s.source
-        doc.changed('pixels', s.layer, false)
-      } else {
-        s.layer.visible = s.visible
-        doc.changed('props', s.layer, false)
-      }
-    }
-    doc.dirty = was
-  }
 }

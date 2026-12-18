@@ -799,6 +799,16 @@ label {
 .modal-back.side .modal {
   margin: 44px 8px 0 0;
 }
+/* Over the 2D view: the 3D car stays in sight and can be turned. */
+.modal-back.side.left {
+  place-items: start start;
+  pointer-events: none;
+}
+.modal-back.side.left .modal {
+  margin: 44px 0 0 50px;
+  pointer-events: auto;
+  max-height: calc(100vh - 80px);
+}
 .modal {
   background: var(--bg2);
   border: 1px solid var(--bg4);
@@ -1740,6 +1750,28 @@ textarea.roster-text {
 }
 .warn-text {
   color: #f0a24a;
+}
+.team-accent {
+  padding: 2px;
+  line-height: 0;
+  border: 1px solid transparent;
+}
+.team-accent.on {
+  border-color: var(--accent, #ff6b1a);
+}
+.team-accent .swatch {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+input.team-cell-color {
+  width: 22px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  vertical-align: middle;
 }
 
 /* Versions tab */

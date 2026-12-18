@@ -25,12 +25,13 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { NUMBER_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
+import { NAME_SPOTS, NUMBER_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
 import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
-import { applyRosterRow, fillTokens, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
+import { applyRosterRow } from './rosterApply'
+import { fieldKey as fieldKeyOf, fillText, fillTokens, rowAccent, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
@@ -169,6 +170,23 @@ export interface RaceNumberOptions {
   /** Wrapped to the car's shape, or laid flat on the texture. */
   wrap: boolean
 }
+
+/** What Team Set's Add Driver Names places. */
+export interface TeamTextOptions {
+  /** A board with the drivers' names on each side of the car. */
+  names: boolean
+  /** The team's name on the windshield banner. */
+  banner: boolean
+  font: string
+  color: string
+  /** The board's color behind the names, or '' for none. */
+  board: string
+  /** Wrapped to the car's shape, or laid flat on the texture. */
+  wrap: boolean
+}
+
+/** How far from the accent color a pixel still counts as it (the Livery Colors dialog's default). */
+const ACCENT_TOLERANCE = 48
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -1876,7 +1894,7 @@ export class Editor {
     const v = this.viewer
     if (!parts || !surf || !v) return []
     const mm = v.modelMatrix()
-    return NUMBER_SPOTS.filter((d) => !d.proto || parts.style === 'prototype').map((d) => ({ id: d.id, label: spotLabel(d, parts.style), found: !!findSpot(surf, parts, mm, d, 'left', 1, true) }))
+    return NUMBER_SPOTS.filter((d) => !d.proto || parts.style === 'prototype').map((d) => ({ id: d.id as NumberSpotId, label: spotLabel(d, parts.style), found: !!findSpot(surf, parts, mm, d, 'left', 1, true) }))
   }
 
   /**
@@ -1895,9 +1913,16 @@ export class Editor {
     if (!o.shadow) delete t.shadow
     if (o.skew) t.skew = Math.max(-45, Math.min(45, o.skew))
     if (o.panel !== 'none') t.panel = { shape: o.panel, color: o.panelColor, ...(o.panelBorder ? { border: { color: o.panelBorder, width: Math.max(1, Math.round(size * 0.04)) } } : {}) }
-    const img = renderText(t)
+    const img0 = renderText(t)
+    // Sized on a number the table gives when the text is a Team Set field ({number}): the field's
+    // own letters are much wider than the digits that replace them. `img` is that number's picture
+    // and `k0` turns its size into the layer's.
+    const sampleText = this.sampleNumber(t.text)
+    const sampleT = sampleText === t.text ? t : { ...t, text: /\{[^{}]+\}/.test(sampleText) ? '00' : sampleText }
+    const img = sampleT === t ? img0 : renderText(sampleT)
+    const k0 = img0.width / img.width
     // The digits alone, for sizing: the panel and outlines are round them.
-    const digits = alphaBounds(renderText({ ...t, panel: undefined, outlines: undefined, shadow: undefined })) ?? { x: 0, y: 0, w: img.width, h: img.height }
+    const digits = alphaBounds(renderText({ ...sampleT, panel: undefined, outlines: undefined, shadow: undefined })) ?? { x: 0, y: 0, w: img.width, h: img.height }
     const inkAll = alphaBounds(img) ?? { x: 0, y: 0, w: img.width, h: img.height }
     const name = `#${t.text}`
     const layers: PixelLayer[] = []
@@ -1952,13 +1977,15 @@ export class Editor {
           missed.push(label)
           continue
         }
-        const sz = sizes.get(id)!
+        const s0 = sizes.get(id)!
+        // The layer's own picture (the field's letters) at the scale the number was sized at.
+        const sz = { width: s0.width * k0, height: (s0.width * k0 * img0.height) / img0.width }
         const normal = a.hit.normal.clone().normalize()
         const up = tangentUp(a.up, normal)
         const right = new THREE.Vector3().crossVectors(up, normal).normalize()
         const f: Frame = { origin: a.hit.point.clone(), normal, up, right, width: sz.width, height: sz.height, depth: 0.5 * Math.max(sz.width, sz.height), maxAngle: 80, flip: false }
-        const xf = descriptorXf(surf, a.hit, f, img.width, img.height)
-        const src: LayerSource = { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(f, surf.key, xf) } : {}) }
+        const xf = descriptorXf(surf, a.hit, f, img0.width, img0.height)
+        const src: LayerSource = { kind: 'raster', image: img0, width: img0.width, height: img0.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(f, surf.key, xf) } : {}) }
         const layer = makePixelLayer(`${name} ${label}`, createCanvas(1, 1))
         layer.textData = { ...t }
         renderInto(layer, src, doc)
@@ -1969,10 +1996,10 @@ export class Editor {
         const k = Math.min((z.w * 0.9) / (o.panel === 'none' ? digits.w : inkAll.w), (z.h * 0.9) / (o.panel === 'none' ? digits.h : inkAll.h))
         const cx = z.x + z.w / 2
         const cy = z.y + z.h / 2
-        const xf: XForm = { tx: cx, ty: cy, sx: k, sy: k, rot: 0, skew: 0 }
+        const xf: XForm = { tx: cx, ty: cy, sx: k / k0, sy: k / k0, rot: 0, skew: 0 }
         const layer = makePixelLayer(`${name} ${z.name}`, createCanvas(1, 1))
         layer.textData = { ...t }
-        renderInto(layer, { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false }, doc)
+        renderInto(layer, { kind: 'raster', image: img0, width: img0.width, height: img0.height, xf, placed: false }, doc)
         layers.push(layer)
       }
       if (!layers.length) {
@@ -2000,6 +2027,193 @@ export class Editor {
     const t = { ...layer.textData }
     delete t.link
     this.setProps(layer, { textData: t } as Partial<Layer>, 'Unlink Number')
+  }
+
+  // ---------------------------------------------------------------- team set
+
+  /** The text a Team Set name board or banner gets: the table's driver or team columns as fields. */
+  teamTextFields(r: Roster | undefined): { names: string; team: string } {
+    const cols = r?.columns ?? []
+    const drivers = cols.filter((c) => /^driver/.test(fieldKeyOf(c)))
+    const team = cols.find((c) => /^team(_name)?$/.test(fieldKeyOf(c)))
+    return {
+      names: (drivers.length ? drivers : ['driver 1', 'driver 2', 'driver 3']).map((c) => `{${c}}`).join('\n'),
+      team: `{${team ?? 'team'}}`
+    }
+  }
+
+  /** The longest text the table makes from `text` (most lines, then most letters), for sizing. */
+  private sampleTeamText(text: string, fallback: string): string {
+    const r = this.doc?.roster
+    let best = ''
+    const score = (s: string): number => s.split('\n').length * 1000 + Math.max(...s.split('\n').map((l) => l.length))
+    for (let i = 0; i < (r?.rows.length ?? 0); i++) {
+      const v = fillText(text, rowValues(r!, i)).trim()
+      if (v && !/\{[^{}]+\}/.test(v) && (!best || score(v) > score(best))) best = v
+    }
+    return best || fallback
+  }
+
+  /** The spots Team Set can put names on, on the loaded car. */
+  teamTextSpots(): { names: boolean; banner: boolean } | null {
+    const parts = this.carParts()
+    const surf = this.decalSurface()
+    const v = this.viewer
+    if (!parts || !surf || !v) return null
+    const mm = v.modelMatrix()
+    const has = (id: string): boolean => !!findSpot(surf, parts, mm, NAME_SPOTS.find((d) => d.id === id)!, 'left', 4, true)
+    return { names: has('name:left') || has('name:right'), banner: has('banner') }
+  }
+
+  /**
+   * Team Set: the drivers' names on a board on each side of the car and the team's name on the
+   * windshield banner, found on the 3D model like race numbers. The layers hold the table's fields
+   * ({driver 1}, {team}) and are linked, so each car gets its own names.
+   */
+  placeTeamText(o: TeamTextOptions): PixelLayer[] {
+    const doc = this.doc
+    if (!doc) return []
+    const parts = this.carParts()
+    const surf = this.decalSurface()
+    const v = this.viewer
+    if (!parts || !surf || !v) {
+      this.toast('Load the car model to put names on it.', 'error', 6000)
+      return []
+    }
+    this.commitTransform()
+    const f = this.teamTextFields(doc.roster)
+    const mm = v.modelMatrix()
+    const lift = Math.max(0.05, this.carLength(surf) * 0.03)
+    const covered = (p: THREE.Vector3, n: THREE.Vector3): boolean => v.coveredAt(p, n, lift)
+    const size = Math.max(32, Math.round(Math.min(doc.width, doc.height) * 0.03))
+    const made: PixelLayer[] = []
+    const missed: string[] = []
+    const jobs: { ids: ('name:left' | 'name:right' | 'banner')[]; text: string; sample: string; label: string; fill: number }[] = []
+    if (o.names) jobs.push({ ids: ['name:left', 'name:right'], text: f.names, sample: this.sampleTeamText(f.names, 'A. DRIVER\nB. DRIVER\nC. DRIVER'), label: 'Driver Names', fill: 0.5 })
+    if (o.banner) jobs.push({ ids: ['banner'], text: f.team, sample: this.sampleTeamText(f.team, 'TEAM NAME RACING'), label: 'Team Name', fill: 0.8 })
+    for (const job of jobs) {
+      const link = newLinkId()
+      const t: TextData = { text: job.text, font: o.font, size, bold: false, italic: false, color: o.color, align: 'center', letterSpacing: Math.round(size * 0.04), link }
+      if (o.board && job.ids[0] !== 'banner') t.panel = { shape: 'rect', color: o.board, pad: 0.35 }
+      const img = renderText(t)
+      // Sized on the longest names in the table, so every car's names fit the spot.
+      const sample = renderText({ ...t, text: job.sample })
+      const ink = alphaBounds(sample) ?? { x: 0, y: 0, w: sample.width, h: sample.height }
+      const aspect = sample.width / sample.height
+      const anchors = new Map<string, SpotAnchor | null>()
+      // The banner is seen through the windshield glass, so glass over it doesn't count as covered.
+      for (const id of job.ids) anchors.set(id, findSpot(surf, parts, mm, NAME_SPOTS.find((d) => d.id === id)!, 'left', aspect, false, undefined, id === 'banner' ? undefined : covered))
+      if (job.ids.length === 2) {
+        const al = anchors.get('name:left')
+        const ar = anchors.get('name:right')
+        if (al || ar) {
+          const [weak, strong] = !ar || (al && al.size >= ar.size) ? ['name:right', al!] : ['name:left', ar]
+          const m = mirrorSpot(surf, parts, mm, strong)
+          if (m) anchors.set(weak, m)
+        }
+      }
+      // One size for the job: the smallest that fits every spot, model units per pixel of the sample.
+      let k = Infinity
+      for (const a of anchors.values()) {
+        if (!a) continue
+        const sz = spotSize(a.room, a.flat, { w: sample.width, h: sample.height }, ink, job.fill)
+        // Names stay a band, not a block: at most a third of the part's height.
+        k = Math.min(k, sz.width / sample.width, (a.room.h * 0.34) / ink.h)
+      }
+      const layers: PixelLayer[] = []
+      for (const id of job.ids) {
+        const def = NAME_SPOTS.find((d) => d.id === id)!
+        const a = anchors.get(id)
+        if (!a || !Number.isFinite(k)) {
+          missed.push(def.label)
+          continue
+        }
+        const width = img.width * k
+        const height = img.height * k
+        const normal = a.hit.normal.clone().normalize()
+        const up = tangentUp(a.up, normal)
+        const right = new THREE.Vector3().crossVectors(up, normal).normalize()
+        const fr: Frame = { origin: a.hit.point.clone(), normal, up, right, width, height, depth: 0.5 * Math.max(width, height), maxAngle: 80, flip: false }
+        const xf = descriptorXf(surf, a.hit, fr, img.width, img.height)
+        const src: LayerSource = { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(fr, surf.key, xf) } : {}) }
+        const layer = makePixelLayer(`${job.label} ${def.label}`, createCanvas(1, 1))
+        layer.textData = { ...t }
+        renderInto(layer, src, doc)
+        if (doc.game === 'lmu') layer.finish = [255, 255, 255]
+        layers.push(layer)
+      }
+      if (layers.length) {
+        this.addLayerGroup(job.label, layers)
+        made.push(...layers)
+      }
+    }
+    if (!made.length) {
+      this.toast(`No place for ${missed.join(', ').toLowerCase()} was found on this car. Check the car's parts in the Parts panel.`, 'error', 7000)
+      return []
+    }
+    this.activeId = made[0].id
+    if (missed.length) this.toast(`No ${missed.join(', ').toLowerCase()} was found on this car, so nothing was put there.`, 'info', 6000)
+    this.restartTeamColors()
+    this.emit()
+    return made
+  }
+
+  /** The design's colors while the Team Set window is open (for picking the accent). */
+  get teamColors(): LiveryColor[] {
+    return this.liveryColorList
+  }
+
+  /** Opens Team Set's color session: the design's colors, so one can be each car's accent. */
+  beginTeamSet(): void {
+    const doc = this.doc
+    if (!doc) return
+    const dirty = doc.dirty
+    this.endLiveryColors(false)
+    this.beginLiveryColors()
+    doc.dirty = dirty
+    this.emit()
+  }
+
+  /** Puts the design back as it was and closes the color session. */
+  async endTeamSet(): Promise<void> {
+    await this.previewTeamRow(null, null)
+    const doc = this.doc
+    const dirty = doc?.dirty
+    this.endLiveryColors(false)
+    if (doc && dirty !== undefined) doc.dirty = dirty
+    this.emit()
+  }
+
+  /** New layers were added: the color session starts again so they take the accent too. */
+  private restartTeamColors(): void {
+    if (!this.liveryColors || this.dialog !== 'roster') return
+    this.previewRosterRow(null, null)
+    this.beginTeamSet()
+  }
+
+  /** The swap for a row's accent: the design's accent color to the row's. */
+  private accentTargets(r: Roster | null, i: number | null): Record<string, string> {
+    if (!r?.accent || i === null) return {}
+    const a = rowAccent(r, i)
+    return a && a !== r.accent ? { [r.accent]: a } : {}
+  }
+
+  private teamSeq = 0
+
+  /** Shows a row's car (its fields and its accent color) in 2D and 3D, or the design as it is. */
+  async previewTeamRow(r: Roster | null, i: number | null): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const seq = ++this.teamSeq
+    this.previewRosterRow(null, null)
+    if (this.liveryColors) {
+      const dirty = doc.dirty
+      await this.previewLiveryColors(this.accentTargets(r, i), ACCENT_TOLERANCE)
+      doc.dirty = dirty
+    }
+    if (seq !== this.teamSeq) return
+    if (r && i !== null && r.rows[i]) this.previewRosterRow(r, i)
+    else this.emit()
   }
 
   // ---------------------------------------------------------------- zones
@@ -4679,57 +4893,68 @@ export class Editor {
       this.commitTransform()
       this.compositeNow()
       this.flush3D()
-      const game: Game = doc.game === 'iracing' ? 'iracing' : 'lmu'
-      const entries: ZipEntry[] = []
-      let hasRegion = false
-      let hasSpec = false
-      if (game === 'iracing') {
-        const b = this.iracingBytes(o.size, true)
-        entries.push({ name: `${name}.tga`, data: b.paint })
-        if (b.spec) {
-          entries.push({ name: `${name}_spec.tga`, data: b.spec })
-          hasSpec = true
-        }
-      } else {
-        const b = this.lmuBytes(o.size, true)
-        entries.push({ name: `${name}.tga`, data: b.livery })
-        if (b.region) {
-          entries.push({ name: `${name}_region.tga`, data: b.region })
-          hasRegion = true
-        }
-      }
-      const v = this.viewer
-      if (o.renders && v?.modelObject) {
-        const views: { id: CameraView; file: string }[] = [
-          { id: 'front34', file: 'front' },
-          { id: 'rear34', file: 'rear' },
-          { id: 'left', file: 'left' },
-          { id: 'right', file: 'right' }
-        ]
-        // The pictures use Photo Mode's look (scene, lens, depth of field), plus a contact sheet.
-        const ph = this.photo
-        const own = !v.inPhotoMode
-        if (own) this.applyPhotoScene(ph)
-        try {
-          const renders = v.renderPhoto(views.map((x) => this.photoShot(ph, x.id)), 1920, 1080)
-          renders.forEach(assertDrawn)
-          for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
-          const sheet = this.renderContactSheet({ ...ph, sheetWidth: 3840, caption: true })
-          if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(sheet, 'png') })
-        } finally {
-          if (own) v.endPhoto()
-        }
-      }
-      if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
-      if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
-      const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
-      entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
-      await window.api.writeFile(path, await writeZip(entries))
+      const game: Game = doc.game === 'iracing' ? 'iracing' : doc.game === 'acc' ? 'acc' : 'lmu'
+      const zip = await this.sharePackageZip({ ...o, name }, game)
+      await window.api.writeFile(path, zip.data)
       await this.saveAppSettings({ sharePackage: { designer: o.designer, psd: o.psd, flat: o.flat, renders: o.renders } })
-      this.toast(`Saved ${baseName(path)}.zip with ${entries.length} files`, 'ok')
+      this.toast(`Saved ${baseName(path)}.zip with ${zip.count} files`, 'ok')
       ok = true
     })
     return ok
+  }
+
+  /** The share package's files for the livery as it is shown now, zipped. */
+  private async sharePackageZip(o: ShareOptions, game: Game): Promise<{ data: Uint8Array; count: number }> {
+    const doc = this.doc!
+    const name = cleanShareName(o.name)
+    this.flush3D()
+    const entries: ZipEntry[] = []
+    let hasRegion = false
+    let hasSpec = false
+    if (game === 'acc') {
+      entries.push({ name: `${name}/decals.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png') })
+    } else if (game === 'iracing') {
+      const b = this.iracingBytes(o.size, true)
+      entries.push({ name: `${name}.tga`, data: b.paint })
+      if (b.spec) {
+        entries.push({ name: `${name}_spec.tga`, data: b.spec })
+        hasSpec = true
+      }
+    } else {
+      const b = this.lmuBytes(o.size, true)
+      entries.push({ name: `${name}.tga`, data: b.livery })
+      if (b.region) {
+        entries.push({ name: `${name}_region.tga`, data: b.region })
+        hasRegion = true
+      }
+    }
+    const v = this.viewer
+    if (o.renders && v?.modelObject) {
+      const views: { id: CameraView; file: string }[] = [
+        { id: 'front34', file: 'front' },
+        { id: 'rear34', file: 'rear' },
+        { id: 'left', file: 'left' },
+        { id: 'right', file: 'right' }
+      ]
+      // The pictures use Photo Mode's look (scene, lens, depth of field), plus a contact sheet.
+      const ph = this.photo
+      const own = !v.inPhotoMode
+      if (own) this.applyPhotoScene(ph)
+      try {
+        const renders = v.renderPhoto(views.map((x) => this.photoShot(ph, x.id)), 1920, 1080)
+        renders.forEach(assertDrawn)
+        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+        const sheet = this.renderContactSheet({ ...ph, sheetWidth: 3840, caption: true })
+        if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(sheet, 'png') })
+      } finally {
+        if (own) v.endPhoto()
+      }
+    }
+    if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
+    if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
+    const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
+    entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
+    return { data: await writeZip(entries), count: entries.length }
   }
 
   // ---------------------------------------------------------------- photo mode
@@ -5197,7 +5422,7 @@ export class Editor {
   async exportRoster(r: Roster, rows: number[], o: RosterExport, sheetTo?: string): Promise<RosterResult | null> {
     const doc = this.doc
     if (!doc) return null
-    this.previewRosterRow(null, null)
+    await this.previewTeamRow(null, null)
     this.commitTransform()
     const base = this.lmuDefaultName()
     const jobs: { i: number; name: string }[] = []
@@ -5238,7 +5463,7 @@ export class Editor {
     }
     const sheetOpts: SheetOptions = {
       title: base,
-      subtitle: `${jobs.length} car${jobs.length === 1 ? '' : 's'}  |  ${doc.game === 'iracing' ? 'iRacing' : 'Le Mans Ultimate'}`,
+      subtitle: `${jobs.length} car${jobs.length === 1 ? '' : 's'}  |  ${doc.game === 'iracing' ? 'iRacing' : doc.game === 'acc' ? 'Assetto Corsa Competizione' : 'Le Mans Ultimate'}`,
       version: this.app?.approvalSheet?.version ?? '',
       designer: this.app?.approvalSheet?.designer ?? '',
       notes: '',
@@ -5253,16 +5478,25 @@ export class Editor {
     const labels: string[] = []
     const written: string[] = []
     const label = `Exporting ${jobs.length} car${jobs.length === 1 ? '' : 's'}...`
+    const packages: string[] = []
     let done = false
+    // Each car's accent color, swapped in through a Livery Colors session (the Team Set window's, or one just for this).
+    const ownColors = !!r.accent && !this.liveryColors && !!this.beginLiveryColors()
+    const dirty = doc.dirty
     await this.run(label, async () => {
       for (const [n, j] of jobs.entries()) {
         this.busy = `Exporting car ${n + 1} of ${jobs.length}...`
         this.emit()
         await yieldUi()
+        if (this.liveryColors) await this.previewLiveryColors(this.accentTargets(r, j.i), ACCENT_TOLERANCE)
         const restore = applyRosterRow(doc, r, j.i)
         try {
           this.compositeNow()
-          if (o.target === 'lmu') {
+          if (o.target === 'acc') {
+            const dir = joinPath(folder, j.name)
+            await window.api.writeFile(joinPath(dir, 'decals.png'), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            written.push(`${j.name}/decals.png`)
+          } else if (o.target === 'lmu') {
             const b = this.lmuBytes(o.size, o.snap)
             const res = await window.api.exportLmu({ folder, baseName: j.name, livery: b.livery, region: b.region })
             written.push(baseName(res.liveryPath) + '.tga')
@@ -5277,10 +5511,21 @@ export class Editor {
             tiles.push(v.renderViews(['front34'], L.tileW, L.tileH)[0])
             labels.push(rowLabel(r, j.i))
           }
+          if (o.share) {
+            const values = rowValues(r, j.i)
+            const name = cleanShareName(o.target === 'iracing' ? `${base}_${values.number || values.no || j.name}` : j.name)
+            const drivers = Object.keys(values).filter((k) => /^driver/.test(k) && values[k].trim()).map((k) => values[k].trim())
+            const notes = [rowLabel(r, j.i) !== `Row ${j.i + 1}` ? `Car ${rowLabel(r, j.i)}` : '', drivers.length ? `Drivers: ${drivers.join(', ')}` : '', o.target === 'iracing' ? `iRacing ID: ${j.name}` : ''].filter(Boolean).join('\r\n')
+            const zip = await this.sharePackageZip({ name, designer: o.share.designer, notes, size: o.size, psd: false, flat: true, renders: o.share.renders }, o.target === 'iracing' ? 'iracing' : o.target === 'acc' ? 'acc' : 'lmu')
+            const path = joinPath(o.share.folder, `${name}.zip`)
+            await window.api.writeFile(path, zip.data)
+            packages.push(`${name}.zip`)
+          }
         } finally {
           restore()
         }
       }
+      if (this.liveryColors) await this.previewLiveryColors({}, ACCENT_TOLERANCE)
       this.compositeNow()
       this.flush3D()
       if (sheetPath && tiles.length) {
@@ -5289,12 +5534,16 @@ export class Editor {
       }
       if (o.target === 'lmu') await this.saveAppSettings({ exportFolder: o.folder, exportSize: o.size as 4096 | 2048, snapRegionColors: o.snap })
       if (o.target === 'iracing') await this.saveAppSettings({ iracingPaintFolder: o.folder, lastIracingExport: o.iracing! })
+      if (o.target === 'acc') await this.saveAppSettings({ accLiveriesFolder: o.folder })
+      if (o.share) await this.saveAppSettings({ sharePackage: { ...this.app?.sharePackage, designer: o.share.designer, psd: this.app?.sharePackage?.psd ?? false, flat: this.app?.sharePackage?.flat ?? true, renders: o.share.renders } })
       done = true
     })
+    if (ownColors) this.endLiveryColors(false)
+    doc.dirty = dirty
     if (!done) return null
     const skip = skipped.length ? ` Skipped row${skipped.length === 1 ? '' : 's'} ${skipped.map((i) => i + 1).join(', ')}: ${o.target === 'iracing' ? 'no iRacing ID, or an ID already used' : 'no name'}.` : ''
-    this.toast(`Exported ${jobs.length} car${jobs.length === 1 ? '' : 's'} (${written.length} files)${sheetPath ? ' and the fleet sheet' : ''} at ${fmtTime()}.${skip}`, skipped.length ? 'error' : 'ok', 9000)
-    return { written, skipped, folder, sheet: sheetPath }
+    this.toast(`Exported ${jobs.length} car${jobs.length === 1 ? '' : 's'} (${written.length} files)${packages.length ? `, ${packages.length} share package${packages.length === 1 ? '' : 's'}` : ''}${sheetPath ? ' and the fleet sheet' : ''} at ${fmtTime()}.${skip}`, skipped.length ? 'error' : 'ok', 9000)
+    return { written, skipped, folder, sheet: sheetPath, packages }
   }
 
   // ---------------------------------------------------------------- follow a file

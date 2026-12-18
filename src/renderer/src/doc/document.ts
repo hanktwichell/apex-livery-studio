@@ -65,7 +65,7 @@ export class LiveryDocument {
   templateMarks?: TemplateMarks
   /** The template file the livery was made on, or last updated to. */
   templateName?: string
-  /** Numbers, names and sponsors for a set of cars made from this design (File > Export Roster Set). */
+  /** Numbers, names and sponsors for a set of cars made from this design (File > Team Set). */
   roster?: Roster
   /** Number, sponsor and keep-clear zones on the template (the Zones panel). */
   zones?: Zone[]

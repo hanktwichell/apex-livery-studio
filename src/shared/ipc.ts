@@ -48,6 +48,8 @@ export interface AppSettings {
   iracingTeamId: string
   /** Documents\iRacing\paint, found or picked. */
   iracingPaintFolder: string | null
+  /** ACC's Customs\\Liveries folder (Documents\\Assetto Corsa Competizione\\Customs\\Liveries), last used for a Team Set. */
+  accLiveriesFolder?: string | null
   /** Where the user keeps iRacing's paint templates (unzipped from the member site). */
   iracingTemplatesFolder: string | null
   /** Car folder (under paint) last used for each template, by template key. */
