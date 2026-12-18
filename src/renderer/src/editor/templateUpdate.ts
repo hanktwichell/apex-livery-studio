@@ -204,7 +204,9 @@ export function applyRows(doc: LiveryDocument, tpl: LiveryDocument, rows: Update
     // A template part goes under the next template layer above it, so it stays over the paint;
     // anything else over the next one below it, so a new base stays under the paint.
     let at = r.part ? above() : below()
-    if (at < 0) at = r.part ? below() : above()
+    // A new base with nothing of the template under it (a new Background fill) goes to the bottom.
+    if (at < 0 && !r.part) at = 0
+    if (at < 0) at = below()
     if (at < 0) at = root.children.length
     root.children.splice(at, 0, t)
     placed.set(t, t)
