@@ -93,7 +93,11 @@ The 2026 Valkyrie and 2026 ELMS Corvette use their 2025 #397 textures. Keep this
 
 ## Finding the other cars
 
-Look under `Le Mans Ultimate/Installed/Vehicles/<vehicle folder>/<version>/car-upgrade.mas`. The [remaining folders](remaining-folders.txt) come from the model catalog. In the three supplied archives each vehicle's .veh entry points to its body DDS through DefaultLivery. Keep each car and version folder so files with the same name stay separate.
+The [37 paths in the supplied EXE](exe-paths.txt) identify external archives in Installed/Vehicles. The [34 remaining folders](remaining-folders.txt) include the Camaro ZL1, which has no corresponding model in the current GLB catalog. The ELMS Oreca uses car-upgrade-elms.mas. Other vehicles use car-upgrade.mas. Version numbers may change with updates.
+
+Download [collect-lmu.html](../scripts/collect-lmu.html) and open the saved file in Chrome or Edge. Select the game's Installed/Vehicles folder. Save each ZIP. The page works locally, preserves version folders and skips the three processed cars. It sends no files.
+
+### PowerShell option
 
 From the repository root in Windows PowerShell, pass the game directory to the collector. Adjust the drive and library path for your Steam installation.
 
@@ -101,4 +105,4 @@ From the repository root in Windows PowerShell, pass the game directory to the c
 .\scripts\collect-lmu-liveries.ps1 'D:\SteamLibrary\steamapps\common\Le Mans Ultimate'
 ```
 
-The script copies matching car-upgrade.mas files to a new LMU-stock-archives folder in the current directory. It skips missing vehicles, refuses to overwrite files and does not upload anything. Keep collected archives out of Git.
+The script copies matching upgrade archives to a new LMU-stock-archives folder in the current directory. It skips missing vehicles, refuses to overwrite files and does not upload anything. Keep collected archives out of Git.

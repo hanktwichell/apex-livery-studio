@@ -6,6 +6,7 @@ Aston_Martin_Vantage_AMR_2023
 BMW_M4_LMGT3_2023
 BMW_M_Hybrid_V8_2023
 Cadillac_V-lmdh_2023
+Camaro_ZL1_2023
 Chevrolet_C8R_LM_2023
 Duqueine_D09LMP3_2026
 Ferrari_488GTE_LM_2023

@@ -12,8 +12,8 @@ foreach ($car in Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\liveries\
     if ($car -notmatch '^[A-Za-z0-9_.-]+$' -or $car.StartsWith('.')) { throw "Invalid folder $car" }
     $base = Join-Path $vehicles $car
     if (!(Test-Path -LiteralPath $base -PathType Container)) { Write-Warning "Missing $car"; continue }
-    $files = @(Get-ChildItem -LiteralPath $base -File -Filter 'car-upgrade.mas' -Recurse)
-    if (!$files.Count) { Write-Warning "No car-upgrade.mas in $car" }
+    $files = @(Get-ChildItem -LiteralPath $base -File -Recurse | Where-Object { $_.Name -in @('car-upgrade.mas','car-upgrade-elms.mas') })
+    if (!$files.Count) { Write-Warning "No upgrade archive in $car" }
     foreach ($file in $files) {
         $relative = $file.FullName.Substring($vehicles.Length + 1)
         $target = Join-Path $Destination $relative
