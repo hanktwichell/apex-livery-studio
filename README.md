@@ -384,4 +384,4 @@ Code layout: `src/main` (Electron main process: files, LMU folder detection, fil
 
 ## License
 
-Liveryhaus is proprietary software: all rights reserved. You may view the code and use official builds, but not copy, modify or redistribute it without permission. See [LICENSE](LICENSE). Third-party libraries, fonts and logos keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Liveryhaus is proprietary software: all rights reserved. You may view the code and use official builds, but not copy, modify or redistribute it without permission. See [LICENSE](LICENSE). Third-party libraries, fonts and logos keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The privacy notice is in [PRIVACY.md](PRIVACY.md).

@@ -298,6 +298,23 @@ Consumer rights. Nothing in this agreement limits rights you have as a consumer 
 law of your country does not allow to be limited or excluded. Where such a law applies,
 the disclaimers and limits above apply only as far as that law allows.
 
+Informal resolution first. Before starting any claim against the Author, you agree to
+send a written description of the dispute to the Author through
+https://github.com/hanktwichell and to try in good faith to resolve it for at least 60
+days.
+
+Individual claims only. To the fullest extent permitted by law, any claim must be brought
+in your individual capacity, and not as a plaintiff or class member in any class,
+collective or representative proceeding.
+
+Time limit. To the fullest extent permitted by law, any claim arising out of or related to
+the Software or this agreement must be brought within one (1) year after it arose, or it
+is permanently barred.
+
+Not for high-risk use. The Software is a graphics tool for entertainment. It is not
+designed or licensed for any use where its failure could lead to death, injury, or
+property or environmental damage.
+
 Changes. The Author may update this agreement. The version included with, or published
 for, a version of the Software applies to that version. Continuing to use the Software
 after an updated agreement takes effect means you accept it.
@@ -314,6 +331,9 @@ Entire agreement. This agreement, with THIRD_PARTY_NOTICES.md and any terms that
 with a License Key or purchase, is the entire agreement between you and the Author about
 the Software, and replaces any earlier understanding. If this agreement and the license
 of any Third-Party Material conflict, that license controls for that material only.
+
+Privacy. The Author's handling of information is described in PRIVACY.md, which forms
+part of this agreement.
 
 Third-Party Material. Third-Party Material is licensed by its own owners under its own
 terms, listed in THIRD_PARTY_NOTICES.md. Nothing in this agreement limits rights those
