@@ -57,10 +57,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           version=$(echo "${{ github.sha }}" | cut -c1-7)
-          tag="beta-${{ github.run_number }}"
+          # Builds are tagged alpha-<run number>. Builds before this change were beta-<n>; the run
+          # number only goes up, so alpha numbers continue after the last beta and never reuse one.
+          tag="alpha-${{ github.run_number }}"
           ls -la artifacts
           gh release create "$tag" artifacts/* \
             --target "${{ github.sha }}" \
             --prerelease \
-            --title "Apex Livery Studio beta ${{ github.run_number }} (${version})" \
-            --notes "Beta build from ${{ github.ref_name }} at ${version}. Windows: Apex-Livery-Studio-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."
+            --title "Apex Livery Studio alpha ${{ github.run_number }} (${version})" \
+            --notes "Alpha build from ${{ github.ref_name }} at ${version}. Windows: Apex-Livery-Studio-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."

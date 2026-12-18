@@ -58,7 +58,7 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 - `resources/photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
 
 `npm run dev` runs the app, `npm run typecheck` checks types, `npm test` runs the tests in `tests/`, `npm run build` builds it. A push to `main` or a
-`claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
+`claude/**` branch builds the Windows and macOS installers and publishes them as an `alpha-<n>` pre-release (`<n>` is the workflow run number; older releases are tagged `beta-<n>` and are left as they are).
 
 ## Private beta assets
 
