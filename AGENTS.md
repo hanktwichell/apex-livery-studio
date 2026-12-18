@@ -17,10 +17,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
+- Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
-- Has a built-in list of brand colours (`brandColorData.ts`), each brand from one named source; add brands only with a source link.
+- Has a built-in list of brand colours (`brandColorData.ts`), each colour with a named source; add brands and colours only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
@@ -48,7 +49,7 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 - `src/renderer/src/ui/`: the React interface.
 - `resources/photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
 
-`npm run dev` runs the app, `npm run typecheck` checks types, `npm run build` builds it. A push to `main` or a
+`npm run dev` runs the app, `npm run typecheck` checks types, `npm test` runs the tests in `tests/`, `npm run build` builds it. A push to `main` or a
 `claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
 
 ## Private beta assets
