@@ -8,7 +8,7 @@ import { normHex, type Swatch } from './swatches'
 //              SVG Logos (CC0), theSVG (MIT), car-brand-logos (MIT), Car Logos Dataset (MIT)
 //              or VectorLogoZone sets
 //   reference  a colour reference site checked against a second one, the Simple Icons set
-//              (CC0) or theSVG, or brandcolors.net
+//              (CC0) or theSVG, brandcolors.net, or the F1 team colours in FastF1 (MIT)
 
 export interface BrandColor {
   name: string
