@@ -14,6 +14,8 @@ import type {
   MenuCommand,
   OpenFileResult,
   PopupItem,
+  StockLivery,
+  StockPackProgress,
   TemplateEntry,
   TemplateProgress
 } from '../shared/ipc'
@@ -83,6 +85,16 @@ const api = {
   addTemplate: (path: string): Promise<string> => ipcRenderer.invoke('templates:add', path),
   removeTemplate: (path: string): Promise<boolean> => ipcRenderer.invoke('templates:remove', path),
   libraryFolder: (): Promise<string> => ipcRenderer.invoke('templates:library'),
+  /** The stock livery pack: the list, pictures, one livery, the whole pack, or a copy from a folder. */
+  stockLiveries: (): Promise<StockLivery[]> => ipcRenderer.invoke('stock:list'),
+  stockThumb: (id: string): Promise<string | null> => ipcRenderer.invoke('stock:thumb', id),
+  stockLivery: (id: string): Promise<string> => ipcRenderer.invoke('stock:get', id),
+  cancelStockLivery: (id: string): Promise<void> => ipcRenderer.invoke('stock:cancel', id),
+  installStockPack: (): Promise<StockPackProgress> => ipcRenderer.invoke('stock:installPack'),
+  stockPackState: (): Promise<StockPackProgress | null> => ipcRenderer.invoke('stock:packState'),
+  stopStockPack: (): Promise<void> => ipcRenderer.invoke('stock:stopPack'),
+  importStockFolder: (folder: string): Promise<{ added: number; skipped: number }> => ipcRenderer.invoke('stock:import', folder),
+  stockFolder: (): Promise<string> => ipcRenderer.invoke('stock:folder'),
   templateFeed: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:feed'),
   downloadTemplate: (name: string): Promise<string> => ipcRenderer.invoke('templates:download', name),
   cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
@@ -126,7 +138,8 @@ const api = {
   onLiveLinkFrame: (cb: (header: LiveLinkFrameHeader, pixels: Uint8Array) => void) =>
     on<[LiveLinkFrameHeader, Uint8Array]>('livelink:frame', cb),
   onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb),
-  onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb)
+  onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb),
+  onStockPackProgress: (cb: (p: StockPackProgress) => void) => on<[StockPackProgress]>('stock:packProgress', cb)
 }
 
 export type PaintBoothApi = typeof api

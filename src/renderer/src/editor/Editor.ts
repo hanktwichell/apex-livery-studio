@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -5573,6 +5573,75 @@ export class Editor {
     })
     this.app = await window.api.getSettings()
     this.emit()
+  }
+
+  /**
+   * Opens a stock livery from the stock livery pack as a new, untitled LMU file. The pack's copy
+   * is left as it is. The car comes from the livery's entry in the list, not from its file name.
+   */
+  async openStockLivery(livery: StockLivery, path: string): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    await this.run(`Opening ${baseName(path)}...`, async () => {
+      const f = await window.api.readFile(path)
+      const doc = await openDocument(path, f.data)
+      doc.path = null
+      doc.dirty = false
+      doc.game = 'lmu'
+      this.dialog = null
+      this.setDocument(doc)
+      this.templateOrigin = null
+    })
+    await this.stockModelFor(livery)
+    this.app = await window.api.getSettings()
+    this.emit()
+  }
+
+  /** Loads the 3D model for a stock livery: the user's choice for that car, else the exact configuration, else the first one. */
+  private async stockModelFor(livery: StockLivery): Promise<void> {
+    const order = [...livery.exactModels, ...livery.models.filter((m) => !livery.exactModels.includes(m))]
+    const releaseBundled = (): void => {
+      if (this.fleet.some((car) => car.path === this.model?.path)) {
+        this.viewer?.releaseModel()
+        this.pendingModel = null
+        this.model = null
+        this.emit()
+      }
+    }
+    if (!order.length) {
+      releaseBundled()
+      this.toast(`There is no 3D model of the ${livery.displayName}. The livery opens in 2D only.`, 'info', 6000)
+      return
+    }
+    const file = (p: string): string => baseName(p).toLowerCase()
+    const known = this.app?.carModels ?? {}
+    // The model already loaded, if it is one for this car.
+    if (this.model?.path && order.some((m) => m.toLowerCase() === file(this.model?.path ?? '') || known[m.replace(/\.glb$/i, '')] === this.model?.path)) return
+    const pick = async (): Promise<{ path: string; car: CatalogCar | null } | null> => {
+      for (const m of order) {
+        const car = carForModel(m)
+        const own = car ? known[car.id] : undefined
+        if (own && (await window.api.exists(own))) return { path: own, car }
+      }
+      for (const m of order) {
+        const fc = this.fleet.find((c) => file(c.path) === m.toLowerCase())
+        if (fc) return { path: fc.path, car: carForModel(m) }
+      }
+      return null
+    }
+    const found = await pick()
+    if (!found) {
+      releaseBundled()
+      const car = carForModel(order[0])
+      this.toast(`This livery is for the ${car ? carLabel(car) : livery.displayName}. Load its 3D model in the Car panel to see it in 3D.`, 'info', 7000)
+      return
+    }
+    const label = found.car ? carLabel(found.car) : livery.displayName
+    const sure = livery.exactModels.length === 1 || order.length === 1
+    await this.loadModelPath(
+      found.path,
+      undefined,
+      sure ? `Loaded the ${label} model for this livery.` : `Loaded the ${label} model. This car has ${order.length} models; pick another in the Car panel if the livery does not line up.`
+    )
   }
 
   /** Stores a thumbnail of the open document for a template's gallery card. */

@@ -4,7 +4,7 @@ import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
-import type { IracingExportSettings, IracingPaintKind, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
+import type { IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
 import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
 import { cleanShareName } from '../editor/sharePackage'
@@ -261,7 +261,7 @@ function TemplateCard({ entry, onChanged, progress }: { entry: TemplateEntry; on
   )
 }
 
-type GalleryTab = 'all' | TemplateSource
+type GalleryTab = 'all' | TemplateSource | 'stock'
 
 /** Every template the app knows about, with thumbnails: click one to start a livery from it. */
 export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
@@ -279,6 +279,8 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
     void window.api.templateFeed().then(setFeed)
   }
   useEffect(reload, [])
+  const [stockCount, setStockCount] = useState<number | null>(null)
+  useEffect(() => void window.api.stockLiveries().then((l) => setStockCount(l.length)), [])
   const a = editor.app
   // The templates on disk, and the ones in the template list that are not.
   const list = useMemo(() => {
@@ -344,18 +346,23 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
     ['all', 'All'],
     ['lmu', 'Le Mans Ultimate'],
     ['iracing', 'iRacing'],
-    ['library', 'My library']
+    ['library', 'My library'],
+    ['stock', 'Stock liveries']
   ]
+  const tabBar = (
+    <div className="seg">
+      {tabs.map(([t, label]) => (
+        <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+          {label} <span className="muted small">{t === 'stock' ? (stockCount ?? '') : (counts[t] ?? 0)}</span>
+        </button>
+      ))}
+    </div>
+  )
+  if (tab === 'stock') return <StockGallery limitHeight={limitHeight} tabBar={tabBar} />
   return (
     <div className="gallery">
       <div className="gallery-head">
-        <div className="seg">
-          {tabs.map(([t, label]) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-              {label} <span className="muted small">{counts[t] ?? 0}</span>
-            </button>
-          ))}
-        </div>
+        {tabBar}
         {classes.length > 1 && (
           <select value={cls} onChange={(e) => setCls(e.target.value)} title="Car class">
             <option value="all">All classes</option>
@@ -417,6 +424,218 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
               </a>
             </>
           )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const gigabytes = (n: number): string => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : megabytes(n))
+
+let packProgress: StockPackProgress | null = null
+const packSubs = new Set<() => void>()
+let packHooked = false
+
+function usePackProgress(): StockPackProgress | null {
+  const [, bump] = useState(0)
+  useEffect(() => {
+    if (!packHooked) {
+      packHooked = true
+      window.api.onStockPackProgress((p) => {
+        packProgress = p
+        packSubs.forEach((f) => f())
+      })
+      void window.api.stockPackState().then((p) => {
+        if (p) {
+          packProgress = p
+          packSubs.forEach((f) => f())
+        }
+      })
+    }
+    const f = (): void => bump((n) => n + 1)
+    packSubs.add(f)
+    return () => void packSubs.delete(f)
+  }, [])
+  return packProgress
+}
+
+function StockThumb({ livery, progress }: { livery: StockLivery; progress?: TemplateProgress }) {
+  const key = `stock:${livery.id}`
+  const [url, setUrl] = useState<string | null | undefined>(thumbCache.has(key) ? thumbCache.get(key) : undefined)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (url !== undefined) return
+    const el = ref.current
+    if (!el) return
+    let live = true
+    const io = new IntersectionObserver((items) => {
+      if (!items.some((i) => i.isIntersecting)) return
+      io.disconnect()
+      void window.api.stockThumb(livery.id).then((u) => {
+        thumbCache.set(key, u)
+        if (live) setUrl(u)
+      })
+    })
+    io.observe(el)
+    return () => {
+      live = false
+      io.disconnect()
+    }
+  }, [key, url, livery.id])
+  return (
+    <div className="tpl-thumb" ref={ref}>
+      {url ? <img src={url} alt="" draggable={false} /> : <span className="ph">PSD</span>}
+      {!livery.installed && <span className="tpl-badge">{Icons.download}</span>}
+      {progress && (
+        <div className="tpl-progress">
+          <i style={{ width: `${progress.total ? Math.min(100, (100 * progress.got) / progress.total) : 0}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StockCard({ livery, onChanged, progress }: { livery: StockLivery; onChanged: () => void; progress?: TemplateProgress }) {
+  const key = `stock:${livery.id}`
+  const open = async (): Promise<void> => {
+    if (progress) return void window.api.cancelStockLivery(livery.id)
+    let path = livery.path
+    if (!livery.installed) {
+      setDownload(key, { name: key, got: 0, total: livery.bytes })
+      try {
+        path = await window.api.stockLivery(livery.id)
+      } catch (err) {
+        const why = String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
+        if (why !== 'cancelled') editor.toast(`Could not download "${livery.id.split('/').pop()}" because ${why}.`, 'error', 8000)
+        return
+      } finally {
+        setDownload(key, null)
+      }
+      onChanged()
+    }
+    await editor.openStockLivery(livery, path)
+  }
+  const title = livery.descriptions[0] ?? livery.id.split('/').pop() ?? livery.id
+  const size = progress ? `${Math.floor(progress.total ? (100 * progress.got) / progress.total : 0)}%` : livery.installed ? null : megabytes(livery.bytes)
+  return (
+    <div className="tpl-card" title={[...livery.descriptions, livery.id].join('\n')}>
+      <button className="tpl-open" onClick={() => void open()}>
+        <StockThumb livery={livery} progress={progress} />
+        <div className="tpl-meta">
+          <b>{title}</b>
+          <span className="muted small">{[livery.displayName, livery.kind === 'custom' ? 'Custom team' : null, size].filter(Boolean).join(' · ')}</span>
+        </div>
+      </button>
+    </div>
+  )
+}
+
+/** The game's own liveries for every car, from the stock livery pack. Opening one makes an untitled copy. */
+function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: ReactNode }) {
+  const [list, setList] = useState<StockLivery[] | null>(null)
+  const [car, setCar] = useState('all')
+  const [kind, setKind] = useState('all')
+  const [q, setQ] = useState('')
+  const dls = useDownloads()
+  const pack = usePackProgress()
+  const reload = (): void => void window.api.stockLiveries().then(setList)
+  useEffect(reload, [])
+  const running = !!pack?.running
+  useEffect(() => {
+    if (pack && !pack.running) reload()
+  }, [pack?.running, pack?.done])
+  const cars = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const l of list ?? []) m.set(l.vehicleFolder, l.displayName)
+    return [...m].sort((x, y) => x[1].localeCompare(y[1]) || x[0].localeCompare(y[0]))
+  }, [list])
+  const missing = useMemo(() => (list ?? []).filter((l) => !l.installed), [list])
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return (list ?? []).filter((l) => {
+      if (car !== 'all' && l.vehicleFolder !== car) return false
+      if (kind !== 'all' && l.kind !== kind) return false
+      const hay = `${l.id} ${l.displayName} ${l.vehicleFolder} ${l.descriptions.join(' ')}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+    }).sort((x, y) => x.displayName.localeCompare(y.displayName) || x.vehicleFolder.localeCompare(y.vehicleFolder) || (x.kind === y.kind ? 0 : x.kind === 'custom' ? -1 : 1) || x.id.localeCompare(y.id, undefined, { numeric: true }))
+  }, [list, car, kind, q])
+  const install = async (): Promise<void> => {
+    if (running) return void window.api.stopStockPack()
+    try {
+      const r = await window.api.installStockPack()
+      if (r.error) editor.toast(`The stock livery pack stopped at ${r.error}. Install Pack again to carry on.`, 'error', 9000)
+      else if (r.done === r.total) editor.toast(`All ${r.total} stock liveries are installed and open without a connection.`, 'info', 6000)
+    } catch (err) {
+      editor.toast(`Could not install the stock livery pack: ${String((err as Error)?.message ?? err)}`, 'error', 8000)
+    }
+    reload()
+  }
+  const fromFolder = async (): Promise<void> => {
+    const f = await window.api.pickFolder('Folder with the stock liveries (the stock-liveries folder or a copy of the pack)')
+    if (!f) return
+    const r = await window.api.importStockFolder(f)
+    editor.toast(
+      r.added ? `Added ${r.added} stock ${r.added === 1 ? 'livery' : 'liveries'}.${r.skipped ? ` ${r.skipped} did not match the list and were left out.` : ''}` : 'No stock liveries in that folder match the list.',
+      r.added ? 'info' : 'error',
+      7000
+    )
+    reload()
+  }
+  const missingBytes = missing.reduce((n, l) => n + l.bytes, 0)
+  return (
+    <div className="gallery">
+      <div className="gallery-head">
+        {tabBar}
+        {cars.length > 1 && (
+          <select value={car} onChange={(e) => setCar(e.target.value)} title="Car" style={{ maxWidth: 220 }}>
+            <option value="all">All cars</option>
+            {cars.map(([folder, name]) => (
+              <option key={folder} value={folder}>
+                {name} ({folder})
+              </option>
+            ))}
+          </select>
+        )}
+        <select value={kind} onChange={(e) => setKind(e.target.value)} title="Kind">
+          <option value="all">Teams and custom</option>
+          <option value="team">Teams</option>
+          <option value="custom">Custom team</option>
+        </select>
+        <input type="search" className="grow" placeholder="Search stock liveries" value={q} onChange={(e) => setQ(e.target.value)} />
+        {(missing.length > 0 || running) && (
+          <button title={running ? 'Stop installing' : `Download the ${missing.length} stock liveries not on this computer (${gigabytes(missingBytes)}) once, to use them offline`} onClick={() => void install()}>
+            {running ? 'Stop' : 'Install Pack'}
+          </button>
+        )}
+        {missing.length > 0 && !running && (
+          <button title="Copy stock liveries from a folder on this computer" onClick={() => void fromFolder()}>
+            From Folder...
+          </button>
+        )}
+        <button title="Show the stock livery folder" onClick={async () => void window.api.openPath(await window.api.stockFolder())}>
+          {Icons.folder}
+        </button>
+      </div>
+      {running && pack && (
+        <div className="muted small" style={{ margin: '4px 0' }}>
+          Installing stock liveries: {pack.done} of {pack.total}, {gigabytes(pack.got)} of {gigabytes(pack.bytes)}.
+          <div className="tpl-progress" style={{ position: 'relative', left: 0, right: 0, bottom: 0, marginTop: 4 }}>
+            <i style={{ width: `${pack.bytes ? Math.min(100, (100 * pack.got) / pack.bytes) : 0}%` }} />
+          </div>
+        </div>
+      )}
+      <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
+        {list === null && <div className="muted small">Reading the stock livery list...</div>}
+        {list !== null && shown.map((l) => <StockCard key={l.id} livery={l} onChanged={reload} progress={dls.get(`stock:${l.id}`)} />)}
+        {list !== null && !shown.length && (
+          <div className="gallery-empty">
+            {list.length ? <p className="muted">Nothing matches.</p> : <p>The stock livery list could not be read. It comes with the app, or from the web on first use.</p>}
+          </div>
+        )}
+      </div>
+      {list !== null && list.length > 0 && (
+        <div className="muted small" style={{ marginTop: 6 }}>
+          A stock livery opens as a new, untitled file. {missing.length ? `${list.length - missing.length} of ${list.length} installed; Install Pack downloads the rest (${gigabytes(missingBytes)}) once.` : `All ${list.length} are installed.`}
         </div>
       )}
     </div>
