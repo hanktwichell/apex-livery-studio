@@ -39,7 +39,7 @@ import { writeZip, type ZipEntry } from '../io/zip'
 import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
-import { carForModel, carLabel, carsForTemplate } from '../three/carMatch'
+import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
@@ -3015,6 +3015,7 @@ export class Editor {
         this.model = null
         this.emit()
       }
+      if (doc.game === 'lmu' && !this.model && this.modelChoices().length) this.toast("Couldn't tell which car this file is for. Pick its car in the 3D view.", 'info', 7000)
       return
     }
     // The model already loaded, if it is one of them.
@@ -3050,12 +3051,40 @@ export class Editor {
     if (this.fleet.some((car) => car.path === path)) await this.loadModelPath(path)
   }
 
+  /** The cars the user can pick: the ones bundled with the app and the ones they have loaded. */
+  modelChoices(): { path: string; label: string }[] {
+    const out = new Map<string, { path: string; label: string }>()
+    for (const c of this.fleet) out.set(c.path, { path: c.path, label: c.label })
+    const bundled = new Set(this.fleet.map((c) => carForModel(c.path)?.id).filter(Boolean))
+    for (const [id, path] of Object.entries(this.app?.carModels ?? {})) {
+      const car = carById(id)
+      if (car && !out.has(path)) out.set(path, { path, label: bundled.has(id) ? `${carLabel(car)} (your copy)` : carLabel(car) })
+    }
+    return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+  }
+
+  /** Loads a picked car and, with a file open, opens it with this file's template from now on. */
+  async pickCarModel(path: string): Promise<void> {
+    if (!this.modelChoices().some((c) => c.path === path)) return
+    await this.loadModelPath(path)
+    if (this.doc && this.model?.path === path) await this.linkModelToTemplate()
+  }
+
   /** The catalog cars a document's template is for, newest first. */
   private async carsForDocument(doc: LiveryDocument, path?: string): Promise<CatalogCar[]> {
     for (const name of [doc.templateName, doc.name, path ? baseName(path) : undefined]) {
       if (!name) continue
       const cars = carsForTemplate(name)
       if (cars.length) return cars
+    }
+    // A livery whose name says nothing: its wireframe layer shows the car's UV layout.
+    for (const l of doc.root.children) {
+      if (l.role !== 'guide' || l.kind !== 'pixel' || l.canvas.width < 64 || l.canvas.height < 64) continue
+      const img = ctx2d(l.canvas).getImageData(0, 0, l.canvas.width, l.canvas.height)
+      const names = await templatesForPrint(wirePrint(img.data, img.width, img.height, l.x, l.y, doc.width, doc.height))
+      const seen = new Set<string>()
+      const cars = names.flatMap((n) => carsForTemplate(n)).filter((c) => !seen.has(c.id) && !!seen.add(c.id))
+      if (cars.length) return cars.sort((a, b) => b.year - a.year)
     }
     // A renamed copy of a template from the template list: known by its checksum.
     if (path && /\.psd$/i.test(path)) {
