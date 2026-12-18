@@ -195,9 +195,6 @@
     "hex": "#081822"
    },
    {
-    "hex": "#C8C8C6"
-   },
-   {
     "hex": "#FFFFFF"
    }
   ]
@@ -317,9 +314,6 @@
   "colors": [
    {
     "hex": "#919295"
-   },
-   {
-    "hex": "#D0E2B5"
    }
   ]
  },
@@ -1104,16 +1098,6 @@
   ]
  },
  {
-  "brand": "United Airlines",
-  "source": "https://commons.wikimedia.org/wiki/File:United_Airlines_wordmark.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#1414D2"
-   }
-  ]
- },
- {
   "brand": "Virgin Atlantic",
   "source": "https://commons.wikimedia.org/wiki/File:Virgin_Atlantic_logo_2018.svg",
   "kind": "logo-file",
@@ -1761,28 +1745,6 @@
   ]
  },
  {
-  "brand": "BNY",
-  "source": "https://commons.wikimedia.org/wiki/File:BNY_Mellon.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#B07E25"
-   },
-   {
-    "hex": "#A7A5A6"
-   },
-   {
-    "hex": "#A49668"
-   },
-   {
-    "hex": "#4F4C4D"
-   },
-   {
-    "hex": "#000000"
-   }
-  ]
- },
- {
   "brand": "Bybit",
   "source": "https://commons.wikimedia.org/wiki/File:Bybit-logo_%28cropped%29.png",
   "kind": "logo-file",
@@ -1893,12 +1855,6 @@
    },
    {
     "hex": "#030200"
-   },
-   {
-    "hex": "#3F3100"
-   },
-   {
-    "hex": "#765C00"
    }
   ]
  },
@@ -2088,16 +2044,6 @@
   ]
  },
  {
-  "brand": "Robinhood",
-  "source": "https://commons.wikimedia.org/wiki/File:Robinhood_Markets_logo.png",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#1C180D"
-   }
-  ]
- },
- {
   "brand": "Société Générale",
   "source": "https://commons.wikimedia.org/wiki/File:Logo-SG-Soci%C3%A9t%C3%A9-G%C3%A9n%C3%A9rale.svg",
   "kind": "logo-file",
@@ -2226,22 +2172,6 @@
   ]
  },
  {
-  "brand": "Sprint",
-  "source": "https://commons.wikimedia.org/wiki/File:T-mobile-sprint-logo.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#E20074"
-   },
-   {
-    "hex": "#FFCE0A"
-   },
-   {
-    "hex": "#000000"
-   }
-  ]
- },
- {
   "brand": "Telefónica",
   "source": "https://commons.wikimedia.org/wiki/File:Telef%C3%B3nica_2021_logo.svg",
   "kind": "logo-file",
@@ -2268,19 +2198,6 @@
   "colors": [
    {
     "hex": "#008C95"
-   }
-  ]
- },
- {
-  "brand": "Adecco",
-  "source": "https://commons.wikimedia.org/wiki/File:Adecco_logo.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#5EBFBC"
-   },
-   {
-    "hex": "#000000"
    }
   ]
  },
@@ -2404,16 +2321,6 @@
   ]
  },
  {
-  "brand": "Splunk",
-  "source": "https://commons.wikimedia.org/wiki/File:Splunk_logo.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#0C1724"
-   }
-  ]
- },
- {
   "brand": "TeamViewer",
   "source": "https://commons.wikimedia.org/wiki/File:TeamViewer_logo_new.svg",
   "kind": "logo-file",
@@ -2433,9 +2340,6 @@
   "colors": [
    {
     "hex": "#EB0017"
-   },
-   {
-    "hex": "#F8BEC4"
    }
   ]
  },
@@ -2508,25 +2412,6 @@
    },
    {
     "hex": "#E32431"
-   }
-  ]
- },
- {
-  "brand": "Fiat",
-  "source": "https://commons.wikimedia.org/wiki/File:FIAT_logo_coloured.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#36C6FB"
-   },
-   {
-    "hex": "#EA587C"
-   },
-   {
-    "hex": "#FCE750"
-   },
-   {
-    "hex": "#A4C30D"
    }
   ]
  },
@@ -2835,16 +2720,6 @@
   "colors": [
    {
     "hex": "#BF1920"
-   }
-  ]
- },
- {
-  "brand": "DJI",
-  "source": "https://commons.wikimedia.org/wiki/File:DJI_Innovations_logo.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#0971CE"
    }
   ]
  },
