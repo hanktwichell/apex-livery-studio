@@ -9492,6 +9492,7 @@ export class Editor {
       case 'share-package':
       case 'roster':
         if (!this.doc) return
+        if (cmd === 'roster' && !this.requirePro('team-set')) return
         this.commitTransform()
         this.dialog = cmd
         this.emit()
