@@ -2090,3 +2090,18 @@ textarea.roster-text {
 .trace-bar input[type='range'] {
   vertical-align: middle;
 }
+
+/* Livery Assistant */
+.modal button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: underline;
+}
+.modal button.link:disabled {
+  color: var(--text3);
+  cursor: default;
+}
