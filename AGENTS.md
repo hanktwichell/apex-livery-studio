@@ -27,6 +27,14 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   layout was redrawn, the paint is carried through the old and new 3D cars (`editor/uvTransfer.ts`: old UV to 3D point
   to new UV), for any game's models.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
+- Has a Pen tool (P, `ui/penTool.ts`, `editor/vectorPath.ts`): click for corners, drag for curves, click the first point
+  to close. A shape is a placed SVG layer whose markup is only path elements with absolute M, L, C and Z, and the
+  anchors are read back from each path's d, so it saves in the PSD as a smart object and moves, scales and wraps like
+  any logo. With the Pen tool on such a layer its points and handles can be dragged, added (click a line), removed
+  (Delete) or switched between corner and curve (Alt-click), and its fill and stroke changed. File > Place SVG as
+  Shapes (`editor/svgShapes.ts`) and Layer > Logo > Make Shapes Editable bring an SVG's shapes in the same form;
+  gradients, pictures, type, masks and clipping that cuts something off are refused with a message. Logo tracing
+  writes the same form.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has Race Numbers on Car (Layer menu, `editor/raceNumbers.ts`, `ui/RaceNumbersDialog.tsx`): one number placed in one step

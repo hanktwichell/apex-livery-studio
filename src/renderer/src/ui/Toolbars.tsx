@@ -23,6 +23,7 @@ const TOOLS: [ToolId, string, string][] = [
   ['rect', 'Rectangle', 'U'],
   ['ellipse', 'Ellipse', 'Shift+U'],
   ['line', 'Line', 'Shift+U twice'],
+  ['pen', 'Pen', 'P'],
   ['text', 'Type', 'T'],
   ['number', 'Number', 'Shift+T'],
   ['eyedropper', 'Eyedropper', 'I'],
@@ -506,6 +507,7 @@ export function OptionsBar() {
                 {(t === 'line' || !s.shapeFill) && <Slider label="Width" value={s.strokeWidth} min={1} max={200} onChange={(v) => set({ strokeWidth: v })} unit="px" />}
               </>
             )}
+            {t === 'pen' && <PenOptions />}
             {t === 'number' && (
               <>
                 <label title="Outlines for new numbers, in the background and foreground colors">
@@ -662,5 +664,59 @@ export function StatusBar() {
         <span>{editor.app?.exportFolder ? `Export: ${editor.app.lastExportName ?? ''} → ${editor.app.exportFolder}` : 'Export folder not set'}</span>
       )}
     </div>
+  )
+}
+
+/** The Pen tool's options: how new paths are drawn, and the fill and stroke of the shape being edited. */
+function PenOptions() {
+  const s = editor.settings
+  const set = (patch: Partial<typeof s>): void => {
+    Object.assign(s, patch)
+    editor.emit()
+  }
+  const layer = editor.vectorLayer
+  const shape = layer ? editor.vectorShapeOf(layer) : null
+  const p = shape?.paths[0]
+  const one = !!shape && shape.paths.length === 1
+  return (
+    <>
+      {!shape && (
+        <>
+          <div className="seg" title="How a closed path is drawn. An open path is always a line.">
+            <button className={s.shapeFill ? 'on' : ''} onClick={() => set({ shapeFill: true })}>
+              Fill
+            </button>
+            <button className={!s.shapeFill ? 'on' : ''} onClick={() => set({ shapeFill: false })}>
+              Outline
+            </button>
+          </div>
+          <Slider label="Width" value={s.strokeWidth} min={1} max={200} onChange={(v) => set({ strokeWidth: v })} unit="px" />
+        </>
+      )}
+      {shape && p && (
+        <>
+          <span className="pen-style" title={one ? 'The shape\'s fill' : 'Sets the fill of every path in the shape'}>
+            Fill
+            <input type="color" value={p.fill ?? '#ffffff'} onChange={(e) => void editor.styleVector({ fill: e.target.value })} />
+            <button className={!p.fill ? 'on' : ''} onClick={() => void editor.styleVector({ fill: p.fill ? null : editor.fg })}>
+              {p.fill ? 'None' : 'Add'}
+            </button>
+          </span>
+          <span className="pen-style" title={one ? 'The shape\'s outline' : 'Sets the outline of every path in the shape'}>
+            Stroke
+            <input type="color" value={p.stroke ?? '#000000'} onChange={(e) => void editor.styleVector({ stroke: e.target.value })} />
+            <button className={!p.stroke ? 'on' : ''} onClick={() => void editor.styleVector({ stroke: p.stroke ? null : editor.fg, width: p.stroke ? undefined : Math.max(1, s.strokeWidth) })}>
+              {p.stroke ? 'None' : 'Add'}
+            </button>
+          </span>
+          {p.stroke && <Slider label="Width" value={Math.round(p.width)} min={1} max={200} onChange={(v) => void editor.styleVector({ width: v })} unit="px" />}
+        </>
+      )}
+      <span className="pen-hint">
+        {shape
+          ? 'Drag points and handles. Click a line to add a point, Alt-click a point for a corner or curve, Delete removes it. Click away from the shape to start a new one.'
+          : 'Click for corners, drag for curves. Click the first point to close the shape; Enter or a double-click ends an open line.'}
+      </span>
+    </>
   )
 }

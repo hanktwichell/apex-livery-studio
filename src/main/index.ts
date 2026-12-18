@@ -87,6 +87,7 @@ function buildMenu(): void {
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
         item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Place SVG as Shapes...', 'place-svg-shapes'),
         item('Logo and Palette Library...', 'logo-library', 'CmdOrCtrl+Alt+L'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
@@ -206,6 +207,7 @@ function buildMenu(): void {
           submenu: [
             item('Replace Contents...', 'logo-replace'),
             item('Change SVG Colors...', 'logo-colors'),
+            item('Make Shapes Editable', 'make-shapes-editable'),
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
         },
