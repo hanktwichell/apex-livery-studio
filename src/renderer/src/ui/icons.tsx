@@ -35,6 +35,7 @@ export const Icons = {
   eyeOff: svg(<path d="M4 4l16 16" strokeOpacity="0.35" />),
   folder: svg(<path d="M3 7.5V18a1 1 0 001 1h16a1 1 0 001-1V9a1 1 0 00-1-1h-8l-2-2.5H4a1 1 0 00-1 1z" />),
   adjust: svg([<circle key="a" cx="12" cy="12" r="8" />, <path key="b" d="M12 4a8 8 0 010 16z" fill="currentColor" />]),
+  back: svg(<path d="M15 5l-7 7 7 7" />),
   plus: svg(<path d="M12 5v14M5 12h14" />),
   trash: svg([<path key="a" d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13" />]),
   download: svg([<path key="a" d="M12 4v11M7.5 10.5L12 15l4.5-4.5" />, <path key="b" d="M5 19.5h14" />]),

@@ -554,6 +554,43 @@ export class Editor {
     this.emit()
   }
 
+  /**
+   * Closes the open file and goes back to the start screen, where the user picks another car's template.
+   * Unsaved changes are offered for saving first. Answers false when the user cancelled.
+   */
+  async closeDocument(): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return true
+    if (this.busy) return false
+    if (!(await this.confirmDiscard())) return false
+    if (this.followPath) await this.stopFollow()
+    this.cancelTransform()
+    this.cancelFilter()
+    this.recolor = null
+    this.unsubDoc?.()
+    this.unsubDoc = null
+    // Saved or thrown away on purpose: not a lost change after a crash.
+    void this.autosave.settle(doc)
+    this.doc = null
+    this.history.clear()
+    this.selection = null
+    this.cropRect = null
+    this.editMask = false
+    this.activeId = null
+    this.activeZoneId = null
+    this.templateOrigin = null
+    this.place3D = false
+    // The start screen shows a clean 3D pane; picking a template loads its car again.
+    this.viewer?.releaseModel()
+    this.pendingModel = null
+    this.model = null
+    this.updateTitle()
+    void window.api.setDirty(false)
+    void this.loadVersions()
+    this.emit()
+    return true
+  }
+
   /** Everything sized to the document: the composite buffers, the selection, symmetry axes, the 3D link. */
   private attachSize(doc: LiveryDocument): void {
     this.compositor = new Compositor(doc)
@@ -5561,6 +5598,9 @@ export class Editor {
         return this.openDialog('template')
       case 'open-autosave':
         return this.openAutosaveList()
+      case 'close':
+        await this.closeDocument()
+        return
       case 'save':
         await this.save(false)
         return

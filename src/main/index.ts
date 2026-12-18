@@ -49,6 +49,7 @@ function buildMenu(): void {
         item('Open...', 'open', 'CmdOrCtrl+O'),
         item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),
         item('Update Template...', 'update-template'),
+        item('Back to Car Selection', 'close', 'CmdOrCtrl+W'),
         { type: 'separator' },
         item('Save PSD', 'save', 'CmdOrCtrl+S'),
         item('Save PSD As...', 'save-as', 'CmdOrCtrl+Shift+S'),

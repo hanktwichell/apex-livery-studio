@@ -428,6 +428,12 @@ export function OptionsBar() {
   const target = editor.editTarget(true)
   return (
     <div className="options">
+      {editor.doc && (
+        <button className="back-to-cars" onClick={() => void editor.closeDocument()} title="Close this file and pick another car or template (Ctrl+W). Asks to save changes first.">
+          {Icons.back}
+          Cars
+        </button>
+      )}
       <span className="tool-name">{TOOL_NAMES[t]}</span>
       <div className="opts-tool">
         {editor.transform ? (
