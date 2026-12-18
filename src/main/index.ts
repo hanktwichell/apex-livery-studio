@@ -132,6 +132,9 @@ function buildMenu(): void {
         item('Canvas Size...', 'canvas-size', 'CmdOrCtrl+Alt+C'),
         item('Crop to Selection', 'crop-selection'),
         item('Trim Transparent Edges', 'trim'),
+        { type: 'separator' },
+        item('Livery Colors...', 'livery-colors', 'CmdOrCtrl+Alt+K'),
+        { type: 'separator' },
         {
           label: 'Rotate Canvas',
           submenu: [

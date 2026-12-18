@@ -1,0 +1,336 @@
+// Livery Colors (Image > Livery Colors): the colors a livery is painted in, counted across its
+// layers, and a mapping that swaps any of them for another everywhere at once.
+//
+// Pixels are moved by how they are made of the livery's colors: a pixel near one color moves with
+// it, keeping its shading, and an edge pixel between two colors (antialiasing, soft edges) is
+// remade between their new colors, so no fringe of the old color is left. Pixels that none of the
+// colors explain are left alone. No DOM here, so the tests can run it in Node.
+
+export type RGB = [number, number, number]
+
+export function hexToRgb(hex: string): RGB {
+  const s = hex.replace('#', '')
+  const n = parseInt(s.length === 3 ? s.replace(/./g, (c) => c + c) : s, 16) || 0
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+export function rgbToHex(c: RGB | number[]): string {
+  const h = (v: number): string => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')
+  return `#${h(c[0])}${h(c[1])}${h(c[2])}`
+}
+
+/** CIE Lab of an sRGB color, for telling colors apart as the eye does. */
+export function toLab(r: number, g: number, b: number): RGB {
+  const lin = (v: number): number => {
+    const c = v / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const R = lin(r)
+  const G = lin(g)
+  const B = lin(b)
+  const X = (0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047
+  const Y = 0.2126 * R + 0.7152 * G + 0.0722 * B
+  const Z = (0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883
+  const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))]
+}
+
+export function deltaE(a: RGB, b: RGB): number {
+  const x = toLab(...a)
+  const y = toLab(...b)
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
+}
+
+/** Black, white and grays: colors with almost no hue. */
+export function isNeutral(hex: string): boolean {
+  const [, a, b] = toLab(...hexToRgb(hex))
+  return Math.hypot(a, b) < 10
+}
+
+// ---------------------------------------------------------------- counting
+
+/** One color of the livery: how much of it there is and which layers use it. */
+export interface LiveryColor {
+  hex: string
+  /** Share of all counted pixels, 0..1. */
+  share: number
+  /** Ids of the layers it was found in. */
+  layers: number[]
+}
+
+interface Bin {
+  r: number
+  g: number
+  b: number
+  n: number
+  layers: Set<number>
+}
+
+/**
+ * Counts colors in small bins (5 bits a channel) from any number of layers, then joins bins
+ * that look alike into the livery's colors.
+ */
+export class ColorTally {
+  private bins = new Map<number, Bin>()
+  private total = 0
+
+  /** Counts a layer's solid pixels (RGBA). `step` skips pixels on big layers to keep it fast. */
+  addPixels(data: Uint8ClampedArray | Uint8Array, layer: number, step = 1, weight = 1): void {
+    const stride = 4 * Math.max(1, Math.floor(step))
+    for (let i = 0; i < data.length; i += stride) {
+      if (data[i + 3] < 128) continue
+      this.addOne(data[i], data[i + 1], data[i + 2], layer, weight * step)
+    }
+  }
+
+  /** Counts one color `n` times (a fill layer's area, a vector color). */
+  addColor(c: RGB, layer: number, n: number): void {
+    if (n > 0) this.addOne(c[0], c[1], c[2], layer, n)
+  }
+
+  private addOne(r: number, g: number, b: number, layer: number, n: number): void {
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)
+    let bin = this.bins.get(key)
+    if (!bin) {
+      bin = { r: 0, g: 0, b: 0, n: 0, layers: new Set() }
+      this.bins.set(key, bin)
+    }
+    bin.r += r * n
+    bin.g += g * n
+    bin.b += b * n
+    bin.n += n
+    bin.layers.add(layer)
+    this.total += n
+  }
+
+  /**
+   * The livery's colors, most used first. Bins closer than `join` (ΔE) to a bigger color join it;
+   * colors under `minShare` of the livery are left out (edges, shading, specks).
+   */
+  colors(max = 24, minShare = 0.0008, join = 12): LiveryColor[] {
+    if (!this.total) return []
+    const bins = [...this.bins.values()].sort((a, b) => b.n - a.n)
+    const out: { c: RGB; lab: RGB; n: number; layers: Set<number> }[] = []
+    for (const bin of bins) {
+      const c: RGB = [bin.r / bin.n, bin.g / bin.n, bin.b / bin.n]
+      const lab = toLab(...c)
+      let best: (typeof out)[number] | null = null
+      let bd = join
+      for (const o of out) {
+        const d = Math.hypot(o.lab[0] - lab[0], o.lab[1] - lab[1], o.lab[2] - lab[2])
+        if (d < bd) {
+          bd = d
+          best = o
+        }
+      }
+      if (best) {
+        best.n += bin.n
+        for (const l of bin.layers) best.layers.add(l)
+      } else if (bin.n / this.total >= minShare / 4) out.push({ c, lab, n: bin.n, layers: new Set(bin.layers) })
+    }
+    out.sort((a, b) => b.n - a.n)
+    // Small colors that are only a blend of two bigger ones (the antialiased edge between them)
+    // are not colors of their own: they change with those two.
+    const kept: typeof out = []
+    for (const o of out) {
+      const host = o.n / this.total < 0.02 ? blendOf(o.c, kept.map((k) => k.c)) : -1
+      if (host < 0) kept.push(o)
+      else {
+        kept[host].n += o.n
+        for (const l of o.layers) kept[host].layers.add(l)
+      }
+    }
+    return kept
+      .filter((o) => o.n / this.total >= minShare)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, max)
+      .map((o) => ({ hex: rgbToHex(o.c), share: o.n / this.total, layers: [...o.layers] }))
+  }
+}
+
+/** The nearer end when `c` lies between two of `cs` (within a few levels), else -1. */
+function blendOf(c: RGB, cs: RGB[]): number {
+  for (let i = 0; i < cs.length; i++) {
+    for (let j = i + 1; j < cs.length; j++) {
+      const A = cs[i]
+      const B = cs[j]
+      const v = [B[0] - A[0], B[1] - A[1], B[2] - A[2]]
+      const len = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+      if (len < 40 * 40) continue
+      const t = ((c[0] - A[0]) * v[0] + (c[1] - A[1]) * v[1] + (c[2] - A[2]) * v[2]) / len
+      if (t < 0.08 || t > 0.92) continue
+      const d = Math.hypot(c[0] - A[0] - t * v[0], c[1] - A[1] - t * v[1], c[2] - A[2] - t * v[2])
+      if (d < 12) return t < 0.5 ? i : j
+    }
+  }
+  return -1
+}
+
+// ---------------------------------------------------------------- swapping
+
+/** Each livery color with the color it becomes (the same for colors left as they are). */
+export interface ColorMap {
+  from: RGB[]
+  to: RGB[]
+  /** How far a pixel may be from what the colors explain and still move fully (RGB distance). */
+  tolerance: number
+}
+
+export function makeColorMap(colors: string[], targets: Record<string, string>, tolerance = 48): ColorMap {
+  return {
+    from: colors.map(hexToRgb),
+    to: colors.map((c) => hexToRgb(targets[c] ?? c)),
+    tolerance
+  }
+}
+
+export function mapChanges(m: ColorMap): boolean {
+  return m.from.some((f, i) => f[0] !== m.to[i][0] || f[1] !== m.to[i][1] || f[2] !== m.to[i][2])
+}
+
+const clamp = (v: number): number => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v))
+
+/**
+ * Where one color goes. It is read as the nearest livery color plus a difference (shading), or
+ * as a blend of two livery colors plus a difference (an edge); the new color is the same reading
+ * made from the new colors. Pixels far from any reading fade back to unchanged.
+ */
+export function mapColor(m: ColorMap, r: number, g: number, b: number): RGB {
+  const { from, to } = m
+  const n = from.length
+  if (!n) return [r, g, b]
+  // The three nearest colors.
+  let i0 = -1
+  let i1 = -1
+  let i2 = -1
+  let d0 = Infinity
+  let d1 = Infinity
+  let d2 = Infinity
+  for (let i = 0; i < n; i++) {
+    const f = from[i]
+    const d = (r - f[0]) ** 2 + (g - f[1]) ** 2 + (b - f[2]) ** 2
+    if (d < d0) {
+      i2 = i1
+      d2 = d1
+      i1 = i0
+      d1 = d0
+      i0 = i
+      d0 = d
+    } else if (d < d1) {
+      i2 = i1
+      d2 = d1
+      i1 = i
+      d1 = d
+    } else if (d < d2) {
+      i2 = i
+      d2 = d
+    }
+  }
+  // Best reading: the nearest color alone, or a blend along one of the pairs of the three.
+  let best = d0
+  let ba = i0
+  let bb = -1
+  let bt = 0
+  const pairs: [number, number][] = [
+    [i0, i1],
+    [i0, i2],
+    [i1, i2]
+  ]
+  for (const [a, c] of pairs) {
+    if (a < 0 || c < 0) continue
+    const A = from[a]
+    const C = from[c]
+    const vx = C[0] - A[0]
+    const vy = C[1] - A[1]
+    const vz = C[2] - A[2]
+    const len = vx * vx + vy * vy + vz * vz
+    if (!len) continue
+    const t = ((r - A[0]) * vx + (g - A[1]) * vy + (b - A[2]) * vz) / len
+    if (t <= 0.02 || t >= 0.98) continue
+    const d = (r - A[0] - t * vx) ** 2 + (g - A[1] - t * vy) ** 2 + (b - A[2] - t * vz) ** 2
+    // A blend has to explain the pixel clearly better than the nearest color does.
+    if (d < best * 0.5) {
+      best = d
+      ba = a
+      bb = c
+      bt = t
+    }
+  }
+  let nr: number
+  let ng: number
+  let nb: number
+  if (bb < 0) {
+    const f = from[ba]
+    const t = to[ba]
+    nr = r + t[0] - f[0]
+    ng = g + t[1] - f[1]
+    nb = b + t[2] - f[2]
+  } else {
+    const fa = from[ba]
+    const fb = from[bb]
+    const ta = to[ba]
+    const tb = to[bb]
+    nr = r + (ta[0] - fa[0]) * (1 - bt) + (tb[0] - fb[0]) * bt
+    ng = g + (ta[1] - fa[1]) * (1 - bt) + (tb[1] - fb[1]) * bt
+    nb = b + (ta[2] - fa[2]) * (1 - bt) + (tb[2] - fb[2]) * bt
+  }
+  const dist = Math.sqrt(best)
+  const tol = m.tolerance
+  const w = dist <= tol ? 1 : dist >= tol * 2 ? 0 : 1 - (dist - tol) / tol
+  if (w <= 0) return [r, g, b]
+  return [clamp(r + (nr - r) * w), clamp(g + (ng - g) * w), clamp(b + (nb - b) * w)]
+}
+
+export function mapHex(m: ColorMap, hex: string): string {
+  return rgbToHex(mapColor(m, ...hexToRgb(hex)))
+}
+
+/**
+ * Swaps colors in RGBA pixels, from `src` into `dst` (they may be the same). Each different color
+ * is worked out once. Returns how many pixels changed.
+ */
+export function mapPixels(m: ColorMap, src: Uint8ClampedArray, dst: Uint8ClampedArray): number {
+  const cache = new Map<number, number>()
+  let changed = 0
+  for (let i = 0; i < src.length; i += 4) {
+    const a = src[i + 3]
+    if (dst !== src) dst[i + 3] = a
+    if (!a) {
+      if (dst !== src) {
+        dst[i] = src[i]
+        dst[i + 1] = src[i + 1]
+        dst[i + 2] = src[i + 2]
+      }
+      continue
+    }
+    const key = (src[i] << 16) | (src[i + 1] << 8) | src[i + 2]
+    let v = cache.get(key)
+    if (v === undefined) {
+      const c = mapColor(m, src[i], src[i + 1], src[i + 2])
+      v = (c[0] << 16) | (c[1] << 8) | c[2]
+      cache.set(key, v)
+    }
+    if (v !== key) changed++
+    dst[i] = (v >> 16) & 255
+    dst[i + 1] = (v >> 8) & 255
+    dst[i + 2] = v & 255
+  }
+  return changed
+}
+
+/**
+ * New colors for the livery's colors from a palette: the most used colors take the palette's
+ * colors in order. With `keepNeutrals`, black, white and grays stay as they are and are skipped.
+ */
+export function paletteTargets(colors: string[], palette: string[], keepNeutrals: boolean): Record<string, string> {
+  const out: Record<string, string> = {}
+  let k = 0
+  for (const c of colors) {
+    if (keepNeutrals && isNeutral(c)) {
+      out[c] = c
+      continue
+    }
+    out[c] = k < palette.length ? palette[k++] : c
+  }
+  return out
+}

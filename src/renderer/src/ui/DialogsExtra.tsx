@@ -22,7 +22,8 @@ import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSource
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
 
-export function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
+/** `side` keeps the 2D and 3D views in sight: no dimming, the dialog at the right. */
+export function Modal({ title, children, foot, onClose, width, side }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number; side?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -34,7 +35,7 @@ export function Modal({ title, children, foot, onClose, width }: { title: string
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={side ? 'modal-back side' : 'modal-back'} onMouseDown={(e) => !side && e.target === e.currentTarget && onClose()}>
       <div className="modal" style={width ? { width } : undefined} onKeyDown={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         <div className="body">{children}</div>

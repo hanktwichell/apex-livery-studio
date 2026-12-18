@@ -36,6 +36,7 @@ import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
 import { sourceFileData, sourceFromFile } from '../io/sourceFile'
 import { extForType } from './logoLibrary'
+import { ColorTally, makeColorMap, mapChanges, mapHex, mapPixels, paletteTargets, type ColorMap, type LiveryColor } from './liveryColors'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
@@ -109,6 +110,7 @@ export type DialogId =
   | 'color-range'
   | 'save-template'
   | 'svg-colors'
+  | 'livery-colors'
   | 'image-size'
   | 'canvas-size'
   | 'approval-sheet'
@@ -535,6 +537,7 @@ export class Editor {
   setDocument(doc: LiveryDocument, keepView = false): void {
     this.cancelTransform()
     this.recolor = null
+    this.liveryColors = null
     this.unsubDoc?.()
     // The file being closed was saved or its changes thrown away: not a lost change any more.
     if (this.doc && this.doc !== doc) void this.autosave.settle(this.doc)
@@ -2856,6 +2859,219 @@ export class Editor {
       applySnap(r.layer, r.before)
       this.doc?.changed('pixels', r.layer)
     }
+    this.emit()
+  }
+
+  // ---------------------------------------------------------------- livery colors
+
+  private liveryColors: LiveryColorsSession | null = null
+
+  /** The livery's colors while the Livery Colors dialog is open, most used first. */
+  get liveryColorList(): LiveryColor[] {
+    return this.liveryColors?.colors ?? []
+  }
+
+  /** How many layers the Livery Colors dialog can change, and how many it leaves (locked, template parts). */
+  get liveryColorLayers(): { used: number; skipped: number } {
+    const s = this.liveryColors
+    return { used: s?.items.length ?? 0, skipped: s?.skipped ?? 0 }
+  }
+
+  /** Layers whose colors Livery Colors changes: shown design layers, not the material map, guides or locked parts. */
+  private recolorLayers(doc: LiveryDocument): { layers: (PixelLayer | FillLayerT)[]; skipped: number } {
+    const layers: (PixelLayer | FillLayerT)[] = []
+    let skipped = 0
+    const walk = (g: GroupLayer): void => {
+      for (let i = g.children.length - 1; i >= 0; i--) {
+        const l = g.children[i]
+        if (!l.visible || l.role) continue
+        if (l.kind === 'group') {
+          walk(l)
+          continue
+        }
+        if (l.kind !== 'pixel' && l.kind !== 'fill') continue
+        if (l.locked || isTemplatePart(l.name)) {
+          skipped++
+          continue
+        }
+        if (l.kind === 'pixel' && (!l.canvas.width || !l.canvas.height)) continue
+        layers.push(l)
+      }
+    }
+    walk(doc.root)
+    return { layers, skipped }
+  }
+
+  /** Counts the colors of every design layer and opens a session that can swap them. */
+  beginLiveryColors(): LiveryColor[] | null {
+    const doc = this.doc
+    if (!doc) return null
+    this.commitTransform()
+    const { layers, skipped } = this.recolorLayers(doc)
+    const tally = new ColorTally()
+    const items: LiveryColorItem[] = []
+    for (const l of layers) {
+      if (l.kind === 'fill') {
+        tally.addColor([l.color.r, l.color.g, l.color.b], l.id, doc.width * doc.height)
+        items.push({ layer: l, fill: { ...l.color } })
+        continue
+      }
+      const c = l.canvas
+      const data = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
+      tally.addPixels(data, l.id, Math.max(1, Math.floor((c.width * c.height) / 1_000_000)))
+      items.push({ layer: l, snap: snapLayer(l) })
+    }
+    const colors = tally.colors()
+    if (!colors.length) {
+      this.toast('No shown, unlocked layer has any color to change.', 'error')
+      return null
+    }
+    // Which colors each layer has, so a swap only redraws the layers it touches.
+    for (const it of items) it.colors = new Set(colors.flatMap((c, i) => (c.layers.includes(it.layer.id) ? [i] : [])))
+    this.liveryColors = { colors, items, skipped, seq: 0, changed: new Set() }
+    return colors
+  }
+
+  /** New colors for the livery's colors from a palette (see paletteTargets): the colors over 1% of the livery take it. */
+  liveryPaletteTargets(palette: string[], keepNeutrals: boolean): Record<string, string> {
+    // Specks under 1% (small sticker colors) keep theirs, so the palette goes to the paint.
+    const list = this.liveryColorList
+    const main = paletteTargets(list.filter((c) => c.share >= 0.01).map((c) => c.hex), palette, keepNeutrals)
+    return Object.fromEntries(list.map((c) => [c.hex, main[c.hex] ?? c.hex]))
+  }
+
+  /** Shows the livery with colors swapped (old #rrggbb to new), in 2D and on the car. */
+  async previewLiveryColors(targets: Record<string, string>, tolerance: number): Promise<void> {
+    const s = this.liveryColors
+    const doc = this.doc
+    if (!s || !doc) return
+    const seq = ++s.seq
+    const hexes = s.colors.map((c) => c.hex)
+    const map = makeColorMap(hexes, targets, tolerance)
+    const moved = new Set(hexes.flatMap((h, i) => ((targets[h] ?? h).toLowerCase() !== h ? [i] : [])))
+    const touched = new Set<Layer>()
+    const doing = mapChanges(map)
+    for (const it of s.items) {
+      const hit = doing && [...(it.colors ?? [])].some((i) => moved.has(i))
+      if (!hit && !s.changed.has(it)) continue
+      const apply = await this.recolorItem(it, hit ? map : null, doc)
+      if (seq !== s.seq || this.liveryColors !== s) return
+      apply()
+      if (hit) s.changed.add(it)
+      else s.changed.delete(it)
+      touched.add(it.layer)
+    }
+    for (const l of touched) doc.changed(l.kind === 'fill' ? 'props' : 'pixels', l)
+    this.emit()
+  }
+
+  /**
+   * Works out one layer with its colors swapped (or as it was, with no map). The answer puts it in
+   * the layer, so a newer preview that started meanwhile can drop it.
+   */
+  private async recolorItem(it: LiveryColorItem, map: ColorMap | null, doc: LiveryDocument): Promise<() => void> {
+    const l = it.layer
+    if (l.kind === 'fill') {
+      const c = it.fill!
+      let next = { ...c }
+      if (map) {
+        const [r, g, b] = parseColor(mapHex(map, toHex6(c.r, c.g, c.b)))
+        next = { r, g, b }
+      }
+      return () => {
+        l.color = next
+      }
+    }
+    const snap = it.snap!
+    const reset = (): void => applySnap(l, snap)
+    if (!map) return reset
+    const t = snap.textData
+    if (t) {
+      const m = (h: string | undefined): string | undefined => (h && /^#[0-9a-f]{6}$/i.test(h) ? mapHex(map, h.toLowerCase()) : h)
+      const next: TextData = {
+        ...t,
+        color: m(t.color) ?? t.color,
+        strokeColor: m(t.strokeColor),
+        outlines: t.outlines?.map((o) => ({ ...o, color: m(o.color) ?? o.color })),
+        shadow: t.shadow ? { ...t.shadow, color: m(t.shadow.color) ?? t.shadow.color } : undefined
+      }
+      return () => {
+        reset()
+        setLayerText(l, next, doc)
+      }
+    }
+    const src = snap.source
+    if (src?.kind === 'svg' && src.svg) {
+      const swap: Record<string, string> = {}
+      for (const c of svgColors(src.svg)) {
+        const n = mapHex(map, c)
+        if (n !== c) swap[c] = n
+      }
+      if (!Object.keys(swap).length) return reset
+      it.svgCache ??= new Map()
+      const key = JSON.stringify(swap)
+      let next = it.svgCache.get(key)
+      if (!next) {
+        next = { ...(await svgSource(recolorSvg(src.svg, swap), src.fileName ?? 'logo.svg', src.xf)), uid: undefined, decal: src.decal }
+        it.svgCache.set(key, next)
+      }
+      const done = next
+      return () => {
+        reset()
+        renderInto(l, done, doc)
+      }
+    }
+    if (src && (src.kind === 'raster' || src.kind === 'pdf')) {
+      // A logo or transformed layer: change its original, then draw it where it was.
+      it.srcPixels ??= imageRgba(src.image)
+      const out = recolorCanvas(map, it.srcPixels)
+      return () => {
+        reset()
+        renderInto(l, { ...src, kind: 'raster', image: out, data: undefined, uid: undefined }, doc)
+      }
+    }
+    it.pixels ??= imageRgba(snap.canvas)
+    const out = recolorCanvas(map, it.pixels)
+    return () => {
+      reset()
+      l.canvas = out
+    }
+  }
+
+  /** Closes the Livery Colors dialog, keeping the swap as one step to undo or putting every layer back. */
+  endLiveryColors(apply: boolean): void {
+    const s = this.liveryColors
+    this.liveryColors = null
+    const doc = this.doc
+    if (!s || !doc) return
+    s.seq++
+    const changed = [...s.changed]
+    if (!changed.length) return this.emit()
+    if (!apply) {
+      for (const it of changed) {
+        if (it.layer.kind === 'fill') it.layer.color = { ...it.fill! }
+        else applySnap(it.layer, it.snap!)
+        doc.changed(it.layer.kind === 'fill' ? 'props' : 'pixels', it.layer)
+      }
+      return this.emit()
+    }
+    const before = changed.map((it) => ({ it, fill: it.fill, snap: it.snap }))
+    const after = changed.map((it) => ({ it, fill: it.layer.kind === 'fill' ? { ...it.layer.color } : undefined, snap: it.layer.kind === 'pixel' ? snapLayer(it.layer) : undefined }))
+    const put = (list: typeof before): void => {
+      for (const { it, fill, snap } of list) {
+        if (it.layer.kind === 'fill' && fill) it.layer.color = { ...fill }
+        else if (it.layer.kind === 'pixel' && snap) applySnap(it.layer, snap)
+        doc.changed(it.layer.kind === 'fill' ? 'props' : 'pixels', it.layer)
+      }
+      this.emit()
+    }
+    this.history.push({
+      label: 'Livery Colors',
+      bytes: after.reduce((n, a) => n + (a.snap ? a.snap.canvas.width * a.snap.canvas.height * 4 : 16), 0),
+      undo: () => put(before),
+      redo: () => put(after)
+    })
+    doc.dirty = true
     this.emit()
   }
 
@@ -6341,6 +6557,12 @@ export class Editor {
         return this.turnCanvas('flip-v')
       case 'toggle-pixel-grid':
         return this.setMoveOptions({ pixelGrid: !this.pixelGrid })
+      case 'livery-colors':
+        if (this.beginLiveryColors()) {
+          this.dialog = 'livery-colors'
+          this.emit()
+        }
+        return
       case 'logo-colors':
         if (this.beginRecolor()) {
           this.dialog = 'svg-colors'
@@ -6504,4 +6726,47 @@ function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bo
 export function swatchBytes(path: string, g: SwatchGroup): Uint8Array {
   const ext = extOf(path)
   return ext === 'aco' ? writeAco(g) : ext === 'gpl' ? writeGpl(g) : writeAse([g])
+}
+
+type FillLayerT = Extract<Layer, { kind: 'fill' }>
+
+interface LiveryColorItem {
+  layer: PixelLayer | FillLayerT
+  /** A fill layer's color before. */
+  fill?: { r: number; g: number; b: number }
+  /** A pixel layer before. */
+  snap?: LayerSnap
+  /** Indexes of the livery colors found in this layer. */
+  colors?: Set<number>
+  pixels?: ImageData
+  srcPixels?: ImageData
+  svgCache?: Map<string, LayerSource>
+}
+
+interface LiveryColorsSession {
+  colors: LiveryColor[]
+  items: LiveryColorItem[]
+  skipped: number
+  seq: number
+  /** Layers shown with swapped colors now. */
+  changed: Set<LiveryColorItem>
+}
+
+function toHex6(r: number, g: number, b: number): string {
+  return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
+}
+
+function imageRgba(img: HTMLCanvasElement | HTMLImageElement): ImageData {
+  const c = createCanvas(img.width, img.height)
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(img, 0, 0)
+  return g.getImageData(0, 0, c.width, c.height)
+}
+
+function recolorCanvas(map: ColorMap, src: ImageData): HTMLCanvasElement {
+  const out = new ImageData(src.width, src.height)
+  mapPixels(map, src.data, out.data)
+  const c = createCanvas(src.width, src.height)
+  c.getContext('2d')!.putImageData(out, 0, 0)
+  return c
 }
