@@ -257,7 +257,7 @@ function buildMenu(): void {
         item('About Apex Livery Studio', 'about'),
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/le-mans-ultimate-paint-booth')
+          click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
         }
       ]
     }

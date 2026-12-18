@@ -8,7 +8,7 @@ Built as a proof of concept with Studio 397's permission, for the LMU livery com
 
 ## Download
 
-Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/le-mans-ultimate-paint-booth/releases) (the newest `beta-N` pre-release).
+Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/apex-livery-studio/releases) (the newest `beta-N` pre-release).
 
 **Windows 10/11 (64-bit)**
 - `Apex-Livery-Studio-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
