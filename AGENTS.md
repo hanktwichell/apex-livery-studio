@@ -52,3 +52,7 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 
 `npm run dev` runs the app, `npm run typecheck` checks types, `npm run build` builds it. A push to `main` or a
 `claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
+
+## Private beta assets
+
+Keep the GLBs and blank LMU templates bundled in private beta builds so a Mac with no LMU installation can use the editor offline. Stock liveries are outside this bundle. The electron-builder afterPack hook in scripts/private-beta.cjs copies the 58 GLBs and verifies 62 blank PSDs from the pinned template feed before signing. Keep the hook when updating the beta. Before sharing with friends or building for the public, set LMU_NO_PRIVATE_ASSETS=1 and verify that fleet and blank-templates are absent from the packaged resources. Keep private assets and history out of the separate public repo.
