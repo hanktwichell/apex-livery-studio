@@ -1,4 +1,5 @@
 import type { BlendMode, LayerEffectsInfo, AdjustmentLayer as PsdAdjustment } from 'ag-psd'
+import type { FinishTexture } from '../iracing/specTexture'
 
 export type { BlendMode }
 
@@ -79,6 +80,10 @@ interface LayerBase {
    * map or iRacing's spec map over the material group. Normal layers above without one take it away.
    */
   finish?: [number, number, number]
+  /** iRacing: the finish varies pixel by pixel (metal flake, glitter, brushed metal, carbon weave). */
+  finishTexture?: FinishTexture
+  /** Shown only through its finish: left out of the paint, so the design is seen only in reflections. */
+  ghost?: boolean
   /** ag-psd fields kept so a PSD saved back keeps what this app doesn't edit. */
   psdExtra?: Record<string, unknown>
 }

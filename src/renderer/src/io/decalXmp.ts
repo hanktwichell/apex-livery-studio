@@ -27,6 +27,8 @@ export interface AppXmp {
   templateInfo?: { name: string; game?: string }
   /** Layer finishes (region or spec map color) by layer id. */
   finishes?: Record<string, [number, number, number]>
+  /** Finish textures and ghost layers by layer id. */
+  finishExtras?: Record<string, { texture?: unknown; ghost?: boolean }>
   /** Number, sponsor and keep-clear zones. */
   zones?: Zone[]
   /** Brand swatch groups. */
@@ -61,6 +63,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.texts && Object.keys(data.texts).length) parts.push(`<lmupb:texts>${encode(JSON.stringify(data.texts))}</lmupb:texts>`)
   if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
   if (data.finishes && Object.keys(data.finishes).length) parts.push(`<lmupb:finishes>${encode(JSON.stringify(data.finishes))}</lmupb:finishes>`)
+  if (data.finishExtras && Object.keys(data.finishExtras).length) parts.push(`<lmupb:finishextras>${encode(JSON.stringify(data.finishExtras))}</lmupb:finishextras>`)
   if (data.zones && data.zones.length) parts.push(`<lmupb:zones>${encode(JSON.stringify(data.zones))}</lmupb:zones>`)
   if (data.swatches && data.swatches.length) parts.push(`<lmupb:swatches>${encode(JSON.stringify(data.swatches))}</lmupb:swatches>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
@@ -89,6 +92,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     roster: readField<Roster>(xmp, 'roster'),
     templateInfo: readField<{ name: string; game?: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
+    finishExtras: readField<Record<string, { texture?: unknown; ghost?: boolean }>>(xmp, 'finishextras'),
     zones: readField<Zone[]>(xmp, 'zones'),
     swatches: readField<SwatchGroup[]>(xmp, 'swatches')
   }

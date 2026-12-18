@@ -12,6 +12,7 @@ import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, t
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { LiveScheduler, liveTarget } from '../iracing/livePreview'
+import type { FinishTexture } from '../iracing/specTexture'
 import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
 import { guessGame } from '../io/psdImport'
@@ -1101,6 +1102,18 @@ export class Editor {
   setFinish(layer: Layer, rgb: [number, number, number] | undefined): void {
     if (!this.doc || layer.role || this.doc.isInRegion(layer) || layer.kind === 'adjustment') return
     this.setProps(layer, { finish: rgb ? [rgb[0], rgb[1], rgb[2]] : undefined }, 'Layer Finish')
+  }
+
+  /** iRacing: a finish that varies pixel by pixel (flake, glitter, brushed metal, carbon). */
+  setFinishTexture(layer: Layer, t: FinishTexture | undefined): void {
+    if (!this.doc || !layer.finish) return
+    this.setProps(layer, { finishTexture: t ? { ...t } : undefined }, 'Finish Texture')
+  }
+
+  /** A ghost layer shows only through its finish: in reflections, not in the paint. */
+  setGhost(layer: Layer, on: boolean): void {
+    if (!this.doc || !layer.finish) return
+    this.setProps(layer, { ghost: on || undefined }, on ? 'Ghost Layer' : 'Not a Ghost Layer')
   }
 
   /** Visibility isn't an undo step in Photoshop either. */
