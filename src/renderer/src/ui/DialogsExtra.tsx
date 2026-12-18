@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
+import { FADE_STYLES, type FadeOptions, type FadeStyle } from '../editor/fade'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
@@ -1833,6 +1834,74 @@ function PatternDialog() {
   )
 }
 
+// ---------------------------------------------------------------- fade
+
+const FADE_DIRECTIONS: { angle: number; label: string; title: string }[] = [
+  { angle: 0, label: '→', title: 'Fades out to the right' },
+  { angle: 90, label: '↓', title: 'Fades out downward' },
+  { angle: 180, label: '←', title: 'Fades out to the left' },
+  { angle: 270, label: '↑', title: 'Fades out upward' }
+]
+
+function FadeDialog() {
+  const [o, setO] = useState<FadeOptions>(() => ({ ...editor.fadeOptions }))
+  const set = (patch: Partial<FadeOptions>): void => setO((v) => ({ ...v, ...patch }))
+  useEffect(() => {
+    const t = window.setTimeout(() => editor.previewFade(o), 60)
+    return () => window.clearTimeout(t)
+  }, [o])
+  const random = o.style === 'rip' || o.style === 'glitch'
+  return (
+    <Modal
+      title="Fade"
+      width={480}
+      onClose={() => editor.cancelFade()}
+      foot={
+        <>
+          <button onClick={() => editor.cancelFade()}>Cancel</button>
+          <button className="primary" onClick={() => editor.applyFade(o)}>
+            Apply
+          </button>
+        </>
+      }
+    >
+      <div className="row">
+        <span className="lbl">Style</span>
+        <select value={o.style} onChange={(e) => set({ style: e.target.value as FadeStyle })}>
+          {FADE_STYLES.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="row">
+        <span className="lbl">Toward</span>
+        {FADE_DIRECTIONS.map((d) => (
+          <button key={d.angle} className={o.angle === d.angle ? 'on' : ''} title={d.title} onClick={() => set({ angle: d.angle })}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <Range label="Angle" value={o.angle} min={0} max={359} unit="°" onChange={(angle) => set({ angle })} />
+      <Range label="Length" value={o.length} min={0} max={100} unit="%" onChange={(length) => set({ length })} />
+      <Range label={o.style === 'dots' ? 'Dot size' : o.style === 'lines' ? 'Bar spacing' : o.style === 'scan' ? 'Row height' : 'Detail'} value={o.cell} min={4} max={64} unit="px" onChange={(cell) => set({ cell })} />
+      {o.style === 'glitch' && <Range label="Color split" value={o.split ?? 0} min={0} max={12} unit="px" onChange={(split) => set({ split })} />}
+      {random && (
+        <div className="row">
+          <span className="lbl" />
+          <button onClick={() => set({ seed: (Math.random() * 0xffffffff) >>> 0 })}>New pattern</button>
+        </div>
+      )}
+      <div className="row small muted">
+        {o.style === 'glitch'
+          ? 'A glitch moves pixels, so Apply makes a new layer from this one and hides the original under it.'
+          : "The fade goes into the layer's mask: the layer is kept whole, and finishes in the region or spec map follow the fade."}
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- grid
 
 function GridDialog() {
@@ -1902,6 +1971,8 @@ export function ExtraDialogs() {
       return <ColorRangeDialog />
     case 'pattern':
       return <PatternDialog />
+    case 'fade':
+      return <FadeDialog />
     case 'grid':
       return <GridDialog />
     case 'approval-sheet':

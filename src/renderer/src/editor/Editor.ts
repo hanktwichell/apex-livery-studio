@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
-import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
@@ -13,6 +13,7 @@ import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { LiveScheduler, liveTarget } from '../iracing/livePreview'
 import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
+import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
@@ -123,6 +124,7 @@ export type DialogId =
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
+  | 'fade'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -5048,6 +5050,153 @@ export class Editor {
     this.toast(`Lined up ${sorted.length} logos in ${where}.`, 'ok', 3000)
   }
 
+  // ---------------------------------------------------------------- fades
+
+  /** The fade dialog's last settings. */
+  fadeOptions: FadeOptions = { ...DEFAULT_FADE }
+  private fadeTrial: { layer: PixelLayer; before: LayerSnap; visible: boolean } | null = null
+
+  openFade(): void {
+    const a = this.activeLayer
+    if (!a || a.kind !== 'pixel') return this.toast('Select a layer to fade (a logo, text or painted layer).', 'info', 5000)
+    if (a.locked) return this.toast('The layer is locked.', 'info', 3000)
+    this.commitTransform()
+    this.dialog = 'fade'
+    this.emit()
+  }
+
+  /** The layer's mask cut by the fade: opaque where the layer stays. */
+  private fadeMask(layer: PixelLayer, rect: Rect, o: FadeOptions): LayerMask {
+    const w = layer.canvas.width
+    const h = layer.canvas.height
+    const m = createCanvas(w, h)
+    const g = ctx2d(m)
+    const old = layer.mask && !layer.mask.disabled ? layer.mask : null
+    if (!old || old.defaultColor >= 128) {
+      g.fillStyle = '#fff'
+      g.fillRect(0, 0, w, h)
+    }
+    if (old) {
+      g.clearRect(old.x - layer.x, old.y - layer.y, old.canvas.width, old.canvas.height)
+      g.drawImage(old.canvas, old.x - layer.x, old.y - layer.y)
+    }
+    const f = createCanvas(w, h)
+    const fg = ctx2d(f)
+    fg.translate(-layer.x, -layer.y)
+    drawFadeMask(fg, rect, o)
+    g.globalCompositeOperation = 'destination-in'
+    g.drawImage(f, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    return { canvas: m, x: layer.x, y: layer.y, defaultColor: 0, disabled: false }
+  }
+
+  /** Shows the fade on the active layer while the dialog is open. */
+  previewFade(o: FadeOptions): void {
+    const doc = this.doc
+    if (!doc) return
+    const t = this.fadeTrial
+    const layer = t?.layer ?? (this.activeLayer?.kind === 'pixel' ? (this.activeLayer as PixelLayer) : null)
+    if (!layer) return
+    if (t) {
+      applySnap(layer, t.before)
+      layer.visible = t.visible
+    } else this.fadeTrial = { layer, before: snapLayer(layer), visible: layer.visible }
+    const rect = layerRect(layer)
+    if (rect) this.applyFadeTo(layer, rect, o)
+    doc.changed('pixels', layer)
+  }
+
+  private applyFadeTo(layer: PixelLayer, rect: Rect, o: FadeOptions): void {
+    if (o.style === 'glitch') {
+      // Shown in place while trying; applying makes a new layer (see applyFade).
+      layer.canvas = glitchCanvas(layer.canvas, layer.x, layer.y, rect, o, createCanvas)
+    } else layer.mask = this.fadeMask(layer, rect, o)
+  }
+
+  cancelFade(): void {
+    const t = this.fadeTrial
+    this.fadeTrial = null
+    if (t && this.doc) {
+      applySnap(t.layer, t.before)
+      t.layer.visible = t.visible
+      this.doc.changed('pixels', t.layer)
+    }
+    if (this.dialog === 'fade') this.dialog = null
+    this.emit()
+  }
+
+  /**
+   * Applies the fade as one step. Dots, bars, scanlines and the torn edge go into the layer's
+   * mask. A glitch moves pixels, so it is a new layer made from this one, and this one is
+   * hidden under it, kept as it was.
+   */
+  applyFade(o: FadeOptions): void {
+    const doc = this.doc
+    const t = this.fadeTrial
+    this.fadeTrial = null
+    this.dialog = null
+    this.fadeOptions = { ...o }
+    const layer = t?.layer ?? (this.activeLayer?.kind === 'pixel' ? (this.activeLayer as PixelLayer) : null)
+    if (!doc || !layer) return this.emit()
+    if (t) {
+      applySnap(layer, t.before)
+      layer.visible = t.visible
+    }
+    const rect = layerRect(layer)
+    if (!rect) {
+      doc.changed('pixels', layer)
+      return this.toast('The layer is empty.', 'info', 3000)
+    }
+    if (o.style === 'glitch') {
+      const iso = createCanvas(layer.canvas.width, layer.canvas.height)
+      const ig = ctx2d(iso)
+      ig.drawImage(layer.canvas, 0, 0)
+      if (layer.mask && !layer.mask.disabled) {
+        const m = layer.mask
+        const mc = createCanvas(iso.width, iso.height)
+        const mg = ctx2d(mc)
+        if (m.defaultColor >= 128) {
+          mg.fillStyle = '#fff'
+          mg.fillRect(0, 0, mc.width, mc.height)
+          mg.clearRect(m.x - layer.x, m.y - layer.y, m.canvas.width, m.canvas.height)
+        }
+        mg.drawImage(m.canvas, m.x - layer.x, m.y - layer.y)
+        ig.globalCompositeOperation = 'destination-in'
+        ig.drawImage(mc, 0, 0)
+      }
+      const out = glitchCanvas(iso, layer.x, layer.y, rect, o, createCanvas)
+      const copy = makePixelLayer(`${layer.name} (glitch)`, out, layer.x, layer.y)
+      copy.opacity = layer.opacity
+      copy.blendMode = layer.blendMode
+      copy.clipping = layer.clipping
+      if (layer.finish) copy.finish = [...layer.finish] as [number, number, number]
+      this.structural('Glitch Fade', () => {
+        doc.insertAbove(copy, layer)
+        layer.visible = false
+        this.activeId = copy.id
+      })
+      this.toast(`Made "${copy.name}" and hid the original under it.`, 'ok', 4000)
+      return
+    }
+    const before = snapLayer(layer)
+    this.applyFadeTo(layer, rect, o)
+    const after = snapLayer(layer)
+    this.history.push({
+      label: 'Fade',
+      bytes: layer.canvas.width * layer.canvas.height * 4,
+      undo: () => {
+        applySnap(layer, before)
+        doc.changed('pixels', layer)
+      },
+      redo: () => {
+        applySnap(layer, after)
+        doc.changed('pixels', layer)
+      }
+    })
+    doc.changed('pixels', layer)
+    this.emit()
+  }
+
   /** Width of a logo on the car: centimeters (or model units) when wrapped, pixels when flat. */
   logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
     const s = layer.source
@@ -6086,6 +6235,8 @@ export class Editor {
         return this.importIracingPaint()
       case 'send-trading-paints':
         return this.sendToTradingPaints()
+      case 'fade':
+        return this.openFade()
       case 'row-logos':
         return this.rowLogos('horizontal')
       case 'row-logos-vertical':

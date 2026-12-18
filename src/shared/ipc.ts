@@ -476,6 +476,7 @@ export type MenuCommand =
   | 'iracing-import-paint'
   | 'send-trading-paints'
   | 'row-logos'
+  | 'fade'
   | 'row-logos-vertical'
   | 'select-color-range'
   | 'select-layer-alpha'

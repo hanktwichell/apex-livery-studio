@@ -214,6 +214,7 @@ function buildMenu(): void {
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
+        item('Fade (Dots, Bars, Scanlines, Torn Edge, Glitch)...', 'fade'),
         item('Row Logos in Group (side by side)', 'row-logos'),
         item('Row Logos in Group (one above another)', 'row-logos-vertical'),
         { type: 'separator' },
