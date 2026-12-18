@@ -13,6 +13,7 @@ import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { LiveScheduler, liveTarget } from '../iracing/livePreview'
 import type { FinishTexture } from '../iracing/specTexture'
+import { findCarPatterns, patternLabel, recolorPixels } from '../iracing/carPatterns'
 import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
 import { guessGame } from '../io/psdImport'
@@ -126,6 +127,7 @@ export type DialogId =
   | 'assistant-link'
   | 'autosave'
   | 'fade'
+  | 'car-patterns'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -5063,6 +5065,56 @@ export class Editor {
     this.toast(`Lined up ${sorted.length} logos in ${where}.`, 'ok', 3000)
   }
 
+  // ---------------------------------------------------------------- car patterns
+
+  /** The three colors last used for a car pattern. */
+  patternColors: [string, string, string] = ['#e8e6e1', '#1a6cff', '#ffffff']
+
+  /** The color-keyed designs hidden in the open iRacing template. */
+  carPatterns(): PixelLayer[] {
+    return this.doc ? findCarPatterns(this.doc.root.children) : []
+  }
+
+  openCarPatterns(): void {
+    if (!this.doc) return
+    if (!this.carPatterns().length)
+      return this.toast("This file has no car patterns. iRacing's template .psd for a car has them in a hidden Car Patterns group: open the template with File > New From Template.", 'info', 8000)
+    this.dialog = 'car-patterns'
+    this.emit()
+  }
+
+  /** A pattern recolored with three colors, as a canvas the size of the document. */
+  carPatternCanvas(layer: PixelLayer, colors: [string, string, string], scale = 1): HTMLCanvasElement {
+    const doc = this.doc!
+    const w = Math.max(1, Math.round(doc.width * scale))
+    const h = Math.max(1, Math.round(doc.height * scale))
+    const c = createCanvas(w, h)
+    const g = ctx2d(c, true)
+    g.imageSmoothingEnabled = scale !== 1
+    g.drawImage(layer.canvas, layer.x * scale, layer.y * scale, layer.canvas.width * scale, layer.canvas.height * scale)
+    const img = g.getImageData(0, 0, w, h)
+    recolorPixels(img.data, colors)
+    g.putImageData(img, 0, 0)
+    return c
+  }
+
+  /** Adds a recolored car pattern near the bottom of the stack, as a base for the livery. */
+  insertCarPattern(layer: PixelLayer, colors: [string, string, string]): void {
+    const doc = this.doc
+    if (!doc) return
+    this.patternColors = [...colors]
+    const index = this.carPatterns().indexOf(layer)
+    const made = makePixelLayer(`${patternLabel(layer.name, index)} (${colors.join(' ')})`, this.carPatternCanvas(layer, colors), 0, 0)
+    this.structural('Add Car Pattern', () => {
+      const list = doc.root.children
+      // Above the bottom layer (the base paint), under the rest of the design.
+      const at = list.length && !list[0].role && list[0].visible ? 1 : 0
+      list.splice(at, 0, made)
+      this.activeId = made.id
+    })
+    this.toast(`Added ${made.name} above the base layer.`, 'ok', 4000)
+  }
+
   // ---------------------------------------------------------------- fades
 
   /** The fade dialog's last settings. */
@@ -6250,6 +6302,8 @@ export class Editor {
         return this.sendToTradingPaints()
       case 'fade':
         return this.openFade()
+      case 'car-patterns':
+        return this.openCarPatterns()
       case 'row-logos':
         return this.rowLogos('horizontal')
       case 'row-logos-vertical':

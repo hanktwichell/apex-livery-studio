@@ -214,6 +214,7 @@ function buildMenu(): void {
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
+        item('Car Pattern From Template (iRacing)...', 'car-patterns'),
         item('Fade (Dots, Bars, Scanlines, Torn Edge, Glitch)...', 'fade'),
         item('Row Logos in Group (side by side)', 'row-logos'),
         item('Row Logos in Group (one above another)', 'row-logos-vertical'),

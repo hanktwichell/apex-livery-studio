@@ -477,6 +477,7 @@ export type MenuCommand =
   | 'send-trading-paints'
   | 'row-logos'
   | 'fade'
+  | 'car-patterns'
   | 'row-logos-vertical'
   | 'select-color-range'
   | 'select-layer-alpha'

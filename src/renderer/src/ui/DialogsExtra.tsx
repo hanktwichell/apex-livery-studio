@@ -3,6 +3,7 @@ import { editor } from '../editor/Editor'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { FADE_STYLES, type FadeOptions, type FadeStyle } from '../editor/fade'
+import { patternLabel } from '../iracing/carPatterns'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
@@ -1834,6 +1835,67 @@ function PatternDialog() {
   )
 }
 
+// ---------------------------------------------------------------- car patterns
+
+function PatternThumb({ index, colors, onPick }: { index: number; colors: [string, string, string]; onPick: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const layer = editor.carPatterns()[index]
+  useEffect(() => {
+    const c = ref.current
+    const d = editor.doc
+    if (!c || !layer || !d) return
+    const t = window.setTimeout(() => {
+      const small = editor.carPatternCanvas(layer, colors, 160 / Math.max(d.width, d.height))
+      c.width = small.width
+      c.height = small.height
+      const g = c.getContext('2d')!
+      g.fillStyle = '#333'
+      g.fillRect(0, 0, c.width, c.height)
+      g.drawImage(small, 0, 0)
+    }, index * 10)
+    return () => window.clearTimeout(t)
+  }, [layer, colors, index])
+  if (!layer) return null
+  return (
+    <button className="card" onClick={onPick} title={`Add ${patternLabel(layer.name, index)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 4 }}>
+      <canvas ref={ref} width={160} height={160} style={{ width: 120, height: 120, objectFit: 'contain' }} />
+      <span className="small">{patternLabel(layer.name, index)}</span>
+    </button>
+  )
+}
+
+function CarPatternsDialog() {
+  const [colors, setColors] = useState<[string, string, string]>(() => [...editor.patternColors])
+  const list = editor.carPatterns()
+  const setColor = (i: number, v: string): void => setColors((c) => c.map((x, k) => (k === i ? v : x)) as [string, string, string])
+  return (
+    <Modal title="Car Pattern From Template" width={760} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <div className="row">
+        <span className="lbl">Colors</span>
+        {(['Base', 'Second', 'Third'] as const).map((label, i) => (
+          <label key={label} title={`${label} color (red, green and blue in the template's pattern)`}>
+            <input type="color" value={colors[i]} onChange={(e) => setColor(i, e.target.value)} /> {label}
+          </label>
+        ))}
+      </div>
+      <div className="row small muted">These are iRacing's own designs for this car, already laid out across its panels. Click one to add it above the base layer.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+        {list.map((l, i) => (
+          <PatternThumb
+            key={l.id}
+            index={i}
+            colors={colors}
+            onPick={() => {
+              closeDialog()
+              editor.insertCarPattern(l, colors)
+            }}
+          />
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- fade
 
 const FADE_DIRECTIONS: { angle: number; label: string; title: string }[] = [
@@ -1973,6 +2035,8 @@ export function ExtraDialogs() {
       return <PatternDialog />
     case 'fade':
       return <FadeDialog />
+    case 'car-patterns':
+      return <CarPatternsDialog />
     case 'grid':
       return <GridDialog />
     case 'approval-sheet':
