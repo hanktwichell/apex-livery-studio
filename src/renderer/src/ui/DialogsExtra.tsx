@@ -14,7 +14,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
-import { BRAND_CATEGORIES, SOURCE_LABEL, colorTitle, findBrands } from '../editor/brandColors'
+import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
@@ -691,9 +691,10 @@ function BrandColorsDialog() {
   useEditor()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
+  const [series, setSeries] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [anchor, setAnchor] = useState<string | null>(null)
-  const list = useMemo(() => findBrands(query, category), [query, category])
+  const list = useMemo(() => findBrands(query, category, series), [query, category, series])
   const hasDoc = !!editor.doc
   const add = (place: 'file' | 'library', names = picked): void => {
     if (editor.addBrandGroups(names, place)) setPicked([])
@@ -740,6 +741,16 @@ function BrandColorsDialog() {
             </option>
           ))}
         </select>
+        {BRAND_SERIES.length > 0 && (
+          <select value={series} onChange={(e) => setSeries(e.target.value)} title="Sponsors of the 2026 Season">
+            <option value="">All Series</option>
+            {BRAND_SERIES.map((k) => (
+              <option key={k} value={k}>
+                {SERIES_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
       <div className="brand-list">
         {list.map((b) => (

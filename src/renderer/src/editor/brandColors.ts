@@ -24,6 +24,8 @@ export interface Brand {
   colors: BrandColor[]
   source: string
   kind: BrandSourceKind
+  /** The series whose cars or teams the brand sponsored in the 2026 season. */
+  series?: string[]
 }
 
 const CATEGORY_ORDER = [
@@ -43,12 +45,28 @@ const CATEGORY_ORDER = [
   'Tech',
   'Finance and Insurance',
   'Telecoms and Media',
+  'Betting',
+  'Health and Beauty',
+  'Industry and Services',
+  'Other Sponsors',
   'Heritage Sponsors',
   'Racing Colours'
 ]
 
 /** Categories in display order, leaving out any with no brands yet. */
 export const BRAND_CATEGORIES = CATEGORY_ORDER.filter((c) => BRANDS.some((b) => b.category === c))
+
+/** Series filter values and their menu names, in menu order. */
+export const SERIES_LABEL: Record<string, string> = {
+  WEC: 'WEC',
+  F1: 'Formula 1',
+  NASCAR: 'NASCAR Cup',
+  IndyCar: 'IndyCar',
+  MotoGP: 'MotoGP'
+}
+
+/** Series in menu order, leaving out any with no brands yet. */
+export const BRAND_SERIES = Object.keys(SERIES_LABEL).filter((k) => BRANDS.some((b) => b.series?.includes(k)))
 
 export const SOURCE_LABEL: Record<BrandSourceKind, string> = {
   official: 'Brand Guidelines',
@@ -64,13 +82,15 @@ const fold = (s: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-/** Brands in a category ('' for all) whose name, category, colour names, hex or Pantone match every word of a query. */
-export function findBrands(query: string, category = ''): Brand[] {
+/** Brands in a category and series ('' for all) whose name, category, series, colour names, hex or Pantone match every word of a query. */
+export function findBrands(query: string, category = '', series = ''): Brand[] {
   const words = fold(query).split(/\s+/).filter(Boolean)
   return BRANDS.filter((b) => {
     if (category && b.category !== category) return false
+    if (series && !b.series?.includes(series)) return false
     if (!words.length) return true
-    const hay = fold([b.name, b.category, ...b.colors.flatMap((c) => [c.name, c.hex, c.pantone ?? ''])].join(' '))
+    const tags = (b.series ?? []).flatMap((k) => [k, SERIES_LABEL[k] ?? ''])
+    const hay = fold([b.name, b.category, ...tags, ...b.colors.flatMap((c) => [c.name, c.hex, c.pantone ?? ''])].join(' '))
     return words.every((w) => hay.includes(w.replace(/^#/, '')) || hay.includes(w))
   })
 }
