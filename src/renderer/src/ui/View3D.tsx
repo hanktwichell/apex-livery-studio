@@ -4,6 +4,8 @@ import { Viewer, type CameraView } from '../three/Viewer'
 import { publishCursor, type CursorInfo } from './CanvasView'
 import { NumField } from './Toolbars'
 import { useEditor } from './useEditor'
+import { TraceBar, TraceLayer, useTrace } from './TraceOverlay'
+import { trace } from './photoTrace'
 import type { PixelLayer } from '../doc/types'
 
 // The live 3D preview. With the brush, eraser, bucket, eyedropper or magic wand selected, the
@@ -28,6 +30,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [turntable, setTurntable] = useState(false)
   useEditor()
+  const tr = useTrace()
 
   useEffect(() => {
     const host = hostRef.current!
@@ -257,6 +260,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
         </div>
       ) : (
         <>
+          <TraceLayer />
           <div className="pane-tag">
             <span className="chip">{m.name}</span>
             {editor.regionView3D && <span className="chip warn">Region map</span>}
@@ -264,6 +268,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             {editor.liveDocName && <span className="chip live">Photoshop live</span>}
             {editor.settings.symmetry === 'car' && <span className="chip">Mirror</span>}
             {editor.place3D && editor.placePending && <span className="chip live">Placing {editor.placePending.name}</span>}
+            {tr.photo && !tr.hidden && <span className="chip">Photo: {tr.photo.name}</span>}
           </div>
           <div className="toolbar3d">
             {VIEWS.map(([id, label]) => (
@@ -314,6 +319,13 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             >
               Turntable
             </button>
+            <button
+              className={tr.open ? 'on' : ''}
+              onClick={() => trace.set({ open: !tr.open, adjusting: tr.open ? false : tr.adjusting })}
+              title="Line a photo of the real car up with the model, to copy its livery"
+            >
+              Photo
+            </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
             <span className="sep" />
             {popped ? (
@@ -336,6 +348,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             )}
           </div>
           {editor.place3D && <PlaceBar />}
+          {tr.open && <TraceBar raised={editor.place3D} />}
         </>
       )}
     </div>

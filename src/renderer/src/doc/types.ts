@@ -42,6 +42,11 @@ export interface TextData {
   shadow?: TextShadow
   /** A racing number, edited with the number controls. */
   number?: boolean
+  /**
+   * Bend in degrees: how much of a circle the widest line spans. Positive bends the type up
+   * like a bridge, negative bends it down like a smile. 0 or missing is straight type.
+   */
+  arc?: number
 }
 
 export interface TextOutline {
