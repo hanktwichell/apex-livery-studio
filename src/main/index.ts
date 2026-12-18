@@ -2,13 +2,14 @@ import { bundledAssets } from './bundled'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
-import { promises as fsp, existsSync, mkdirSync } from 'fs'
+import { promises as fsp, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
+import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
-import { cancelDownload, downloadsFolder, downloadTemplate, feedThumbnail, templateFeed } from './templateFeed'
+import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, templateFeed } from './templateFeed'
 import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
 import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
@@ -55,6 +56,7 @@ function buildMenu(): void {
         item('Save as Template...', 'save-as-template'),
         item('Save Version...', 'save-version', 'CmdOrCtrl+Alt+S'),
         item('Compare Versions...', 'compare-versions'),
+        item('Open Autosaved File...', 'open-autosave'),
         { type: 'separator' },
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
@@ -62,6 +64,7 @@ function buildMenu(): void {
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
+        item('Export Share Package (.zip)...', 'share-package'),
         item('Export Roster Set...', 'roster'),
         { type: 'separator' },
         item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
@@ -256,10 +259,10 @@ function buildMenu(): void {
     {
       label: 'Help',
       submenu: [
-        item('About LMU Paint Booth', 'about'),
+        item('About Apex Livery Studio', 'about'),
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/le-mans-ultimate-paint-booth')
+          click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
         }
       ]
     }
@@ -275,7 +278,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     backgroundColor: '#16181c',
-    title: 'LMU Paint Booth',
+    title: 'Apex Livery Studio',
     icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -333,6 +336,7 @@ function createWindow(): void {
     })
   })
   mainWindow.on('closed', () => {
+    markSessionClosed()
     if (view3DWindow && !view3DWindow.isDestroyed()) view3DWindow.close()
     view3DWindow = null
   })
@@ -480,6 +484,21 @@ async function readFileResult(path: string): Promise<{ path: string; name: strin
   return { path, name: basename(path), data: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) }
 }
 
+function autosaveFolder(): string {
+  return join(app.getPath('userData'), 'Autosave')
+}
+
+/** The window closed normally: the next start has nothing to recover (see autosaveCore.ts). */
+function markSessionClosed(): void {
+  const file = join(autosaveFolder(), 'session.json')
+  try {
+    const s = JSON.parse(readFileSync(file, 'utf8'))
+    if (s && typeof s === 'object') writeFileSync(file, JSON.stringify({ ...s, clean: true }))
+  } catch {
+    // No session file: autosave never started.
+  }
+}
+
 function addRecent(path: string): void {
   const s = getSettings()
   s.recentFiles = [path, ...s.recentFiles.filter((p) => p !== path)].slice(0, 12)
@@ -602,6 +621,16 @@ function registerIpc(): void {
       return false
     }
   })
+  // Deletes a copy in the Autosave folder (a name, not a path: nothing outside the folder).
+  ipcMain.handle('autosave:remove', async (_e, name: string) => {
+    if (typeof name !== 'string' || !name || basename(name) !== name || name.startsWith('.')) return false
+    try {
+      await fsp.rm(join(autosaveFolder(), name), { force: true })
+      return true
+    } catch {
+      return false
+    }
+  })
   ipcMain.handle('fs:list', async (_e, folder: string, exts: string[]) => {
     try {
       const entries = await fsp.readdir(folder, { withFileTypes: true })
@@ -669,6 +698,8 @@ function registerIpc(): void {
     })
   )
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
+  ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
+  ipcMain.handle('fs:sha256', (_e, path: string) => fileSha256(path))
   ipcMain.handle('templates:feedThumb', (_e, name: string) => feedThumbnail(name))
   ipcMain.handle('templates:thumb', (_e, path: string) => bundled.thumbnail(path) ?? templateThumbnail(path))
   ipcMain.handle('templates:saveThumb', (_e, path: string, png: Uint8Array) => saveTemplateThumbnail(path, png))
@@ -750,7 +781,7 @@ function registerIpc(): void {
     const src = app.isPackaged
       ? join(process.resourcesPath, 'photoshop-plugin')
       : join(__dirname, '../../resources/photoshop-plugin')
-    const dest = join(app.getPath('documents'), 'LMU Paint Booth', 'Photoshop Plugin')
+    const dest = join(app.getPath('documents'), 'Apex Livery Studio', 'Photoshop Plugin')
     await fsp.mkdir(dest, { recursive: true })
     await copyDir(src, dest)
     shell.openPath(dest)
@@ -822,6 +853,7 @@ function startLiveLink(): void {
   liveLink.start()
 }
 
+migrateLegacyUserData()
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -842,6 +874,7 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
+    migrateLegacyDocuments()
     loadSettings(app.getPath('userData'))
     loadAiKeys(app.getPath('userData'))
     const argFile = process.argv.slice(1).find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))

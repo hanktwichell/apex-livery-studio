@@ -336,6 +336,7 @@ function SettingsDialog() {
   const [templates, setTemplates] = useState(a?.templatesFolder ?? '')
   const [tex, setTex] = useState<number>(a?.textureResolution3D ?? 2048)
   const [autoExport, setAutoExport] = useState(a?.autoExportOnSave ?? false)
+  const [autosaveMin, setAutosaveMin] = useState(editor.autosaveMinutes)
   const [port, setPort] = useState(a?.liveLinkPort ?? 39797)
   const [custId, setCustId] = useState(a?.iracingCustomerId ?? '')
   const [teamId, setTeamId] = useState(a?.iracingTeamId ?? '')
@@ -356,6 +357,7 @@ function SettingsDialog() {
       templatesFolder: templates || null,
       textureResolution3D: tex as 1024 | 2048 | 4096,
       autoExportOnSave: autoExport,
+      autosaveMinutes: autosaveMin,
       liveLinkPort: port
     })
     editor.setTexSize(tex)
@@ -418,6 +420,17 @@ function SettingsDialog() {
           <input type="checkbox" checked={autoExport} onChange={(e) => setAutoExport(e.target.checked)} />
           Export the TGAs on every save (Ctrl+S), to LMU or iRacing as the file is for
         </label>
+      </div>
+      <div className="row">
+        <span className="lbl">Autosave</span>
+        <select value={autosaveMin} onChange={(e) => setAutosaveMin(Number(e.target.value))}>
+          <option value={0}>Off</option>
+          <option value={1}>Every minute</option>
+          <option value={2}>Every 2 minutes</option>
+          <option value={5}>Every 5 minutes</option>
+          <option value={10}>Every 10 minutes</option>
+        </select>
+        <span className="muted small">A copy of a changed file, kept in the app's folder. File &gt; Open Autosaved File.</span>
       </div>
       <div className="section-title">iRacing</div>
       <div className="row">
@@ -491,7 +504,7 @@ function AboutDialog() {
     void window.api.appInfo().then(setInfo)
   }, [])
   return (
-    <Modal title="LMU Paint Booth" onClose={close} foot={<button onClick={close}>Close</button>}>
+    <Modal title="Apex Livery Studio" onClose={close} foot={<button onClick={close}>Close</button>}>
       <p>
         Version {info?.version ?? ''} beta ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
       </p>
@@ -535,7 +548,7 @@ function LiveLinkDialog() {
       <div className="section-title">Option 2: Photoshop plugin (experimental)</div>
       <ol>
         <li>Install the plugin: click below, then load the folder in Adobe's UXP Developer Tool (Add Plugin, pick manifest.json, Load).</li>
-        <li>Open the "LMU Paint Booth" panel in Photoshop (Plugins menu) and press Connect.</li>
+        <li>Open the "Apex Livery Studio" panel in Photoshop (Plugins menu) and press Connect.</li>
         <li>With Auto on, the panel sends the livery and the Region group each time the document changes.</li>
       </ol>
       <div className="row">
@@ -584,7 +597,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="inner">
-        <h1>LMU Paint Booth</h1>
+        <h1>Apex Livery Studio</h1>
         <div className="sub">Paint on the 2D template and see it on the car as you go. Pick a template to start, or open your own file.</div>
         <div className="section-title">Start from a template</div>
         <TemplateGallery limitHeight />

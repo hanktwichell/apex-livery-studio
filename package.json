@@ -1,6 +1,6 @@
 {
   "name": "lmu-paint-booth",
-  "productName": "LMU Paint Booth",
+  "productName": "Apex Livery Studio",
   "version": "0.1.0",
   "description": "Livery editor for Le Mans Ultimate with a live 3D preview",
   "main": "./out/main/index.js",
@@ -11,6 +11,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
+    "test": "node --test \"tests/**/*.test.mts\" \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist:win": "electron-vite build && electron-builder --win --publish never",
     "dist:mac": "electron-vite build && electron-builder --mac --publish never",
@@ -41,8 +42,8 @@
   "build": {
     "appId": "com.lmupaintbooth.app",
     "afterPack": "./scripts/private-beta.cjs",
-    "productName": "LMU Paint Booth",
-    "artifactName": "LMU-Paint-Booth-${version}-${os}-${arch}.${ext}",
+    "productName": "Apex Livery Studio",
+    "artifactName": "Apex-Livery-Studio-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -84,17 +85,17 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "LMU-Paint-Booth-${version}-portable.${ext}"
+      "artifactName": "Apex-Livery-Studio-${version}-portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "createDesktopShortcut": true,
-      "shortcutName": "LMU Paint Booth"
+      "shortcutName": "Apex Livery Studio"
     },
     "mac": {
       "target": [
@@ -113,14 +114,14 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.icns",
       "category": "public.app-category.graphics-design",
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false
     },
     "dmg": {
-      "title": "LMU Paint Booth ${version}"
+      "title": "Apex Livery Studio ${version}"
     },
     "linux": {
       "target": [

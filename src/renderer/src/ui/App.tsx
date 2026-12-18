@@ -9,6 +9,7 @@ import { ColorPanel, MaterialsPanel, CarPanel, HistoryPanel, VersionsPanel } fro
 import { PartsPanel } from './PartsPanel'
 import { OptionsBar, StatusBar, Toolbox } from './Toolbars'
 import { Overlays, Welcome } from './Dialogs'
+import { AutosaveDialog } from './AutosaveDialog'
 import { useEditor } from './useEditor'
 
 type Tab = 'color' | 'materials' | 'car' | 'parts' | 'history' | 'versions'
@@ -273,6 +274,7 @@ export default function App() {
       </div>
       <StatusBar />
       <Overlays />
+      <AutosaveDialog />
     </div>
   )
 }

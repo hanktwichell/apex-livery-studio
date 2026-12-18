@@ -7,6 +7,7 @@ import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { IracingExportSettings, IracingPaintKind, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
 import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
+import { cleanShareName } from '../editor/sharePackage'
 import type { CameraView } from '../three/Viewer'
 import { FILE_KEYS, ID_KEYS, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowValues } from '../editor/roster'
 import { joinPath } from '../io/files'
@@ -726,6 +727,87 @@ function ApprovalSheetDialog() {
           <option value={1080}>1920 x 1080</option>
         </select>
       </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- share package
+
+function SharePackageDialog() {
+  const last = editor.app?.sharePackage
+  const doc = editor.doc
+  const iracing = doc?.game === 'iracing'
+  const sizes = iracing ? [2048, 1024] : [4096, 2048]
+  const [name, setName] = useState(editor.app?.lastExportName || editor.lmuDefaultName())
+  const [designer, setDesigner] = useState(last?.designer ?? editor.app?.approvalSheet?.designer ?? '')
+  const [notes, setNotes] = useState('')
+  const [size, setSize] = useState<number>(iracing ? (editor.app?.lastIracingExport?.size ?? 2048) : (editor.app?.exportSize ?? 4096))
+  const [psd, setPsd] = useState(last?.psd ?? false)
+  const [flat, setFlat] = useState(last?.flat ?? true)
+  const [renders, setRenders] = useState(last?.renders ?? true)
+  const has3D = !!editor.viewer?.modelObject
+  const files = iracing ? `${cleanShareName(name)}.tga and ${cleanShareName(name)}_spec.tga` : `${cleanShareName(name)}.tga and ${cleanShareName(name)}_region.tga`
+  const go = async (): Promise<void> => {
+    const ok = await editor.exportSharePackage({ name, designer, notes, size, psd, flat, renders: renders && has3D })
+    if (ok) closeDialog()
+  }
+  return (
+    <Modal
+      title="Share Package"
+      width={560}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" onClick={() => void go()}>
+            Save Zip...
+          </button>
+        </>
+      }
+    >
+      <p>
+        One .zip to send to your team owner or post for download: {files}, {has3D ? 'pictures of the car' : 'a picture of the flat livery'}, and a README.txt that says where the files go{iracing ? ' and how to rename them' : ' and how to race the livery online'}.
+      </p>
+      <div className="row">
+        <span className="lbl">Name</span>
+        <input className="grow" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="row">
+        <span className="lbl">Designer</span>
+        <input className="grow" type="text" value={designer} onChange={(e) => setDesigner(e.target.value)} placeholder="Optional" />
+      </div>
+      <div className="row">
+        <span className="lbl">Notes</span>
+        <input className="grow" type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional, goes in the README" />
+      </div>
+      <div className="row">
+        <span className="lbl">Size</span>
+        <select value={size} onChange={(e) => setSize(+e.target.value)}>
+          {sizes.map((s) => (
+            <option key={s} value={s}>
+              {s} x {s}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <span className="lbl">Include</span>
+        <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <label style={{ opacity: has3D ? 1 : 0.5 }}>
+            <input type="checkbox" disabled={!has3D} checked={renders && has3D} onChange={(e) => setRenders(e.target.checked)} />
+            Car from 4 sides (PNG)
+          </label>
+          <label>
+            <input type="checkbox" checked={flat} onChange={(e) => setFlat(e.target.checked)} />
+            Flat livery (PNG)
+          </label>
+          <label>
+            <input type="checkbox" checked={psd} onChange={(e) => setPsd(e.target.checked)} />
+            Layered .psd, for someone who will edit it
+          </label>
+        </div>
+      </div>
+      {!has3D && <div className="row small muted" style={{ marginLeft: 84 }}>Open the 3D view with a car model to add pictures of the car.</div>}
     </Modal>
   )
 }
@@ -1500,6 +1582,8 @@ export function ExtraDialogs() {
       return <GridDialog />
     case 'approval-sheet':
       return <ApprovalSheetDialog />
+    case 'share-package':
+      return <SharePackageDialog />
     case 'save-version':
       return <SaveVersionDialog />
     case 'compare':

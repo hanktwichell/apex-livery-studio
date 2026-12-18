@@ -953,6 +953,10 @@ label {
   min-height: 54px;
   resize: vertical;
 }
+.text-edit .arc-range {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 .number-edit .number-text {
   flex: 1 1 auto;
@@ -2057,6 +2061,24 @@ textarea.roster-text {
 .brand-none {
   padding: 16px;
   text-align: center;
+}
+.trace-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.trace-layer img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  user-select: none;
+  max-width: none;
+}
+.trace-bar input[type='range'] {
+  vertical-align: middle;
 }
 
 /* Livery Assistant */
