@@ -203,6 +203,9 @@ export function ColorPanel() {
         <button onClick={() => void editor.importSwatches()} title="Import Swatches (.ase, .aco, .gpl)">
           Import...
         </button>
+        <button onClick={() => void editor.command('livery-colors')} disabled={!editor.doc} title="Livery Colors: swap a color everywhere in the livery, or recolor it from a palette (Ctrl+Alt+K)">
+          Recolor...
+        </button>
       </div>
     </div>
   )
@@ -526,6 +529,9 @@ export function CarPanel() {
           <div className="row">
             <button disabled={!editor.doc} onClick={() => editor.generateGuides()} title="Adds a UV wireframe layer and a mask of the unused area, drawn from the model">
               Add Wire and Mask layers from model
+            </button>
+            <button disabled={!editor.doc} onClick={() => editor.panelLinesDialog()} title="Draws the car's panel and shut lines on a new layer, read from the model's part edges and creases">
+              Panel lines...
             </button>
           </div>
           <div className="section-title">Parts ({m.parts.length})</div>

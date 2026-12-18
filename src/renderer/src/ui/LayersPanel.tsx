@@ -9,6 +9,7 @@ import { toHex, parseColor } from '../editor/pixels'
 import { MAX_ARC, clampArc } from '../editor/textArc'
 import { FontSelect } from './FontSelect'
 import { finishName, finishOptions, sameRgb } from '../editor/finish'
+import { FINISH_TEXTURES, defaultTexture, type FinishTextureKind } from '../iracing/specTexture'
 import { numberToken } from '../editor/numbers'
 import { NumField } from './Toolbars'
 import { Icons } from './icons'
@@ -271,7 +272,7 @@ function LayerProperties() {
   }
   if (a.kind === 'pixel' && a.source) {
     const src = a.source
-    return (
+    const logo = (
       <div className="layer-props logo-props">
         <span className="muted" title={src.fileName}>
           {src.placed ? (logoKind(src) ? `${logoKind(src)} logo` : 'Logo') : 'Transformed'}
@@ -303,7 +304,7 @@ function LayerProperties() {
             <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its center"}>
               {src.decal ? 'Flatten' : 'Wrap to car'}
             </button>
-            <button className="ghost" onClick={() => editor.mirrorLogo(a)} title="A copy on the other side of the car, reading the right way round">
+            <button className="ghost" onClick={(e) => editor.mirrorToOtherSide(a, e.shiftKey)} title="A copy on the other side of the car, reading the right way round. Shift-click for a mirror image.">
               Other side
             </button>
           </>
@@ -313,7 +314,21 @@ function LayerProperties() {
         </button>
       </div>
     )
+    // Moved, turned or wrapped type keeps its type settings below the placement.
+    if (!a.textData || src.placed) return logo
+    return (
+      <>
+        {logo}
+        <TypeProps layer={a} />
+      </>
+    )
   }
+  if (a.kind === 'pixel' && a.textData) return <TypeProps layer={a} />
+  return null
+}
+
+/** A type layer's settings: a race number's, or plain text's. */
+function TypeProps({ layer: a }: { layer: PixelLayer }) {
   if (a.kind === 'pixel' && a.textData?.number) return <NumberProps layer={a} t={a.textData} />
   if (a.kind === 'pixel' && a.textData) {
     const t = a.textData
@@ -377,6 +392,7 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
   const outlines = t.outlines ?? []
   const setOutline = (i: number, patch: Partial<TextOutline>): void => set({ outlines: outlines.map((o, j) => (j === i ? { ...o, ...patch } : o)) })
   const step = Math.max(1, Math.round(t.size * 0.01))
+  const linked = editor.linkedNumbers(layer).length
   return (
     <div className="layer-props text-edit number-edit" style={{ display: 'block' }}>
       <div className="row">
@@ -433,6 +449,43 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
           </>
         )}
       </div>
+      <div className="row">
+        <span className="muted">Panel</span>
+        <select
+          value={t.panel?.shape ?? 'none'}
+          title="A plate or roundel behind the number"
+          onChange={(e) => {
+            const v = e.target.value
+            set({ panel: v === 'none' ? undefined : { color: '#ffffff', ...t.panel, shape: v as 'rect' | 'roundel' } })
+          }}
+        >
+          <option value="none">None</option>
+          <option value="rect">Plate</option>
+          <option value="roundel">Roundel</option>
+        </select>
+        {t.panel && (
+          <>
+            <input type="color" value={t.panel.color} title="Panel color" onChange={(e) => set({ panel: { ...t.panel!, color: e.target.value } })} />
+            <input
+              type="checkbox"
+              title="Border round the panel"
+              checked={!!t.panel.border}
+              onChange={(e) => set({ panel: { ...t.panel!, border: e.target.checked ? { color: '#000000', width: Math.max(1, Math.round(t.size * 0.04)) } : undefined } })}
+            />
+            {t.panel.border && <input type="color" value={t.panel.border.color} title="Border color" onChange={(e) => set({ panel: { ...t.panel!, border: { ...t.panel!.border!, color: e.target.value } } })} />}
+          </>
+        )}
+      </div>
+      {linked > 1 && (
+        <div className="row">
+          <span className="muted" title="Changes to the number, font, colors, outlines and panel go to all of them">
+            Linked with {linked - 1} other number{linked === 2 ? '' : 's'}
+          </span>
+          <button className="ghost" title="Changes to this number stay with it" onClick={() => editor.unlinkNumber(layer)}>
+            Unlink
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -457,7 +510,7 @@ function FinishRow() {
       if (o) editor.setFinish(a, o.rgb)
     }
   }
-  return (
+  const row = (
     <div className="layer-props">
       <span className="muted" title={`Writes a finish into the ${map} where this layer shows. Layers above it without a finish cover it.`}>
         Finish
@@ -473,6 +526,72 @@ function FinishRow() {
         {key === 'custom' && cur && <option value="custom">{finishName(doc.game, cur, editor.regionFinishes)}</option>}
       </select>
       {cur && <span className="finish-chip" style={{ background: toHex(...cur) }} />}
+    </div>
+  )
+  return cur && (doc.game === 'iracing' || doc.game === 'lmu') && a ? (
+    <>
+      {row}
+      <FinishTextureRow layer={a} />
+    </>
+  ) : (
+    row
+  )
+}
+
+/** iRacing: a texture in the finish, and ghost layers. */
+function FinishTextureRow({ layer }: { layer: Layer }) {
+  const t = layer.finishTexture
+  // LMU's region map has five set finishes, so a texture can't vary it; a ghost layer works.
+  const textures = editor.doc?.game === 'iracing'
+  return (
+    <div className="layer-props" style={{ flexWrap: 'wrap' }}>
+      {textures && (
+        <>
+          <span className="muted" title="Varies the metallic and roughness pixel by pixel. Seen in the spec map view, the 3D view and in iRacing.">
+            Texture
+          </span>
+          <select
+            value={t?.kind ?? 'none'}
+            onChange={(e) => editor.setFinishTexture(layer, e.target.value === 'none' ? undefined : defaultTexture(e.target.value as FinishTextureKind))}
+            style={{ flex: '1 1 auto', width: 'auto', minWidth: 0 }}
+          >
+            <option value="none">None</option>
+            {FINISH_TEXTURES.map((x) => (
+              <option key={x.kind} value={x.kind}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+          {t && (
+            <>
+              <label title="How strong the texture is">
+                Strength{' '}
+                <input type="range" min={0} max={100} value={t.contrast} onChange={(e) => editor.setFinishTexture(layer, { ...t, contrast: +e.target.value })} />
+              </label>
+              {t.kind === 'weathered' && (
+                <label title="Weather the bright parts of the paint instead of the dark ones">
+                  <input type="checkbox" checked={!!t.invert} onChange={(e) => editor.setFinishTexture(layer, { ...t, invert: e.target.checked || undefined })} /> Bright parts
+                </label>
+              )}
+              {t.kind !== 'flake' && t.kind !== 'weathered' && (
+                <label title={t.kind === 'glitter' ? 'Chip size in pixels' : t.kind === 'brushed' ? 'Grain band height in pixels' : 'Weave cell size in pixels'}>
+                  Size{' '}
+                  <input type="range" min={t.kind === 'brushed' ? 1 : 2} max={t.kind === 'carbon' ? 64 : 16} value={t.scale} onChange={(e) => editor.setFinishTexture(layer, { ...t, scale: +e.target.value })} />
+                </label>
+              )}
+              {(t.kind === 'flake' || t.kind === 'glitter') && (
+                <label title="How much of the surface sparkles">
+                  Amount{' '}
+                  <input type="range" min={1} max={80} value={t.density} onChange={(e) => editor.setFinishTexture(layer, { ...t, density: +e.target.value })} />
+                </label>
+              )}
+            </>
+          )}
+        </>
+      )}
+      <label title="Leaves the layer out of the paint: it is seen only through its finish, in reflections. It still shows in the spec or region map view.">
+        <input type="checkbox" checked={!!layer.ghost} onChange={(e) => editor.setGhost(layer, e.target.checked)} /> Ghost
+      </label>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-# Apex Livery Studio
+# Liveryhaus
 
 A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
 
@@ -6,22 +6,28 @@ A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery t
 
 Built as a proof of concept with Studio 397's permission, for the LMU livery community.
 
+## See it in action
+
+[![Liveryhaus demo: a Porsche 963 livery made in 60 seconds](docs/demo/apex-livery-studio-demo-poster.jpg)](docs/demo/apex-livery-studio-demo.mp4)
+
+A 60 second demo recorded from the real app: pick the official Porsche 963 template, paint the base color, draw and turn stripes in 2D, place numbers and logos straight onto the 3D car, change the paint finish and turn the finished car around. Click the picture to play it. The scripts that recorded it are in [`tools/demo-video`](tools/demo-video).
+
 ## Download
 
-Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/apex-livery-studio/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
+Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/liveryhaus/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
 
 **Windows 10/11 (64-bit)**
-- `Apex-Livery-Studio-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
-- `Apex-Livery-Studio-<version>-portable.exe` runs without installing.
+- `Liveryhaus-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
+- `Liveryhaus-<version>-portable.exe` runs without installing.
 - The app isn't code-signed yet, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 **macOS (11 or later)**
-- Apple silicon (M1 and later): `Apex-Livery-Studio-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
+- Apple silicon (M1 and later): `Liveryhaus-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
 - Open the .dmg and drag the app to Applications.
-- The app isn't notarized by Apple yet. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Apex Livery Studio. If macOS says the app "is damaged", run this once in Terminal, then open it again:
+- The app isn't notarized by Apple yet. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Liveryhaus. If macOS says the app "is damaged", run this once in Terminal, then open it again:
 
 ```bash
-xattr -cr "/Applications/Apex Livery Studio.app"
+xattr -cr "/Applications/Liveryhaus.app"
 ```
 
 **Updates**
@@ -33,7 +39,7 @@ xattr -cr "/Applications/Apex Livery Studio.app"
 ## Quick start
 
 1. Start the app and pick a car under **Start from a template**. The gallery lists LMU's templates (the app finds them through Steam, in `...\steamapps\common\Le Mans Ultimate\Support\LiveryTemplates`), your iRacing templates and your own library. Search by name or filter by class. A template opens as a new, untitled file, so the template itself is never overwritten.
-   The **Stock liveries** tab shows the game's own liveries for every car (653 of them, with pictures). They are too large for the installer (4.9 GB), so **Install Pack** downloads them once into `Documents/Apex Livery Studio/Stock Liveries`, and **From Folder...** copies them from a folder you already have. After that they open without a connection. Clicking one that is not installed yet downloads just that one. A stock livery opens as a new, untitled file with its car's 3D model when it is in the app.
+   The **Stock liveries** tab shows the game's own liveries for every car (653 of them, with pictures). They are too large for the installer (4.9 GB), so **Install Pack** downloads them once into `Documents/Liveryhaus/Stock Liveries`, and **From Folder...** copies them from a folder you already have. After that they open without a connection. Clicking one that is not installed yet downloads just that one. A stock livery opens as a new, untitled file with its car's 3D model when it is in the app.
 2. Paint on the 2D template. The layers, masks, blend modes, Levels layer and Region group work as they do in Photoshop.
 3. Press **Export to LMU** (Ctrl+E). The first time, pick the folder and a name: the app finds LMU through Steam and suggests `...\Le Mans Ultimate\UserData\Liveries`. After that Ctrl+E rewrites both TGAs in one keystroke.
 4. In LMU's showroom, press **RELOAD** to see the change.
@@ -60,7 +66,7 @@ With a car model loaded, logos and shapes can be placed and moved on the car its
 - **Place on car** (in the 3D view's toolbar) opens a bar with **Logo file...** and four shapes (Rectangle, Ellipse, Circle, Stripe, in the foreground color). Pick one, then click the car where it should go.
 - **Wrap** bends the logo over the bodywork, so it looks right from the side, across curves and seams between UV islands. **Flat** places it as a plain logo on the 2D texture, the way the 2D tools would, which can look stretched on a curved panel.
 - Drag a logo on the car to slide it over the body. **Ctrl + wheel** resizes the selected logo, **Shift + wheel** turns it. **W** sets its width in centimeters (in model units when the model's scale isn't clear) and **Angle** its angle. Right drag orbits while this mode is on.
-- **Mirror to other side** puts a copy on the other side of the car, the right way round to read there.
+- **Mirror to other side** puts a copy on the other side of the car, the right way round to read there. Shift-click it for a mirror image.
 - A wrapped logo is still a logo layer in 2D, marked **3D** in the Layers panel. Moving, turning, scaling or flipping it in 2D redraws it on the car from its original file, so edits in either view stay in step and never lose quality. In the Layers panel, **Flatten** turns it back into a plain logo and **Wrap to car** wraps a logo placed in 2D.
 - Undo works the same in both views: a drag on the car is one step, and a run of wheel steps is one step.
 - A wrapped logo is saved in the .psd as a smart object with its original file, plus the data needed to wrap it again here. Photoshop shows it as wrapped. If it is moved, turned or scaled in Photoshop, it is wrapped again at its new place when the file opens here.
@@ -72,7 +78,10 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 
 - **Symmetry: Car sides** (the Symmetry box in the brush options, or **Mirror** in the 3D toolbar) repeats every brush, eraser and bucket stroke at the matching spot on the other side, whether you paint in 2D or on the 3D car.
 - **Layer > Mirror Left Side to Right** and **Mirror Right Side to Left** copy the layer from one side onto the other side's panels in one step. With a selection, only the selected part is copied. Text and logos come out reversed, as in a mirror, so place those on each side instead.
+- **Layer > Panel Lines From Model** (also **Panel lines...** in the Car panel) draws the car's panel and shut lines on a new layer, read from the loaded 3D model: the edges of separate parts (doors, hood, flaps), sharp creases (the angle is set in the dialog) and, if wanted, the borders of the template's UV islands. The dialog shows the lines over the livery before they are added. The layer is a normal layer, so erase the lines you don't need or turn its opacity down. It works with any model the app has loaded, for LMU, iRacing and ACC files.
 - Parts with no match on the other side are left as they are, and the app says how many.
+- **Layer > Copy Layer to Other Side** (Ctrl+Alt+D, or **Other side** in the 3D toolbar) puts a copy of the selected logo, text, number, shape or group at the same place on the other side of the car, found through the 3D model, so it lands on the matching panel wherever the template put it. The copy reads the right way round; text and numbers stay editable. **Copy Layer to Other Side, Mirror Image** (or Shift-click **Other side**) makes a true mirror image instead. Something that sits on the car's center line, such as a logo on the hood, is its own other side and is left alone. This works the same for LMU, iRacing and ACC files, with any car model.
+- The app finds which way the car's width runs from the model itself, so all of this works whichever way a model faces.
 
 ## Image editor
 
@@ -84,7 +93,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 ## Templates
 
 - **File > New From Template** (Ctrl+Alt+N) opens the same gallery as the start screen.
-- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Apex Livery Studio\Templates`). Use it for a base livery you reuse: team colors, sponsor layout, number plates. It shows under **My library**.
+- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Liveryhaus\Templates`). Use it for a base livery you reuse: team colors, sponsor layout, number plates. It shows under **My library**.
 - **Add...** in the gallery copies any .psd into your library. The folder button opens the library folder.
 - iRacing templates: point **Settings > iRacing > Templates** at the folder where you keep iRacing's paint templates (.psd). They open in iRacing mode.
 - Thumbnails come from the preview Photoshop saves in each .psd. A template without one gets a thumbnail the first time it is opened.
@@ -106,7 +115,17 @@ Make a new iRacing paint with **File > New iRacing Paint** (2048 x 2048), open a
 
 The dialog finds the paint folder, lists the car folders already in it and remembers the folder for each template. Your customer ID is on your iRacing account page. In the sim, press **Ctrl+R** to reload paints. Other drivers see your paint only through a paint service such as Trading Paints.
 
-**Live in iRacing.** The **Live in iRacing** button next to Export to iRacing (also **File > Live Preview in iRacing**) writes the paint and spec map to the same files as the export about a second after each change, so iRacing's car viewer (Cars, then the 3D view of the car) shows the livery while you work. In a session, press **Ctrl+R** in the sim to reload paints. Export to iRacing once first so the app knows your ID, the paint folder and the car folder. It is off each time the app starts, and turns off when another file is opened or the file leaves iRacing mode. Before it first replaces a file, it copies the file that was there (your Trading Paints paint, an earlier export) into `Apex Livery Studio backup` in the car folder, and keeps that original until you restore it: **File > Restore iRacing Paint** puts it back and turns live preview off. Files are written whole and then swapped in, so iRacing never reads half a file. If the Trading Paints downloader is running, the app warns you. While live preview is on, the app checks its files every 3 seconds and writes your livery again if Trading Paints (or anything else) replaced them; the status bar counts how often. Pausing Trading Paints while you preview avoids the back and forth.
+**Live in iRacing.** The **Live in iRacing** button next to Export to iRacing (also **File > Live Preview in iRacing**) writes the paint and spec map to the same files as the export about a second after each change, so iRacing's car viewer (Cars, then the 3D view of the car) shows the livery while you work. In a session, press **Ctrl+R** in the sim to reload paints. Export to iRacing once first so the app knows your ID, the paint folder and the car folder. It is off each time the app starts, and turns off when another file is opened or the file leaves iRacing mode. Before it first replaces a file, it copies the file that was there (your Trading Paints paint, an earlier export) into `Liveryhaus backup` in the car folder, and keeps that original until you restore it: **File > Restore iRacing Paint** puts it back and turns live preview off. Files are written whole and then swapped in, so iRacing never reads half a file. If the Trading Paints downloader is running, the app warns you. While live preview is on, the app checks its files every 3 seconds and writes your livery again if Trading Paints (or anything else) replaced them; the status bar counts how often. Pausing Trading Paints while you preview avoids the back and forth.
+
+**Your current paint and Trading Paints.** **File > Import Current Game Paint as Layer** adds the `car_<ID>.tga` iRacing loads now (often your Trading Paints paint) as a layer, to design on top of it. **File > Send to Trading Paints** saves the paint as a TGA, copies the spec map's `.mip` next to it when the sim has made one, and opens the Trading Paints upload page. Uploading there is the lasting fix for Trading Paints putting its paint back over local files.
+
+**Car patterns.** iRacing's template .psd for a car hides a Car Patterns group: about two dozen of iRacing's own designs for that car, laid out across every panel. **Layer > Car Pattern From Template** shows them in three colors you pick; click one to add it above the base layer as a starting point.
+
+**Finish textures and ghost layers.** On an iRacing paint, a layer with a finish can also have a **Texture** (Layers panel, under Finish): metal flake, glitter, brushed metal or carbon weave. It varies the metallic and roughness of the finish pixel by pixel in the spec map, with a strength and size. **Weathered (from the paint)** takes the finish from the paint itself: dark parts (rust, patina, dirt) get a rough finish with no metal and almost no clear coat, bright parts keep the layer's finish (**Bright parts** turns it around). Textures need iRacing's spec map: LMU's region map has five set finishes and ACC one finish per file, so neither can vary pixel by pixel. **Ghost** leaves the layer out of the paint so it is seen only through its finish, in reflections; it still shows in the spec map view and on the 3D car. Ghost works on LMU liveries too, through the region map.
+
+The spec map presets also have **Candy**, **Deep pearl**, **Soft pearl**, **Glaze** (pearl over artwork without dulling it) and **Neon**.
+
+The car patterns, finish textures, fades, Row tool, template zones, corner pin, color separation, neon and vanta, weathering and starter graphics follow features of [Clearcoat](https://github.com/OblivionsPeak/clearcoat), used with its developer's agreement.
 
 The 3D view needs the iRacing car as a model with the template's UVs, as for LMU (see below).
 
@@ -164,7 +183,13 @@ When a car gets a new template, **File > Update Template...** moves the open liv
 - **UV Parts**: the parts of the new layout that moved (green), changed shape (orange) or are new (blue), over the livery. Both files need their Mask layer for this.
 - **Template Layers**: the wire, mask, number plates, carbon and other template layers that changed, are new or are gone. Tick the ones to take from the new template. Your own paint, logos and text are never replaced.
 
-**Move paint with moved parts** takes the paint, logos and text on a part that moved to where the part is now. Paint on a part that changed shape stays where it was: look at those parts in 3D. Logos wrapped on the car stay where they are.
+Under **Paint**, pick what happens to your design:
+
+- **Leave it where it is**: nothing moves.
+- **Move it with parts that moved** takes the paint, logos and text on a part that only moved to where the part is now. Paint on a part that changed shape stays where it was.
+- **Carry it through the 3D cars** works when the layout was redrawn: parts turned, resized, cut differently or rearranged. Pick the **Old car** (the model the livery was painted on) and the **New car** (the one the new template is for). LMU's cars are picked for you from the templates' names. For iRacing and ACC, or any other model, pick a GLB, glTF, OBJ or FBX file. Each pixel of the new template then takes its paint from the same spot on the old car. Logos and text stay editable and are moved, turned and scaled to where they sat on the car; logos wrapped on the car are wrapped again on the new one. **Car Match** shows the result with the paint that came from another place in green and any part of the new car the old car has nothing for in red (left clear). After the update the new car is loaded in the 3D view.
+
+If the two models are in different units, turned or moved, they are lined up first. A warning shows when a model's UVs don't fit its template, which usually means the wrong car was picked.
 
 The update is one step to undo. The new template's parts become the reference for the export check, and the .psd remembers which template it is on.
 
@@ -172,12 +197,24 @@ The update is one step to undo. The new template's parts become the reference fo
 
 **File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
 
+## Photo Mode
+
+**View > Photo Mode** (Ctrl+Alt+P, Cmd+Option+P on a Mac), or **Photo Mode** on the 3D view's bar, takes pictures of the car to share. It works the same for LMU, iRacing and ACC files, with any car model loaded in the 3D view.
+
+- **Scene**: Studio, Garage, White Studio, Gradient (two colors you pick), and Sunset, Track Day and Night at Le Mans. The 3D view shows the scene while the window is open and goes back to its own light when it closes.
+- **Camera**: 3/4 front, low 3/4 front, front, both sides, 3/4 rear, rear and top, or drag the picture to move around the car and scroll to zoom. Lenses from 24 mm to 135 mm, and exposure in stops.
+- **Depth of field**: blurs what is in front of and behind the car. "Keep the whole car sharp" is on by default; turned off, only the middle of the car is in focus.
+- **Save PNG** at 4K (3840 x 2160), 2560 x 1440, 1920 x 1080, square or 4:5 portrait.
+- **Save Contact Sheet**: four angles you pick in one PNG, 3840 or 1920 wide, with the livery name, car, game, designer and date under them.
+
+The settings are remembered, and the Share Package uses them for its pictures.
+
 ## Share package
 
 **File > Export Share Package (.zip)** puts everything someone else needs in one zip: for a team owner who uploads the team's livery to LMU, or for posting a livery for download.
 
 - The livery and region map as LMU reads them (for iRacing, the paint and spec map, with the steps to rename them to a customer or team ID).
-- Pictures of the car from the front, rear and both sides (with a car model in the 3D view), and the flat livery as a PNG.
+- Pictures of the car from the front, rear and both sides plus a contact sheet (with a car model in the 3D view), in your Photo Mode scene, lens and depth of field, and the flat livery as a PNG.
 - Optionally the layered .psd, for someone who will edit the livery.
 - A README.txt with the car, designer, date and notes, where the files go, and what racing the livery online needs (the team owner uploads it with RaceControl Pro or Pro+, assigns it to a lineup, and it shows only in sessions registered for before the server started).
 
@@ -212,6 +249,9 @@ Zones mark the parts of a template kept for something: the number boards, a wind
 - Clicking inside a number zone with the **Number** tool puts a number sized to fill the zone and centered in it. **Fill Number Zones** puts one in each number zone that has none, as one step.
 - A number zone can carry a series' rules: **Min Height** for the digits (outlines not counted) and **Min Contrast** between the digits and their first outline, or the paint under them when they have none. 4.5:1 is the WCAG figure for text; the default is 3:1.
 - **Check** tests the livery against the zones: a number layer in each number zone, the height and contrast rules, and no logo, text or number in a Keep Clear zone. The export window runs the same checks.
+- **Zones From Template Blocks** (Layer menu, or **From Template** in the Zones tab) reads the sponsor and number blocks hidden in an iRacing template and makes a zone for each, paired with its twin on the other side of the car. The template's stock decals show whether a twin reads mirrored or upside down. LMU and ACC templates have no such blocks, so there the zones are drawn by hand.
+- **Fit Logo to Zone** puts the active logo in the active zone (or the zone under it), as large as fits with a margin, and a copy in the zone's twin, flipped or turned to read the right way.
+- The export checks warn about a layer that mostly falls where the template's export mask says the paint does not show (overspray), on any template that has an export mask.
 - **Save for Template** keeps the zones for the template, and every new file from it starts with them. **Export...** saves them as a .json file for a league or team to share, and **Import...** loads one, scaled to the template's size.
 - Zones are saved in the .psd, and move with the file on Image Size, Canvas Size, Crop and turns. **View > Show Zones** (Ctrl+;) hides them.
 
@@ -243,7 +283,7 @@ The table is saved in the .psd with the design. Rows without an iRacing ID are s
 If you'd rather keep painting in Photoshop, the app can follow it:
 
 - **Follow a file** (File > Follow Photoshop File, Ctrl+Shift+L): pick the TGA you export from Photoshop. Each time Photoshop writes it (and its `_region.tga`), the 3D view reloads.
-- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\Apex Livery Studio\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
+- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\Liveryhaus\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
 
 ## Tools
 
@@ -285,6 +325,17 @@ Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and P
 
 On macOS use Cmd where this page says Ctrl.
 
+More tools for liveries, for LMU, iRacing and ACC alike:
+
+- **Edit > Corner Pin**: handles on the active logo's four corners, dragged one at a time, so it can taper to fit a fin, a wing or a door that narrows. Press Enter when done. The logo keeps its original, so it stays sharp, and moving or scaling it later keeps the pin. A pinned smart object is saved in the .psd as a perspective distort, which Photoshop opens as one too. **Edit > Remove Corner Pin** takes it off. Logos wrapped on the 3D car follow the car instead.
+- **Layer > Separate Colors Into Layers**: the main colors of a flat picture (a paint imported from the game, a baked logo) become one layer each, in a group above it, so each can be changed on its own. Edges and shading stay with the nearest color. The original is hidden under the group.
+- **Layer > Neon Glow**: a glow around the layer in its own main color, painted into the livery (no sim has a paint that gives off light). On iRacing the layer also gets the Neon spec finish. Pick it again to take the glow off.
+- **Layer > Vanta Black**: the layer goes black (a black Color Overlay, so the artwork is kept) with a fully rough finish and no clear coat: the Flat black finish on iRacing, the region set to Matte on LMU. ACC has one finish per file, so set Matte when exporting.
+- **Layer > Starter Graphics**: 40 generic racing shapes (roundels, number plates, stripes, chevrons, flames, wreaths...) placed as SVG logos, to scale freely and recolor with Logo Colors.
+
+- **Layer > Fade**: the layer breaks up toward one side, as halftone dots, bars, scanlines or a torn edge, drawn into the layer's mask so the layer stays whole and finishes follow the fade. **Glitch** cuts the end into shifted rows that drop out (with an optional color split); it moves pixels, so it makes a new layer and hides the original under it. Torn edge and glitch have **New pattern** for another random one.
+- **Layer > Row Logos in Group**: the logos in the selected group go in one line, side by side or one above another, with even gaps and the same visible height (measured from their pixels, so a wide wordmark and a round crest look the same size). They fill the selection, else the active zone, else the box they are in now. Text layers are moved, not scaled.
+
 ## File formats
 
 | | Open | Save / export |
@@ -295,7 +346,7 @@ On macOS use Cmd where this page says Ctrl.
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .pdf, .ai | Yes (the first page as a new image at 300 ppi, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
-| 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
+| 3D view | | .png screenshot, 3840 x 2160; Photo Mode .png up to 3840 x 2160 and contact sheet; approval sheet .png; comparison .png |
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
 | Zones .json | Zones tab > Import... | Zones tab > Export... |

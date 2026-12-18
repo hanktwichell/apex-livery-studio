@@ -792,6 +792,13 @@ label {
   place-items: center;
   z-index: 50;
 }
+.modal-back.side {
+  background: transparent;
+  place-items: start end;
+}
+.modal-back.side .modal {
+  margin: 44px 8px 0 0;
+}
 .modal {
   background: var(--bg2);
   border: 1px solid var(--bg4);
@@ -1536,6 +1543,62 @@ input.num {
   font-size: 12px;
 }
 
+/* Image > Livery Colors */
+.livery-colors {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.livery-colors .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.livery-colors .swatch,
+.livery-palette .swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  flex: none;
+}
+.livery-colors code {
+  width: 64px;
+  font-size: 12px;
+}
+.livery-colors .share {
+  width: 34px;
+  text-align: right;
+}
+.livery-colors .quick {
+  width: 78px;
+}
+.livery-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.livery-palette {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 10px 8px;
+  margin: 6px 0 0;
+}
+.livery-palette .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.livery-palette .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 6px 0;
+}
+
 /* Move tool: align buttons */
 .align-btns {
   display: inline-flex;
@@ -2134,6 +2197,101 @@ textarea.roster-text {
   cursor: default;
 }
 
+.tu-opt {
+  display: block;
+  margin-top: 4px;
+}
+.tu-cars {
+  margin: 6px 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tu-car {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tu-car select {
+  width: 100%;
+}
+.tu-warn {
+  color: #e8b04a;
+}
+.tu-error {
+  color: #ef6b6b;
+}
+/* Photo Mode */
+.photo-mode {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.photo-preview {
+  flex: 0 0 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 420px;
+  justify-content: center;
+  background: #0b0c0e;
+  border-radius: 6px;
+  padding: 8px 0;
+  position: relative;
+}
+.photo-preview canvas {
+  display: block;
+  max-width: 720px;
+  cursor: grab;
+  border-radius: 3px;
+}
+.photo-preview canvas:active {
+  cursor: grabbing;
+}
+.photo-error {
+  color: #ff8f8f;
+  padding: 6px 10px;
+}
+.photo-controls {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.photo-controls h3 {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.photo-controls h3:first-child {
+  margin-top: 0;
+}
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.photo-grid button {
+  padding: 4px 2px;
+  font-size: 12px;
+}
+.photo-grid button.on {
+  background: var(--sel);
+}
+.photo-val {
+  width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text2);
+}
+.photo-sheet-angles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 6px;
 /* Logo and Palette Library */
 .lib-cols {
   display: grid;
@@ -2267,4 +2425,75 @@ textarea.roster-text {
 .lib-palette-acts {
   display: flex;
   gap: 2px;
+}
+
+/* Race Numbers on Car */
+.race-numbers {
+  display: flex;
+  gap: 18px;
+}
+.race-numbers-look {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.race-numbers-spots {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.race-numbers .row {
+  gap: 6px;
+}
+.race-numbers .row > .lbl {
+  width: 56px;
+}
+.race-numbers .number-text {
+  width: 80px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.race-numbers .row select {
+  min-width: 0;
+}
+.race-numbers p.muted {
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 8px 0 0;
+}
+.race-number-preview {
+  display: block;
+  width: 100%;
+  height: 130px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: #3a4048;
+  object-fit: contain;
+}
+/* Stripes and Two-Tone: a side panel that leaves the 2D and 3D views visible. */
+.stripes-panel {
+  position: fixed;
+  right: 16px;
+  top: 70px;
+  width: 380px;
+  z-index: 50;
+}
+.stripe-layouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 2px 0 6px;
+}
+.stripe-layouts button.active {
+  outline: 2px solid var(--accent, #4a9eff);
+}
+.stripe-swatches {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.stripe-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--bg4);
+  border-radius: 3px;
 }

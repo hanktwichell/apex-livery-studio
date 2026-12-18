@@ -68,6 +68,8 @@ export interface AppSettings {
   approvalSheet?: ApprovalSheetSettings
   /** The share package's last settings. */
   sharePackage?: SharePackageSettings
+  /** Photo Mode's last settings (scene, camera, depth of field, size, contact sheet). */
+  photoMode?: PhotoSettings
   /** Zones per template (by zoneKey: template name and size). */
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
@@ -301,6 +303,35 @@ export interface ApprovalSheetSettings {
   height: 1080 | 2160
 }
 
+export interface PhotoSettings {
+  /** An id from PHOTO_SCENES in three/photo.ts. */
+  scene: string
+  /** The Gradient backdrop's colors. */
+  top: string
+  bottom: string
+  /** The last angle preset picked (PHOTO_ANGLES), or 'custom' once the camera is moved. */
+  angle: string
+  /** Around the car from its nose toward its right side, and above the ground, in degrees. */
+  yaw: number
+  pitch: number
+  /** Focal length in mm on a full frame camera. */
+  lens: number
+  /** How much of the picture the car fills: 1 fits it with a margin, more is closer. */
+  fill: number
+  /** Depth of field strength, 0 (off) to 1. */
+  dof: number
+  /** Depth of field keeps the whole car sharp and blurs only what is in front and behind. */
+  sharpCar: boolean
+  /** Exposure in stops on top of the metered exposure. */
+  exposure: number
+  /** An id from PHOTO_SIZES, as width x height. */
+  size: string
+  /** The four angles on the contact sheet. */
+  sheetAngles: string[]
+  sheetWidth: number
+  caption: boolean
+}
+
 export interface SharePackageSettings {
   designer: string
   psd: boolean
@@ -465,6 +496,7 @@ export type MenuCommand =
   | 'new-group'
   | 'merge-down'
   | 'screenshot-3d'
+  | 'photo-mode'
   | 'approval-sheet'
   | 'share-package'
   | 'roster'
@@ -491,6 +523,7 @@ export type MenuCommand =
   | 'send-backward'
   | 'create-region'
   | 'generate-guides'
+  | 'panel-lines'
   | 'select-all'
   | 'deselect'
   | 'invert-selection'
@@ -501,6 +534,18 @@ export type MenuCommand =
   | 'export-iracing-quick'
   | 'iracing-live'
   | 'iracing-restore'
+  | 'iracing-import-paint'
+  | 'send-trading-paints'
+  | 'row-logos'
+  | 'corner-pin'
+  | 'separate-colors'
+  | 'starter-graphics'
+  | 'neon-glow'
+  | 'vanta-black'
+  | 'remove-corner-pin'
+  | 'fade'
+  | 'car-patterns'
+  | 'row-logos-vertical'
   | 'select-color-range'
   | 'select-layer-alpha'
   | 'select-feather'
@@ -531,7 +576,10 @@ export type MenuCommand =
   | 'lock-alpha'
   | 'toggle-grid'
   | 'toggle-zones'
+  | 'race-numbers'
   | 'fill-number-zones'
+  | 'zones-from-template'
+  | 'fit-logo-zone'
   | 'livery-assistant'
   | 'toggle-snap'
   | 'grid-settings'
@@ -539,6 +587,7 @@ export type MenuCommand =
   | 'logo-replace'
   | 'logo-reset'
   | 'logo-colors'
+  | 'livery-colors'
   | 'align-left'
   | 'align-hcenter'
   | 'align-right'
@@ -562,6 +611,9 @@ export type MenuCommand =
   | 'toggle-symmetry'
   | 'mirror-left-to-right'
   | 'mirror-right-to-left'
+  | 'mirror-other-side'
+  | 'mirror-other-side-flipped'
+  | 'stripes'
   | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'

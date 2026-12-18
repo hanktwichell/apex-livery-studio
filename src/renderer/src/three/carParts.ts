@@ -116,6 +116,21 @@ export interface CarParts {
   autoStyle: BodyStyle
   surfaces: CarSurface[]
   frame: CarFrame
+  /**
+   * The car's axes in its own space (after the model matrix): a point's distance along the car
+   * from the rear is dot(p, fwd) - fMin, its height y - ground, and across dot(p, right) - rc.
+   */
+  axes: CarAxes
+}
+
+export interface CarAxes {
+  fwd: [number, number, number]
+  up: [number, number, number]
+  right: [number, number, number]
+  fMin: number
+  ground: number
+  rc: number
+  halfW: number
 }
 
 export interface CarPartsInput {
@@ -733,7 +748,8 @@ export function analyseCar(input: CarPartsInput): CarParts {
     const m = moves[sf.key]
     if (m && valid.has(m)) sf.part = m
   }
-  return { style, autoStyle, surfaces: out, frame }
+  const axes: CarAxes = { fwd: [fwd.x, fwd.y, fwd.z], up: [0, 1, 0], right: [right.x, right.y, right.z], fMin, ground, rc, halfW }
+  return { style, autoStyle, surfaces: out, frame, axes }
 }
 
 /**

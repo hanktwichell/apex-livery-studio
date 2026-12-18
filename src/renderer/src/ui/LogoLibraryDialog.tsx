@@ -114,7 +114,7 @@ export function LogoLibraryDialog() {
           <button onClick={() => void editor.importLogoPack(true)} title="A folder with a folder per company and the logo files in it">
             Import Folder...
           </button>
-          <button onClick={() => void window.api.logosFolder().then((p) => window.api.openPath(p))} title="Documents/Apex Livery Studio/Logos">
+          <button onClick={() => void window.api.logosFolder().then((p) => window.api.openPath(p))} title="Documents/Liveryhaus/Logos">
             Open Logos Folder
           </button>
           <span className="spacer" />

@@ -98,8 +98,8 @@ jobs:
           gh release create "$tag" artifacts/* \
             --target "${{ github.sha }}" \
             --prerelease \
-            --title "Apex Livery Studio ${label} (${version})" \
-            --notes "${kind} from ${{ github.ref_name }} at ${version}. Windows: Apex-Livery-Studio-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."
+            --title "Liveryhaus ${label} (${version})" \
+            --notes "${kind} from ${{ github.ref_name }} at ${version}. Windows: Liveryhaus-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "label=$label" >> "$GITHUB_OUTPUT"
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
@@ -135,7 +135,7 @@ jobs:
             if ! gh release view "$ftag" >/dev/null 2>&1; then
               gh release create "$ftag" --target "${{ github.sha }}" --prerelease \
                 --title "Update feed ($f)" \
-                --notes "Read by Apex Livery Studio to find updates. Download builds from the alpha-, beta- or build- releases instead."
+                --notes "Read by Liveryhaus to find updates. Download builds from the alpha-, beta- or build- releases instead."
             fi
             # The installer and block map first, then the .yml files that point at them.
             gh release upload "$ftag" "feed/$installer" "feed/$installer.blockmap" --clobber

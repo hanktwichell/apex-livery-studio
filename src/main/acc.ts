@@ -5,7 +5,7 @@ import { copyModel } from './accFiles'
 import { ACC_CARS, accCar, accFolderName } from '../shared/accCars'
 import type { AccLibraryCar } from '../shared/ipc'
 
-// The app's ACC library: one folder per ACC car under Documents/Apex Livery Studio/ACC, holding
+// The app's ACC library: one folder per ACC car under Documents/Liveryhaus/ACC, holding
 // the paint template and the 3D model the user imported for it. The app ships neither: ACC's
 // templates and models are not published by Kunos for reuse, so they only come from the user.
 
@@ -13,7 +13,7 @@ const TEMPLATE_EXTS = new Set(['.psd', '.psb'])
 const MODEL_EXTS = new Set(['.glb', '.gltf', '.obj', '.fbx'])
 
 export function accRoot(): string {
-  const dir = join(app.getPath('documents'), 'Apex Livery Studio', 'ACC')
+  const dir = join(app.getPath('documents'), 'Liveryhaus', 'ACC')
   mkdirSync(dir, { recursive: true })
   return dir
 }

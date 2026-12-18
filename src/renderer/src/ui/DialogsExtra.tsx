@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
+import { StripesDialog } from './StripesDialog'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
+import { FADE_STYLES, type FadeOptions, type FadeStyle } from '../editor/fade'
+import { patternLabel } from '../iracing/carPatterns'
+import { STARTER_GRAPHICS } from '../editor/starterGraphics'
 import { createCanvas } from '../doc/document'
+import { DEFAULT_PANEL_OPTIONS, countKept, drawPanelLines, type PanelLineOptions, type PanelLineStyle } from '../three/panelLines'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
@@ -16,13 +21,16 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
+import { PhotoModeDialog } from './PhotoMode'
 import { LogoLibraryDialog } from './LogoLibraryDialog'
+import { RaceNumbersDialog } from './RaceNumbersDialog'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
 
-export function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
+/** `side` keeps the 2D and 3D views in sight: no dimming, the dialog at the right. */
+export function Modal({ title, children, foot, onClose, width, side }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number; side?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -34,7 +42,7 @@ export function Modal({ title, children, foot, onClose, width }: { title: string
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={side ? 'modal-back side' : 'modal-back'} onMouseDown={(e) => !side && e.target === e.currentTarget && onClose()}>
       <div className="modal" style={width ? { width } : undefined} onKeyDown={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         <div className="body">{children}</div>
@@ -49,7 +57,7 @@ export const closeDialog = (): void => {
   editor.emit()
 }
 
-function Range({ label, value, min, max, step = 1, unit = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
+export function Range({ label, value, min, max, step = 1, unit = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
   return (
     <div className="row">
       <span className="lbl">{label}</span>
@@ -1121,7 +1129,7 @@ function SharePackageDialog() {
         <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label style={{ opacity: has3D ? 1 : 0.5 }}>
             <input type="checkbox" disabled={!has3D} checked={renders && has3D} onChange={(e) => setRenders(e.target.checked)} />
-            Car from 4 sides (PNG)
+            Car from 4 sides and a contact sheet (PNG, in your Photo Mode look)
           </label>
           <label>
             <input type="checkbox" checked={flat} onChange={(e) => setFlat(e.target.checked)} />
@@ -1838,6 +1846,249 @@ function PatternDialog() {
   )
 }
 
+// ---------------------------------------------------------------- car patterns
+
+function PatternThumb({ index, colors, onPick }: { index: number; colors: [string, string, string]; onPick: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const layer = editor.carPatterns()[index]
+  useEffect(() => {
+    const c = ref.current
+    const d = editor.doc
+    if (!c || !layer || !d) return
+    const t = window.setTimeout(() => {
+      const small = editor.carPatternCanvas(layer, colors, 160 / Math.max(d.width, d.height))
+      c.width = small.width
+      c.height = small.height
+      const g = c.getContext('2d')!
+      g.fillStyle = '#333'
+      g.fillRect(0, 0, c.width, c.height)
+      g.drawImage(small, 0, 0)
+    }, index * 10)
+    return () => window.clearTimeout(t)
+  }, [layer, colors, index])
+  if (!layer) return null
+  return (
+    <button className="card" onClick={onPick} title={`Add ${patternLabel(layer.name, index)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 4 }}>
+      <canvas ref={ref} width={160} height={160} style={{ width: 120, height: 120, objectFit: 'contain' }} />
+      <span className="small">{patternLabel(layer.name, index)}</span>
+    </button>
+  )
+}
+
+function CarPatternsDialog() {
+  const [colors, setColors] = useState<[string, string, string]>(() => [...editor.patternColors])
+  const list = editor.carPatterns()
+  const setColor = (i: number, v: string): void => setColors((c) => c.map((x, k) => (k === i ? v : x)) as [string, string, string])
+  return (
+    <Modal title="Car Pattern From Template" width={760} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <div className="row">
+        <span className="lbl">Colors</span>
+        {(['Base', 'Second', 'Third'] as const).map((label, i) => (
+          <label key={label} title={`${label} color (red, green and blue in the template's pattern)`}>
+            <input type="color" value={colors[i]} onChange={(e) => setColor(i, e.target.value)} /> {label}
+          </label>
+        ))}
+      </div>
+      <div className="row small muted">These are iRacing's own designs for this car, already laid out across its panels. Click one to add it above the base layer.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+        {list.map((l, i) => (
+          <PatternThumb
+            key={l.id}
+            index={i}
+            colors={colors}
+            onPick={() => {
+              closeDialog()
+              editor.insertCarPattern(l, colors)
+            }}
+          />
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+function StarterGraphicsDialog() {
+  return (
+    <Modal title="Starter Graphics" width={760} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <div className="row small muted">Placed as SVG logos: scale them freely, and change their colors with Logo Colors.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+        {STARTER_GRAPHICS.map((g) => (
+          <button
+            key={g.id}
+            title={g.name}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 6, background: '#6b6f76' }}
+            onClick={() => {
+              closeDialog()
+              void editor.placeStarterGraphic(g.id)
+            }}
+          >
+            <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(g.svg)}`} alt="" style={{ width: 72, height: 72, objectFit: 'contain' }} />
+            <span className="small">{g.name}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- fade
+
+const FADE_DIRECTIONS: { angle: number; label: string; title: string }[] = [
+  { angle: 0, label: '→', title: 'Fades out to the right' },
+  { angle: 90, label: '↓', title: 'Fades out downward' },
+  { angle: 180, label: '←', title: 'Fades out to the left' },
+  { angle: 270, label: '↑', title: 'Fades out upward' }
+]
+
+function FadeDialog() {
+  const [o, setO] = useState<FadeOptions>(() => ({ ...editor.fadeOptions }))
+  const set = (patch: Partial<FadeOptions>): void => setO((v) => ({ ...v, ...patch }))
+  useEffect(() => {
+    const t = window.setTimeout(() => editor.previewFade(o), 60)
+    return () => window.clearTimeout(t)
+  }, [o])
+  const random = o.style === 'rip' || o.style === 'glitch'
+  return (
+    <Modal
+      title="Fade"
+      width={480}
+      onClose={() => editor.cancelFade()}
+      foot={
+        <>
+          <button onClick={() => editor.cancelFade()}>Cancel</button>
+          <button className="primary" onClick={() => editor.applyFade(o)}>
+            Apply
+          </button>
+        </>
+      }
+    >
+      <div className="row">
+        <span className="lbl">Style</span>
+        <select value={o.style} onChange={(e) => set({ style: e.target.value as FadeStyle })}>
+          {FADE_STYLES.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="row">
+        <span className="lbl">Toward</span>
+        {FADE_DIRECTIONS.map((d) => (
+          <button key={d.angle} className={o.angle === d.angle ? 'on' : ''} title={d.title} onClick={() => set({ angle: d.angle })}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <Range label="Angle" value={o.angle} min={0} max={359} unit="°" onChange={(angle) => set({ angle })} />
+      <Range label="Length" value={o.length} min={0} max={100} unit="%" onChange={(length) => set({ length })} />
+      <Range label={o.style === 'dots' ? 'Dot size' : o.style === 'lines' ? 'Bar spacing' : o.style === 'scan' ? 'Row height' : 'Detail'} value={o.cell} min={4} max={64} unit="px" onChange={(cell) => set({ cell })} />
+      {o.style === 'glitch' && <Range label="Color split" value={o.split ?? 0} min={0} max={12} unit="px" onChange={(split) => set({ split })} />}
+      {random && (
+        <div className="row">
+          <span className="lbl" />
+          <button onClick={() => set({ seed: (Math.random() * 0xffffffff) >>> 0 })}>New pattern</button>
+        </div>
+      )}
+      <div className="row small muted">
+        {o.style === 'glitch'
+          ? 'A glitch moves pixels, so Apply makes a new layer from this one and hides the original under it.'
+          : "The fade goes into the layer's mask: the layer is kept whole, and finishes in the region or spec map follow the fade."}
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- panel lines
+
+let lastPanel: { o: PanelLineOptions; style: PanelLineStyle } | null = null
+
+function PanelLinesPreview({ o, style }: { o: PanelLineOptions; style: PanelLineStyle }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const doc = editor.doc
+  useEffect(() => {
+    const c = ref.current
+    const edges = editor.panelEdges()
+    if (!c || !doc || !edges) return
+    const k = c.width / doc.width
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, c.width, c.height)
+    g.drawImage(editor.liveryCanvas, 0, 0, c.width, c.height)
+    // Lines at least a pixel wide here, so thin ones still show at this size.
+    drawPanelLines(g, edges, o, { ...style, width: Math.max(style.width, 1 / k) }, k)
+  }, [o, style, doc])
+  if (!doc) return null
+  const w = 520
+  return <canvas ref={ref} width={w} height={Math.round((w * doc.height) / doc.width)} className="checker" style={{ width: '100%', display: 'block', marginBottom: 8 }} />
+}
+
+function PanelLinesDialog() {
+  const doc = editor.doc
+  const [open, setOpen] = useState(lastPanel?.o.open ?? DEFAULT_PANEL_OPTIONS.open)
+  const [creases, setCreases] = useState(lastPanel?.o.creases ?? DEFAULT_PANEL_OPTIONS.creases)
+  const [creaseAngle, setCreaseAngle] = useState(lastPanel?.o.creaseAngle ?? DEFAULT_PANEL_OPTIONS.creaseAngle)
+  const [seams, setSeams] = useState(lastPanel?.o.seams ?? DEFAULT_PANEL_OPTIONS.seams)
+  const [color, setColor] = useState(lastPanel?.style.color ?? '#000000')
+  const [width, setWidth] = useState(lastPanel?.style.width ?? Math.max(1, Math.round((doc?.width ?? 2048) / 1024)))
+  const [light, setLight] = useState(!!lastPanel?.style.highlight)
+  const o = useMemo<PanelLineOptions>(() => ({ open, creases, creaseAngle, seams }), [open, creases, creaseAngle, seams])
+  const style = useMemo<PanelLineStyle>(() => ({ color, width, highlight: light ? 'rgba(255,255,255,0.55)' : null }), [color, width, light])
+  const edges = editor.panelEdges()
+  const kept = edges ? countKept(edges, o) : 0
+  return (
+    <Modal
+      title="Panel Lines From Model"
+      width={560}
+      onClose={closeDialog}
+      foot={
+        <>
+          <span className="spacer muted small">
+            {kept.toLocaleString()} line segments{editor.selection ? ', inside the selection' : ''}
+          </span>
+          <button onClick={closeDialog}>Cancel</button>
+          <button
+            className="primary"
+            disabled={!kept}
+            onClick={() => {
+              lastPanel = { o, style }
+              closeDialog()
+              editor.addPanelLines(o, style)
+            }}
+          >
+            Add Layer
+          </button>
+        </>
+      }
+    >
+      <PanelLinesPreview o={o} style={style} />
+      <div className="row">
+        <span className="lbl">Draw</span>
+        <label title="Borders of separate pieces of the model: doors, hoods, flaps, covers">
+          <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> Part edges
+        </label>
+        <label title="Where the surface folds sharply, as at the lip of a shut gap">
+          <input type="checkbox" checked={creases} onChange={(e) => setCreases(e.target.checked)} /> Creases
+        </label>
+        <label title="Where the template's UV layout cuts the surface">
+          <input type="checkbox" checked={seams} onChange={(e) => setSeams(e.target.checked)} /> UV island borders
+        </label>
+      </div>
+      {creases && <Range label="Crease angle" value={creaseAngle} min={15} max={150} unit="°" onChange={setCreaseAngle} />}
+      <Range label="Width" value={width} min={0.5} max={16} step={0.5} unit="px" onChange={setWidth} />
+      <div className="row">
+        <span className="lbl">Color</span>
+        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} title="Line color" />
+        <label title="A light line beside each dark one, like the lit edge of a gap">
+          <input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} /> Light edge
+        </label>
+      </div>
+      <p className="muted small" style={{ margin: '6px 0 0' }}>
+        The lines go on a new layer above the active one. Erase or mask the ones you don't want, or change the layer's opacity and blend mode.
+      </p>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- grid
 
 function GridDialog() {
@@ -1907,12 +2158,22 @@ export function ExtraDialogs() {
       return <ColorRangeDialog />
     case 'pattern':
       return <PatternDialog />
+    case 'fade':
+      return <FadeDialog />
+    case 'car-patterns':
+      return <CarPatternsDialog />
+    case 'starter-graphics':
+      return <StarterGraphicsDialog />
     case 'grid':
       return <GridDialog />
+    case 'panel-lines':
+      return <PanelLinesDialog />
     case 'approval-sheet':
       return <ApprovalSheetDialog />
     case 'share-package':
       return <SharePackageDialog />
+    case 'photo-mode':
+      return <PhotoModeDialog />
     case 'save-version':
       return <SaveVersionDialog />
     case 'compare':
@@ -1927,6 +2188,10 @@ export function ExtraDialogs() {
       return <BrandColorsDialog />
     case 'logo-library':
       return <LogoLibraryDialog />
+    case 'race-numbers':
+      return <RaceNumbersDialog />
+    case 'stripes':
+      return <StripesDialog />
     default:
       return null
   }

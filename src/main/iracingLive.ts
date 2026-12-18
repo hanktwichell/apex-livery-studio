@@ -19,7 +19,13 @@ export interface LiveWriteResult {
 }
 
 /** Folder (inside the car's paint folder) where the files found there before live preview are kept. */
-export const BACKUP_FOLDER = 'Apex Livery Studio backup'
+export const BACKUP_FOLDER = 'Liveryhaus backup'
+// Where backups went before the app was renamed. Restore still looks there.
+const LEGACY_BACKUP_FOLDERS = ['Apex Livery Studio backup']
+
+function findBackup(folder: string, name: string): string | undefined {
+  return [BACKUP_FOLDER, ...LEGACY_BACKUP_FOLDERS].map((d) => join(folder, d, name)).find((p) => existsSync(p))
+}
 
 /** Places iRacing's paint folder usually is, best first. */
 export function paintFolderCandidates(documents: string, home: string, env: Record<string, string | undefined> = {}): string[] {
@@ -53,7 +59,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
  * tried again, then written in place.
  */
 export async function writeAtomic(path: string, data: Uint8Array): Promise<void> {
-  const tmp = `${path}.apex-tmp`
+  const tmp = `${path}.liveryhaus-tmp`
   await fsp.writeFile(tmp, data)
   for (let i = 0; i < 5; i++) {
     try {
@@ -89,7 +95,7 @@ export class LivePaintWriter {
       for (const f of files) {
         const path = join(folder, f.name)
         const backup = join(folder, BACKUP_FOLDER, f.name)
-        if (!this.wrote.has(path) && existsSync(path) && !existsSync(backup)) {
+        if (!this.wrote.has(path) && existsSync(path) && !findBackup(folder, f.name)) {
           await fsp.mkdir(join(folder, BACKUP_FOLDER), { recursive: true })
           await fsp.copyFile(path, backup)
           result.backups.push(f.name)
@@ -129,8 +135,8 @@ export class LivePaintWriter {
       for (const name of names) {
         if (!isPaintFileName(name)) throw new Error(`Not an iRacing paint file name: ${name}`)
         const path = join(folder, name)
-        const backup = join(folder, BACKUP_FOLDER, name)
-        if (!existsSync(backup)) continue
+        const backup = findBackup(folder, name)
+        if (!backup) continue
         await writeAtomic(path, await fsp.readFile(backup))
         await fsp.rm(backup, { force: true })
         this.wrote.delete(path)

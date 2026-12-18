@@ -1,5 +1,5 @@
 import { createCanvas, ctx2d, type LiveryDocument } from '../doc/document'
-import type { PixelLayer, TextData, TextOutline, TextShadow } from '../doc/types'
+import type { NumberPanel, PixelLayer, TextData, TextOutline, TextShadow } from '../doc/types'
 import { edgeDistance } from './edgeDistance'
 import { resolveFont } from './fonts'
 import { xfMatrix } from './layerSource'
@@ -22,8 +22,66 @@ function styled(t: TextData): boolean {
   return !!(t.outlines?.some((o) => o.width > 0) || t.skew || (t.stretch !== undefined && t.stretch !== 1) || t.shadow)
 }
 
-/** Draws the text into a canvas just big enough for it. */
+/** Draws the text into a canvas just big enough for it, on its number panel when it has one. */
 export function renderText(t: TextData): HTMLCanvasElement {
+  if (t.panel) return renderPanel(t, t.panel)
+  return renderType(t)
+}
+
+/**
+ * A number on its panel: a rounded plate or a roundel round the digits' ink, the digits centered on
+ * it. The panel grows with the number, so "7" and "77" both sit inside it.
+ */
+function renderPanel(t: TextData, p: NumberPanel): HTMLCanvasElement {
+  const type = renderType({ ...t, panel: undefined })
+  const ink = inkBox(type) ?? { x: 0, y: 0, w: type.width, h: type.height }
+  const pad = Math.max(1, t.size * (p.pad ?? 0.2))
+  const bw = Math.max(0, p.border?.width ?? 0)
+  let pw = ink.w + pad * 2
+  let ph = ink.h + pad * 2
+  if (p.shape === 'roundel') pw = ph = Math.max(ink.w, ink.h) * 1.08 + pad * 2
+  const W = Math.ceil(Math.max(pw + bw * 2, ink.w) + 4)
+  const H = Math.ceil(Math.max(ph + bw * 2, ink.h) + 4)
+  const c = createCanvas(Math.min(16384, W), Math.min(16384, H))
+  const g = ctx2d(c)
+  const cx = W / 2
+  const cy = H / 2
+  const shape = (grow: number): void => {
+    g.beginPath()
+    if (p.shape === 'roundel') g.arc(cx, cy, pw / 2 + grow, 0, Math.PI * 2)
+    else g.roundRect(cx - pw / 2 - grow, cy - ph / 2 - grow, pw + grow * 2, ph + grow * 2, Math.min(pw, ph) * 0.12 + grow)
+  }
+  if (bw > 0 && p.border) {
+    g.fillStyle = p.border.color
+    shape(bw)
+    g.fill()
+  }
+  g.fillStyle = p.color
+  shape(0)
+  g.fill()
+  g.drawImage(type, Math.round(cx - ink.x - ink.w / 2), Math.round(cy - ink.y - ink.h / 2))
+  return c
+}
+
+/** The box of the pixels that show. */
+function inkBox(c: HTMLCanvasElement): { x: number; y: number; w: number; h: number } | null {
+  const d = ctx2d(c, true).getImageData(0, 0, c.width, c.height).data
+  let x0 = c.width
+  let y0 = c.height
+  let x1 = -1
+  let y1 = -1
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++)
+      if (d[(y * c.width + x) * 4 + 3] > 8) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+      }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+}
+
+function renderType(t: TextData): HTMLCanvasElement {
   if (clampArc(t.arc) !== 0) return renderArc(t)
   if (styled(t)) return renderStyled(t)
   const lines = (t.text || ' ').split('\n')

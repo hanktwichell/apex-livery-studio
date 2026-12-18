@@ -1,4 +1,6 @@
 import type { BlendMode, LayerEffectsInfo, AdjustmentLayer as PsdAdjustment } from 'ag-psd'
+import type { FinishTexture } from '../iracing/specTexture'
+import type { StripeData } from '../editor/stripes'
 
 export type { BlendMode }
 
@@ -47,6 +49,19 @@ export interface TextData {
    * like a bridge, negative bends it down like a smile. 0 or missing is straight type.
    */
   arc?: number
+  /** A plate or roundel drawn behind a number. */
+  panel?: NumberPanel
+  /** Race numbers made together share this: a change to one is made to all of them. */
+  link?: string
+}
+
+export interface NumberPanel {
+  shape: 'rect' | 'roundel'
+  color: string
+  /** A border around the panel, `width` px wide. */
+  border?: TextOutline
+  /** Space round the digits as a share of the type size (default 0.2). */
+  pad?: number
 }
 
 export interface TextOutline {
@@ -79,6 +94,10 @@ interface LayerBase {
    * map or iRacing's spec map over the material group. Normal layers above without one take it away.
    */
   finish?: [number, number, number]
+  /** iRacing: the finish varies pixel by pixel (metal flake, glitter, brushed metal, carbon weave). */
+  finishTexture?: FinishTexture
+  /** Shown only through its finish: left out of the paint, so the design is seen only in reflections. */
+  ghost?: boolean
   /** ag-psd fields kept so a PSD saved back keeps what this app doesn't edit. */
   psdExtra?: Record<string, unknown>
 }
@@ -146,6 +165,8 @@ export interface LayerSource {
   clipped?: boolean
   /** Wrapped onto the car in 3D. */
   decal?: Decal
+  /** Corner pin: the four corners (top-left, top-right, bottom-right, bottom-left) in the box, 0 to 1. */
+  pin?: [number, number][]
 }
 
 export interface PixelLayer extends LayerBase {
@@ -157,6 +178,8 @@ export interface PixelLayer extends LayerBase {
   textData?: TextData
   /** Present on placed logos and on layers that have been transformed. */
   source?: LayerSource
+  /** Present on layers made with Stripes and Two-Tone: editing draws them again from the car. */
+  stripes?: StripeData
 }
 
 export interface GroupLayer extends LayerBase {

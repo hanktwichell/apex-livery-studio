@@ -1,4 +1,4 @@
-# Apex Livery Studio
+# Liveryhaus
 
 A desktop livery editor for Le Mans Ultimate, with an iRacing side, that also works as a standalone photo editor. It
 is built like Photoshop, with a live 3D view of the car next to the 2D file being edited.
@@ -12,28 +12,52 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Places shapes and logos directly on the 3D car, either wrapped to the car's contours or flat. Whatever is placed in
   3D appears in the 2D file. You can design in 2D, in 3D, or both at once, and everything stays in sync.
 - Takes SVG, PDF, Illustrator and PNG logos, with precise tools for moving, scaling and turning them.
+- Has a Photo Mode (`three/photo.ts`, `ui/PhotoMode.tsx`, `Viewer.renderPhoto`): scenes, camera angles, lens, depth of field,
+  PNG up to 4K and a four angle contact sheet. The share package's pictures use its settings.
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
+- Copies a logo, text, number, shape or group to the same place on the other side of the car (Layer > Copy Layer to
+  Other Side, or Other side in the 3D view), reading the right way round, or as a mirror image. The car's width axis
+  is found from the model (`three/carWidth.ts`), so it works however the model is turned.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by
   `tools/gen_car_catalog.py`) and loads that car's 3D model. A file whose name says nothing is matched by its
   wireframe layer (`three/templatePrints.ts`, made by `tools/gen_template_prints.mjs` from the 62 templates).
-- Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout.
+- Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout. When the
+  layout was redrawn, the paint is carried through the old and new 3D cars (`editor/uvTransfer.ts`: old UV to 3D point
+  to new UV), for any game's models.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
+- Has Race Numbers on Car (Layer menu, `editor/raceNumbers.ts`, `ui/RaceNumbersDialog.tsx`): one number placed in one step
+  at the sides, hood or nose, roof and a prototype's fin, found from the car's parts on the 3D model and kept off creases,
+  openings and parts over the body. The layers are linked race numbers (`TextData.link`): editing one edits all. A
+  number can sit on a plate or roundel (`TextData.panel`).
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
+- Has Livery Colors (Image menu, Ctrl+Alt+K, `editor/liveryColors.ts`): lists the colors of every shown, unlocked
+  design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
+  another everywhere at once, or recolors the livery from a palette (file, library or brand colors), previewed in
+  2D and 3D, as one undo step. Shading and antialiased edges move with their colors. Locked layers keep theirs.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
-  file per variant in Documents/Apex Livery Studio/Logos (`src/main/logoLibrary.ts`), built-in logos in
+  file per variant in Documents/Liveryhaus/Logos (`src/main/logoLibrary.ts`), built-in logos in
   `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
   to a company (library swatch groups with `company`) next to the company's built-in brand colors.
+- Has Stripes and Two-Tone (Layer menu, `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
+  level and diagonal two-tone, hockey stick and chevron, worked out on the loaded 3D car (along its length, height and
+  center line) and drawn into the template through the UVs as one layer that can be edited again (`PixelLayer.stripes`,
+  saved in the PSD's XMP). Needs a car loaded; works the same for LMU, iRacing and ACC.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
+- Ports of Clearcoat features (its developer agreed): car patterns from iRacing templates (`iracing/carPatterns.ts`),
+  spec map finish textures, weathering and ghost layers (`iracing/specTexture.ts`), fades (`editor/fade.ts`), Row
+  (`editor/rowLayout.ts`), template zones (`editor/templateZones.ts`), corner pin (`editor/cornerPin.ts`, stored as
+  `LayerSource.pin`), color separation (`editor/separate.ts`), starter graphics (`editor/starterGraphics.ts`). New
+  editing features must work for LMU, iRacing and ACC unless the game makes it impossible; say why where it does.
 - Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
   (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
-  Documents/Apex Livery Studio/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
+  Documents/Liveryhaus/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
   download ACC templates or models: Kunos has not published them for reuse and the ACC EULA bars extracting them.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.

@@ -20,7 +20,7 @@ import { PLAN_FORMAT, REPLY_FORMAT, checkPlan, groupNameFor, type LiveryPlan, ty
 export { PLAN_FORMAT, checkPlan, groupNameFor, parsePlan } from './aiPlan'
 export type { LiveryPlan, PlanOp } from './aiPlan'
 
-const SYSTEM = `You design racing car liveries in Apex Livery Studio, a livery editor. The user describes a livery or a change in plain words. You turn it into layers on the livery's flat template (the car's paint laid out flat, the way the game reads it), using the canvas description you are given.
+const SYSTEM = `You design racing car liveries in Liveryhaus, a livery editor. The user describes a livery or a change in plain words. You turn it into layers on the livery's flat template (the car's paint laid out flat, the way the game reads it), using the canvas description you are given.
 
 Work from the part boxes when the canvas description has them: a part's box is where its paint sits on the flat template, so a "side stripe" goes across the door, quarter panel and side boxes of each side, and a number "on the doors" goes in the door boxes (or the number zones). The two sides of the car are usually laid out separately, often mirrored; put side designs on both unless the user says one side. Without part boxes, lay the design out over the template's main areas and keep it simple.
 
@@ -325,7 +325,7 @@ export async function runLinkTool(editor: Editor, name: string, args: Record<str
     const hits = BRANDS.filter((b) => b.name.toLowerCase().includes(q)).slice(0, 15)
     return text(JSON.stringify(hits.map((b) => ({ name: b.name, category: b.category, colors: b.colors.map((c) => ({ name: c.name, hex: c.hex })), source: b.source })), null, 1))
   }
-  if (!editor.doc) return text('No file is open in Apex Livery Studio. Ask the user to open a template first.', true)
+  if (!editor.doc) return text('No file is open in Liveryhaus. Ask the user to open a template first.', true)
   switch (name) {
     case 'get_canvas':
       return text(JSON.stringify(await describeCanvas(editor), null, 1))

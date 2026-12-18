@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { Modal } from './DialogsExtra'
 import { useEditor } from './useEditor'
+import { BRANDS, brandSwatches } from '../editor/brandColors'
 
 // Dialogs for logos and for the image itself (size, canvas).
 
@@ -69,6 +70,176 @@ function SvgColorsDialog() {
         </>
       ) : (
         <p className="muted">This SVG has no solid colors.</p>
+      )}
+    </Modal>
+  )
+}
+
+/** A palette to recolor the livery with: from the file, the library or the built-in brand colors. */
+interface PaletteChoice {
+  key: string
+  label: string
+  colors: string[]
+}
+
+function paletteChoices(): { group: string; items: PaletteChoice[] }[] {
+  const g = (list: { id: string; name: string; company?: string; colors: { hex: string }[] }[], place: string): PaletteChoice[] =>
+    list.filter((v) => v.colors.length).map((v) => ({ key: `${place}:${v.id}`, label: v.company && !v.name.includes(v.company) ? `${v.company}: ${v.name}` : v.name, colors: v.colors.map((c) => c.hex) }))
+  return [
+    { group: 'In this file', items: g(editor.swatchGroups('file'), 'file') },
+    { group: 'Library', items: g(editor.swatchGroups('library'), 'library') },
+    {
+      group: 'Brand colors',
+      items: BRANDS.map((b) => ({ key: `brand:${b.name}`, label: b.name, colors: brandSwatches(b).map((c) => c.hex) })).filter((v) => v.colors.length)
+    }
+  ].filter((v) => v.items.length)
+}
+
+const HEX = /^#?[0-9a-f]{6}$/i
+
+/**
+ * Livery Colors: every color the livery is painted in, across its layers, each swapped for another
+ * everywhere at once or all of them taken from a palette. Previewed in 2D and on the car.
+ */
+function LiveryColorsDialog() {
+  const [colors] = useState(() => editor.liveryColorList)
+  const [counts] = useState(() => editor.liveryColorLayers)
+  const same = (): Record<string, string> => Object.fromEntries(colors.map((c) => [c.hex, c.hex]))
+  const [map, setMap] = useState<Record<string, string>>(same)
+  const [range, setRange] = useState(48)
+  const [choices] = useState(paletteChoices)
+  const [palKey, setPalKey] = useState('')
+  const [keepNeutrals, setKeepNeutrals] = useState(true)
+  const palette = choices.flatMap((g) => g.items).find((p) => p.key === palKey)
+  useEffect(() => {
+    const t = setTimeout(() => void editor.previewLiveryColors(map, range), 120)
+    return () => clearTimeout(t)
+  }, [map, range])
+  const close = (apply: boolean): void => {
+    editor.endLiveryColors(apply)
+    editor.dialog = null
+    editor.emit()
+  }
+  const set = (from: string, to: string): void => setMap((m) => ({ ...m, [from]: to.toLowerCase() }))
+  const quick = [...new Set([...colors.map((c) => c.hex), ...(palette?.colors ?? [])])]
+  const changed = colors.filter((c) => map[c.hex] !== c.hex).length
+  return (
+    <Modal
+      title="Livery Colors"
+      width={540}
+      side
+      onClose={() => close(false)}
+      foot={
+        <>
+          <button onClick={() => setMap(same())} disabled={!changed}>
+            Reset
+          </button>
+          <span className="muted small">{changed ? `${changed} of ${colors.length} colors changed` : ''}</span>
+          <span style={{ flex: 1 }} />
+          <button onClick={() => close(false)}>Cancel</button>
+          <button className="primary" onClick={() => close(true)} disabled={!changed}>
+            Apply
+          </button>
+        </>
+      }
+    >
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Each color changes in every layer that uses it (paint, logos, text and fills), keeping its shading and edges. {counts.used} layer
+        {counts.used === 1 ? '' : 's'}
+        {counts.skipped ? `; ${counts.skipped} locked or template layer${counts.skipped === 1 ? ' is' : 's are'} left as ${counts.skipped === 1 ? 'it is' : 'they are'}` : ''}. The
+        material map is not changed.
+      </p>
+      <div className="livery-colors">
+        {colors.map((c) => (
+          <div className="row" key={c.hex}>
+            <span className="swatch" style={{ background: c.hex }} title={c.hex} />
+            <code>{c.hex}</code>
+            <span className="muted small share" title={`In ${c.layers.length} layer${c.layers.length === 1 ? '' : 's'}`}>
+              {c.share >= 0.01 ? `${Math.round(c.share * 100)}%` : '<1%'}
+            </span>
+            <span className="muted">to</span>
+            <input type="color" value={map[c.hex]} onChange={(e) => set(c.hex, e.target.value)} />
+            <input
+              type="text"
+              style={{ width: 76 }}
+              defaultValue={map[c.hex]}
+              key={map[c.hex]}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key !== 'Enter') return
+                const v = (e.target as HTMLInputElement).value.trim()
+                if (HEX.test(v)) set(c.hex, v.startsWith('#') ? v : `#${v}`)
+              }}
+            />
+            <select
+              className="quick"
+              value=""
+              title="Use a color from the livery or the palette"
+              onChange={(e) => e.target.value && set(c.hex, e.target.value)}
+            >
+              <option value="">Pick...</option>
+              {quick
+                .filter((q) => q !== map[c.hex])
+                .map((q) => (
+                  <option key={q} value={q}>
+                    {q}
+                    {colors.some((v) => v.hex === q) ? ' (livery)' : ''}
+                  </option>
+                ))}
+              <option value={editor.fg}>Foreground {editor.fg}</option>
+            </select>
+            {map[c.hex] !== c.hex && (
+              <button className="ghost" title="Keep this color" onClick={() => set(c.hex, c.hex)}>
+                Undo
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="row livery-range">
+        <span className="lbl" title="How far a shade or edge may be from a color and still change with it">
+          Range
+        </span>
+        <input className="grow" type="range" min={8} max={128} value={range} onChange={(e) => setRange(+e.target.value)} />
+        <span className="muted small" style={{ width: 28 }}>
+          {range}
+        </span>
+      </div>
+      {choices.length > 0 && (
+        <fieldset className="livery-palette">
+          <legend>Recolor from a palette</legend>
+          <div className="row">
+            <select value={palKey} onChange={(e) => setPalKey(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
+              <option value="">Choose a palette...</option>
+              {choices.map((g) => (
+                <optgroup key={g.group} label={g.group}>
+                  {g.items.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <button disabled={!palette} onClick={() => palette && setMap(editor.liveryPaletteTargets(palette.colors, keepNeutrals))}>
+              Apply Palette
+            </button>
+          </div>
+          {palette && (
+            <div className="chips">
+              {palette.colors.map((h, i) => (
+                <span key={h + i} className="swatch" style={{ background: h }} title={h} />
+              ))}
+            </div>
+          )}
+          <label className="row small">
+            <input type="checkbox" checked={keepNeutrals} onChange={(e) => setKeepNeutrals(e.target.checked)} />
+            Keep black, white and grays
+          </label>
+          <p className="muted small" style={{ margin: 0 }}>
+            The most used colors take the palette&apos;s colors in order. Change any of them above afterward.
+          </p>
+        </fieldset>
       )}
     </Modal>
   )
@@ -238,6 +409,8 @@ export function ImageDialogs() {
   switch (editor.dialog) {
     case 'svg-colors':
       return <SvgColorsDialog />
+    case 'livery-colors':
+      return editor.doc ? <LiveryColorsDialog /> : null
     case 'image-size':
       return editor.doc ? <ImageSizeDialog /> : null
     case 'canvas-size':

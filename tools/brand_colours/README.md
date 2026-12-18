@@ -14,6 +14,8 @@ for the source kinds.
   icons from icons.duckduckgo.com. These hosts are allowed only in the "Projects with Wikimedia
   access" cloud environment; set `BRAND_FETCH_CONTACT` to a contact URL so Wikimedia doesn't
   throttle the downloads.
+- `fetch_site_logos.py`: a brand's logo from its own website (inline SVG, logo image or site icon) and its flat
+  colors as a research file. Run it where the sites are reachable (not the cloud environments).
 - `logo_colours.py`: the flat colors of a logo (an SVG's fills, or a flat image's main colors);
   `--logos` and `--icons` turn a download batch into a research file. Check the colors by eye
   before applying it: a name can match the wrong company.

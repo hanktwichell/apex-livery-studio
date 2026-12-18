@@ -1,0 +1,3052 @@
+[
+ {
+  "brand": "Acura",
+  "source": "https://commons.wikimedia.org/wiki/File:Acura_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Chevrolet",
+  "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_simple_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#141414"
+   }
+  ]
+ },
+ {
+  "brand": "Cupra",
+  "source": "https://commons.wikimedia.org/wiki/File:Cupra.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Dacia",
+  "source": "https://commons.wikimedia.org/wiki/File:Dacia_2021_logo_green.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#646B52"
+   }
+  ]
+ },
+ {
+  "brand": "Daihatsu",
+  "source": "https://commons.wikimedia.org/wiki/File:Daihatsu_logo_1998.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Dallara",
+  "source": "https://commons.wikimedia.org/wiki/File:Dallara_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FDC300"
+   }
+  ]
+ },
+ {
+  "brand": "Delage",
+  "source": "https://commons.wikimedia.org/wiki/File:Delage_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#333298"
+   }
+  ]
+ },
+ {
+  "brand": "DS Automobiles",
+  "source": "https://commons.wikimedia.org/wiki/File:DS_Automobiles_2009_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "General Motors",
+  "source": "https://commons.wikimedia.org/wiki/File:General_motors_logo_with_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0372CF"
+   }
+  ]
+ },
+ {
+  "brand": "Hero MotoCorp",
+  "source": "https://commons.wikimedia.org/wiki/File:Hero_MotoCorp.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D9241C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Infiniti",
+  "source": "https://commons.wikimedia.org/wiki/File:Infiniti_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Isuzu",
+  "source": "https://commons.wikimedia.org/wiki/File:Isuzu.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E60012"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Iveco",
+  "source": "https://commons.wikimedia.org/wiki/File:Iveco_Logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#1554FF"
+   },
+   {
+    "hex": "#0034BF"
+   }
+  ]
+ },
+ {
+  "brand": "Kamaz",
+  "source": "https://commons.wikimedia.org/wiki/File:Typeface_logo_of_KAMAZ.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#152B5B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Lada",
+  "source": "https://commons.wikimedia.org/wiki/File:Lada_company_logo_image.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0061AA"
+   }
+  ]
+ },
+ {
+  "brand": "Oreca",
+  "source": "https://commons.wikimedia.org/wiki/File:Oreca_logo_%282024%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#113053"
+   },
+   {
+    "hex": "#FF7800"
+   }
+  ]
+ },
+ {
+  "brand": "Polestar",
+  "source": "https://commons.wikimedia.org/wiki/File:Polestar_logo_2020.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#081822"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Prodrive",
+  "source": "https://commons.wikimedia.org/wiki/File:Prodrive-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#0089D1"
+   }
+  ]
+ },
+ {
+  "brand": "Ram",
+  "source": "https://commons.wikimedia.org/wiki/File:Ram_Trucks_2009_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Vespa",
+  "source": "https://commons.wikimedia.org/wiki/File:Vespa-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2E3192"
+   }
+  ]
+ },
+ {
+  "brand": "Yamaha Motor",
+  "source": "https://commons.wikimedia.org/wiki/File:Yamaha_Motor_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0404"
+   }
+  ]
+ },
+ {
+  "brand": "Audi F1 Team",
+  "source": "https://commons.wikimedia.org/wiki/File:Audif1.com_logo17_%28cropped%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF2D00"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "ExxonMobil",
+  "source": "https://commons.wikimedia.org/wiki/File:Exxon_Mobil_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1B2D"
+   }
+  ]
+ },
+ {
+  "brand": "Galp",
+  "source": "https://commons.wikimedia.org/wiki/File:Galp_Logo_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF5A00"
+   },
+   {
+    "hex": "#B00F00"
+   }
+  ]
+ },
+ {
+  "brand": "Motul",
+  "source": "https://commons.wikimedia.org/wiki/File:Motul_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED252F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Petronas",
+  "source": "https://commons.wikimedia.org/wiki/File:PETRONAS-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A19B"
+   },
+   {
+    "hex": "#3D3935"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "POET",
+  "source": "https://commons.wikimedia.org/wiki/File:POET-logo-2015.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#919295"
+   }
+  ]
+ },
+ {
+  "brand": "Bridgestone",
+  "source": "https://commons.wikimedia.org/wiki/File:Bridgestone_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231815"
+   },
+   {
+    "hex": "#E60012"
+   }
+  ]
+ },
+ {
+  "brand": "3M",
+  "source": "https://commons.wikimedia.org/wiki/File:3M_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "BorgWarner",
+  "source": "https://commons.wikimedia.org/wiki/File:BorgWarner_Logo_Dark_Blue_%281%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#051729"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Caterpillar",
+  "source": "https://commons.wikimedia.org/wiki/File:Caterpillar_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFC400"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Craftsman",
+  "source": "https://commons.wikimedia.org/wiki/File:Craftsman_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#EE293D"
+   }
+  ]
+ },
+ {
+  "brand": "DuPont",
+  "source": "https://commons.wikimedia.org/wiki/File:DuPont_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E4001C"
+   }
+  ]
+ },
+ {
+  "brand": "Schneider Electric",
+  "source": "https://commons.wikimedia.org/wiki/File:Schneider_Electric_2007.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#009E4D"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Sherwin-Williams",
+  "source": "https://commons.wikimedia.org/wiki/File:Sherwin-Williams_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0067B1"
+   }
+  ]
+ },
+ {
+  "brand": "SKF",
+  "source": "https://commons.wikimedia.org/wiki/File:SKF-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003399"
+   }
+  ]
+ },
+ {
+  "brand": "Adidas",
+  "source": "https://commons.wikimedia.org/wiki/File:Adidas_2022_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Bell Helmets",
+  "source": "https://commons.wikimedia.org/wiki/File:Bell_Helmets_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#D52F33"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Fila",
+  "source": "https://commons.wikimedia.org/wiki/File:Fila_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3D3D6A"
+   },
+   {
+    "hex": "#CC393C"
+   }
+  ]
+ },
+ {
+  "brand": "Nike",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_NIKE.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Puma",
+  "source": "https://commons.wikimedia.org/wiki/File:Puma-logo-%28text%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Reebok",
+  "source": "https://commons.wikimedia.org/wiki/File:Reebok_red_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E41D1B"
+   }
+  ]
+ },
+ {
+  "brand": "The North Face",
+  "source": "https://commons.wikimedia.org/wiki/File:TheNorthFace_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DA2427"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Under Armor",
+  "source": "https://commons.wikimedia.org/wiki/File:Under_armour_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Corsair",
+  "source": "https://commons.wikimedia.org/wiki/File:Corsair_2020_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Elgato",
+  "source": "https://commons.wikimedia.org/wiki/File:Elgato_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Nintendo",
+  "source": "https://commons.wikimedia.org/wiki/File:Nintendo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E60012"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#939598"
+   }
+  ]
+ },
+ {
+  "brand": "Razer",
+  "source": "https://commons.wikimedia.org/wiki/File:Razer_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00FF00"
+   }
+  ]
+ },
+ {
+  "brand": "Twitch",
+  "source": "https://commons.wikimedia.org/wiki/File:Twitch_logo_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#9146FF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Xbox",
+  "source": "https://commons.wikimedia.org/wiki/File:Xbox_app_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#107C10"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Carlsberg",
+  "source": "https://commons.wikimedia.org/wiki/File:Carlsberg_Group.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00321E"
+   }
+  ]
+ },
+ {
+  "brand": "Powerade",
+  "source": "https://commons.wikimedia.org/wiki/File:Powerade-logo-2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Chick-fil-A",
+  "source": "https://commons.wikimedia.org/wiki/File:Chick-fil-A_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E51636"
+   }
+  ]
+ },
+ {
+  "brand": "Cracker Barrel",
+  "source": "https://commons.wikimedia.org/wiki/File:Cracker_Barrel_Logo_%282%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF9901"
+   },
+   {
+    "hex": "#3E0E0A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "DoorDash",
+  "source": "https://commons.wikimedia.org/wiki/File:DoorDash_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF3008"
+   }
+  ]
+ },
+ {
+  "brand": "Eataly",
+  "source": "https://commons.wikimedia.org/wiki/File:Eataly_-_logo_%28Italy%2C_2004%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#660000"
+   },
+   {
+    "hex": "#E0C791"
+   }
+  ]
+ },
+ {
+  "brand": "General Mills",
+  "source": "https://commons.wikimedia.org/wiki/File:General_Mills_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#234291"
+   },
+   {
+    "hex": "#E32123"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Heinz",
+  "source": "https://commons.wikimedia.org/wiki/File:H._J._Heinz_Company_-_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Hunt Brothers Pizza",
+  "source": "https://commons.wikimedia.org/wiki/File:Hunt_Brothers_Pizza_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#007F46"
+   },
+   {
+    "hex": "#ED192D"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Instacart",
+  "source": "https://commons.wikimedia.org/wiki/File:Instacart_logo_and_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003D29"
+   },
+   {
+    "hex": "#0AAD0A"
+   },
+   {
+    "hex": "#FF7009"
+   }
+  ]
+ },
+ {
+  "brand": "KFC",
+  "source": "https://commons.wikimedia.org/wiki/File:KFC_2026_%28wordmark%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F5002B"
+   }
+  ]
+ },
+ {
+  "brand": "Uber Eats",
+  "source": "https://commons.wikimedia.org/wiki/File:Uber_Eats_2020_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#06C167"
+   },
+   {
+    "hex": "#142328"
+   }
+  ]
+ },
+ {
+  "brand": "Wendy's",
+  "source": "https://commons.wikimedia.org/wiki/File:Wendy%27s_logo_black.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#080808"
+   }
+  ]
+ },
+ {
+  "brand": "Casio",
+  "source": "https://commons.wikimedia.org/wiki/File:Casio_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003296"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Bob's Discount Furniture",
+  "source": "https://commons.wikimedia.org/wiki/File:Bob%27s_Discount_Furniture_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCFDFD"
+   },
+   {
+    "hex": "#DB291D"
+   },
+   {
+    "hex": "#75787D"
+   }
+  ]
+ },
+ {
+  "brand": "CEVA Logistics",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_CEVA_Logistics_%282023%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D2546"
+   },
+   {
+    "hex": "#FF0000"
+   }
+  ]
+ },
+ {
+  "brand": "El Corte Inglés",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Corte_Ingl%C3%A9s.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#008657"
+   }
+  ]
+ },
+ {
+  "brand": "Fry's",
+  "source": "https://commons.wikimedia.org/wiki/File:Fry%27s_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1B24"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "M&M's",
+  "source": "https://commons.wikimedia.org/wiki/File:M%26M%27s_2022.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#592411"
+   }
+  ]
+ },
+ {
+  "brand": "Sam's Club",
+  "source": "https://commons.wikimedia.org/wiki/File:Sam%27s_Club_logo_2026.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0B6CFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Target",
+  "source": "https://commons.wikimedia.org/wiki/File:Target_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CC0000"
+   }
+  ]
+ },
+ {
+  "brand": "The Home Depot",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Home_Depot_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#F96302"
+   }
+  ]
+ },
+ {
+  "brand": "Unilever",
+  "source": "https://commons.wikimedia.org/wiki/File:Unilever_text_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F0E9A"
+   }
+  ]
+ },
+ {
+  "brand": "Air Canada",
+  "source": "https://commons.wikimedia.org/wiki/File:Air_Canada_2017.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F01428"
+   },
+   {
+    "hex": "#2E2A25"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Air France",
+  "source": "https://commons.wikimedia.org/wiki/File:Air_France_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#051039"
+   }
+  ]
+ },
+ {
+  "brand": "Airbnb",
+  "source": "https://commons.wikimedia.org/wiki/File:Airbnb_Logo_B%C3%A9lo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF5A5F"
+   }
+  ]
+ },
+ {
+  "brand": "Alaska Airlines",
+  "source": "https://commons.wikimedia.org/wiki/File:Alaska_Airlines_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00385F"
+   }
+  ]
+ },
+ {
+  "brand": "American Airlines",
+  "source": "https://commons.wikimedia.org/wiki/File:American_Airlines_wordmark_%282013%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#334357"
+   },
+   {
+    "hex": "#086591"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Cathay Pacific",
+  "source": "https://commons.wikimedia.org/wiki/File:Cathay_Pacific_Ltd._logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005D63"
+   }
+  ]
+ },
+ {
+  "brand": "Emirates",
+  "source": "https://commons.wikimedia.org/wiki/File:Emirates_banner_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D71A21"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Etihad Airways",
+  "source": "https://commons.wikimedia.org/wiki/File:Etihad-airways-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BD8B13"
+   }
+  ]
+ },
+ {
+  "brand": "Japan Airlines",
+  "source": "https://commons.wikimedia.org/wiki/File:Japan_Airlines_Wordmark_%282011%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "JetBlue",
+  "source": "https://commons.wikimedia.org/wiki/File:JetBlue_Airways_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003876"
+   }
+  ]
+ },
+ {
+  "brand": "KLM",
+  "source": "https://commons.wikimedia.org/wiki/File:KLM_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A1E4"
+   }
+  ]
+ },
+ {
+  "brand": "Korean Air",
+  "source": "https://commons.wikimedia.org/wiki/File:Korean_Air_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#051766"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Lufthansa",
+  "source": "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_2018.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A1D3D"
+   }
+  ]
+ },
+ {
+  "brand": "Marriott",
+  "source": "https://commons.wikimedia.org/wiki/File:Marriott_International.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Singapore Airlines",
+  "source": "https://commons.wikimedia.org/wiki/File:Singapore_Airlines_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00266B"
+   },
+   {
+    "hex": "#FF9F00"
+   }
+  ]
+ },
+ {
+  "brand": "Turkish Airlines",
+  "source": "https://commons.wikimedia.org/wiki/File:Turkish_Airlines_logo_2019_compact.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#C70A0C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Uber",
+  "source": "https://commons.wikimedia.org/wiki/File:Uber_logo_2018.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#010202"
+   }
+  ]
+ },
+ {
+  "brand": "Virgin Atlantic",
+  "source": "https://commons.wikimedia.org/wiki/File:Virgin_Atlantic_logo_2018.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#5B056A"
+   },
+   {
+    "hex": "#EB143A"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Accenture",
+  "source": "https://commons.wikimedia.org/wiki/File:Accenture.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A100FF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Akamai",
+  "source": "https://commons.wikimedia.org/wiki/File:Akamai-2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A4EB"
+   },
+   {
+    "hex": "#002F6C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "AMD",
+  "source": "https://commons.wikimedia.org/wiki/File:AMD_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Asus",
+  "source": "https://commons.wikimedia.org/wiki/File:Asus_31_Years.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Blaupunkt",
+  "source": "https://commons.wikimedia.org/wiki/File:Blaupunkt-brand.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#009EE0"
+   }
+  ]
+ },
+ {
+  "brand": "Cisco",
+  "source": "https://commons.wikimedia.org/wiki/File:Cisco_logo_blue_2016.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#049FD9"
+   }
+  ]
+ },
+ {
+  "brand": "Core Scientific",
+  "source": "https://commons.wikimedia.org/wiki/File:Core_Scientific_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003970"
+   },
+   {
+    "hex": "#3498DB"
+   }
+  ]
+ },
+ {
+  "brand": "Dassault Systèmes",
+  "source": "https://commons.wikimedia.org/wiki/File:Dassault_systemes_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005386"
+   }
+  ]
+ },
+ {
+  "brand": "Dell Technologies",
+  "source": "https://commons.wikimedia.org/wiki/File:Dell_Technologies_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#808080"
+   },
+   {
+    "hex": "#007DB8"
+   }
+  ]
+ },
+ {
+  "brand": "Dewesoft",
+  "source": "https://commons.wikimedia.org/wiki/File:DS_logo_horizontal_V2_dark_SVG.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F15D2E"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "ElevenLabs",
+  "source": "https://commons.wikimedia.org/wiki/File:ElevenLabs_Logo_03.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Epson",
+  "source": "https://commons.wikimedia.org/wiki/File:Epson_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003F98"
+   }
+  ]
+ },
+ {
+  "brand": "Ericsson",
+  "source": "https://commons.wikimedia.org/wiki/File:Ericsson_%282018%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Fortinet",
+  "source": "https://commons.wikimedia.org/wiki/File:Fortinet_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#EE2E24"
+   }
+  ]
+ },
+ {
+  "brand": "Fujitsu",
+  "source": "https://commons.wikimedia.org/wiki/File:Fujitsu-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EA0000"
+   }
+  ]
+ },
+ {
+  "brand": "Genesys",
+  "source": "https://commons.wikimedia.org/wiki/File:GEN_id_color_rgb.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#525458"
+   },
+   {
+    "hex": "#FF4F1F"
+   }
+  ]
+ },
+ {
+  "brand": "Groq",
+  "source": "https://commons.wikimedia.org/wiki/File:Groq_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Hitachi",
+  "source": "https://commons.wikimedia.org/wiki/File:Hitachi_2025_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Huawei",
+  "source": "https://commons.wikimedia.org/wiki/File:Huawei_wordmark_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#232527"
+   }
+  ]
+ },
+ {
+  "brand": "HubSpot",
+  "source": "https://commons.wikimedia.org/wiki/File:HubSpot_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#33475B"
+   },
+   {
+    "hex": "#FF7A59"
+   }
+  ]
+ },
+ {
+  "brand": "JBL",
+  "source": "https://commons.wikimedia.org/wiki/File:JBL_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF3300"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Kick",
+  "source": "https://commons.wikimedia.org/wiki/File:Kick_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#53FC18"
+   }
+  ]
+ },
+ {
+  "brand": "Lenovo",
+  "source": "https://commons.wikimedia.org/wiki/File:Lenovo_logo_%282015_onwards%29_2.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E1140A"
+   }
+  ]
+ },
+ {
+  "brand": "McAfee",
+  "source": "https://commons.wikimedia.org/wiki/File:McAfee_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C01818"
+   },
+   {
+    "hex": "#75160D"
+   }
+  ]
+ },
+ {
+  "brand": "NetApp",
+  "source": "https://commons.wikimedia.org/wiki/File:NetApp_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#0077C0"
+   }
+  ]
+ },
+ {
+  "brand": "Nokia",
+  "source": "https://commons.wikimedia.org/wiki/File:Nokia_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005AFF"
+   }
+  ]
+ },
+ {
+  "brand": "Norton",
+  "source": "https://commons.wikimedia.org/wiki/File:Norton-logo-2021.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1E1F1D"
+   },
+   {
+    "hex": "#FBDE2A"
+   }
+  ]
+ },
+ {
+  "brand": "Nvidia",
+  "source": "https://commons.wikimedia.org/wiki/File:NVIDIA_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#76B900"
+   }
+  ]
+ },
+ {
+  "brand": "Okta",
+  "source": "https://commons.wikimedia.org/wiki/File:Okta_logo_%282023%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#191919"
+   }
+  ]
+ },
+ {
+  "brand": "OnePlus",
+  "source": "https://commons.wikimedia.org/wiki/File:OP_LU_Reg_1L_RGB_red_copy-01.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F50514"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "onsemi",
+  "source": "https://commons.wikimedia.org/wiki/File:Onsemi_logo_2021.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DA7F3A"
+   },
+   {
+    "hex": "#3A4D54"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "OpenAI",
+  "source": "https://commons.wikimedia.org/wiki/File:OpenAI_logo_2025_%28wordmark%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Palantir",
+  "source": "https://commons.wikimedia.org/wiki/File:Palantir_Technologies_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Panasonic",
+  "source": "https://commons.wikimedia.org/wiki/File:Panasonic_Group_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0041C0"
+   }
+  ]
+ },
+ {
+  "brand": "Qualcomm",
+  "source": "https://commons.wikimedia.org/wiki/File:Qualcomm-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3253DC"
+   }
+  ]
+ },
+ {
+  "brand": "Seagate",
+  "source": "https://commons.wikimedia.org/wiki/File:Seagate_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#979E96"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#70BF4E"
+   }
+  ]
+ },
+ {
+  "brand": "Sennheiser",
+  "source": "https://commons.wikimedia.org/wiki/File:Sennheiser_logo_%282019%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "SentinelOne",
+  "source": "https://commons.wikimedia.org/wiki/File:SentinelOne_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#6B0AEA"
+   },
+   {
+    "hex": "#040404"
+   }
+  ]
+ },
+ {
+  "brand": "ServiceNow",
+  "source": "https://commons.wikimedia.org/wiki/File:ServiceNow_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#293E40"
+   },
+   {
+    "hex": "#81B5A1"
+   }
+  ]
+ },
+ {
+  "brand": "Sony",
+  "source": "https://commons.wikimedia.org/wiki/File:Sony_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Tata Consultancy Services",
+  "source": "https://commons.wikimedia.org/wiki/File:Tcs-logo-1.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Trimble",
+  "source": "https://commons.wikimedia.org/wiki/File:Trimble_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005596"
+   }
+  ]
+ },
+ {
+  "brand": "Udemy",
+  "source": "https://commons.wikimedia.org/wiki/File:Udemy_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A435F0"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "VMware",
+  "source": "https://commons.wikimedia.org/wiki/File:Vmware-by-broadcom.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#727175"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Workday",
+  "source": "https://commons.wikimedia.org/wiki/File:Workday_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3069B5"
+   },
+   {
+    "hex": "#F49813"
+   }
+  ]
+ },
+ {
+  "brand": "Xiaomi",
+  "source": "https://commons.wikimedia.org/wiki/File:Xiaomi_logo_%282021-%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF6900"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Allianz",
+  "source": "https://commons.wikimedia.org/wiki/File:Allianz.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003781"
+   }
+  ]
+ },
+ {
+  "brand": "Aviva",
+  "source": "https://commons.wikimedia.org/wiki/File:Aviva_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#176FC1"
+   },
+   {
+    "hex": "#FCCA12"
+   },
+   {
+    "hex": "#59C247"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "AXA",
+  "source": "https://commons.wikimedia.org/wiki/File:AXA_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00008F"
+   },
+   {
+    "hex": "#FF1721"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Bank of America",
+  "source": "https://commons.wikimedia.org/wiki/File:Bank_of_America_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E31837"
+   },
+   {
+    "hex": "#012169"
+   }
+  ]
+ },
+ {
+  "brand": "Bank OZK",
+  "source": "https://commons.wikimedia.org/wiki/File:Bank_OZK_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E40046"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Barclays",
+  "source": "https://commons.wikimedia.org/wiki/File:Barclays_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00AEEF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Bybit",
+  "source": "https://commons.wikimedia.org/wiki/File:Bybit-logo_%28cropped%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#15192A"
+   },
+   {
+    "hex": "#F7A60F"
+   }
+  ]
+ },
+ {
+  "brand": "Capital One",
+  "source": "https://commons.wikimedia.org/wiki/File:Capital_One_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CC2427"
+   },
+   {
+    "hex": "#013D5B"
+   }
+  ]
+ },
+ {
+  "brand": "Cash App",
+  "source": "https://commons.wikimedia.org/wiki/File:Square_Cash_app_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00D632"
+   }
+  ]
+ },
+ {
+  "brand": "Charles Schwab",
+  "source": "https://commons.wikimedia.org/wiki/File:Charles_Schwab_Corporation_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A0DF"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Citi",
+  "source": "https://commons.wikimedia.org/wiki/File:Citi_logo_March_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#255BE3"
+   },
+   {
+    "hex": "#FF3C28"
+   }
+  ]
+ },
+ {
+  "brand": "Coinbase",
+  "source": "https://commons.wikimedia.org/wiki/File:Coinbase.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0052FF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Corpay",
+  "source": "https://commons.wikimedia.org/wiki/File:Corpay_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#BE1549"
+   }
+  ]
+ },
+ {
+  "brand": "Deutsche Bank",
+  "source": "https://commons.wikimedia.org/wiki/File:Deutsche_Bank_logo_without_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0018A8"
+   }
+  ]
+ },
+ {
+  "brand": "Edward Jones",
+  "source": "https://commons.wikimedia.org/wiki/File:Edward_Jones_Investments_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFC600"
+   },
+   {
+    "hex": "#030200"
+   }
+  ]
+ },
+ {
+  "brand": "FanDuel",
+  "source": "https://commons.wikimedia.org/wiki/File:Fanduel_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1F375B"
+   },
+   {
+    "hex": "#1493FF"
+   }
+  ]
+ },
+ {
+  "brand": "FICO",
+  "source": "https://commons.wikimedia.org/wiki/File:FICO_logo_blue_2019.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#13619E"
+   }
+  ]
+ },
+ {
+  "brand": "FxPro",
+  "source": "https://commons.wikimedia.org/wiki/File:FxPro_General_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C24"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Goldman Sachs",
+  "source": "https://commons.wikimedia.org/wiki/File:Goldman_Sachs_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Interactive Brokers",
+  "source": "https://commons.wikimedia.org/wiki/File:Interactive_Brokers_Logo_%282014%29_edit.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   }
+  ]
+ },
+ {
+  "brand": "Klarna",
+  "source": "https://commons.wikimedia.org/wiki/File:Klarna_Logo_black.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "MetLife",
+  "source": "https://commons.wikimedia.org/wiki/File:MetLife_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#99D538"
+   },
+   {
+    "hex": "#239DE0"
+   },
+   {
+    "hex": "#1563A9"
+   }
+  ]
+ },
+ {
+  "brand": "MoneyGram",
+  "source": "https://commons.wikimedia.org/wiki/File:MoneyGram_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#DF2127"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Morgan Stanley",
+  "source": "https://commons.wikimedia.org/wiki/File:Morgan_Stanley_Logo_2024.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "N26",
+  "source": "https://commons.wikimedia.org/wiki/File:N26_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1B1B1B"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Nasdaq",
+  "source": "https://commons.wikimedia.org/wiki/File:NASDAQ_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0996C7"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ]
+ },
+ {
+  "brand": "Nationwide",
+  "source": "https://commons.wikimedia.org/wiki/File:Nationwide_Insurance.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0081C6"
+   }
+  ]
+ },
+ {
+  "brand": "OKX",
+  "source": "https://commons.wikimedia.org/wiki/File:OKX_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "PokerStars",
+  "source": "https://commons.wikimedia.org/wiki/File:PokerStars_logo_%282024%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEFEFE"
+   },
+   {
+    "hex": "#1D1D1B"
+   },
+   {
+    "hex": "#D70022"
+   }
+  ]
+ },
+ {
+  "brand": "Société Générale",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo-SG-Soci%C3%A9t%C3%A9-G%C3%A9n%C3%A9rale.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E60028"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "State Farm",
+  "source": "https://commons.wikimedia.org/wiki/File:State_Farm_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1D24"
+   }
+  ]
+ },
+ {
+  "brand": "Stripe",
+  "source": "https://commons.wikimedia.org/wiki/File:Stripe_Logo%2C_revised_2016.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#635BFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Tezos",
+  "source": "https://commons.wikimedia.org/wiki/File:Tezos_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2C7DF7"
+   }
+  ]
+ },
+ {
+  "brand": "Visa",
+  "source": "https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_%282021%E2%80%93present%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1434CB"
+   }
+  ]
+ },
+ {
+  "brand": "Wells Fargo",
+  "source": "https://commons.wikimedia.org/wiki/File:Wells_Fargo_Logo_%282020%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DD1E25"
+   },
+   {
+    "hex": "#FEFEFE"
+   }
+  ]
+ },
+ {
+  "brand": "Western Union",
+  "source": "https://commons.wikimedia.org/wiki/File:Western_Union_current_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FFDD00"
+   }
+  ]
+ },
+ {
+  "brand": "Wise",
+  "source": "https://commons.wikimedia.org/wiki/File:Wise_Logo_512x124.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#163300"
+   }
+  ]
+ },
+ {
+  "brand": "DAZN",
+  "source": "https://commons.wikimedia.org/wiki/File:DAZN_Logo_Master.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0C0C1C"
+   }
+  ]
+ },
+ {
+  "brand": "Deutsche Telekom",
+  "source": "https://commons.wikimedia.org/wiki/File:Deutsche_Telekom_2022.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E20074"
+   }
+  ]
+ },
+ {
+  "brand": "SiriusXM",
+  "source": "https://commons.wikimedia.org/wiki/File:Sirius_XM_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0000EB"
+   }
+  ]
+ },
+ {
+  "brand": "Telefónica",
+  "source": "https://commons.wikimedia.org/wiki/File:Telef%C3%B3nica_2021_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0066FF"
+   }
+  ]
+ },
+ {
+  "brand": "AbbVie",
+  "source": "https://commons.wikimedia.org/wiki/File:AbbVie_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#071D49"
+   }
+  ]
+ },
+ {
+  "brand": "Atrium Health",
+  "source": "https://commons.wikimedia.org/wiki/File:Atrium_Health_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#008C95"
+   }
+  ]
+ },
+ {
+  "brand": "Aggreko",
+  "source": "https://commons.wikimedia.org/wiki/File:Aggreko_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F58426"
+   }
+  ]
+ },
+ {
+  "brand": "BYD",
+  "source": "https://commons.wikimedia.org/wiki/File:BYD_Auto_2022_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D70C19"
+   }
+  ]
+ },
+ {
+  "brand": "Lincoln",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Lincoln.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#080404"
+   }
+  ]
+ },
+ {
+  "brand": "Rimac",
+  "source": "https://commons.wikimedia.org/wiki/File:Rimac_Automobili_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#343741"
+   }
+  ]
+ },
+ {
+  "brand": "Rivian",
+  "source": "https://commons.wikimedia.org/wiki/File:Rivian_logo_and_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFB100"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Hennessey",
+  "source": "https://commons.wikimedia.org/wiki/File:Hennessey_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EC1C24"
+   }
+  ]
+ },
+ {
+  "brand": "Ariel",
+  "source": "https://commons.wikimedia.org/wiki/File:Ariel-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F62E02"
+   }
+  ]
+ },
+ {
+  "brand": "Hilton",
+  "source": "https://commons.wikimedia.org/wiki/File:Hilton_Worldwide_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Infosys",
+  "source": "https://commons.wikimedia.org/wiki/File:Infosys_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#3781C2"
+   }
+  ]
+ },
+ {
+  "brand": "Kaspersky",
+  "source": "https://commons.wikimedia.org/wiki/File:Kaspersky_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#009982"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Micron",
+  "source": "https://commons.wikimedia.org/wiki/File:Micron_Technology_logo_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "TeamViewer",
+  "source": "https://commons.wikimedia.org/wiki/File:TeamViewer_logo_new.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#050A52"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Aon",
+  "source": "https://commons.wikimedia.org/wiki/File:Aon_Corporation_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB0017"
+   }
+  ]
+ },
+ {
+  "brand": "PNC Bank",
+  "source": "https://commons.wikimedia.org/wiki/File:PNClogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0069AA"
+   },
+   {
+    "hex": "#F58025"
+   }
+  ]
+ },
+ {
+  "brand": "Prime Video",
+  "source": "https://commons.wikimedia.org/wiki/File:Prime_Video_logo_%282024%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0779FF"
+   }
+  ]
+ },
+ {
+  "brand": "Ralph Lauren",
+  "source": "https://commons.wikimedia.org/wiki/File:Ralph_Lauren_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Audi Sport",
+  "source": "https://commons.wikimedia.org/wiki/File:Audi_Sport_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C00A26"
+   }
+  ]
+ },
+ {
+  "brand": "DAF",
+  "source": "https://commons.wikimedia.org/wiki/File:DAF_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00529B"
+   },
+   {
+    "hex": "#EC1C2E"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Ducati",
+  "source": "https://commons.wikimedia.org/wiki/File:Ducati_red_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E32431"
+   }
+  ]
+ },
+ {
+  "brand": "Geely",
+  "source": "https://commons.wikimedia.org/wiki/File:Geely_Auto_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Honda",
+  "source": "https://commons.wikimedia.org/wiki/File:Honda_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CC0000"
+   }
+  ]
+ },
+ {
+  "brand": "Jaguar",
+  "source": "https://commons.wikimedia.org/wiki/File:Jaguar_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#4C4A4D"
+   }
+  ]
+ },
+ {
+  "brand": "KTM",
+  "source": "https://commons.wikimedia.org/wiki/File:KTM-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F27620"
+   },
+   {
+    "hex": "#221F1F"
+   }
+  ]
+ },
+ {
+  "brand": "Lamborghini",
+  "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_-_logo_wordmark%2Bpayoff_%28Italy%2C_1963-%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Mini",
+  "source": "https://commons.wikimedia.org/wiki/File:MINI_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#120A08"
+   }
+  ]
+ },
+ {
+  "brand": "Mitsubishi",
+  "source": "https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E60012"
+   }
+  ]
+ },
+ {
+  "brand": "Tata Motors",
+  "source": "https://commons.wikimedia.org/wiki/File:Tata_Motors_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1467B3"
+   }
+  ]
+ },
+ {
+  "brand": "Tesla",
+  "source": "https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E82127"
+   }
+  ]
+ },
+ {
+  "brand": "Volkswagen",
+  "source": "https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#001E50"
+   }
+  ]
+ },
+ {
+  "brand": "Mobil",
+  "source": "https://commons.wikimedia.org/wiki/File:Mobil_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1B2D"
+   },
+   {
+    "hex": "#006BB6"
+   }
+  ]
+ },
+ {
+  "brand": "OMV",
+  "source": "https://commons.wikimedia.org/wiki/File:OMV_Logo_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#052759"
+   }
+  ]
+ },
+ {
+  "brand": "Shell",
+  "source": "https://commons.wikimedia.org/wiki/File:Shell_wordmark_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DD1D21"
+   }
+  ]
+ },
+ {
+  "brand": "ABB",
+  "source": "https://commons.wikimedia.org/wiki/File:ABB_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF000F"
+   }
+  ]
+ },
+ {
+  "brand": "John Deere",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Deere_text_only.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#247218"
+   }
+  ]
+ },
+ {
+  "brand": "Mizuno",
+  "source": "https://commons.wikimedia.org/wiki/File:MIZUNO_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#001489"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Oakley",
+  "source": "https://commons.wikimedia.org/wiki/File:Oakley_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "MSI",
+  "source": "https://commons.wikimedia.org/wiki/File:Micro-Star_International_logo2020.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Red Bull",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_Red_bull.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D2003C"
+   }
+  ]
+ },
+ {
+  "brand": "Kellogg's",
+  "source": "https://commons.wikimedia.org/wiki/File:Kellogg%27s-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D31245"
+   }
+  ]
+ },
+ {
+  "brand": "Omega",
+  "source": "https://commons.wikimedia.org/wiki/File:Omega_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C50124"
+   }
+  ]
+ },
+ {
+  "brand": "Fever",
+  "source": "https://commons.wikimedia.org/wiki/File:Fever_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D1E1C"
+   }
+  ]
+ },
+ {
+  "brand": "Smith's",
+  "source": "https://commons.wikimedia.org/wiki/File:Smith%27s_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D31245"
+   }
+  ]
+ },
+ {
+  "brand": "Tesco",
+  "source": "https://commons.wikimedia.org/wiki/File:Tesco_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D93939"
+   },
+   {
+    "hex": "#205499"
+   }
+  ]
+ },
+ {
+  "brand": "Expedia",
+  "source": "https://commons.wikimedia.org/wiki/File:Expedia_Logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#191E3B"
+   },
+   {
+    "hex": "#FDDB32"
+   }
+  ]
+ },
+ {
+  "brand": "Bitdefender",
+  "source": "https://commons.wikimedia.org/wiki/File:Bitdefender_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Bose",
+  "source": "https://commons.wikimedia.org/wiki/File:Bose_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Box",
+  "source": "https://commons.wikimedia.org/wiki/File:Box%2C_Inc._logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0071F7"
+   }
+  ]
+ },
+ {
+  "brand": "Canon",
+  "source": "https://commons.wikimedia.org/wiki/File:Canon_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BF1920"
+   }
+  ]
+ },
+ {
+  "brand": "Intel",
+  "source": "https://commons.wikimedia.org/wiki/File:Intel_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#04C7FD"
+   },
+   {
+    "hex": "#0068B5"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Kodak",
+  "source": "https://commons.wikimedia.org/wiki/File:Eastman_Kodak_Company_logo_%282016%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FAB617"
+   },
+   {
+    "hex": "#E30613"
+   }
+  ]
+ },
+ {
+  "brand": "LG",
+  "source": "https://commons.wikimedia.org/wiki/File:LG_logo_%282014%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#6B6C6B"
+   },
+   {
+    "hex": "#A50034"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Motorola",
+  "source": "https://commons.wikimedia.org/wiki/File:Motorola-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F589F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Philips",
+  "source": "https://commons.wikimedia.org/wiki/File:Philips_shield_%282013%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0B5ED8"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "RCA",
+  "source": "https://commons.wikimedia.org/wiki/File:RCA_Electronics_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DE4243"
+   }
+  ]
+ },
+ {
+  "brand": "Siemens",
+  "source": "https://commons.wikimedia.org/wiki/File:Siemens_AG_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#009999"
+   }
+  ]
+ },
+ {
+  "brand": "Snowflake",
+  "source": "https://commons.wikimedia.org/wiki/File:Snowflake_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#29B5E8"
+   }
+  ]
+ },
+ {
+  "brand": "Yahoo",
+  "source": "https://commons.wikimedia.org/wiki/File:Yahoo%21_%282019%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#7D2EFF"
+   }
+  ]
+ },
+ {
+  "brand": "ABN AMRO",
+  "source": "https://commons.wikimedia.org/wiki/File:ABN_AMRO_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#004C4C"
+   },
+   {
+    "hex": "#00A296"
+   },
+   {
+    "hex": "#F3C000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "BBVA",
+  "source": "https://commons.wikimedia.org/wiki/File:BBVA_logo_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#001391"
+   },
+   {
+    "hex": "#004481"
+   }
+  ]
+ },
+ {
+  "brand": "Binance",
+  "source": "https://commons.wikimedia.org/wiki/File:Binance_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F3BA2F"
+   }
+  ]
+ },
+ {
+  "brand": "Discover",
+  "source": "https://commons.wikimedia.org/wiki/File:Discover_Card_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#201D1C"
+   }
+  ]
+ },
+ {
+  "brand": "EY",
+  "source": "https://commons.wikimedia.org/wiki/File:EY_logo_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#161D23"
+   },
+   {
+    "hex": "#FFE600"
+   }
+  ]
+ },
+ {
+  "brand": "HSBC",
+  "source": "https://commons.wikimedia.org/wiki/File:HSBC_logo_%282018%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DB0011"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Apple TV",
+  "source": "https://commons.wikimedia.org/wiki/File:Apple_TV_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0D0D0D"
+   }
+  ]
+ },
+ {
+  "brand": "AT&T",
+  "source": "https://commons.wikimedia.org/wiki/File:AT%26T_logo_2016.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A8E0"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "CBS",
+  "source": "https://commons.wikimedia.org/wiki/File:CBS_logo_%282020%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "ESPN",
+  "source": "https://commons.wikimedia.org/wiki/File:ESPN_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E52534"
+   }
+  ]
+ },
+ {
+  "brand": "Fox",
+  "source": "https://commons.wikimedia.org/wiki/File:FOX_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003998"
+   }
+  ]
+ },
+ {
+  "brand": "Movistar",
+  "source": "https://commons.wikimedia.org/wiki/File:Movistar_isotype_2025.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0066FF"
+   }
+  ]
+ },
+ {
+  "brand": "Spotify",
+  "source": "https://commons.wikimedia.org/wiki/File:2024_Spotify_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1ED760"
+   }
+  ]
+ },
+ {
+  "brand": "T-Mobile",
+  "source": "https://commons.wikimedia.org/wiki/File:T-Mobile_US_Logo_2022_RGB_Magenta_on_Transparent.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E20074"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Sky",
+  "source": "https://commons.wikimedia.org/wiki/File:SKY_Basic_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#221E1F"
+   }
+  ]
+ },
+ {
+  "brand": "RTL",
+  "source": "https://commons.wikimedia.org/wiki/File:RTL_Logo_2021.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0336EE"
+   },
+   {
+    "hex": "#9624BB"
+   },
+   {
+    "hex": "#03AAED"
+   }
+  ]
+ },
+ {
+  "brand": "Ford",
+  "source": "https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#064A93"
+   },
+   {
+    "hex": "#00095B"
+   }
+  ]
+ }
+]

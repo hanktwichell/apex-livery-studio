@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import type { Lighting3D } from '../../../shared/ipc'
+import { backdropCanvas, type StudioLook } from './photo'
 
 // Lighting for the 3D view, modeled on how Le Mans Ultimate shows a car: the sun and sky
 // over the Circuit de la Sarthe in race week, paint that reflects the sky and the track
@@ -126,6 +127,10 @@ export class Lighting {
   private generation = 0
   private lastTime = 0
   private pending = false
+  /** Photo Mode's studio look, in place of the plain studio while it is set. */
+  private look: StudioLook | null = null
+  private lookBackdrop: THREE.CanvasTexture | null = null
+  private readonly envs = new Map<StudioLook['env'], THREE.Texture>()
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -201,6 +206,8 @@ export class Lighting {
   }
 
   dispose(): void {
+    for (const t of this.envs.values()) t.dispose()
+    this.lookBackdrop?.dispose()
     this.skyTarget?.dispose()
     this.envTarget?.dispose()
     this.studioEnv.dispose()
@@ -211,8 +218,28 @@ export class Lighting {
   /** Studio backdrop color. */
   setBackground(color: string): void {
     this.studioBackground.set(color)
-    if (this.settings.mode === 'studio') this.scene.background = this.studioBackground
+    if (this.settings.mode === 'studio' && !this.look) this.scene.background = this.studioBackground
     this.onChange?.()
+  }
+
+  /** Photo Mode's studio look (backdrop, floor, reflections), or null for the plain studio. */
+  setLook(look: StudioLook | null): void {
+    this.look = look
+    this.lookBackdrop?.dispose()
+    this.lookBackdrop = null
+    if (look) {
+      this.lookBackdrop = new THREE.CanvasTexture(backdropCanvas(look))
+      this.lookBackdrop.colorSpace = THREE.SRGBColorSpace
+    }
+    this.pending = false
+    this.apply()
+  }
+
+  /** Applies a change from update() now instead of on the next frame (for renders). */
+  flush(): void {
+    if (!this.pending) return
+    this.pending = false
+    this.apply()
   }
 
   update(patch: Partial<Lighting3D>): void {
@@ -222,6 +249,7 @@ export class Lighting {
     if (this.pending) return
     this.pending = true
     requestAnimationFrame(() => {
+      if (!this.pending) return
       this.pending = false
       this.apply()
     })
@@ -278,20 +306,33 @@ export class Lighting {
   }
 
   private applyStudio(): void {
-    const { scene } = this
-    scene.environment = this.studioEnv
-    scene.background = this.studioBackground
+    const { scene, look } = this
+    scene.environment = look ? this.lookEnv(look.env) : this.studioEnv
+    scene.background = look ? this.lookBackdrop : this.studioBackground
     scene.environmentIntensity = 1
     this.mainSky.visible = false
     this.track.visible = false
     this.studioFloor.visible = true
+    this.studioFloor.material.color.setScalar(look ? look.floor : 0.018)
+    this.studioFloor.material.roughness = look ? look.floorRoughness : 0.5
+    this.studioFloor.scale.setScalar(this.radius * (look ? look.floorSize : 30))
     // Key light straight down from the overhead softboxes, for the shadow.
     this.sunDir.set(0.25, 1, 0.15).normalize()
     this.sun.color.set(0xffffff)
     this.sun.intensity = 1.6
     this.sun.shadow.radius = 10
     for (const spot of this.floods) spot.intensity = 0
-    this.contact.material.opacity = 0.75
+    this.contact.material.opacity = look ? look.contact : 0.75
+  }
+
+  private lookEnv(kind: StudioLook['env']): THREE.Texture {
+    if (kind === 'studio') return this.studioEnv
+    let t = this.envs.get(kind)
+    if (!t) {
+      t = this.pmrem.fromScene(kind === 'garage' ? garageScene() : whiteScene(), 0.02).texture
+      this.envs.set(kind, t)
+    }
+    return t
   }
 
   private applyTrack(): void {
@@ -486,6 +527,66 @@ function studioScene(): THREE.Scene {
   return s
 }
 
+/** A pit garage: gray walls, rows of strip lights across the ceiling, a bright door behind. */
+function garageScene(): THREE.Scene {
+  const s = new THREE.Scene()
+  const basic = (v: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(v), side: THREE.DoubleSide })
+  const roomMat = basic(0.05)
+  roomMat.side = THREE.BackSide
+  const room = new THREE.Mesh(new THREE.BoxGeometry(24, 8, 14), roomMat)
+  room.position.y = 2
+  s.add(room)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 14), basic(0.08))
+  floor.rotation.x = -Math.PI / 2
+  floor.position.y = -1.99
+  s.add(floor)
+  // Strip lights in rows across the car.
+  for (let x = -9; x <= 9; x += 3) {
+    for (const z of [-3.5, 0, 3.5]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 2.4), basic(6))
+      m.rotation.x = Math.PI / 2
+      m.position.set(x, 5.9, z)
+      s.add(m)
+    }
+  }
+  // The open garage door onto the pit lane, and a lit tool wall at the back.
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.5), basic(1.8))
+  door.position.set(0, 0.6, 6.95)
+  door.lookAt(0, 0.6, 0)
+  s.add(door)
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.2), basic(0.7))
+  wall.position.set(0, 1.5, -6.95)
+  wall.lookAt(0, 1.5, 0)
+  s.add(wall)
+  return s
+}
+
+/** A white cyclorama: bright walls, a big overhead softbox and soft side light. */
+function whiteScene(): THREE.Scene {
+  const s = new THREE.Scene()
+  const basic = (v: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(v), side: THREE.DoubleSide })
+  const roomMat = basic(0.55)
+  roomMat.side = THREE.BackSide
+  const room = new THREE.Mesh(new THREE.BoxGeometry(30, 14, 30), roomMat)
+  room.position.y = 5
+  s.add(room)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), basic(0.45))
+  floor.rotation.x = -Math.PI / 2
+  floor.position.y = -1.99
+  s.add(floor)
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(10, 16), basic(3))
+  top.rotation.x = Math.PI / 2
+  top.position.set(0, 8, 0)
+  s.add(top)
+  for (const z of [-12, 12]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), basic(1.6))
+    m.position.set(0, 3, z)
+    m.lookAt(0, 3, 0)
+    s.add(m)
+  }
+  return s
+}
+
 function trackMaterials(renderer: THREE.WebGLRenderer): TrackMaterials {
   const asphaltMap = new THREE.CanvasTexture(asphaltCanvas())
   asphaltMap.colorSpace = THREE.SRGBColorSpace
@@ -496,7 +597,7 @@ function trackMaterials(renderer: THREE.WebGLRenderer): TrackMaterials {
   treeMap.wrapS = THREE.RepeatWrapping
   treeMap.repeat.set(9, 1)
   return {
-    asphalt: new THREE.MeshStandardMaterial({ map: asphaltMap, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 }),
+    asphalt: new THREE.MeshStandardMaterial({ map: asphaltMap, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
     grass: new THREE.MeshStandardMaterial({ color: 0x4d5c30, roughness: 1 }),
     trees: new THREE.MeshStandardMaterial({ color: 0x3a4a2c, map: treeMap, roughness: 1, alphaTest: 0.5, side: THREE.DoubleSide })
   }

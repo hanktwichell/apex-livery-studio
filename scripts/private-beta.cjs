@@ -39,7 +39,7 @@ async function stage(dir) {
 // The stock livery list and its pictures (about 15 MB). The 653 stock PSDs (4.9 GB) are too large
 // for an installer; the app installs them once from the same commit (src/main/stockLiveries.ts).
 const stockCommit = '3280f089cd58c871681ebf95b4ad13da4dbc71ea'
-const stockSource = `https://raw.githubusercontent.com/hanktwichell/apex-livery-studio/${stockCommit}/stock-liveries/`
+const stockSource = `https://raw.githubusercontent.com/hanktwichell/liveryhaus/${stockCommit}/stock-liveries/`
 const stockCatalogSha = '83f612cdcd4df7eee723cd920d2bf0be3b7c2beff960ac5613ef610df5a769cd'
 
 async function stageStock(dir) {

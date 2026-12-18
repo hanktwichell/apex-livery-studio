@@ -1,0 +1,4492 @@
+{
+"Pirelli": {
+"folder": "Pirelli",
+"qid": "Q207770",
+"category": "Tires"
+},
+"Michelin": {
+"folder": "Michelin",
+"qid": "Q151107",
+"category": "Tires"
+},
+"Goodyear": {
+"folder": "Goodyear",
+"qid": "Q620875",
+"category": "Tires"
+},
+"Firestone": {
+"folder": "Firestone",
+"qid": "Q420837",
+"category": "Tires"
+},
+"Castrol": {
+"folder": "Castrol",
+"qid": "Q1049970",
+"category": "Fuel and Oil"
+},
+"BP": {
+"folder": "bp",
+"qid": "Q152057",
+"category": "Fuel and Oil"
+},
+"Mobil 1": {
+"folder": "Mobil 1",
+"qid": "Q837922",
+"category": "Fuel and Oil"
+},
+"Esso": {
+"folder": "Esso",
+"qid": "Q867662",
+"category": "Fuel and Oil"
+},
+"Shell": {
+"folder": "Shell",
+"qid": "Q154950",
+"category": "Fuel and Oil"
+},
+"Petronas": {
+"folder": "Petronas",
+"qid": "Q221692",
+"category": "Fuel and Oil"
+},
+"Aramco": {
+"folder": "Aramco",
+"qid": "Q679322",
+"category": "Fuel and Oil"
+},
+"Repsol": {
+"folder": "Repsol",
+"qid": "Q174747",
+"category": "Fuel and Oil"
+},
+"Valvoline": {
+"folder": "Valvoline",
+"qid": "Q16531742",
+"category": "Fuel and Oil"
+},
+"Pertamina": {
+"folder": "Pertamina",
+"qid": "Q1641044",
+"category": "Fuel and Oil"
+},
+"Sunoco": {
+"folder": "Sunoco",
+"qid": "Q1423218",
+"category": "Fuel and Oil"
+},
+"Motul": {
+"folder": "Motul",
+"qid": "Q276689",
+"category": "Fuel and Oil"
+},
+"Eni": {
+"folder": "Eni",
+"qid": "Q565594",
+"category": "Fuel and Oil"
+},
+"Liqui Moly": {
+"folder": "Liqui Moly",
+"qid": "Q475619",
+"category": "Fuel and Oil"
+},
+"Ravenol": {
+"folder": "Ravenol",
+"qid": "Q139546248",
+"category": "Fuel and Oil"
+},
+"Lucas Oil": {
+"folder": "Lucas Oil",
+"qid": "Q6696248",
+"category": "Fuel and Oil"
+},
+"Pennzoil": {
+"folder": "Pennzoil",
+"qid": "Q2562491",
+"category": "Fuel and Oil"
+},
+"Mobilize": {
+"folder": "Mobilize",
+"qid": "Q108601900",
+"category": "Fuel and Oil"
+},
+"Red Bull": {
+"folder": "Red Bull",
+"qid": "Q51482",
+"category": "Drinks"
+},
+"Monster Energy": {
+"folder": "Monster Energy",
+"qid": "Q544293",
+"category": "Drinks"
+},
+"Phorm Energy": {
+"folder": "Phorm Energy",
+"qid": null,
+"category": "Drinks"
+},
+"Celsius": {
+"folder": "Celsius",
+"qid": "Q125030348",
+"category": "Drinks"
+},
+"NOS Energy Drink": {
+"folder": "NOS Energy Drink",
+"qid": "Q6954956",
+"category": "Drinks"
+},
+"Tradie Energy": {
+"folder": "Tradie Energy",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Alpinestars": {
+"folder": "Alpinestars",
+"qid": "Q751488",
+"category": "Apparel"
+},
+"Sparco": {
+"folder": "Sparco",
+"qid": "Q2601795",
+"category": "Apparel"
+},
+"Puma": {
+"folder": "Puma",
+"qid": "Q157064",
+"category": "Apparel"
+},
+"Sabelt": {
+"folder": "Sabelt",
+"qid": "Q3069462",
+"category": "Apparel"
+},
+"Bell Helmets": {
+"folder": "Bell Helmets",
+"qid": "Q4883256",
+"category": "Apparel"
+},
+"Schuberth": {
+"folder": "Schuberth",
+"qid": "Q461199",
+"category": "Apparel"
+},
+"Brembo": {
+"folder": "Brembo",
+"qid": "Q907265",
+"category": "Parts and Tools"
+},
+"Marelli": {
+"folder": "Marelli",
+"qid": null,
+"category": "Parts and Tools"
+},
+"BorgWarner": {
+"folder": "BorgWarner",
+"qid": "Q825943",
+"category": "Parts and Tools"
+},
+"Dallara": {
+"folder": "Dallara",
+"qid": "Q1157975",
+"category": "Manufacturers"
+},
+"Wix Filters": {
+"folder": "Wix Filters",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Lincoln Electric": {
+"folder": "Lincoln Electric",
+"qid": "Q6550657",
+"category": "Parts and Tools"
+},
+"Mac Tools": {
+"folder": "Mac Tools",
+"qid": "Q17113381",
+"category": "Parts and Tools"
+},
+"Endless": {
+"folder": "Endless",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Tenneco": {
+"folder": "Tenneco",
+"qid": null,
+"category": "Parts and Tools"
+},
+"New Era": {
+"folder": "New Era",
+"qid": "Q1982603",
+"category": "Apparel"
+},
+"Castore": {
+"folder": "Castore",
+"qid": "Q98142473",
+"category": "Apparel"
+},
+"Adidas": {
+"folder": "Adidas",
+"qid": "Q3895",
+"category": "Apparel"
+},
+"Tommy Hilfiger": {
+"folder": "Tommy Hilfiger",
+"qid": "Q634881",
+"category": "Apparel"
+},
+"Hugo Boss": {
+"folder": "Hugo Boss",
+"qid": "Q491627",
+"category": "Apparel"
+},
+"Oracle": {
+"folder": "Oracle",
+"qid": "Q19900",
+"category": "Tech"
+},
+"HP": {
+"folder": "HP",
+"qid": "Q21404084",
+"category": "Tech"
+},
+"Mastercard": {
+"folder": "Mastercard",
+"qid": "Q489921",
+"category": "Finance and Insurance"
+},
+"Revolut": {
+"folder": "Revolut",
+"qid": "Q22908307",
+"category": "Finance and Insurance"
+},
+"BWT": {
+"folder": "BWT",
+"qid": "Q797203",
+"category": "Industry and Services"
+},
+"Gucci": {
+"folder": "Gucci",
+"qid": "Q178516",
+"category": "Apparel"
+},
+"Atlassian": {
+"folder": "Atlassian",
+"qid": "Q757307",
+"category": "Tech"
+},
+"Toyota Gazoo Racing": {
+"folder": "Toyota Gazoo Racing",
+"qid": "Q22956043",
+"category": "Teams"
+},
+"Visa": {
+"folder": "Visa",
+"qid": "Q328840",
+"category": "Finance and Insurance"
+},
+"Cash App": {
+"folder": "Cash App",
+"qid": "Q55633750",
+"category": "Finance and Insurance"
+},
+"Stake": {
+"folder": "Stake",
+"qid": "Q111973105",
+"category": "Betting"
+},
+"Kick": {
+"folder": "Kick",
+"qid": null,
+"category": "Tech"
+},
+"MoneyGram": {
+"folder": "MoneyGram",
+"qid": "Q1944412",
+"category": "Finance and Insurance"
+},
+"Cognizant": {
+"folder": "Cognizant",
+"qid": "Q1107035",
+"category": "Tech"
+},
+"Google": {
+"folder": "Google",
+"qid": "Q95",
+"category": "Tech"
+},
+"Google Chrome": {
+"folder": "Google Chrome",
+"qid": "Q777",
+"category": "Tech"
+},
+"Android": {
+"folder": "Android",
+"qid": "Q94",
+"category": "Tech"
+},
+"OKX": {
+"folder": "OKX",
+"qid": "Q55627184",
+"category": "Finance and Insurance"
+},
+"Microsoft": {
+"folder": "Microsoft",
+"qid": "Q2283",
+"category": "Tech"
+},
+"DHL": {
+"folder": "DHL",
+"qid": "Q489815",
+"category": "Logistics and Retail"
+},
+"Qatar Airways": {
+"folder": "Qatar Airways",
+"qid": "Q208033",
+"category": "Travel"
+},
+"MSC Cruises": {
+"folder": "MSC Cruises",
+"qid": "Q663626",
+"category": "Travel"
+},
+"Heineken": {
+"folder": "Heineken",
+"qid": "Q180855",
+"category": "Drinks"
+},
+"Crypto.com": {
+"folder": "Crypto.com",
+"qid": "Q105659003",
+"category": "Finance and Insurance"
+},
+"Salesforce": {
+"folder": "Salesforce",
+"qid": "Q941127",
+"category": "Tech"
+},
+"Amazon Web Services": {
+"folder": "AWS",
+"qid": "Q456157",
+"category": "Tech"
+},
+"Lenovo": {
+"folder": "Lenovo",
+"qid": "Q14799",
+"category": "Tech"
+},
+"SAP": {
+"folder": "SAP",
+"qid": "Q552581",
+"category": "Tech"
+},
+"CrowdStrike": {
+"folder": "CrowdStrike",
+"qid": "Q24890758",
+"category": "Tech"
+},
+"TeamViewer": {
+"folder": "TeamViewer",
+"qid": "Q1066769",
+"category": "Tech"
+},
+"AMD": {
+"folder": "AMD",
+"qid": "Q128896",
+"category": "Tech"
+},
+"Snapdragon": {
+"folder": "Snapdragon",
+"qid": "Q1193262",
+"category": "Tech"
+},
+"Ineos": {
+"folder": "Ineos",
+"qid": "Q673231",
+"category": "Parts and Tools"
+},
+"UBS": {
+"folder": "UBS",
+"qid": "Q193199",
+"category": "Finance and Insurance"
+},
+"TAG Heuer": {
+"folder": "TAG Heuer",
+"qid": "Q645984",
+"category": "Industry and Services"
+},
+"LVMH": {
+"folder": "LVMH",
+"qid": "Q504998",
+"category": "Apparel"
+},
+"Louis Vuitton": {
+"folder": "Louis Vuitton",
+"qid": "Q191485",
+"category": "Apparel"
+},
+"American Express": {
+"folder": "American Express",
+"qid": "Q194360",
+"category": "Finance and Insurance"
+},
+"Santander": {
+"folder": "Santander",
+"qid": "Q6496310",
+"category": "Finance and Insurance"
+},
+"Richard Mille": {
+"folder": "Richard Mille",
+"qid": "Q3431044",
+"category": "Watches"
+},
+"IWC Schaffhausen": {
+"folder": "IWC Schaffhausen",
+"qid": "Q662902",
+"category": "Watches"
+},
+"Girard-Perregaux": {
+"folder": "Girard-Perregaux",
+"qid": "Q676416",
+"category": "Watches"
+},
+"Duracell": {
+"folder": "Duracell",
+"qid": "Q858702",
+"category": "Parts and Tools"
+},
+"Gulf Oil": {
+"folder": "Gulf",
+"qid": "Q1296860",
+"category": "Fuel and Oil"
+},
+"Komatsu": {
+"folder": "Komatsu",
+"qid": "Q162257",
+"category": "Industry and Services"
+},
+"Kraken": {
+"folder": "Kraken",
+"qid": null,
+"category": "Finance and Insurance"
+},
+"Coinbase": {
+"folder": "Coinbase",
+"qid": "Q16972754",
+"category": "Finance and Insurance"
+},
+"JCB": {
+"folder": "JCB",
+"qid": "Q1542317",
+"category": "Industry and Services"
+},
+"Haas Automation": {
+"folder": "Haas Automation",
+"qid": null,
+"category": "Parts and Tools"
+},
+"TWG AI": {
+"folder": "TWG AI",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Jim Beam": {
+"folder": "Jim Beam",
+"qid": "Q222787",
+"category": "Drinks"
+},
+"Gainbridge": {
+"folder": "Gainbridge",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Prima Assicurazioni": {
+"folder": "Prima Assicurazioni",
+"qid": "Q97177106",
+"category": "Finance and Insurance"
+},
+"Pro Honda": {
+"folder": "Pro Honda",
+"qid": null,
+"category": "Other Sponsors"
+},
+"BK8": {
+"folder": "BK8",
+"qid": null,
+"category": "Other Sponsors"
+},
+"12B Sports": {
+"folder": "12B Sports",
+"qid": null,
+"category": "Other Sponsors"
+},
+"SuperFile": {
+"folder": "SuperFile",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Accenture": {
+"folder": "Accenture",
+"qid": "Q338825",
+"category": "Tech"
+},
+"BMW M": {
+"folder": "BMW M",
+"qid": "Q173339",
+"category": "Manufacturers"
+},
+"Tata Communications": {
+"folder": "Tata Communications",
+"qid": "Q2395390",
+"category": "Telecoms and Media"
+},
+"Oakley": {
+"folder": "Oakley",
+"qid": "Q161906",
+"category": "Apparel"
+},
+"Iveco": {
+"folder": "Iveco",
+"qid": "Q29913",
+"category": "Manufacturers"
+},
+"Quirónsalud": {
+"folder": "Quirónsalud",
+"qid": "Q5886225",
+"category": "Health and Beauty"
+},
+"Estrella Galicia": {
+"folder": "Estrella Galicia",
+"qid": "Q3394030",
+"category": "Drinks"
+},
+"Bitget": {
+"folder": "Bitget",
+"qid": "Q138641419",
+"category": "Finance and Insurance"
+},
+"Vislink": {
+"folder": "Vislink",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Prosecco DOC": {
+"folder": "Prosecco DOC",
+"qid": "Q1069954",
+"category": "Drinks"
+},
+"Busch Light": {
+"folder": "Busch Light",
+"qid": "Q140433605",
+"category": "Drinks"
+},
+"Coca-Cola": {
+"folder": "Coca-Cola",
+"qid": "Q2813",
+"category": "Drinks"
+},
+"Xfinity": {
+"folder": "Xfinity",
+"qid": "Q5151002",
+"category": "Telecoms and Media"
+},
+"Freeway Insurance": {
+"folder": "Freeway Insurance",
+"qid": "Q108044578",
+"category": "Finance and Insurance"
+},
+"O'Reilly Auto Parts": {
+"folder": "O'Reilly Auto Parts",
+"qid": "Q7071951",
+"category": "Logistics and Retail"
+},
+"Craftsman": {
+"folder": "Craftsman",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Kubota": {
+"folder": "Kubota",
+"qid": "Q1514221",
+"category": "Industry and Services"
+},
+"Hendrick Motorsports": {
+"folder": "Hendrick Motorsports",
+"qid": "Q1096654",
+"category": "Teams"
+},
+"HendrickCars.com": {
+"folder": "HendrickCars.com",
+"qid": null,
+"category": "Other Sponsors"
+},
+"NAPA Auto Parts": {
+"folder": "NAPA Auto Parts",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Ally Financial": {
+"folder": "Ally Financial",
+"qid": "Q2032800",
+"category": "Finance and Insurance"
+},
+"Axalta": {
+"folder": "Axalta",
+"qid": "Q26215536",
+"category": "Parts and Tools"
+},
+"Anduril": {
+"folder": "Anduril",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Prime Video": {
+"folder": "Prime Video",
+"qid": "Q4740856",
+"category": "Telecoms and Media"
+},
+"Kelley Blue Book": {
+"folder": "Kelley Blue Book",
+"qid": "Q6385722",
+"category": "Logistics and Retail"
+},
+"Llumar": {
+"folder": "LLumar",
+"qid": null,
+"category": "Industry and Services"
+},
+"UniFirst": {
+"folder": "UniFirst",
+"qid": "Q7884645",
+"category": "Industry and Services"
+},
+"Team Penske": {
+"folder": "Team Penske",
+"qid": "Q174144",
+"category": "Teams"
+},
+"Discount Tire": {
+"folder": "Discount Tire",
+"qid": "Q5281735",
+"category": "Tires"
+},
+"Menards": {
+"folder": "Menards",
+"qid": "Q1639897",
+"category": "Logistics and Retail"
+},
+"Advance Auto Parts": {
+"folder": "Advance Auto Parts",
+"qid": "Q4686051",
+"category": "Logistics and Retail"
+},
+"Freightliner": {
+"folder": "Freightliner",
+"qid": "Q1420724",
+"category": "Manufacturers"
+},
+"Keystone Light": {
+"folder": "Keystone Light",
+"qid": "Q65562673",
+"category": "Drinks"
+},
+"Hunt Brothers Pizza": {
+"folder": "Hunt Brothers Pizza",
+"qid": "Q5943909",
+"category": "Food"
+},
+"AAA": {
+"folder": "AAA",
+"qid": "Q463436",
+"category": "Other Sponsors"
+},
+"Joe Gibbs Racing": {
+"folder": "Joe Gibbs Racing",
+"qid": "Q1691437",
+"category": "Teams"
+},
+"Progressive": {
+"folder": "Progressive",
+"qid": "Q7248721",
+"category": "Finance and Insurance"
+},
+"National Debt Relief": {
+"folder": "National Debt Relief",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Interstate Batteries": {
+"folder": "Interstate Batteries",
+"qid": "Q12060773",
+"category": "Parts and Tools"
+},
+"Bass Pro Shops": {
+"folder": "Bass Pro Shops",
+"qid": "Q4867953",
+"category": "Logistics and Retail"
+},
+"Rheem": {
+"folder": "Rheem",
+"qid": "Q7320324",
+"category": "Industry and Services"
+},
+"Columbia Bank": {
+"folder": "Columbia Bank",
+"qid": "Q7881772",
+"category": "Finance and Insurance"
+},
+"Zep": {
+"folder": "Zep",
+"qid": null,
+"category": "Other Sponsors"
+},
+"King's Hawaiian": {
+"folder": "King's Hawaiian",
+"qid": null,
+"category": "Food"
+},
+"Sport Clips": {
+"folder": "Sport Clips",
+"qid": "Q7579310",
+"category": "Logistics and Retail"
+},
+"Yahoo!": {
+"folder": "Yahoo",
+"qid": "Q29231846",
+"category": "Tech"
+},
+"23XI Racing": {
+"folder": "23XI Racing",
+"qid": "Q101738216",
+"category": "Teams"
+},
+"Hardee's": {
+"folder": "Hardee's",
+"qid": "Q1585088",
+"category": "Food"
+},
+"Jordan Brand": {
+"folder": "Jordan Brand",
+"qid": "Q101144401",
+"category": "Other Sponsors"
+},
+"Chumba Casino": {
+"folder": "Chumba Casino",
+"qid": "Q141352513",
+"category": "Betting"
+},
+"Robinhood": {
+"folder": "Robinhood",
+"qid": "Q18155123",
+"category": "Finance and Insurance"
+},
+"Trackhouse Racing": {
+"folder": "Trackhouse Racing",
+"qid": "Q101738813",
+"category": "Teams"
+},
+"Wendy's": {
+"folder": "Wendy's",
+"qid": "Q550258",
+"category": "Food"
+},
+"Jockey": {
+"folder": "Jockey",
+"qid": "Q534235",
+"category": "Apparel"
+},
+"RFK Racing": {
+"folder": "RFK Racing",
+"qid": "Q2048237",
+"category": "Teams"
+},
+"Kroger": {
+"folder": "Kroger",
+"qid": "Q153417",
+"category": "Logistics and Retail"
+},
+"Fastenal": {
+"folder": "Fastenal",
+"qid": "Q3067119",
+"category": "Parts and Tools"
+},
+"Fifth Third Bank": {
+"folder": "Fifth Third Bank",
+"qid": "Q1411810",
+"category": "Finance and Insurance"
+},
+"BuildSubmarines.com": {
+"folder": "BuildSubmarines.com",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Spire Motorsports": {
+"folder": "Spire Motorsports",
+"qid": "Q65091422",
+"category": "Teams"
+},
+"Front Row Motorsports": {
+"folder": "Front Row Motorsports",
+"qid": "Q785130",
+"category": "Teams"
+},
+"Kaulig Racing": {
+"folder": "Kaulig Racing",
+"qid": "Q24525623",
+"category": "Teams"
+},
+"Legacy Motor Club": {
+"folder": "Legacy Motor Club",
+"qid": "Q116443580",
+"category": "Teams"
+},
+"Hyak Motorsports": {
+"folder": "Hyak Motorsports",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Love's Travel Stops": {
+"folder": "Love's",
+"qid": "Q1872496",
+"category": "Fuel and Oil"
+},
+"Aaron's": {
+"folder": "Aaron's",
+"qid": "Q10397787",
+"category": "Tech"
+},
+"Speedy Cash": {
+"folder": "Speedy Cash",
+"qid": "Q121085083",
+"category": "Finance and Insurance"
+},
+"Dollar Tree": {
+"folder": "Dollar Tree",
+"qid": "Q5289230",
+"category": "Logistics and Retail"
+},
+"AdventHealth": {
+"folder": "AdventHealth",
+"qid": "Q3509447",
+"category": "Health and Beauty"
+},
+"Sea Best": {
+"folder": "Sea Best",
+"qid": "Q139589006",
+"category": "Food"
+},
+"Campers Inn RV": {
+"folder": "Campers Inn RV",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Grizzly": {
+"folder": "Grizzly",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Motorcraft": {
+"folder": "Motorcraft",
+"qid": "Q6918229",
+"category": "Parts and Tools"
+},
+"Quick Lane": {
+"folder": "Quick Lane",
+"qid": "Q55630931",
+"category": "Logistics and Retail"
+},
+"Siemens": {
+"folder": "Siemens",
+"qid": "Q81230",
+"category": "Tech"
+},
+"Hexagon": {
+"folder": "Hexagon",
+"qid": "Q820970",
+"category": "Industry and Services"
+},
+"SafetyCulture": {
+"folder": "SafetyCulture",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Roto-Rooter": {
+"folder": "Roto-Rooter",
+"qid": "Q7370555",
+"category": "Industry and Services"
+},
+"Würth": {
+"folder": "Würth",
+"qid": "Q679750",
+"category": "Parts and Tools"
+},
+"PPG": {
+"folder": "PPG",
+"qid": "Q48754",
+"category": "Parts and Tools"
+},
+"ARP": {
+"folder": "ARP",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Gallagher": {
+"folder": "Gallagher",
+"qid": "Q4799191",
+"category": "Finance and Insurance"
+},
+"Cisco": {
+"folder": "Cisco",
+"qid": "Q173395",
+"category": "Tech"
+},
+"Good Ranchers": {
+"folder": "Good Ranchers",
+"qid": null,
+"category": "Other Sponsors"
+},
+"OnlyBulls": {
+"folder": "OnlyBulls",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Mission Foods": {
+"folder": "Mission Foods",
+"qid": "Q6878592",
+"category": "Food"
+},
+"Ault Blockchain": {
+"folder": "Ault Blockchain",
+"qid": null,
+"category": "Other Sponsors"
+},
+"askROI": {
+"folder": "askROI",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Dale Coyne Racing": {
+"folder": "Dale Coyne Racing",
+"qid": "Q2446100",
+"category": "Teams"
+},
+"Abel Construction": {
+"folder": "Abel Construction",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Curb-Agajanian": {
+"folder": "Curb-Agajanian",
+"qid": "Q5194637",
+"category": "Teams"
+},
+"Honda": {
+"folder": "Honda",
+"qid": "Q9584",
+"category": "Manufacturers"
+},
+"Chevrolet": {
+"folder": "Chevrolet",
+"qid": "Q29570",
+"category": "Manufacturers"
+},
+"AMR": {
+"folder": "AMR",
+"qid": "Q3614084",
+"category": "Other Sponsors"
+},
+"Dunlop": {
+"folder": "Dunlop",
+"qid": "Q168241",
+"category": "Tires"
+},
+"Hankook": {
+"folder": "Hankook",
+"qid": "Q493094",
+"category": "Tires"
+},
+"Falken Tire": {
+"folder": "Falken Tire",
+"qid": "Q61055670",
+"category": "Tires"
+},
+"Toyo Tires": {
+"folder": "Toyo Tires",
+"qid": "Q568406",
+"category": "Tires"
+},
+"Yokohama": {
+"folder": "Yokohama",
+"qid": "Q1471756",
+"category": "Tires"
+},
+"Bridgestone": {
+"folder": "Bridgestone",
+"qid": "Q179433",
+"category": "Tires"
+},
+"Continental": {
+"folder": "Continental",
+"qid": "Q163241",
+"category": "Tires"
+},
+"TotalEnergies": {
+"folder": "TotalEnergies",
+"qid": "Q154037",
+"category": "Fuel and Oil"
+},
+"Penrite": {
+"folder": "Penrite",
+"qid": "Q7164594",
+"category": "Fuel and Oil"
+},
+"Elf": {
+"folder": "Elf",
+"qid": "Q1505649",
+"category": "Fuel and Oil"
+},
+"Fuchs": {
+"folder": "Fuchs",
+"qid": "Q878404",
+"category": "Fuel and Oil"
+},
+"Red Line Oil": {
+"folder": "Red Line Oil",
+"qid": "Q7304514",
+"category": "Fuel and Oil"
+},
+"Amsoil": {
+"folder": "Amsoil",
+"qid": "Q4748801",
+"category": "Fuel and Oil"
+},
+"Royal Purple": {
+"folder": "Royal Purple",
+"qid": "Q7374748",
+"category": "Fuel and Oil"
+},
+"Rowe": {
+"folder": "Rowe",
+"qid": "Q18334079",
+"category": "Fuel and Oil"
+},
+"Bardahl": {
+"folder": "Bardahl",
+"qid": "Q3289694",
+"category": "Fuel and Oil"
+},
+"Pakelo": {
+"folder": "Pakelo",
+"qid": null,
+"category": "Fuel and Oil"
+},
+"Petron": {
+"folder": "Petron",
+"qid": "Q7179011",
+"category": "Fuel and Oil"
+},
+"Eneos": {
+"folder": "ENEOS",
+"qid": "Q1640290",
+"category": "Fuel and Oil"
+},
+"Idemitsu": {
+"folder": "Idemitsu",
+"qid": "Q2216770",
+"category": "Fuel and Oil"
+},
+"Nulon": {
+"folder": "Nulon",
+"qid": null,
+"category": "Fuel and Oil"
+},
+"Sinopec": {
+"folder": "Sinopec",
+"qid": "Q831445",
+"category": "Fuel and Oil"
+},
+"Cepsa": {
+"folder": "Cepsa",
+"qid": "Q608819",
+"category": "Fuel and Oil"
+},
+"ExxonMobil": {
+"folder": "ExxonMobil",
+"qid": "Q156238",
+"category": "Fuel and Oil"
+},
+"Yamalube": {
+"folder": "Yamalube",
+"qid": null,
+"category": "Fuel and Oil"
+},
+"VP Racing Fuels": {
+"folder": "VP Racing Fuels",
+"qid": null,
+"category": "Fuel and Oil"
+},
+"AP Racing": {
+"folder": "AP Racing",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Alcon": {
+"folder": "Alcon",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Pagid": {
+"folder": "Pagid",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Hawk Performance": {
+"folder": "Hawk Performance",
+"qid": null,
+"category": "Parts and Tools"
+},
+"StopTech": {
+"folder": "StopTech",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Akebono": {
+"folder": "Akebono",
+"qid": "Q11515041",
+"category": "Parts and Tools"
+},
+"BBS": {
+"folder": "BBS",
+"qid": "Q655741",
+"category": "Parts and Tools"
+},
+"Bosch": {
+"folder": "Bosch",
+"qid": "Q234021",
+"category": "Parts and Tools"
+},
+"Oreca": {
+"folder": "Oreca",
+"qid": "Q1777824",
+"category": "Manufacturers"
+},
+"Ligier": {
+"folder": "Ligier",
+"qid": "Q35931",
+"category": "Manufacturers"
+},
+"Multimatic": {
+"folder": "Multimatic",
+"qid": "Q17110208",
+"category": "Parts and Tools"
+},
+"Pratt Miller": {
+"folder": "Pratt Miller",
+"qid": "Q131850238",
+"category": "Parts and Tools"
+},
+"Cosworth": {
+"folder": "Cosworth",
+"qid": "Q172740",
+"category": "Parts and Tools"
+},
+"Garrett Motion": {
+"folder": "Garrett Motion",
+"qid": "Q16995812",
+"category": "Parts and Tools"
+},
+"Mahle": {
+"folder": "Mahle",
+"qid": "Q659379",
+"category": "Parts and Tools"
+},
+"Öhlins": {
+"folder": "Öhlins",
+"qid": "Q294713",
+"category": "Parts and Tools"
+},
+"Bilstein": {
+"folder": "Bilstein",
+"qid": "Q863348",
+"category": "Parts and Tools"
+},
+"KW Suspensions": {
+"folder": "KW Suspensions",
+"qid": "Q117290071",
+"category": "Parts and Tools"
+},
+"H&R": {
+"folder": "H&R",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Zimmermann": {
+"folder": "Zimmermann",
+"qid": null,
+"category": "Parts and Tools"
+},
+"ZF": {
+"folder": "ZF",
+"qid": "Q136119",
+"category": "Parts and Tools"
+},
+"Sachs": {
+"folder": "Sachs",
+"qid": "Q7692363",
+"category": "Parts and Tools"
+},
+"Xtrac": {
+"folder": "Xtrac",
+"qid": "Q8045050",
+"category": "Parts and Tools"
+},
+"Hewland": {
+"folder": "Hewland",
+"qid": "Q1272668",
+"category": "Parts and Tools"
+},
+"Pankl": {
+"folder": "Pankl",
+"qid": "Q107098154",
+"category": "Parts and Tools"
+},
+"Ricardo": {
+"folder": "Ricardo",
+"qid": "Q7322867",
+"category": "Parts and Tools"
+},
+"Holinger": {
+"folder": "Holinger",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Albins": {
+"folder": "Albins",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Denso": {
+"folder": "Denso",
+"qid": "Q176508",
+"category": "Parts and Tools"
+},
+"ContiTech": {
+"folder": "ContiTech",
+"qid": null,
+"category": "Parts and Tools"
+},
+"NTN": {
+"folder": "NTN",
+"qid": "Q951567",
+"category": "Parts and Tools"
+},
+"Shoei": {
+"folder": "Shoei",
+"qid": "Q11418283",
+"category": "Apparel"
+},
+"HJC": {
+"folder": "HJC",
+"qid": "Q11287231",
+"category": "Apparel"
+},
+"Rev'It": {
+"folder": "Rev'It",
+"qid": null,
+"category": "Apparel"
+},
+"Simpson": {
+"folder": "Simpson",
+"qid": "Q7521134",
+"category": "Apparel"
+},
+"OMP Racing": {
+"folder": "OMP Racing",
+"qid": "Q3880181",
+"category": "Apparel"
+},
+"Athletic Propulsion Labs": {
+"folder": "Athletic Propulsion Labs",
+"qid": "Q134693310",
+"category": "Apparel"
+},
+"Bang Energy": {
+"folder": "Bang Energy",
+"qid": "Q7936743",
+"category": "Drinks"
+},
+"Gatorade": {
+"folder": "Gatorade",
+"qid": "Q304992",
+"category": "Drinks"
+},
+"PepsiCo": {
+"folder": "PepsiCo",
+"qid": "Q334800",
+"category": "Drinks"
+},
+"Rauch": {
+"folder": "Rauch",
+"qid": "Q613669",
+"category": "Drinks"
+},
+"Vellamo Water": {
+"folder": "Vellamo Water",
+"qid": null,
+"category": "Drinks"
+},
+"Stanley": {
+"folder": "Stanley",
+"qid": "Q706094",
+"category": "Parts and Tools"
+},
+"Beta Tools": {
+"folder": "Beta Tools",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Raptor": {
+"folder": "Raptor",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Spies Hecker": {
+"folder": "Spies Hecker",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Henkel": {
+"folder": "Henkel",
+"qid": "Q276507",
+"category": "Parts and Tools"
+},
+"K&N": {
+"folder": "K&N",
+"qid": "Q6322406",
+"category": "Parts and Tools"
+},
+"SC-Project": {
+"folder": "SC-Project",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Armor All": {
+"folder": "Armor All",
+"qid": "Q4793687",
+"category": "Parts and Tools"
+},
+"Chemical Guys": {
+"folder": "Chemical Guys",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Einhell": {
+"folder": "Einhell",
+"qid": "Q1307902",
+"category": "Parts and Tools"
+},
+"HIFLEX": {
+"folder": "HIFLEX",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Yuasa": {
+"folder": "Yuasa",
+"qid": "Q931156",
+"category": "Parts and Tools"
+},
+"Varta": {
+"folder": "Varta",
+"qid": "Q695251",
+"category": "Parts and Tools"
+},
+"LG Energy Solution": {
+"folder": "LG Energy Solution",
+"qid": "Q109464416",
+"category": "Parts and Tools"
+},
+"Moët Hennessy": {
+"folder": "Moët Hennessy",
+"qid": "Q3327058",
+"category": "Industry and Services"
+},
+"Las Vegas CVA": {
+"folder": "Las Vegas CVA",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Paramount+": {
+"folder": "Paramount+",
+"qid": "Q27903045",
+"category": "Telecoms and Media"
+},
+"McDonald's": {
+"folder": "McDonald's",
+"qid": "Q38076",
+"category": "Food"
+},
+"Flexjet": {
+"folder": "Flexjet",
+"qid": "Q1428320",
+"category": "Travel"
+},
+"Uralkali": {
+"folder": "Uralkali",
+"qid": "Q904594",
+"category": "Industry and Services"
+},
+"G42": {
+"folder": "G42",
+"qid": "Q98918715",
+"category": "Tech"
+},
+"WhatsApp": {
+"folder": "WhatsApp",
+"qid": "Q1049511",
+"category": "Telecoms and Media"
+},
+"Nasdaq": {
+"folder": "Nasdaq",
+"qid": "Q82059",
+"category": "Finance and Insurance"
+},
+"UniCredit": {
+"folder": "UniCredit",
+"qid": "Q45568",
+"category": "Finance and Insurance"
+},
+"Ambipar": {
+"folder": "Ambipar",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Chivas Regal": {
+"folder": "Chivas Regal",
+"qid": "Q1069502",
+"category": "Drinks"
+},
+"Marina Bay Sands": {
+"folder": "Marina Bay Sands",
+"qid": "Q548679",
+"category": "Travel"
+},
+"ZCG": {
+"folder": "ZCG",
+"qid": null,
+"category": "Other Sponsors"
+},
+"SkinCeuticals": {
+"folder": "SkinCeuticals",
+"qid": "Q7535296",
+"category": "Health and Beauty"
+},
+"Riedel": {
+"folder": "Riedel",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Hard Rock International": {
+"folder": "Hard Rock International",
+"qid": "Q136573011",
+"category": "Food"
+},
+"Yeti": {
+"folder": "Yeti",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Philips": {
+"folder": "Philips",
+"qid": "Q170416",
+"category": "Tech"
+},
+"DAMAC": {
+"folder": "DAMAC",
+"qid": "Q5204252",
+"category": "Industry and Services"
+},
+"Vuse": {
+"folder": "Vuse",
+"qid": "Q21017124",
+"category": "Health and Beauty"
+},
+"Smartsheet": {
+"folder": "Smartsheet",
+"qid": "Q7544153",
+"category": "Tech"
+},
+"FxPro": {
+"folder": "FxPro",
+"qid": "Q5511172",
+"category": "Finance and Insurance"
+},
+"Ashurst": {
+"folder": "Ashurst",
+"qid": null,
+"category": "Other Sponsors"
+},
+"NetApp": {
+"folder": "NetApp",
+"qid": "Q727883",
+"category": "Tech"
+},
+"NexGEN": {
+"folder": "NexGen",
+"qid": "Q94639662",
+"category": "Industry and Services"
+},
+"Ma'aden": {
+"folder": "Ma'aden",
+"qid": "Q6721006",
+"category": "Industry and Services"
+},
+"Xerox": {
+"folder": "Xerox",
+"qid": "Q152433",
+"category": "Industry and Services"
+},
+"Public.com": {
+"folder": "Public.com",
+"qid": "Q136107251",
+"category": "Finance and Insurance"
+},
+"UKG": {
+"folder": "UKG",
+"qid": "Q98785197",
+"category": "Tech"
+},
+"3D Systems": {
+"folder": "3D Systems",
+"qid": "Q4636301",
+"category": "Industry and Services"
+},
+"H. Moser & Cie.": {
+"folder": "H. Moser & Cie.",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Lumi": {
+"folder": "Lumi",
+"qid": null,
+"category": "Other Sponsors"
+},
+"VAST Data": {
+"folder": "VAST Data",
+"qid": "Q104867461",
+"category": "Tech"
+},
+"JackPot City Casino": {
+"folder": "JackPot City Casino",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Barclays": {
+"folder": "Barclays",
+"qid": "Q245343",
+"category": "Finance and Insurance"
+},
+"Nuveen": {
+"folder": "Nuveen",
+"qid": "Q7070622",
+"category": "Finance and Insurance"
+},
+"NEFT Vodka": {
+"folder": "NEFT Vodka",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Dynatrace": {
+"folder": "Dynatrace",
+"qid": "Q25048844",
+"category": "Tech"
+},
+"Cefla": {
+"folder": "Cefla",
+"qid": "Q104480157",
+"category": "Industry and Services"
+},
+"Audi": {
+"folder": "Audi",
+"qid": "Q23317",
+"category": "Manufacturers"
+},
+"Visit Qatar": {
+"folder": "Visit Qatar",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Gillette": {
+"folder": "Gillette",
+"qid": "Q503592",
+"category": "Health and Beauty"
+},
+"ElevenLabs": {
+"folder": "ElevenLabs",
+"qid": "Q116798355",
+"category": "Tech"
+},
+"Taittinger": {
+"folder": "Taittinger",
+"qid": "Q204901",
+"category": "Drinks"
+},
+"Mphasis": {
+"folder": "Mphasis",
+"qid": "Q3764687",
+"category": "Tech"
+},
+"Infobip": {
+"folder": "Infobip",
+"qid": "Q17142365",
+"category": "Tech"
+},
+"General Motors": {
+"folder": "General Motors",
+"qid": "Q81965",
+"category": "Manufacturers"
+},
+"IFS": {
+"folder": "IFS",
+"qid": "Q261375",
+"category": "Tech"
+},
+"BetMGM": {
+"folder": "BetMGM",
+"qid": null,
+"category": "Other Sponsors"
+},
+"ECR Engines": {
+"folder": "ECR Engines",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Cincinnati Incorporated": {
+"folder": "Cincinnati Incorporated",
+"qid": null,
+"category": "Industry and Services"
+},
+"Autotrader": {
+"folder": "Autotrader",
+"qid": "Q4826084",
+"category": "Logistics and Retail"
+},
+"SiriusXM": {
+"folder": "SiriusXM",
+"qid": "Q3277465",
+"category": "Telecoms and Media"
+},
+"Auto-Owners Insurance": {
+"folder": "Auto-Owners Insurance",
+"qid": "Q4826032",
+"category": "Finance and Insurance"
+},
+"DoorDash": {
+"folder": "DoorDash",
+"qid": "Q20714323",
+"category": "Food"
+},
+"WeatherTech": {
+"folder": "WeatherTech",
+"qid": "Q108469060",
+"category": "Industry and Services"
+},
+"Quad Lock": {
+"folder": "Quad Lock",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Nesquik": {
+"folder": "Nesquik",
+"qid": "Q1150326",
+"category": "Other Sponsors"
+},
+"Consumer Cellular": {
+"folder": "Consumer Cellular",
+"qid": "Q5164645",
+"category": "Other Sponsors"
+},
+"Rebel Bourbon": {
+"folder": "Rebel Bourbon",
+"qid": null,
+"category": "Drinks"
+},
+"RealTruck": {
+"folder": "RealTruck",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Alsco": {
+"folder": "Alsco",
+"qid": "Q60752605",
+"category": "Industry and Services"
+},
+"Martin's Potato Rolls": {
+"folder": "Martin's Potato Rolls",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Suburban Propane": {
+"folder": "Suburban Propane",
+"qid": "Q120122434",
+"category": "Fuel and Oil"
+},
+"FUEL by Franzia": {
+"folder": "FUEL by Franzia",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Patriot Mobile": {
+"folder": "Patriot Mobile",
+"qid": "Q118874643",
+"category": "Telecoms and Media"
+},
+"GearWrench": {
+"folder": "GearWrench",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Old Spice": {
+"folder": "Old Spice",
+"qid": "Q2325626",
+"category": "Health and Beauty"
+},
+"Pit Boss": {
+"folder": "Pit Boss",
+"qid": null,
+"category": "Other Sponsors"
+},
+"John Deere": {
+"folder": "John Deere",
+"qid": "Q496302",
+"category": "Parts and Tools"
+},
+"Liberty National": {
+"folder": "Liberty National",
+"qid": "Q5570993",
+"category": "Finance and Insurance"
+},
+"Camping World": {
+"folder": "Camping World",
+"qid": "Q5028383",
+"category": "Logistics and Retail"
+},
+"Circle K": {
+"folder": "Circle K",
+"qid": "Q3268010",
+"category": "Fuel and Oil"
+},
+"Casey's": {
+"folder": "Casey's",
+"qid": "Q2940968",
+"category": "Logistics and Retail"
+},
+"Coors Light": {
+"folder": "Coors Light",
+"qid": "Q5168060",
+"category": "Drinks"
+},
+"AutoNation": {
+"folder": "AutoNation",
+"qid": "Q784804",
+"category": "Logistics and Retail"
+},
+"FleetPride": {
+"folder": "FleetPride",
+"qid": "Q121436710",
+"category": "Parts and Tools"
+},
+"Huski Chocolate": {
+"folder": "Huski Chocolate",
+"qid": null,
+"category": "Other Sponsors"
+},
+"HRC": {
+"folder": "HRC",
+"qid": "Q1093559",
+"category": "Other Sponsors"
+},
+"SmartStop": {
+"folder": "SmartStop",
+"qid": "Q108738738",
+"category": "Industry and Services"
+},
+"Capstone": {
+"folder": "Capstone",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Group 1001": {
+"folder": "Group 1001",
+"qid": "Q134936991",
+"category": "Finance and Insurance"
+},
+"Mi-Jack": {
+"folder": "Mi-Jack",
+"qid": "Q123214422",
+"category": "Industry and Services"
+},
+"Bitnile": {
+"folder": "Bitnile",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Fuzzy's": {
+"folder": "Fuzzy's",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Invicta": {
+"folder": "Invicta",
+"qid": "Q3073404",
+"category": "Industry and Services"
+},
+"AJ Foyt Wines": {
+"folder": "AJ Foyt Wines",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Aruba.it": {
+"folder": "Aruba.it",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Daiko": {
+"folder": "Daiko",
+"qid": null,
+"category": "Other Sponsors"
+},
+"bLU cRU": {
+"folder": "bLU cRU",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Semakin Di Depan": {
+"folder": "Semakin Di Depan",
+"qid": null,
+"category": "Other Sponsors"
+},
+"GasGas": {
+"folder": "GasGas",
+"qid": "Q1495046",
+"category": "Manufacturers"
+},
+"Came": {
+"folder": "Came",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Givi": {
+"folder": "GIVI",
+"qid": "Q124736240",
+"category": "Parts and Tools"
+},
+"Rizoma": {
+"folder": "Rizoma",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Confremar": {
+"folder": "Confremar",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Rolex": {
+"folder": "Rolex",
+"qid": "Q62288",
+"category": "Watches"
+},
+"Austin Hatcher Foundation": {
+"folder": "Austin Hatcher Foundation",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Porsche Penske Motorsport": {
+"folder": "Porsche Penske Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Acura Meyer Shank Racing": {
+"folder": "Acura Meyer Shank Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Lexus": {
+"folder": "Lexus",
+"qid": "Q35919",
+"category": "Manufacturers"
+},
+"Winward Racing": {
+"folder": "Winward Racing",
+"qid": "Q16040490",
+"category": "Teams"
+},
+"Car Blanche": {
+"folder": "Car Blanche",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Manthey": {
+"folder": "Manthey",
+"qid": "Q251831",
+"category": "Teams"
+},
+"Intersport Racing": {
+"folder": "Intersport Racing",
+"qid": "Q6056795",
+"category": "Teams"
+},
+"AF Corse USA": {
+"folder": "AF Corse USA",
+"qid": null,
+"category": "Other Sponsors"
+},
+"RS1": {
+"folder": "RS1",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Gradient Racing": {
+"folder": "Gradient Racing",
+"qid": "Q109774309",
+"category": "Teams"
+},
+"Turner Motorsport": {
+"folder": "Turner Motorsport",
+"qid": "Q7855949",
+"category": "Teams"
+},
+"Ferrari AF Corse": {
+"folder": "AF Corse",
+"qid": "Q1988831",
+"category": "Teams"
+},
+"Garage 59": {
+"folder": "Garage 59",
+"qid": "Q111034331",
+"category": "Teams"
+},
+"Iron Lynx": {
+"folder": "Iron Lynx",
+"qid": "Q109779058",
+"category": "Teams"
+},
+"D'Station Racing": {
+"folder": "D'Station Racing",
+"qid": "Q111597176",
+"category": "Teams"
+},
+"Snowy River Caravans": {
+"folder": "Snowy River Caravans",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Beaurepaires": {
+"folder": "Beaurepaires",
+"qid": "Q4877630",
+"category": "Tires"
+},
+"Boost Mobile": {
+"folder": "Boost Mobile",
+"qid": "Q4943790",
+"category": "Telecoms and Media"
+},
+"Walkinshaw Andretti United": {
+"folder": "Walkinshaw Andretti United",
+"qid": "Q7962546",
+"category": "Teams"
+},
+"Adventure Industries": {
+"folder": "Adventure Industries",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Brad Jones Racing": {
+"folder": "Brad Jones Racing",
+"qid": "Q4954043",
+"category": "Teams"
+},
+"Erebus Motorsport": {
+"folder": "Erebus Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Dick Johnson Racing": {
+"folder": "Dick Johnson Racing",
+"qid": "Q5273064",
+"category": "Teams"
+},
+"PremiAir": {
+"folder": "PremiAir",
+"qid": null,
+"category": "Other Sponsors"
+},
+"ADAC": {
+"folder": "ADAC",
+"qid": "Q289953",
+"category": "Other Sponsors"
+},
+"Konrad Motorsport": {
+"folder": "Konrad Motorsport",
+"qid": "Q823788",
+"category": "Teams"
+},
+"PROsport Racing": {
+"folder": "PROsport Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Black Falcon": {
+"folder": "Black Falcon",
+"qid": "Q66311123",
+"category": "Other Sponsors"
+},
+"Renazzo Motorsport": {
+"folder": "Renazzo Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Bonk Motorsport": {
+"folder": "Bonk Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Plusline Motorsport": {
+"folder": "Plusline Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Pfaff": {
+"folder": "Pfaff",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Porsche": {
+"folder": "Porsche",
+"qid": "Q40993",
+"category": "Manufacturers"
+},
+"Cadillac": {
+"folder": "Cadillac",
+"qid": "Q27436",
+"category": "Manufacturers"
+},
+"Sadev": {
+"folder": "Sadev",
+"qid": "Q116232771",
+"category": "Parts and Tools"
+},
+"Champion Spark Plugs": {
+"folder": "Champion Spark Plugs",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Gates Corporation": {
+"folder": "Gates Corporation",
+"qid": "Q5527100",
+"category": "Parts and Tools"
+},
+"WP Suspension": {
+"folder": "WP Suspension",
+"qid": "Q876866",
+"category": "Parts and Tools"
+},
+"Stilo": {
+"folder": "Stilo",
+"qid": null,
+"category": "Apparel"
+},
+"Nolan": {
+"folder": "Nolan",
+"qid": "Q3877882",
+"category": "Apparel"
+},
+"Spidi": {
+"folder": "Spidi",
+"qid": "Q11244189",
+"category": "Apparel"
+},
+"Schroth": {
+"folder": "Schroth",
+"qid": null,
+"category": "Apparel"
+},
+"Freem": {
+"folder": "Freem",
+"qid": null,
+"category": "Apparel"
+},
+"Mechanix Wear": {
+"folder": "Mechanix Wear",
+"qid": "Q85784638",
+"category": "Apparel"
+},
+"Alani Nu": {
+"folder": "Alani Nu",
+"qid": null,
+"category": "Drinks"
+},
+"BodyArmor": {
+"folder": "BodyArmor",
+"qid": "Q19867857",
+"category": "Drinks"
+},
+"Dr Pepper": {
+"folder": "Dr Pepper",
+"qid": "Q623561",
+"category": "Drinks"
+},
+"Oakberry": {
+"folder": "Oakberry",
+"qid": "Q104870840",
+"category": "Food"
+},
+"SOLO Energy": {
+"folder": "SOLO Energy",
+"qid": null,
+"category": "Drinks"
+},
+"Milwaukee Tool": {
+"folder": "Milwaukee Tool",
+"qid": "Q6861736",
+"category": "Parts and Tools"
+},
+"Miller Electric": {
+"folder": "Miller Electric",
+"qid": "Q6859119",
+"category": "Parts and Tools"
+},
+"Sherwin-Williams": {
+"folder": "Sherwin-Williams",
+"qid": "Q48881",
+"category": "Parts and Tools"
+},
+"BASF": {
+"folder": "BASF",
+"qid": "Q9401",
+"category": "Parts and Tools"
+},
+"Sika": {
+"folder": "Sika",
+"qid": "Q691382",
+"category": "Parts and Tools"
+},
+"Akrapovič": {
+"folder": "Akrapovič",
+"qid": "Q556406",
+"category": "Parts and Tools"
+},
+"Yoshimura": {
+"folder": "Yoshimura",
+"qid": "Q2635376",
+"category": "Parts and Tools"
+},
+"Meguiar's": {
+"folder": "Meguiar's",
+"qid": null,
+"category": "Parts and Tools"
+},
+"XPEL": {
+"folder": "XPEL",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Haas Tooling": {
+"folder": "Haas Tooling",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Flex-Box": {
+"folder": "Flex-Box",
+"qid": null,
+"category": "Parts and Tools"
+},
+"R&J Batteries": {
+"folder": "R&J Batteries",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Odyssey Battery": {
+"folder": "Odyssey Battery",
+"qid": null,
+"category": "Parts and Tools"
+},
+"CATL": {
+"folder": "CATL",
+"qid": "Q18653563",
+"category": "Parts and Tools"
+},
+"Allwyn": {
+"folder": "Allwyn",
+"qid": "Q28471437",
+"category": "Industry and Services"
+},
+"Marsh": {
+"folder": "Marsh",
+"qid": "Q1786345",
+"category": "Finance and Insurance"
+},
+"Doritos": {
+"folder": "Doritos",
+"qid": "Q776795",
+"category": "Food"
+},
+"T-Mobile": {
+"folder": "T-Mobile",
+"qid": "Q3511885",
+"category": "Telecoms and Media"
+},
+"Fanatec": {
+"folder": "Fanatec",
+"qid": "Q107448089",
+"category": "Industry and Services"
+},
+"Rich Energy": {
+"folder": "Rich Energy",
+"qid": "Q85797092",
+"category": "Industry and Services"
+},
+"Akkodis": {
+"folder": "Akkodis",
+"qid": null,
+"category": "Other Sponsors"
+},
+"BetterUp": {
+"folder": "BetterUp",
+"qid": "Q106143931",
+"category": "Industry and Services"
+},
+"Marriott Bonvoy": {
+"folder": "Marriott",
+"qid": null,
+"category": "Travel"
+},
+"IBM": {
+"folder": "IBM",
+"qid": "Q37156",
+"category": "Tech"
+},
+"BingX": {
+"folder": "BingX",
+"qid": null,
+"category": "Finance and Insurance"
+},
+"Espacio": {
+"folder": "Espacio",
+"qid": null,
+"category": "Other Sponsors"
+},
+"G.H. Mumm": {
+"folder": "G.H. Mumm",
+"qid": "Q664258",
+"category": "Drinks"
+},
+"Aon": {
+"folder": "Aon",
+"qid": "Q739518",
+"category": "Finance and Insurance"
+},
+"WHOOP": {
+"folder": "WHOOP",
+"qid": "Q108907426",
+"category": "Tech"
+},
+"AT&T": {
+"folder": "AT&T",
+"qid": "Q35476",
+"category": "Telecoms and Media"
+},
+"ROKT": {
+"folder": "ROKT",
+"qid": "Q132774969",
+"category": "Industry and Services"
+},
+"Maui Jim": {
+"folder": "Maui Jim",
+"qid": "Q6792377",
+"category": "Apparel"
+},
+"Neat": {
+"folder": "Neat",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Ford": {
+"folder": "Ford",
+"qid": "Q44294",
+"category": "Manufacturers"
+},
+"Splunk": {
+"folder": "Splunk",
+"qid": "Q1835753",
+"category": "Tech"
+},
+"Medallia": {
+"folder": "Medallia",
+"qid": "Q16951161",
+"category": "Industry and Services"
+},
+"Deloitte": {
+"folder": "Deloitte",
+"qid": "Q491748",
+"category": "Industry and Services"
+},
+"KAUST": {
+"folder": "KAUST",
+"qid": null,
+"category": "Other Sponsors"
+},
+"TikTok": {
+"folder": "TikTok",
+"qid": "Q48938223",
+"category": "Telecoms and Media"
+},
+"ServiceNow": {
+"folder": "ServiceNow",
+"qid": "Q7455653",
+"category": "Tech"
+},
+"Glenfiddich": {
+"folder": "Glenfiddich",
+"qid": "Q911587",
+"category": "Drinks"
+},
+"Arm": {
+"folder": "Arm",
+"qid": "Q296782",
+"category": "Tech"
+},
+"Morrison Foerster": {
+"folder": "Morrison Foerster",
+"qid": "Q6913998",
+"category": "Industry and Services"
+},
+"Boeing": {
+"folder": "Boeing",
+"qid": "Q66",
+"category": "Industry and Services"
+},
+"Roland": {
+"folder": "Roland",
+"qid": "Q848490",
+"category": "Industry and Services"
+},
+"R5 Turbo 3E": {
+"folder": "R5 Turbo 3E",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Stephens": {
+"folder": "Stephens",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Keeper Security": {
+"folder": "Keeper Security",
+"qid": null,
+"category": "Tech"
+},
+"Airia": {
+"folder": "Airia",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Claude": {
+"folder": "Claude",
+"qid": null,
+"category": "Tech"
+},
+"Randstad": {
+"folder": "Randstad",
+"qid": "Q267840",
+"category": "Industry and Services"
+},
+"Piquadro": {
+"folder": "Piquadro",
+"qid": "Q3905555",
+"category": "Apparel"
+},
+"Student.com": {
+"folder": "Student.com",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Yugo": {
+"folder": "Yugo",
+"qid": null,
+"category": "Other Sponsors"
+},
+"JigSpace": {
+"folder": "JigSpace",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Aleph": {
+"folder": "Aleph",
+"qid": null,
+"category": "Other Sponsors"
+},
+"World of Hyatt": {
+"folder": "World of Hyatt",
+"qid": "Q142441344",
+"category": "Travel"
+},
+"Paulaner": {
+"folder": "Paulaner",
+"qid": "Q127305",
+"category": "Drinks"
+},
+"Play'n GO": {
+"folder": "Play'n GO",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Orion180": {
+"folder": "Orion180",
+"qid": null,
+"category": "Finance and Insurance"
+},
+"Zoomex": {
+"folder": "Zoomex",
+"qid": null,
+"category": "Other Sponsors"
+},
+"TWG Motorsports": {
+"folder": "TWG Motorsports",
+"qid": "Q132801888",
+"category": "Industry and Services"
+},
+"Anheuser-Busch": {
+"folder": "Anheuser-Busch",
+"qid": "Q128738",
+"category": "Drinks"
+},
+"Geico": {
+"folder": "Geico",
+"qid": "Q1498689",
+"category": "Finance and Insurance"
+},
+"All-Pro Auto Reconditioning": {
+"folder": "All-Pro Auto Reconditioning",
+"qid": "Q139935292",
+"category": "Industry and Services"
+},
+"MoneyLion": {
+"folder": "MoneyLion",
+"qid": "Q106172055",
+"category": "Finance and Insurance"
+},
+"FedEx": {
+"folder": "FedEx",
+"qid": "Q459477",
+"category": "Logistics and Retail"
+},
+"Offerpad": {
+"folder": "Offerpad",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Safelite": {
+"folder": "Safelite",
+"qid": "Q28797369",
+"category": "Industry and Services"
+},
+"Root Insurance": {
+"folder": "Root Insurance",
+"qid": "Q65043724",
+"category": "Finance and Insurance"
+},
+"Choice Privileges": {
+"folder": "Choice Privileges",
+"qid": "Q142441376",
+"category": "Travel"
+},
+"Kohler": {
+"folder": "Kohler",
+"qid": "Q6426036",
+"category": "Industry and Services"
+},
+"Wyndham Rewards": {
+"folder": "Wyndham Rewards",
+"qid": "Q142441366",
+"category": "Travel"
+},
+"Winchester": {
+"folder": "Winchester",
+"qid": "Q1469447",
+"category": "Other Sponsors"
+},
+"Dow": {
+"folder": "Dow",
+"qid": "Q62739842",
+"category": "Parts and Tools"
+},
+"Kalahari Resorts": {
+"folder": "Kalahari Resorts",
+"qid": "Q14714500",
+"category": "Travel"
+},
+"Thor Industries": {
+"folder": "Thor Industries",
+"qid": "Q7796068",
+"category": "Manufacturers"
+},
+"Parts Plus": {
+"folder": "Parts Plus",
+"qid": "Q126755287",
+"category": "Other Sponsors"
+},
+"Turtlebox": {
+"folder": "Turtlebox",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Rush Truck Centers": {
+"folder": "Rush Truck Centers",
+"qid": "Q25245312",
+"category": "Logistics and Retail"
+},
+"UHP": {
+"folder": "UHP",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Smithfield": {
+"folder": "Smithfield",
+"qid": "Q1477575",
+"category": "Industry and Services"
+},
+"Pringles": {
+"folder": "Pringles",
+"qid": "Q528187",
+"category": "Food"
+},
+"Traeger": {
+"folder": "Traeger",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Caterpillar": {
+"folder": "Caterpillar",
+"qid": "Q459965",
+"category": "Parts and Tools"
+},
+"LifeLock": {
+"folder": "LifeLock",
+"qid": "Q6544620",
+"category": "Industry and Services"
+},
+"Gander RV": {
+"folder": "Gander RV",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Sheetz": {
+"folder": "Sheetz",
+"qid": "Q7492551",
+"category": "Fuel and Oil"
+},
+"NTT Data": {
+"folder": "NTT Data",
+"qid": "Q1030691",
+"category": "Industry and Services"
+},
+"Hy-Vee": {
+"folder": "Hy-Vee",
+"qid": "Q1639719",
+"category": "Logistics and Retail"
+},
+"AES Indiana": {
+"folder": "AES Indiana",
+"qid": "Q6023919",
+"category": "Industry and Services"
+},
+"Sonsio": {
+"folder": "Sonsio",
+"qid": null,
+"category": "Other Sponsors"
+},
+"PNC Bank": {
+"folder": "PNC Bank",
+"qid": "Q38928",
+"category": "Finance and Insurance"
+},
+"OpenAI": {
+"folder": "OpenAI",
+"qid": "Q21708200",
+"category": "Tech"
+},
+"Kimoa": {
+"folder": "Kimoa",
+"qid": "Q56290186",
+"category": "Apparel"
+},
+"WaveMAX": {
+"folder": "WaveMAX",
+"qid": null,
+"category": "Other Sponsors"
+},
+"United Rentals": {
+"folder": "United Rentals",
+"qid": "Q7889101",
+"category": "Industry and Services"
+},
+"Arctic Wolf": {
+"folder": "Arctic Wolf",
+"qid": "Q104833980",
+"category": "Tech"
+},
+"Sonax": {
+"folder": "Sonax",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Aluma": {
+"folder": "Aluma",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Nurtec": {
+"folder": "Nurtec",
+"qid": "Q92546751",
+"category": "Other Sponsors"
+},
+"Tissot": {
+"folder": "Tissot",
+"qid": "Q659530",
+"category": "Watches"
+},
+"Frecciarossa": {
+"folder": "Frecciarossa",
+"qid": "Q125217063",
+"category": "Other Sponsors"
+},
+"Carrera": {
+"folder": "Carrera",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Gilles Tooling": {
+"folder": "Gilles Tooling",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Cupra": {
+"folder": "Cupra",
+"qid": "Q8352675",
+"category": "Manufacturers"
+},
+"CFMOTO": {
+"folder": "CFMOTO",
+"qid": "Q17025504",
+"category": "Industry and Services"
+},
+"Acerbis": {
+"folder": "Acerbis",
+"qid": "Q3604249",
+"category": "Industry and Services"
+},
+"Sima": {
+"folder": "Sima",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Mooney": {
+"folder": "Mooney",
+"qid": null,
+"category": "Other Sponsors"
+},
+"WRS": {
+"folder": "WRS",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Safety-Kleen": {
+"folder": "Safety-Kleen",
+"qid": "Q7398594",
+"category": "Industry and Services"
+},
+"Camp Boggy Creek": {
+"folder": "Camp Boggy Creek",
+"qid": "Q30286395",
+"category": "Other Sponsors"
+},
+"BMW M Team WRT": {
+"folder": "Team WRT",
+"qid": "Q2484548",
+"category": "Teams"
+},
+"JDC-Miller MotorSports": {
+"folder": "JDC-Miller MotorSports",
+"qid": "Q56301705",
+"category": "Teams"
+},
+"Pfaff Motorsports": {
+"folder": "Pfaff Motorsports",
+"qid": "Q109562458",
+"category": "Teams"
+},
+"RLL Team McLaren": {
+"folder": "RLL Team McLaren",
+"qid": "Q654258",
+"category": "Teams"
+},
+"GetSpeed": {
+"folder": "GetSpeed",
+"qid": "Q140332171",
+"category": "Teams"
+},
+"United Autosports": {
+"folder": "United Autosports",
+"qid": "Q7887496",
+"category": "Teams"
+},
+"Inter Europol Competition": {
+"folder": "Inter Europol Competition",
+"qid": "Q87723629",
+"category": "Teams"
+},
+"Unconventional Racing": {
+"folder": "Unconventional Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Conquest Racing": {
+"folder": "Conquest Racing",
+"qid": "Q845849",
+"category": "Teams"
+},
+"Inception Racing": {
+"folder": "Inception Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Wright Motorsports": {
+"folder": "Wright Motorsports",
+"qid": "Q109560811",
+"category": "Teams"
+},
+"Cadillac Hertz Team JOTA": {
+"folder": "Cadillac Hertz Team JOTA",
+"qid": "Q22098178",
+"category": "Teams"
+},
+"TF Sport": {
+"folder": "TF Sport",
+"qid": "Q24895707",
+"category": "Teams"
+},
+"Akkodis ASP": {
+"folder": "Akkodis ASP",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Hertz": {
+"folder": "Hertz",
+"qid": "Q1543874",
+"category": "Travel"
+},
+"Supercheap Auto": {
+"folder": "Supercheap Auto",
+"qid": "Q7643119",
+"category": "Logistics and Retail"
+},
+"KFC": {
+"folder": "KFC",
+"qid": "Q524757",
+"category": "Food"
+},
+"Optus": {
+"folder": "Optus",
+"qid": "Q865038",
+"category": "Telecoms and Media"
+},
+"Truck Assist": {
+"folder": "Truck Assist",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Matt Stone Racing": {
+"folder": "Matt Stone Racing",
+"qid": "Q18165807",
+"category": "Teams"
+},
+"FGI": {
+"folder": "FGI",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Chiko": {
+"folder": "Chiko",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Team 18": {
+"folder": "Team 18",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Mr Umami": {
+"folder": "Mr Umami",
+"qid": null,
+"category": "Other Sponsors"
+},
+"EAE": {
+"folder": "EAE",
+"qid": null,
+"category": "Other Sponsors"
+},
+"JUTA Racing": {
+"folder": "JUTA Racing",
+"qid": "Q22098215",
+"category": "Teams"
+},
+"Ring Racing": {
+"folder": "Ring Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"équipe vitesse": {
+"folder": "équipe vitesse",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Max Kruse Racing": {
+"folder": "Max Kruse Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Smyrlis Racing": {
+"folder": "Smyrlis Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"W&S Motorsport": {
+"folder": "W&S Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Meyer Shank Racing": {
+"folder": "Meyer Shank Racing",
+"qid": "Q25384389",
+"category": "Teams"
+},
+"BMW": {
+"folder": "BMW",
+"qid": "Q26678",
+"category": "Manufacturers"
+},
+"Las Vegas": {
+"folder": "Las Vegas",
+"qid": "Q6492532",
+"category": "Travel"
+},
+"SKF": {
+"folder": "SKF",
+"qid": "Q412534",
+"category": "Parts and Tools"
+},
+"Delphi": {
+"folder": "Delphi",
+"qid": "Q48971221",
+"category": "Parts and Tools"
+},
+"Dayco": {
+"folder": "Dayco",
+"qid": "Q3703818",
+"category": "Parts and Tools"
+},
+"Bendix": {
+"folder": "Bendix",
+"qid": "Q4887137",
+"category": "Parts and Tools"
+},
+"AGV": {
+"folder": "AGV",
+"qid": "Q2466959",
+"category": "Apparel"
+},
+"Suomy": {
+"folder": "Suomy",
+"qid": "Q1163878",
+"category": "Apparel"
+},
+"IXON": {
+"folder": "IXON",
+"qid": null,
+"category": "Apparel"
+},
+"Recaro": {
+"folder": "Recaro",
+"qid": "Q571221",
+"category": "Apparel"
+},
+"TravisMathew": {
+"folder": "TravisMathew",
+"qid": "Q128212818",
+"category": "Apparel"
+},
+"Rockstar": {
+"folder": "Rockstar",
+"qid": "Q1459797",
+"category": "Drinks"
+},
+"Sting Energy": {
+"folder": "Sting Energy",
+"qid": "Q7617411",
+"category": "Drinks"
+},
+"Powerade": {
+"folder": "Powerade",
+"qid": "Q934273",
+"category": "Drinks"
+},
+"SunnyD": {
+"folder": "SunnyD",
+"qid": "Q3503932",
+"category": "Drinks"
+},
+"S.Pellegrino": {
+"folder": "S.Pellegrino",
+"qid": "Q629009",
+"category": "Drinks"
+},
+"Ampol": {
+"folder": "Ampol",
+"qid": "Q4748528",
+"category": "Drinks"
+},
+"Snap-on": {
+"folder": "Snap-on",
+"qid": "Q1631922",
+"category": "Parts and Tools"
+},
+"Grainger": {
+"folder": "Grainger",
+"qid": "Q1627894",
+"category": "Parts and Tools"
+},
+"AkzoNobel-Sikkens": {
+"folder": "AkzoNobel-Sikkens",
+"qid": null,
+"category": "Parts and Tools"
+},
+"3M": {
+"folder": "3M",
+"qid": "Q159433",
+"category": "Parts and Tools"
+},
+"WIX Filters": {
+"folder": "WIX Filters",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Termignoni": {
+"folder": "Termignoni",
+"qid": null,
+"category": "Parts and Tools"
+},
+"LeoVince": {
+"folder": "LeoVince",
+"qid": "Q136561918",
+"category": "Parts and Tools"
+},
+"Mothers": {
+"folder": "Mothers",
+"qid": null,
+"category": "Parts and Tools"
+},
+"SunTek": {
+"folder": "SunTek",
+"qid": null,
+"category": "Parts and Tools"
+},
+"PWR": {
+"folder": "PWR",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Matrix": {
+"folder": "Matrix",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Battery World": {
+"folder": "Battery World",
+"qid": "Q124003678",
+"category": "Parts and Tools"
+},
+"Energizer": {
+"folder": "Energizer",
+"qid": "Q1200840",
+"category": "Parts and Tools"
+},
+"Clarios": {
+"folder": "Clarios",
+"qid": "Q142244364",
+"category": "Parts and Tools"
+},
+"Barilla": {
+"folder": "Barilla",
+"qid": "Q762787",
+"category": "Food"
+},
+"Nestlé": {
+"folder": "Nestlé",
+"qid": "Q160746",
+"category": "Drinks"
+},
+"PwC": {
+"folder": "PwC",
+"qid": "Q488048",
+"category": "Finance and Insurance"
+},
+"Aggreko": {
+"folder": "Aggreko",
+"qid": "Q2826823",
+"category": "Industry and Services"
+},
+"Alfa Romeo": {
+"folder": "Alfa Romeo",
+"qid": "Q26921",
+"category": "Manufacturers"
+},
+"ROKiT": {
+"folder": "ROKiT",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Hewlett Packard Enterprise": {
+"folder": "Hewlett Packard Enterprise",
+"qid": "Q19923099",
+"category": "Tech"
+},
+"Signify": {
+"folder": "Signify",
+"qid": "Q2336380",
+"category": "Industry and Services"
+},
+"Meta AI": {
+"folder": "Meta AI",
+"qid": "Q136002360",
+"category": "Tech"
+},
+"CEVA Logistics": {
+"folder": "CEVA Logistics",
+"qid": "Q2136905",
+"category": "Logistics and Retail"
+},
+"Peroni": {
+"folder": "Peroni",
+"qid": "Q865859",
+"category": "Drinks"
+},
+"Vantage": {
+"folder": "Vantage",
+"qid": null,
+"category": "Other Sponsors"
+},
+"DXC Technology": {
+"folder": "DXC Technology",
+"qid": "Q28782856",
+"category": "Industry and Services"
+},
+"Ray-Ban": {
+"folder": "Ray-Ban",
+"qid": "Q653941",
+"category": "Apparel"
+},
+"Technogym": {
+"folder": "Technogym",
+"qid": "Q2461960",
+"category": "Industry and Services"
+},
+"DMG Mori": {
+"folder": "DMG Mori",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Gate.io": {
+"folder": "Gate.io",
+"qid": "Q120069033",
+"category": "Finance and Insurance"
+},
+"AvaTrade": {
+"folder": "AvaTrade",
+"qid": "Q16826370",
+"category": "Industry and Services"
+},
+"Mophie": {
+"folder": "Mophie",
+"qid": null,
+"category": "Other Sponsors"
+},
+"British American Tobacco": {
+"folder": "British American Tobacco",
+"qid": "Q856411",
+"category": "Health and Beauty"
+},
+"Dell Technologies": {
+"folder": "Dell Technologies",
+"qid": "Q27500963",
+"category": "Tech"
+},
+"Arrow Electronics": {
+"folder": "Arrow Electronics",
+"qid": "Q2059537",
+"category": "Industry and Services"
+},
+"TUMI": {
+"folder": "Tumi",
+"qid": "Q4465402",
+"category": "Travel"
+},
+"DP World": {
+"folder": "DP World",
+"qid": "Q1154956",
+"category": "Logistics and Retail"
+},
+"Ogio": {
+"folder": "Ogio",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Regent Seven Seas Cruises": {
+"folder": "Regent Seven Seas Cruises",
+"qid": "Q3247233",
+"category": "Travel"
+},
+"Pepperstone": {
+"folder": "Pepperstone",
+"qid": "Q7166448",
+"category": "Finance and Insurance"
+},
+"Atlas Air": {
+"folder": "Atlas Air",
+"qid": "Q757135",
+"category": "Travel"
+},
+"KROWN": {
+"folder": "KROWN",
+"qid": "Q126961065",
+"category": "Other Sponsors"
+},
+"Eurodatacar": {
+"folder": "Eurodatacar",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Trak Racer": {
+"folder": "Trak Racer",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Modo Casino": {
+"folder": "Modo Casino",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Dorilton Ventures": {
+"folder": "Dorilton Ventures",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Zoox": {
+"folder": "Zoox",
+"qid": "Q65121026",
+"category": "Industry and Services"
+},
+"Brillio": {
+"folder": "Brillio",
+"qid": "Q28401412",
+"category": "Tech"
+},
+"BNY": {
+"folder": "BNY",
+"qid": "Q589288",
+"category": "Finance and Insurance"
+},
+"XMTrading": {
+"folder": "XMTrading",
+"qid": null,
+"category": "Other Sponsors"
+},
+"RebelDot": {
+"folder": "RebelDot",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Roboze": {
+"folder": "Roboze",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Confluent": {
+"folder": "Confluent",
+"qid": "Q94758727",
+"category": "Tech"
+},
+"Extreme Networks": {
+"folder": "Extreme Networks",
+"qid": "Q2034659",
+"category": "Other Sponsors"
+},
+"Nexo": {
+"folder": "Nexo",
+"qid": null,
+"category": "Finance and Insurance"
+},
+"Perk": {
+"folder": "Perk",
+"qid": null,
+"category": "Tech"
+},
+"Specialized": {
+"folder": "Specialized",
+"qid": "Q1200510",
+"category": "Industry and Services"
+},
+"MGM Rewards": {
+"folder": "MGM Rewards",
+"qid": "Q142441485",
+"category": "Travel"
+},
+"Ruckus Networks": {
+"folder": "Ruckus Networks",
+"qid": "Q7376642",
+"category": "Telecoms and Media"
+},
+"Fix Network": {
+"folder": "FIX Network",
+"qid": null,
+"category": "Industry and Services"
+},
+"Claro": {
+"folder": "Claro",
+"qid": null,
+"category": "Telecoms and Media"
+},
+"Comcast": {
+"folder": "Comcast",
+"qid": "Q1113804",
+"category": "Telecoms and Media"
+},
+"Toyota Racing Development": {
+"folder": "Toyota Racing Development",
+"qid": "Q7830865",
+"category": "Other Sponsors"
+},
+"Liberty University": {
+"folder": "Liberty University",
+"qid": "Q6541715",
+"category": "Other Sponsors"
+},
+"Verizon": {
+"folder": "Verizon",
+"qid": "Q467752",
+"category": "Telecoms and Media"
+},
+"Dent Wizard": {
+"folder": "Dent Wizard",
+"qid": "Q129070370",
+"category": "Industry and Services"
+},
+"M&M's": {
+"folder": "M&M's",
+"qid": "Q739550",
+"category": "Logistics and Retail"
+},
+"ReserveBar": {
+"folder": "ReserveBar",
+"qid": "Q114257808",
+"category": "Logistics and Retail"
+},
+"Columbia Sportswear": {
+"folder": "Columbia Sportswear",
+"qid": "Q1112588",
+"category": "Apparel"
+},
+"Worldwide Express": {
+"folder": "Worldwide Express",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Tootsie's": {
+"folder": "Tootsie's",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Violet Defense": {
+"folder": "Violet Defense",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Solomon Plumbing": {
+"folder": "Solomon Plumbing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Cheddar's Scratch Kitchen": {
+"folder": "Cheddar's Scratch Kitchen",
+"qid": "Q5089187",
+"category": "Food"
+},
+"Breztri": {
+"folder": "Breztri",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Morgan & Morgan": {
+"folder": "Morgan & Morgan",
+"qid": "Q111597979",
+"category": "Industry and Services"
+},
+"Dex Imaging": {
+"folder": "DEX Imaging",
+"qid": null,
+"category": "Tech"
+},
+"Super.com": {
+"folder": "Super.com",
+"qid": "Q115910171",
+"category": "Tech"
+},
+"Hard Rock Casino Tejon": {
+"folder": "Hard Rock Casino Tejon",
+"qid": null,
+"category": "Other Sponsors"
+},
+"TitleMax": {
+"folder": "TitleMax",
+"qid": "Q7810030",
+"category": "Finance and Insurance"
+},
+"WIMNA": {
+"folder": "WIMNA",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Overstock": {
+"folder": "Overstock",
+"qid": "Q135928777",
+"category": "Logistics and Retail"
+},
+"Cometic": {
+"folder": "Cometic",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Cabela's": {
+"folder": "Cabela's",
+"qid": null,
+"category": "Other Sponsors"
+},
+"5-hour Energy": {
+"folder": "5-hour Energy",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Norton": {
+"folder": "Norton",
+"qid": "Q677085",
+"category": "Tech"
+},
+"Good Sam": {
+"folder": "Good Sam",
+"qid": "Q18345340",
+"category": "Other Sponsors"
+},
+"Wawa": {
+"folder": "Wawa",
+"qid": "Q5936320",
+"category": "Logistics and Retail"
+},
+"ESI Equipment": {
+"folder": "ESI Equipment",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Java House": {
+"folder": "Java House",
+"qid": "Q6959786",
+"category": "Drinks"
+},
+"Meijer": {
+"folder": "Meijer",
+"qid": null,
+"category": "Other Sponsors"
+},
+"American Legion": {
+"folder": "American Legion",
+"qid": "Q468865",
+"category": "Other Sponsors"
+},
+"Carvana": {
+"folder": "Carvana",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Armstrong": {
+"folder": "Armstrong",
+"qid": "Q38269448",
+"category": "Industry and Services"
+},
+"Darktrace": {
+"folder": "Darktrace",
+"qid": "Q27907429",
+"category": "Tech"
+},
+"Global Industrial": {
+"folder": "Global Industrial",
+"qid": "Q18636683",
+"category": "Industry and Services"
+},
+"Hendrickson": {
+"folder": "Hendrickson",
+"qid": "Q5713803",
+"category": "Industry and Services"
+},
+"OhioHealth": {
+"folder": "OhioHealth",
+"qid": "Q7080724",
+"category": "Health and Beauty"
+},
+"Splenda": {
+"folder": "Splenda",
+"qid": "Q3493671",
+"category": "Other Sponsors"
+},
+"Hartman": {
+"folder": "Hartman",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Sexton Properties": {
+"folder": "Sexton Properties",
+"qid": null,
+"category": "Other Sponsors"
+},
+"QuintEvents": {
+"folder": "QuintEvents",
+"qid": null,
+"category": "Other Sponsors"
+},
+"UnipolSai": {
+"folder": "UnipolSai",
+"qid": "Q15734697",
+"category": "Finance and Insurance"
+},
+"Diesel": {
+"folder": "Diesel",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Pont Grup": {
+"folder": "Pont Grup",
+"qid": null,
+"category": "Other Sponsors"
+},
+"MotorEx": {
+"folder": "Motorex",
+"qid": "Q676339",
+"category": "Fuel and Oil"
+},
+"Sky Italia": {
+"folder": "Sky Italia",
+"qid": "Q796719",
+"category": "Telecoms and Media"
+},
+"Sterilgarda": {
+"folder": "Sterilgarda",
+"qid": "Q13409832",
+"category": "Food"
+},
+"One Heart": {
+"folder": "One Heart",
+"qid": null,
+"category": "Other Sponsors"
+},
+"eBay": {
+"folder": "eBay",
+"qid": "Q58024",
+"category": "Logistics and Retail"
+},
+"Hero MotoCorp": {
+"folder": "Hero MotoCorp",
+"qid": "Q1613763",
+"category": "Manufacturers"
+},
+"Skip Barber": {
+"folder": "Skip Barber",
+"qid": "Q15130184",
+"category": "Other Sponsors"
+},
+"Shopify Rebellion": {
+"folder": "Shopify Rebellion",
+"qid": "Q105620580",
+"category": "Teams"
+},
+"Aston Martin THOR Team": {
+"folder": "Heart of Racing",
+"qid": "Q109789191",
+"category": "Teams"
+},
+"Wayne Taylor Racing": {
+"folder": "Wayne Taylor Racing",
+"qid": "Q7638168",
+"category": "Teams"
+},
+"Paul Miller Racing": {
+"folder": "Paul Miller Racing",
+"qid": "Q28368847",
+"category": "Teams"
+},
+"Risi Competizione": {
+"folder": "Risi Competizione",
+"qid": "Q2497959",
+"category": "Teams"
+},
+"75 Express": {
+"folder": "75 Express",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Tower Motorsports": {
+"folder": "Tower Motorsports",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Bryan Herta Autosport": {
+"folder": "Bryan Herta Autosport",
+"qid": "Q168738",
+"category": "Teams"
+},
+"13 Autosport": {
+"folder": "13 Autosport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"DXDT Racing": {
+"folder": "DXDT Racing",
+"qid": "Q110612722",
+"category": "Teams"
+},
+"Lone Star Racing": {
+"folder": "Lone Star Racing",
+"qid": "Q123738513",
+"category": "Teams"
+},
+"Muehlner Motorsports": {
+"folder": "Muehlner Motorsports",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Alpine Endurance Team": {
+"folder": "Alpine Endurance Team",
+"qid": "Q1923177",
+"category": "Teams"
+},
+"Repco": {
+"folder": "Repco",
+"qid": "Q173425",
+"category": "Logistics and Retail"
+},
+"Middy's Electrical": {
+"folder": "Middy's Electrical",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Bundaberg Rum": {
+"folder": "Bundaberg Rum",
+"qid": "Q3646942",
+"category": "Drinks"
+},
+"Telstra": {
+"folder": "Telstra",
+"qid": "Q721162",
+"category": "Telecoms and Media"
+},
+"Blanchard Racing Team": {
+"folder": "Blanchard Racing Team",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Sherrin Rentals": {
+"folder": "Sherrin Rentals",
+"qid": null,
+"category": "Other Sponsors"
+},
+"AlphaTheta": {
+"folder": "AlphaTheta",
+"qid": "Q17053233",
+"category": "Other Sponsors"
+},
+"SCT Motorsport": {
+"folder": "SCT Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Grove Racing": {
+"folder": "Grove Racing",
+"qid": "Q108030338",
+"category": "Teams"
+},
+"Sailor Studio": {
+"folder": "Sailor Studio",
+"qid": null,
+"category": "Other Sponsors"
+},
+"LOSCH": {
+"folder": "LOSCH",
+"qid": null,
+"category": "Other Sponsors"
+},
+"SR Motorsport by Schnitzelalm": {
+"folder": "SR Motorsport by Schnitzelalm",
+"qid": null,
+"category": "Other Sponsors"
+},
+"KKraemer Racing": {
+"folder": "KKraemer Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Haupt Racing Team": {
+"folder": "Haupt Racing Team",
+"qid": "Q116914083",
+"category": "Teams"
+},
+"SRS Team Sorg Rennsport": {
+"folder": "SRS Team Sorg Rennsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Clickversicherung.de": {
+"folder": "Clickversicherung.de",
+"qid": null,
+"category": "Other Sponsors"
+},
+"FK Performance Motorsport": {
+"folder": "FK Performance Motorsport",
+"qid": null,
+"category": "Other Sponsors"
+},
+"TDS Racing": {
+"folder": "TDS Racing",
+"qid": "Q3512068",
+"category": "Other Sponsors"
+},
+"Mercedes-AMG": {
+"folder": "Mercedes-AMG",
+"qid": "Q26966",
+"category": "Other Sponsors"
+},
+"Sikkens": {
+"folder": "Sikkens",
+"qid": "Q1881724",
+"category": "Parts and Tools"
+},
+"NGK": {
+"folder": "NGK",
+"qid": "Q585666",
+"category": "Parts and Tools"
+},
+"Valeo": {
+"folder": "Valeo",
+"qid": "Q1305281",
+"category": "Parts and Tools"
+},
+"Timken": {
+"folder": "Timken",
+"qid": "Q7806767",
+"category": "Parts and Tools"
+},
+"Arai": {
+"folder": "Arai",
+"qid": "Q2549688",
+"category": "Apparel"
+},
+"Shark Helmets": {
+"folder": "Shark Helmets",
+"qid": "Q3481508",
+"category": "Apparel"
+},
+"Dainese": {
+"folder": "Dainese",
+"qid": "Q254397",
+"category": "Apparel"
+},
+"Furygan": {
+"folder": "Furygan",
+"qid": null,
+"category": "Apparel"
+},
+"Stand 21": {
+"folder": "Stand 21",
+"qid": null,
+"category": "Apparel"
+},
+"Tricorp": {
+"folder": "Tricorp",
+"qid": null,
+"category": "Apparel"
+},
+"Ghost Energy": {
+"folder": "Ghost Energy",
+"qid": null,
+"category": "Drinks"
+},
+"Prime Hydration": {
+"folder": "Prime Hydration",
+"qid": "Q115113002",
+"category": "Drinks"
+},
+"Mountain Dew": {
+"folder": "Mountain Dew",
+"qid": "Q896",
+"category": "Drinks"
+},
+"Dare Iced Coffee": {
+"folder": "Dare Iced Coffee",
+"qid": null,
+"category": "Drinks"
+},
+"Free Bird Southern Spring Water": {
+"folder": "Free Bird Southern Spring Water",
+"qid": null,
+"category": "Drinks"
+},
+"DeWalt": {
+"folder": "DeWalt",
+"qid": "Q847270",
+"category": "Parts and Tools"
+},
+"Matco Tools": {
+"folder": "Matco Tools",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Uline": {
+"folder": "Uline",
+"qid": "Q7879030",
+"category": "Parts and Tools"
+},
+"Glasurit": {
+"folder": "Glasurit",
+"qid": "Q107039834",
+"category": "Parts and Tools"
+},
+"Loctite": {
+"folder": "Loctite",
+"qid": "Q567411",
+"category": "Parts and Tools"
+},
+"Fram": {
+"folder": "Fram",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Arrow Exhausts": {
+"folder": "Arrow Exhausts",
+"qid": null,
+"category": "Parts and Tools"
+},
+"MIVV": {
+"folder": "MIVV",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Turtle Wax": {
+"folder": "Turtle Wax",
+"qid": "Q7856459",
+"category": "Parts and Tools"
+},
+"Avery Dennison": {
+"folder": "Avery Dennison",
+"qid": "Q790650",
+"category": "Parts and Tools"
+},
+"Camozzi": {
+"folder": "Camozzi",
+"qid": "Q141914088",
+"category": "Parts and Tools"
+},
+"Optima": {
+"folder": "Optima",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Exide": {
+"folder": "Exide",
+"qid": "Q1383768",
+"category": "Parts and Tools"
+},
+"Panasonic": {
+"folder": "Panasonic",
+"qid": "Q53247",
+"category": "Tech"
+},
+"Unibat": {
+"folder": "Unibat",
+"qid": null,
+"category": "Parts and Tools"
+},
+"Globant": {
+"folder": "Globant",
+"qid": "Q5570946",
+"category": "Industry and Services"
+},
+"Kit Kat": {
+"folder": "Kit Kat",
+"qid": "Q367251",
+"category": "Food"
+},
+"Standard Chartered": {
+"folder": "Standard Chartered",
+"qid": "Q548278",
+"category": "Finance and Insurance"
+},
+"Fever": {
+"folder": "Fever",
+"qid": null,
+"category": "Logistics and Retail"
+},
+"Orlen": {
+"folder": "Orlen",
+"qid": "Q971649",
+"category": "Fuel and Oil"
+},
+"Mission Winnow": {
+"folder": "Mission Winnow",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Solera": {
+"folder": "Solera",
+"qid": "Q7557672",
+"category": "Tech"
+},
+"Mous": {
+"folder": "Mous",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Nu": {
+"folder": "Nu",
+"qid": "Q25422888",
+"category": "Finance and Insurance"
+},
+"ZYN": {
+"folder": "ZYN",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Bitdefender": {
+"folder": "Bitdefender",
+"qid": "Q854605",
+"category": "Tech"
+},
+"Ecopol": {
+"folder": "Ecopol",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Genesys": {
+"folder": "Genesys",
+"qid": "Q5532852",
+"category": "Tech"
+},
+"VistaJet": {
+"folder": "VistaJet",
+"qid": null,
+"category": "Other Sponsors"
+},
+"PUBG Mobile": {
+"folder": "PUBG Mobile",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Ansys": {
+"folder": "Ansys",
+"qid": "Q295774",
+"category": "Tech"
+},
+"1Password": {
+"folder": "1Password",
+"qid": "Q2150861",
+"category": "Tech"
+},
+"Pepe Jeans": {
+"folder": "Pepe Jeans",
+"qid": "Q426992",
+"category": "Other Sponsors"
+},
+"Carlyle": {
+"folder": "Carlyle",
+"qid": "Q926806",
+"category": "Finance and Insurance"
+},
+"Velo": {
+"folder": "Velo",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Alteryx": {
+"folder": "Alteryx",
+"qid": "Q73883753",
+"category": "Tech"
+},
+"Hilton": {
+"folder": "Hilton",
+"qid": "Q1057464",
+"category": "Travel"
+},
+"CNBC": {
+"folder": "CNBC",
+"qid": "Q1023912",
+"category": "Telecoms and Media"
+},
+"Jack Daniel's": {
+"folder": "Jack Daniel's",
+"qid": "Q371068",
+"category": "Drinks"
+},
+"Velocity Black": {
+"folder": "Velocity Black",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Financial Times": {
+"folder": "Financial Times",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Circle Internet": {
+"folder": "Circle Internet",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Elemis": {
+"folder": "Elemis",
+"qid": null,
+"category": "Other Sponsors"
+},
+"CoreWeave": {
+"folder": "CoreWeave",
+"qid": "Q121875386",
+"category": "Tech"
+},
+"Shamir": {
+"folder": "Shamir",
+"qid": "Q97570517",
+"category": "Industry and Services"
+},
+"Businessolver": {
+"folder": "Businessolver",
+"qid": null,
+"category": "Tech"
+},
+"The Venetian Resort": {
+"folder": "The Venetian Resort",
+"qid": "Q1049209",
+"category": "Betting"
+},
+"SIA": {
+"folder": "SIA",
+"qid": "Q32245",
+"category": "Travel"
+},
+"Betway": {
+"folder": "Betway",
+"qid": "Q20313269",
+"category": "Betting"
+},
+"NMC": {
+"folder": "NMC",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Wilkinson Sword": {
+"folder": "Wilkinson Sword",
+"qid": "Q653630",
+"category": "Health and Beauty"
+},
+"Tudor": {
+"folder": "Tudor",
+"qid": "Q3541852",
+"category": "Watches"
+},
+"Airtasker": {
+"folder": "Airtasker",
+"qid": "Q17000714",
+"category": "Industry and Services"
+},
+"Hahn Air": {
+"folder": "Hahn Air",
+"qid": "Q473010",
+"category": "Travel"
+},
+"Nouryon": {
+"folder": "Nouryon",
+"qid": "Q137418300",
+"category": "Industry and Services"
+},
+"Libertex": {
+"folder": "Libertex",
+"qid": "Q139680847",
+"category": "Finance and Insurance"
+},
+"NinjaOne": {
+"folder": "NinjaOne",
+"qid": "Q125469838",
+"category": "Tech"
+},
+"ic! berlin": {
+"folder": "ic! berlin",
+"qid": "Q5984988",
+"category": "Industry and Services"
+},
+"Mammoet": {
+"folder": "Mammoet",
+"qid": "Q1607295",
+"category": "Industry and Services"
+},
+"CommScope": {
+"folder": "CommScope",
+"qid": "Q5152057",
+"category": "Industry and Services"
+},
+"UChicago Medicine": {
+"folder": "UChicago Medicine",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Singha": {
+"folder": "Singha",
+"qid": "Q2140520",
+"category": "Drinks"
+},
+"Core Scientific": {
+"folder": "Core Scientific",
+"qid": "Q138585044",
+"category": "Tech"
+},
+"DraftKings": {
+"folder": "DraftKings",
+"qid": "Q21189310",
+"category": "Betting"
+},
+"Roush Yates Engines": {
+"folder": "Roush Yates Engines",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Acronis": {
+"folder": "Acronis",
+"qid": "Q342813",
+"category": "Tech"
+},
+"Wabash": {
+"folder": "Wabash",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Bob's Discount Furniture": {
+"folder": "Bob's Discount Furniture",
+"qid": "Q4931582",
+"category": "Logistics and Retail"
+},
+"Mars": {
+"folder": "Mars",
+"qid": "Q695087",
+"category": "Food"
+},
+"Reser's Fine Foods": {
+"folder": "Reser's Fine Foods",
+"qid": "Q7315215",
+"category": "Industry and Services"
+},
+"Leidos": {
+"folder": "Leidos",
+"qid": "Q502132",
+"category": "Travel"
+},
+"Moose Fraternity": {
+"folder": "Moose Fraternity",
+"qid": null,
+"category": "Other Sponsors"
+},
+"GoPro": {
+"folder": "GoPro",
+"qid": "Q733482",
+"category": "Tech"
+},
+"Elk Grove": {
+"folder": "Elk Grove",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Esperion": {
+"folder": "Esperion",
+"qid": "Q5398941",
+"category": "Health and Beauty"
+},
+"FICO": {
+"folder": "FICO",
+"qid": "Q1392999",
+"category": "Finance and Insurance"
+},
+"Whelen": {
+"folder": "Whelen",
+"qid": "Q7992391",
+"category": "Industry and Services"
+},
+"Bennett Transportation": {
+"folder": "Bennett Transportation",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Capgemini": {
+"folder": "Capgemini",
+"qid": "Q1034621",
+"category": "Industry and Services"
+},
+"EchoPark Automotive": {
+"folder": "EchoPark Automotive",
+"qid": "Q24232923",
+"category": "Logistics and Retail"
+},
+"Ribbiot": {
+"folder": "Ribbiot",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Black's Tire": {
+"folder": "Black's Tire",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Cal Ripken Sr. Foundation": {
+"folder": "Cal Ripken Sr. Foundation",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Bed Bath & Beyond": {
+"folder": "Bed Bath & Beyond",
+"qid": "Q813782",
+"category": "Logistics and Retail"
+},
+"Edelbrock": {
+"folder": "Edelbrock",
+"qid": "Q5336746",
+"category": "Industry and Services"
+},
+"Polaris": {
+"folder": "Polaris",
+"qid": "Q1850587",
+"category": "Manufacturers"
+},
+"Blue-Emu": {
+"folder": "Blue-Emu",
+"qid": null,
+"category": "Other Sponsors"
+},
+"GoDaddy": {
+"folder": "GoDaddy",
+"qid": "Q1416215",
+"category": "Tech"
+},
+"Pilot Flying J": {
+"folder": "Pilot Flying J",
+"qid": "Q1434601",
+"category": "Industry and Services"
+},
+"Speedway": {
+"folder": "Speedway",
+"qid": "Q7575683",
+"category": "Fuel and Oil"
+},
+"Holmatro": {
+"folder": "Holmatro",
+"qid": "Q5883272",
+"category": "Industry and Services"
+},
+"PeopleReady": {
+"folder": "PeopleReady",
+"qid": "Q122432694",
+"category": "Other Sponsors"
+},
+"Hitachi": {
+"folder": "Hitachi",
+"qid": "Q53238",
+"category": "Tech"
+},
+"Ridgeline": {
+"folder": "Ridgeline",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Jio": {
+"folder": "Jio",
+"qid": "Q37306248",
+"category": "Industry and Services"
+},
+"Bryant": {
+"folder": "Bryant",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Delaware Life": {
+"folder": "Delaware Life",
+"qid": null,
+"category": "Finance and Insurance"
+},
+"Maplehurst": {
+"folder": "Maplehurst",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Shield Cleansers": {
+"folder": "Shield Cleansers",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Clopay": {
+"folder": "Clopay",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Direct Supply": {
+"folder": "Direct Supply",
+"qid": "Q5280297",
+"category": "Industry and Services"
+},
+"Biohaven": {
+"folder": "Biohaven",
+"qid": "Q92546757",
+"category": "Health and Beauty"
+},
+"ABC Supply": {
+"folder": "ABC Supply",
+"qid": "Q4650247",
+"category": "Industry and Services"
+},
+"Triumph": {
+"folder": "Triumph",
+"qid": "Q1140383",
+"category": "Manufacturers"
+},
+"Riello UPS": {
+"folder": "Riello UPS",
+"qid": "Q3935263",
+"category": "Industry and Services"
+},
+"Parmacotto": {
+"folder": "Parmacotto",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Blue Core": {
+"folder": "Blue Core",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Kiska": {
+"folder": "Kiska",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Piaggio": {
+"folder": "Piaggio",
+"qid": "Q841263",
+"category": "Manufacturers"
+},
+"Pit Viper": {
+"folder": "Pit Viper",
+"qid": "Q124655595",
+"category": "Apparel"
+},
+"Cari Aman": {
+"folder": "Cari Aman",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Fassi": {
+"folder": "Fassi",
+"qid": null,
+"category": "Industry and Services"
+},
+"WithU": {
+"folder": "WithU",
+"qid": null,
+"category": "Other Sponsors"
+},
+"SCCA": {
+"folder": "SCCA",
+"qid": "Q2467696",
+"category": "Other Sponsors"
+},
+"Corvette Racing": {
+"folder": "Corvette Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Vasser Sullivan Racing": {
+"folder": "Vasser Sullivan Racing",
+"qid": "Q27963605",
+"category": "Other Sponsors"
+},
+"Triarsi Competizione": {
+"folder": "Triarsi Competizione",
+"qid": "Q116142276",
+"category": "Teams"
+},
+"Ford Racing": {
+"folder": "Ford Racing",
+"qid": "Q5467906",
+"category": "Industry and Services"
+},
+"AO Racing": {
+"folder": "AO Racing",
+"qid": "Q121781860",
+"category": "Teams"
+},
+"Era Motorsport": {
+"folder": "Era Motorsport",
+"qid": "Q109629069",
+"category": "Teams"
+},
+"PR1 Mathiasen": {
+"folder": "PR1 Mathiasen",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Myers Riley": {
+"folder": "Myers Riley",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Magnus Racing": {
+"folder": "Magnus Racing",
+"qid": "Q6732181",
+"category": "Teams"
+},
+"DragonSpeed": {
+"folder": "DragonSpeed",
+"qid": "Q51630175",
+"category": "Teams"
+},
+"Dreyer & Reinbold": {
+"folder": "Dreyer & Reinbold",
+"qid": "Q1258857",
+"category": "Teams"
+},
+"Peugeot TotalEnergies": {
+"folder": "Peugeot TotalEnergies",
+"qid": "Q2055791",
+"category": "Teams"
+},
+"Iron Dames": {
+"folder": "Iron Dames",
+"qid": "Q134411886",
+"category": "Teams"
+},
+"Proton Competition": {
+"folder": "Proton Competition",
+"qid": "Q3516704",
+"category": "Teams"
+},
+"Cooldrive": {
+"folder": "Cooldrive",
+"qid": null,
+"category": "Other Sponsors"
+},
+"LEADER": {
+"folder": "LEADER",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Carlsberg": {
+"folder": "Carlsberg",
+"qid": "Q113215",
+"category": "Drinks"
+},
+"Toyota": {
+"folder": "Toyota",
+"qid": "Q53268",
+"category": "Manufacturers"
+},
+"BLAHST": {
+"folder": "BLAHST",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Tickford Racing": {
+"folder": "Tickford Racing",
+"qid": "Q5467893",
+"category": "Teams"
+},
+"Dormer HVAC": {
+"folder": "Dormer HVAC",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Objective Racing": {
+"folder": "Objective Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"PremiAir Racing": {
+"folder": "PremiAir Racing",
+"qid": "Q110550837",
+"category": "Teams"
+},
+"Triple Eight Race Engineering": {
+"folder": "Triple Eight Race Engineering",
+"qid": "Q4051779",
+"category": "Teams"
+},
+"Team Joos Sportwagentechnik": {
+"folder": "Team Joos Sportwagentechnik",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Gamota Racing": {
+"folder": "Gamota Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Walkenhorst Motorsport": {
+"folder": "Walkenhorst Motorsport",
+"qid": "Q116897585",
+"category": "Teams"
+},
+"Schubert Motorsport": {
+"folder": "Schubert Motorsport",
+"qid": "Q2250590",
+"category": "Teams"
+},
+"Hofor Racing": {
+"folder": "Hofor Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"asBest Racing": {
+"folder": "asBest Racing",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Schmickler Performance": {
+"folder": "Schmickler Performance",
+"qid": null,
+"category": "Other Sponsors"
+},
+"Ferrari": {
+"folder": "Ferrari",
+"qid": "Q27586",
+"category": "Manufacturers"
+},
+"Aston Martin": {
+"folder": "Aston Martin",
+"qid": "Q27074",
+"category": "Manufacturers"
+}
+}

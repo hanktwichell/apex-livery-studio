@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { createCanvas, ctx2d } from '../doc/document'
 import type { Decal, XForm } from '../doc/types'
 import { decompose, naturalSize } from '../editor/layerSource'
+import { carWidth } from './carWidth'
 
 // Logos placed on the car in 3D. A decal is projected along the surface normal at its center
 // onto every livery triangle it reaches, and rendered into texture space on the GPU: each
@@ -858,24 +859,20 @@ export function bakeDecal(gl: THREE.WebGLRenderer, surf: Surface, f: Frame, src:
   return { canvas, x: rx + bx0, y: ry + by0 }
 }
 
+/** The mirror across the car's center line, in the model's own space. */
+export function carMirrorMatrix(surf: Surface, modelMatrix: THREE.Matrix4): THREE.Matrix4 {
+  const { axis, center } = carWidth(surf.pos, modelMatrix)
+  const S = axis === 0 ? new THREE.Matrix4().makeScale(-1, 1, 1).premultiply(new THREE.Matrix4().makeTranslation(2 * center, 0, 0)) : new THREE.Matrix4().makeScale(1, 1, -1).premultiply(new THREE.Matrix4().makeTranslation(0, 0, 2 * center))
+  return new THREE.Matrix4().copy(modelMatrix).invert().multiply(S).multiply(modelMatrix)
+}
+
 /**
- * The frame mirrored across the car's center line (the plane across its width). The logo is
- * not mirrored: it reads the right way round on the other side too.
+ * The frame mirrored across the car's center line. By default the logo is not mirrored: it
+ * reads the right way round on the other side too. With `flip` it is a true mirror image.
+ * `onCenter` is true when the frame sits on the center line, where its twin is itself.
  */
-export function mirrorFrame(surf: Surface, f: Frame, modelMatrix: THREE.Matrix4): { frame: Frame; hit: SurfaceHit } | null {
-  // In the car's space the width runs along z; find the center line from the livery's extent.
-  let z0 = Infinity
-  let z1 = -Infinity
-  const e = modelMatrix.elements
-  const pos = surf.pos
-  for (let i = 0; i < pos.length; i += 3) {
-    const z = e[2] * pos[i] + e[6] * pos[i + 1] + e[10] * pos[i + 2] + e[14]
-    if (z < z0) z0 = z
-    if (z > z1) z1 = z
-  }
-  const cz = (z0 + z1) / 2
-  const S = new THREE.Matrix4().makeScale(1, 1, -1).premultiply(new THREE.Matrix4().makeTranslation(0, 0, 2 * cz))
-  const R = new THREE.Matrix4().copy(modelMatrix).invert().multiply(S).multiply(modelMatrix)
+export function mirrorFrame(surf: Surface, f: Frame, modelMatrix: THREE.Matrix4, opts: { flip?: boolean } = {}): { frame: Frame; hit: SurfaceHit; onCenter: boolean } | null {
+  const R = carMirrorMatrix(surf, modelMatrix)
   const origin = f.origin.clone().applyMatrix4(R)
   const lin = new THREE.Matrix3().setFromMatrix4(R)
   const normal = f.normal.clone().applyMatrix3(lin).normalize()
@@ -883,7 +880,9 @@ export function mirrorFrame(surf: Surface, f: Frame, modelMatrix: THREE.Matrix4)
   if (!hit) return null
   const up = tangentUp(f.up.clone().applyMatrix3(lin), hit.normal)
   const right = new THREE.Vector3().crossVectors(up, hit.normal).normalize()
-  return { frame: { ...f, origin: hit.point, normal: hit.normal, up, right }, hit }
+  // Twins this close overlap most of the way: the frame is on the center line.
+  const onCenter = origin.distanceTo(f.origin) < 0.25 * Math.max(f.width, f.height)
+  return { frame: { ...f, origin: hit.point, normal: hit.normal, up, right, flip: opts.flip ? !f.flip : f.flip }, hit, onCenter }
 }
 
 /** Unit of the model in centimeters, judged from the car's length, or null if unclear. */

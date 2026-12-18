@@ -1,0 +1,340 @@
+[
+ {
+  "brand": "Ascari",
+  "source": "https://commons.wikimedia.org/wiki/File:Ascari_Cars_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FB1819"
+   }
+  ]
+ },
+ {
+  "brand": "Mahindra",
+  "source": "https://commons.wikimedia.org/wiki/File:Mahindra_Rise_New_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EA3A51"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Williams Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:Atlassian_Williams_F1_Team_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1868DB"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "DeWalt",
+  "source": "https://commons.wikimedia.org/wiki/File:DeWalt_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FEBD18"
+   }
+  ]
+ },
+ {
+  "brand": "Epic Games",
+  "source": "https://commons.wikimedia.org/wiki/File:Epic_Games_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#2F2D2E"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "PlayStation",
+  "source": "https://commons.wikimedia.org/wiki/File:PlayStation_Wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1E1E1E"
+   }
+  ]
+ },
+ {
+  "brand": "Ubisoft",
+  "source": "https://commons.wikimedia.org/wiki/File:Ubisoft_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "viagogo",
+  "source": "https://commons.wikimedia.org/wiki/File:Viagogo_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#89CF28"
+   },
+   {
+    "hex": "#4C5055"
+   }
+  ]
+ },
+ {
+  "brand": "Etihad",
+  "source": "https://commons.wikimedia.org/wiki/File:Etihad-airways-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BD8B13"
+   }
+  ]
+ },
+ {
+  "brand": "Virgin",
+  "source": "https://commons.wikimedia.org/wiki/File:Virgin-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E31E23"
+   }
+  ]
+ },
+ {
+  "brand": "Acer",
+  "source": "https://commons.wikimedia.org/wiki/File:Acer_Group_2012.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#89BA19"
+   }
+  ]
+ },
+ {
+  "brand": "Ansys",
+  "source": "https://commons.wikimedia.org/wiki/File:Ansys_logo_%282019%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFB71B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "AWS",
+  "source": "https://commons.wikimedia.org/wiki/File:Amazon_Web_Services_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#252F3E"
+   },
+   {
+    "hex": "#FF9900"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Garmin",
+  "source": "https://commons.wikimedia.org/wiki/File:Garmin_logo_2006.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#007CC2"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Oppo",
+  "source": "https://commons.wikimedia.org/wiki/File:OPPO_LOGO_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#006B33"
+   }
+  ]
+ },
+ {
+  "brand": "Vivo",
+  "source": "https://commons.wikimedia.org/wiki/File:Vivo_%28China%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#415FFF"
+   }
+  ]
+ },
+ {
+  "brand": "NTT Docomo",
+  "source": "https://commons.wikimedia.org/wiki/File:NTT_Docomo_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CC0033"
+   }
+  ]
+ },
+ {
+  "brand": "Orange",
+  "source": "https://commons.wikimedia.org/wiki/File:Orange_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FF7900"
+   }
+  ]
+ },
+ {
+  "brand": "Paramount+",
+  "source": "https://commons.wikimedia.org/wiki/File:Paramount_Plus.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0064FF"
+   }
+  ]
+ },
+ {
+  "brand": "AtkinsRéalis",
+  "source": "https://commons.wikimedia.org/wiki/File:AtkinsR%C3%A9alis_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#192D38"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Ecolab",
+  "source": "https://commons.wikimedia.org/wiki/File:Ecolab.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0098CC"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Morgan & Morgan",
+  "source": "https://commons.wikimedia.org/wiki/File:Morgan_%26_Morgan_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCEB09"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ]
+ },
+ {
+  "brand": "Nammo",
+  "source": "https://commons.wikimedia.org/wiki/File:Nammo_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0D4D84"
+   }
+  ]
+ },
+ {
+  "brand": "Randstad",
+  "source": "https://commons.wikimedia.org/wiki/File:Randstad_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#007CC5"
+   }
+  ]
+ },
+ {
+  "brand": "Roto-Rooter",
+  "source": "https://commons.wikimedia.org/wiki/File:Roto-Rooter_Color.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2F246C"
+   },
+   {
+    "hex": "#ED1B2E"
+   }
+  ]
+ },
+ {
+  "brand": "Liberty University",
+  "source": "https://commons.wikimedia.org/wiki/File:Liberty_University_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A254E"
+   }
+  ]
+ },
+ {
+  "brand": "Colorado State University",
+  "source": "https://commons.wikimedia.org/wiki/File:Colorado_State_University_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#16674E"
+   }
+  ]
+ },
+ {
+  "brand": "Fujifilm",
+  "source": "https://commons.wikimedia.org/wiki/File:Fujifilm_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#ED1A3A"
+   }
+  ]
+ },
+ {
+  "brand": "Nouryon",
+  "source": "https://commons.wikimedia.org/wiki/File:Nouryon_Logo_RGB.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1A4780"
+   }
+  ]
+ }
+]

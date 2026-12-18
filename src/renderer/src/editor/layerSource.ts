@@ -1,5 +1,6 @@
 import { createCanvas, ctx2d } from '../doc/document'
 import type { LayerSource, XForm, Rect } from '../doc/types'
+import { isUnpinned, pinSourceSize, pinnedCorners, warpPixels, type Quad } from './cornerPin'
 
 // Lossless transforms. A placed logo (or any layer once it has been scaled or rotated) keeps
 // its original pixels, or its SVG, and where that original sits: center, scale, rotation and
@@ -209,7 +210,8 @@ export interface Rendered {
 export function renderSource(s: LayerSource, clip?: Rect, placed: XForm = s.xf): Rendered {
   const xf = gridXf(placed, s.width, s.height)
   const m = xfMatrix(xf, s.width, s.height)
-  const b = cornersBounds(corners(xf, s.width, s.height))
+  const pinQuad = sourcePinQuad(s, m)
+  const b = cornersBounds(pinQuad ?? corners(xf, s.width, s.height))
   let x0 = Math.floor(b.x + 1e-6)
   let y0 = Math.floor(b.y + 1e-6)
   let x1 = Math.ceil(b.x + b.w - 1e-6)
@@ -240,6 +242,28 @@ export function renderSource(s: LayerSource, clip?: Rect, placed: XForm = s.xf):
   g.imageSmoothingEnabled = true
   g.imageSmoothingQuality = 'high'
   const toCanvas = translation(-x0, -y0).multiply(m)
+  if (pinQuad) {
+    // Drawn from the original at about its final size, then warped pixel by pixel.
+    const nat = s.kind === 'svg' ? undefined : naturalSize(s.image)
+    const size = pinSourceSize(pinQuad, s.width, s.height, nat)
+    let img: CanvasImageSource = s.image
+    if (nat && (size.w < nat.w / 2 || size.h < nat.h / 2)) {
+      const list = mips(s.image, nat.w, nat.h)
+      const level = Math.min(Math.floor(Math.log2(Math.min(nat.w / size.w, nat.h / size.h))), list.length)
+      if (level > 0) img = list[level - 1]
+    }
+    const sc = createCanvas(size.w, size.h)
+    // Read back on the CPU: a GPU canvas makes the first read slow.
+    const sg = ctx2d(sc, true)
+    sg.imageSmoothingEnabled = true
+    sg.imageSmoothingQuality = 'high'
+    sg.drawImage(img, 0, 0, size.w, size.h)
+    const sd = sg.getImageData(0, 0, size.w, size.h)
+    const out = g.createImageData(c.width, c.height)
+    warpPixels(sd.data, size.w, size.h, pinQuad, out.data, c.width, c.height, x0, y0)
+    g.putImageData(out, 0, 0)
+    return { canvas: c, x: x0, y: y0, clipped }
+  }
   if (s.kind === 'svg') {
     // Chromium draws an SVG image as vectors under any transform: sharp at every size.
     g.setTransform(toCanvas)
@@ -270,8 +294,18 @@ export function renderSource(s: LayerSource, clip?: Rect, placed: XForm = s.xf):
   return { canvas: c, x: x0, y: y0, clipped }
 }
 
+/** The pinned corners in document space, or null when the source has no corner pin (decals never do). */
+export function sourcePinQuad(s: LayerSource, m: DOMMatrix): Quad | null {
+  if (!s.pin || s.decal || isUnpinned(s.pin as Quad)) return null
+  return pinnedCorners(s.pin as Quad, s.width, s.height, (x, y) => {
+    const p = m.transformPoint(new DOMPoint(x, y))
+    return [p.x, p.y]
+  })
+}
+
 /** True when the transform is the original at 100%, unrotated, on whole pixels. */
 export function isIdentityPlacement(s: LayerSource, placed: XForm = s.xf): boolean {
+  if (s.pin && !isUnpinned(s.pin as Quad)) return false
   const xf = gridXf(placed, s.width, s.height)
   return xf.sx === 1 && xf.sy === 1 && xf.rot === 0 && xf.skew === 0 && Number.isInteger(xf.tx - s.width / 2) && Number.isInteger(xf.ty - s.height / 2)
 }

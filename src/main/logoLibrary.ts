@@ -5,7 +5,7 @@ import type { LibraryLogo, LogoPackResult } from '../shared/ipc'
 import { LOGO_FILE_EXTS, MAX_PACK_FILE, cleanName, extOf, freeName, packItem, readZip, stemOf } from './logoLibraryCore'
 
 // Saved logos, a folder per company with a file per variant (see logoLibraryCore.ts). The
-// user's own are in Documents/Apex Livery Studio/Logos, where they can also be added or sorted
+// user's own are in Documents/Liveryhaus/Logos, where they can also be added or sorted
 // in Finder or Explorer; the built-in ones are in the app's resources (brand-logos) and are
 // read only.
 
@@ -16,7 +16,7 @@ export function setLogoResources(resources: string): void {
 }
 
 export function logosFolder(): string {
-  const dir = join(app.getPath('documents'), 'Apex Livery Studio', 'Logos')
+  const dir = join(app.getPath('documents'), 'Liveryhaus', 'Logos')
   mkdirSync(dir, { recursive: true })
   return dir
 }

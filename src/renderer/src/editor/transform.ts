@@ -1,6 +1,7 @@
 import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { LayerMask, LayerSource, PixelLayer, Rect, TextData, XForm } from '../doc/types'
 import type { HistoryEntry } from './history'
+import type { StripeData } from './stripes'
 import { crop } from './pixels'
 import { corners, gridXf, isIdentityPlacement, normDeg, rasterSource, renderSource, tidyXf, translation, xfMatrix, type Rendered } from './layerSource'
 
@@ -44,10 +45,11 @@ export interface LayerSnap {
   textData: TextData | undefined
   source: LayerSource | undefined
   mask: LayerMask | undefined
+  stripes?: StripeData
 }
 
 export function snapLayer(l: PixelLayer): LayerSnap {
-  return { canvas: l.canvas, x: l.x, y: l.y, textData: l.textData, source: l.source, mask: l.mask }
+  return { canvas: l.canvas, x: l.x, y: l.y, textData: l.textData, source: l.source, mask: l.mask, stripes: l.stripes }
 }
 
 export function applySnap(l: PixelLayer, s: LayerSnap): void {
@@ -57,6 +59,7 @@ export function applySnap(l: PixelLayer, s: LayerSnap): void {
   l.textData = s.textData
   l.source = s.source
   l.mask = s.mask
+  l.stripes = s.stripes
 }
 
 export function identityXf(w: number, h: number, x = 0, y = 0): XForm {

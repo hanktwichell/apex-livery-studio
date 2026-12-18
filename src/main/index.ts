@@ -74,6 +74,8 @@ function buildMenu(): void {
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
         item('Live Preview in iRacing (on/off)', 'iracing-live'),
         item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
+        item('Import Current Game Paint as Layer', 'iracing-import-paint'),
+        item('Send to Trading Paints...', 'send-trading-paints'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
@@ -106,6 +108,8 @@ function buildMenu(): void {
         item('Fill With Foreground Color', 'fill-fg', 'Alt+Backspace'),
         { type: 'separator' },
         item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
+        item('Corner Pin', 'corner-pin'),
+        item('Remove Corner Pin', 'remove-corner-pin'),
         item('Flip Horizontal', 'flip-h'),
         item('Flip Vertical', 'flip-v'),
         item('Rotate 90° Clockwise', 'rotate-cw'),
@@ -132,6 +136,9 @@ function buildMenu(): void {
         item('Canvas Size...', 'canvas-size', 'CmdOrCtrl+Alt+C'),
         item('Crop to Selection', 'crop-selection'),
         item('Trim Transparent Edges', 'trim'),
+        { type: 'separator' },
+        item('Livery Colors...', 'livery-colors', 'CmdOrCtrl+Alt+K'),
+        { type: 'separator' },
         {
           label: 'Rotate Canvas',
           submenu: [
@@ -206,18 +213,34 @@ function buildMenu(): void {
         { type: 'separator' },
         item('Mirror Left Side to Right', 'mirror-left-to-right'),
         item('Mirror Right Side to Left', 'mirror-right-to-left'),
+        item('Copy Layer to Other Side', 'mirror-other-side', 'CmdOrCtrl+Alt+D'),
+        item('Copy Layer to Other Side, Mirror Image', 'mirror-other-side-flipped'),
+        item('Stripes and Two-Tone...', 'stripes'),
         { type: 'separator' },
         item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
+        item('Race Numbers on Car...', 'race-numbers', 'CmdOrCtrl+Alt+R'),
         item('Fill Number Zones', 'fill-number-zones'),
+        item('Zones From Template Blocks', 'zones-from-template'),
+        item('Fit Logo to Zone (and Its Twin)', 'fit-logo-zone'),
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
+        item('Car Pattern From Template...', 'car-patterns'),
+        item('Starter Graphics...', 'starter-graphics'),
+        item('Fade (Dots, Bars, Scanlines, Torn Edge, Glitch)...', 'fade'),
+        item('Separate Colors Into Layers', 'separate-colors'),
+        item('Neon Glow (on or off)', 'neon-glow'),
+        item('Vanta Black', 'vanta-black'),
+        item('Row Logos in Group (side by side)', 'row-logos'),
+        item('Row Logos in Group (one above another)', 'row-logos-vertical'),
+        { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
         item('Create Spec Map Group (iRacing)', 'create-spec-map'),
-        item('Generate Wire and Mask Layers From Model', 'generate-guides')
+        item('Generate Wire and Mask Layers From Model', 'generate-guides'),
+        item('Panel Lines From Model...', 'panel-lines')
       ]
     },
     {
@@ -263,6 +286,7 @@ function buildMenu(): void {
         item('Show Region Map', 'toggle-region-view', 'CmdOrCtrl+R'),
         item('Show Model UV Wireframe', 'toggle-uv-wire', 'CmdOrCtrl+Shift+W'),
         item('Reset 3D Camera', 'reset-3d-view', 'CmdOrCtrl+Shift+R'),
+        item('Photo Mode...', 'photo-mode', 'CmdOrCtrl+Alt+P'),
         item('Save 3D Screenshot...', 'screenshot-3d'),
         item('3D View in Its Own Window', 'pop-out-3d'),
         { type: 'separator' },
@@ -273,7 +297,7 @@ function buildMenu(): void {
     {
       label: 'Help',
       submenu: [
-        item('About Apex Livery Studio', 'about'),
+        item('About Liveryhaus', 'about'),
         { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
         {
           label: 'Check for Updates Automatically',
@@ -283,7 +307,7 @@ function buildMenu(): void {
         },
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
+          click: () => shell.openExternal('https://github.com/hanktwichell/liveryhaus')
         }
       ]
     }
@@ -299,7 +323,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     backgroundColor: '#16181c',
-    title: 'Apex Livery Studio',
+    title: 'Liveryhaus',
     icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -781,6 +805,7 @@ function registerIpc(): void {
   ipcMain.handle('logos:folder', () => logosFolder())
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
+  ipcMain.handle('shell:tradingPaintsUpload', () => shell.openExternal('https://www.tradingpaints.com/upload'))
 
   ipcMain.handle('recent:add', (_e, path: string) => addRecent(path))
 
@@ -845,7 +870,7 @@ function registerIpc(): void {
     const src = app.isPackaged
       ? join(process.resourcesPath, 'photoshop-plugin')
       : join(__dirname, '../../resources/photoshop-plugin')
-    const dest = join(app.getPath('documents'), 'Apex Livery Studio', 'Photoshop Plugin')
+    const dest = join(app.getPath('documents'), 'Liveryhaus', 'Photoshop Plugin')
     await fsp.mkdir(dest, { recursive: true })
     await copyDir(src, dest)
     shell.openPath(dest)
@@ -872,12 +897,12 @@ let linkCallId = 0
 /** Asks the app window to run a link tool and waits for the answer. */
 function runLinkTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
   const win = mainWindow
-  if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Apex Livery Studio window is closed.' }], isError: true })
+  if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Liveryhaus window is closed.' }], isError: true })
   const id = ++linkCallId
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       linkCalls.delete(id)
-      resolve({ content: [{ type: 'text', text: 'Apex Livery Studio took too long to answer.' }], isError: true })
+      resolve({ content: [{ type: 'text', text: 'Liveryhaus took too long to answer.' }], isError: true })
     }, 180_000)
     linkCalls.set(id, { resolve, timer })
     win.webContents.send('link:call', id, name, args)
