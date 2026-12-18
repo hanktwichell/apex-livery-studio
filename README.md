@@ -191,6 +191,16 @@ If the two models are in different units, turned or moved, they are lined up fir
 
 The update is one step to undo. The new template's parts become the reference for the export check, and the .psd remembers which template it is on.
 
+## Move a livery to another car
+
+**File > Move Livery to Another Car...** puts the open livery on a different car, in the same game or another one: an LMU BMW M4 GT3 livery on the Porsche 911 GT3 R, or a Trading Paints paint for an iRacing car (car_<id>.tga) on the matching LMU car.
+
+1. Pick the car under **Move To**. Every LMU, iRacing and ACC template the app has is listed.
+2. Check the two 3D cars. **Painted on** is the car loaded now; **Move to** is found from the template. For an iRacing or ACC car, pick the model you imported, or **Other model file...** (GLB, glTF, OBJ or FBX).
+3. The right pane shows the livery on the new template. **Move Livery** opens it as a new file and loads the new car.
+
+The two cars are lined up, turned and stretched over each other, whatever axis, units or direction each model uses, and every pixel of the new template takes the paint from the same spot on the old car. Logos and text stay editable and keep their size on the car. Logos wrapped on the car are wrapped again. The new template's carbon, stickers, number plates and wire stay on top. Finishes are left off when the game changes, because LMU's region map and iRacing's spec map mean different things.
+
 ## Approval sheet
 
 **File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
@@ -262,6 +272,7 @@ The Color tab keeps named groups of colors under the basic swatches: a sponsor's
 - Right-click a group, or click its **...** button, to add the selected layer's colors, export it, or delete it. **Add to Library** keeps a copy in the app, shown in every file; **Add to File** copies a library group into the open file.
 - File groups are saved in the .psd. **Import...** reads Adobe Swatch Exchange (.ase, from Photoshop, Illustrator, InDesign and Affinity), Photoshop swatches (.aco) and GIMP and Krita palettes (.gpl). CMYK and Lab colors become their nearest RGB. **Export Swatches...** writes any of the three.
 - **Brands...** opens Brand Colors, a built-in list of manufacturers', sponsors' and series' colors. Search by name, color or hex, or pick a category or a series (the brands that sponsored WEC, Formula 1, NASCAR Cup, IndyCar or MotoGP in 2026). Click a color for the foreground (Ctrl+click for the background); select brands (Ctrl and Shift for more than one) and choose **Add to File** or **Add to Library**, or double-click a brand to add it to the file. Each brand becomes a swatch group, with Pantone references in the names where the brand publishes them.
+- **Car Paints...** (also Image > Factory Paint Colors) lists over 900 real factory paints from 23 makes (Porsche, BMW, Ferrari, Mercedes-AMG, Aston Martin, Corvette, Cadillac, Ford, Toyota, Lexus, Acura, Nissan and more) by name and paint code. **Paint Layer** paints the selected layer, or with a selection a new fill layer masked to it, and sets the finish: the spec map finish in iRacing, the region in LMU (set that region's material in LMU's livery showroom as the message says), the file finish in ACC (written to decals.json or sponsors.json by Export PNG). Colors are approximate.
 - Each brand's sources are linked beside it, and each color's tooltip names its own. A brand's palette combines its sources, from the best down, leaving out another source's value for a color it already has. The sources: the brand's own guidelines; the flat colors of its logo, from its file on Wikimedia Commons or the [SVG Logos](https://github.com/gilbarbara/logos), [theSVG](https://thesvg.org), [car-brand-logos](https://github.com/vehiclespecs/brand-logos), [Car Logos Dataset](https://github.com/filippofilip95/car-logos-dataset) and [VectorLogoZone](https://www.vectorlogo.zone) sets; or a color reference ([Simple Icons](https://simpleicons.org), [brandcolors.net](https://brandcolors.net), the F1 team colors in [FastF1](https://github.com/theOehrly/Fast-F1), or a reference site checked against a second one); or, for brands with none of those, the icon of the brand's own website (through DuckDuckGo's icon service). The series sponsors come from the 2026 season's Wikipedia articles, team and series announcements, and [Behind the Jersey](https://github.com/Behind-the-Jersey/data) (CC BY 4.0). Brand names are used only to identify the colors; the trademarks belong to their owners.
 
 ## Roster sets
@@ -381,3 +392,7 @@ npm run dist:win
 `dist:win` makes the Windows installer, `dist:mac` the macOS dmg (run each on its own OS). Pushing to `main` or a `claude/` branch runs the same builds on GitHub Actions and publishes them as a pre-release.
 
 Code layout: `src/main` (Electron main process: files, LMU folder detection, file watching, the plugin's WebSocket server), `src/renderer/src/doc` (layer model and the Photoshop-style compositor), `src/renderer/src/io` (PSD, TGA and image files), `src/renderer/src/editor` (tools and undo), `src/renderer/src/three` (3D view, materials, model loading), `src/renderer/src/ui` (React interface), `resources/photoshop-plugin` (UXP plugin).
+
+## License
+
+Liveryhaus is proprietary software: all rights reserved. You may view the code and use official builds, but not copy, modify or redistribute it without permission. See [LICENSE](LICENSE). Third-party libraries, fonts and logos keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The privacy notice is in [PRIVACY.md](PRIVACY.md).

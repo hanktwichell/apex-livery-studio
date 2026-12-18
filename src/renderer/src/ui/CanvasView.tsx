@@ -6,6 +6,7 @@ import { guideLines, guideTargets, layerBox, snapLines, type LayerBox } from '..
 import type { Layer, Rect, XForm } from '../doc/types'
 import { normRect, polyShape, type SelMode } from '../editor/selection'
 import { ZONE_COLORS, type Zone } from '../editor/zones'
+import { PenTool } from './penTool'
 
 // The 2D document view: zoom and pan, the tools' pointer handling, and screen-space overlays
 // (brush cursor, selection outline, transform box, drag previews).
@@ -186,6 +187,7 @@ export default function CanvasView() {
         draw()
       })
     }
+    const pen = new PenTool({ toScreen: (x, y) => toScreen(x, y), toDoc: (x, y) => toDoc(x, y), invalidate: () => invalidate() })
 
     type BoxPt = (fx: number, fy: number) => [number, number]
 
@@ -399,6 +401,9 @@ export default function CanvasView() {
         g.restore()
       }
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      // Pen tool: the path being drawn, or the points of the shape being edited.
+      if (editor.tool === 'pen' && !editor.transform) pen.draw(g)
 
       // Corner pin: the pinned outline with a handle on each corner.
       const pq = editor.transform ? null : editor.pinCorners()
@@ -808,6 +813,8 @@ export default function CanvasView() {
         case 'eyedropper':
         case 'fill':
           return 'crosshair'
+        case 'pen':
+          return s.mouse ? pen.cursor(s.mouse.x, s.mouse.y) : 'crosshair'
         default:
           return 'crosshair'
       }
@@ -896,6 +903,11 @@ export default function CanvasView() {
         if (editor.activeZoneId !== zh.zone.id) editor.pickZone(zh.zone.id)
         s.drag = { kind: 'zone', id: zh.zone.id, mode: zh.mode, x0: Math.round(rx), y0: Math.round(ry), r0: { x: zh.zone.x, y: zh.zone.y, w: zh.zone.w, h: zh.zone.h } }
         updateCursor()
+        return
+      }
+      if (tool === 'pen' && pen.down(e, x, y)) {
+        updateCursor()
+        invalidate()
         return
       }
       if (tool === 'move') {
@@ -1031,6 +1043,11 @@ export default function CanvasView() {
       const d = editor.doc
       if (d) publishCursor({ x: dx, y: dy, source: '2d' })
       const dr = s.drag
+      if (editor.tool === 'pen' && !dr && !editor.transform) {
+        pen.move(e, x, y)
+        updateCursor()
+        return
+      }
       if (!dr) {
         const zh = editor.transform ? null : zoneHit(x, y)
         const pk = pinHit(x, y)
@@ -1316,7 +1333,13 @@ export default function CanvasView() {
         /* already released */
       }
       s.shown = { x: null, y: null }
-      if (!dr) return
+      if (!dr) {
+        if (pen.busy) {
+          pen.up()
+          updateCursor()
+        }
+        return
+      }
       switch (dr.kind) {
         case 'paint':
           editor.endStroke()
@@ -1423,6 +1446,7 @@ export default function CanvasView() {
     canvas.addEventListener('wheel', onWheel, { passive: false })
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
     canvas.addEventListener('dblclick', (e) => {
+      if (editor.tool === 'pen' && pen.dblclick()) return
       if (s.poly) finishPoly()
       else if (editor.tool === 'crop') {
         const [x, y] = local(e)
@@ -1430,6 +1454,15 @@ export default function CanvasView() {
       }
     })
     window.addEventListener('keydown', onKey)
+    // Before the app's own shortcuts, so Delete and the arrows act on the Pen tool's points.
+    const onPenKey = (e: KeyboardEvent): void => {
+      if (editor.tool !== 'pen' || isTyping() || editor.transform) return
+      if (pen.key(e)) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+      }
+    }
+    window.addEventListener('keydown', onPenKey, true)
     window.addEventListener('keyup', onKey)
     window.addEventListener('lmu-cursor', onCursor)
     const offComp = editor.onComposite(invalidate)
@@ -1449,10 +1482,12 @@ export default function CanvasView() {
       if (editor.doc !== s.lastDoc) {
         s.lastDoc = editor.doc
         s.poly = null
+        pen.reset()
       }
       if (editor.tool !== s.lastTool) {
         s.lastTool = editor.tool
         if (editor.tool !== 'poly-lasso') s.poly = null
+        if (editor.tool !== 'pen' && pen.draft) void pen.commit(false)
       }
       updateCursor()
       invalidate()
@@ -1472,6 +1507,7 @@ export default function CanvasView() {
       offEd()
       window.clearInterval(ants)
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onPenKey, true)
       window.removeEventListener('keyup', onKey)
       window.removeEventListener('lmu-cursor', onCursor)
     }

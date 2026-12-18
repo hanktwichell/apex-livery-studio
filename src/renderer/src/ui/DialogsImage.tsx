@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
-import { Modal } from './DialogsExtra'
+import { Modal, Range } from './DialogsExtra'
+import type { TraceResult } from '../editor/trace/traceLogo'
 import { useEditor } from './useEditor'
 import { BRANDS, brandSwatches } from '../editor/brandColors'
 
@@ -71,6 +72,151 @@ function SvgColorsDialog() {
       ) : (
         <p className="muted">This SVG has no solid colors.</p>
       )}
+    </Modal>
+  )
+}
+
+
+/** Backdrops for the before and after views: the logo seen on light, dark and a checkerboard. */
+const SHARPEN_BACKS: { key: string; label: string; css: string }[] = [
+  { key: 'check', label: 'Checks', css: 'repeating-conic-gradient(#c9ccd1 0% 25%, #f2f3f5 0% 50%) 0 0 / 16px 16px' },
+  { key: 'dark', label: 'Dark', css: '#22262b' },
+  { key: 'light', label: 'Light', css: '#f2f3f5' }
+]
+
+/**
+ * Sharpen Logo: a small or blurry logo picture traced into clean shapes, background left out.
+ * Shown before and after here, and on the canvas and the car while the settings change.
+ */
+function SharpenLogoDialog() {
+  const [before] = useState(() => editor.sharpenPicture)
+  const [colors, setColors] = useState(0)
+  const [removeBg, setRemoveBg] = useState(true)
+  const [inside, setInside] = useState<'auto' | 'keep' | 'clear'>('auto')
+  const [smooth, setSmooth] = useState(50)
+  const [specks, setSpecks] = useState(0)
+  const [back, setBack] = useState('check')
+  const [result, setResult] = useState<TraceResult | null>(null)
+  const [afterUrl, setAfterUrl] = useState('')
+  const beforeUrl = useRef('')
+  if (!beforeUrl.current && before) beforeUrl.current = before.toDataURL()
+  useEffect(() => {
+    let live = true
+    const t = setTimeout(() => {
+      void editor
+        .previewSharpen({
+          colors,
+          removeBackground: removeBg,
+          keepInside: inside === 'auto' ? 'auto' : inside === 'keep',
+          smooth: smooth / 100,
+          minArea: specks || undefined
+        })
+        .then((r) => {
+          if (!live || !r) return
+          setResult(r)
+          setAfterUrl(URL.createObjectURL(new Blob([r.svg], { type: 'image/svg+xml' })))
+        })
+    }, 60)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [colors, removeBg, inside, smooth, specks])
+  useEffect(() => () => void (afterUrl && URL.revokeObjectURL(afterUrl)), [afterUrl])
+  const close = (apply: boolean): void => {
+    editor.endSharpen(apply)
+    editor.dialog = null
+    editor.emit()
+  }
+  const w = before?.width ?? 1
+  const h = before?.height ?? 1
+  // Both views at the same size, as large as fits.
+  const k = Math.min(380 / w, 150 / h)
+  const box = { width: Math.round(w * k), height: Math.round(h * k) }
+  const bg = SHARPEN_BACKS.find((b) => b.key === back)!.css
+  const found = result?.background && result.background !== 'transparent' ? result.background : null
+  return (
+    <Modal
+      title="Sharpen Logo"
+      width={440}
+      side
+      onClose={() => close(false)}
+      foot={
+        <>
+          <span className="muted small">{result ? `${result.colors.length} ${result.colors.length === 1 ? 'color' : 'colors'}, ${result.outlines} shapes` : 'Tracing...'}</span>
+          <span style={{ flex: 1 }} />
+          <button onClick={() => close(false)}>Cancel</button>
+          <button className="primary" disabled={!result?.outlines} onClick={() => close(true)}>
+            Apply
+          </button>
+        </>
+      }
+    >
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Traces the picture into shapes in its own colors and removes the background. The layer keeps its place, size and angle.
+      </p>
+      <div className="sharpen-views">
+        <div>
+          <span className="muted small">Before ({w} x {h} px)</span>
+          <div className="sharpen-view" style={{ ...box, background: bg }}>
+            {beforeUrl.current && <img src={beforeUrl.current} style={{ ...box, imageRendering: 'auto' }} alt="Before" />}
+          </div>
+        </div>
+        <div>
+          <span className="muted small">After</span>
+          <div className="sharpen-view" style={{ ...box, background: bg }}>
+            {afterUrl && <img src={afterUrl} style={box} alt="After" />}
+          </div>
+        </div>
+      </div>
+      <div className="row">
+        <span className="lbl">Backdrop</span>
+        {SHARPEN_BACKS.map((b) => (
+          <label key={b.key} className="small">
+            <input type="radio" checked={back === b.key} onChange={() => setBack(b.key)} /> {b.label}
+          </label>
+        ))}
+      </div>
+      <div className="row">
+        <span className="lbl">Colors</span>
+        <select value={colors} onChange={(e) => setColors(+e.target.value)}>
+          <option value={0}>Find them</option>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+        <span className="sharpen-swatches">
+          {result?.colors.map((c) => (
+            <span key={c.hex} className="swatch" style={{ background: c.hex }} title={`${c.hex}, ${Math.round(c.share * 100)}%`} />
+          ))}
+        </span>
+      </div>
+      <div className="row">
+        <span className="lbl">Background</span>
+        {result?.background === 'transparent' ? (
+          <span className="muted small">Already transparent</span>
+        ) : found ? (
+          <label className="small">
+            <input type="checkbox" checked={removeBg} onChange={(e) => setRemoveBg(e.target.checked)} /> Remove <span className="swatch" style={{ background: found, display: 'inline-block', width: 12, height: 12, verticalAlign: 'middle' }} /> {found}
+          </label>
+        ) : (
+          <span className="muted small">{result ? 'None found at the edges' : ''}</span>
+        )}
+      </div>
+      {found && removeBg && (
+        <div className="row">
+          <span className="lbl">Same color inside</span>
+          <select value={inside} onChange={(e) => setInside(e.target.value as 'auto')} title="The background color where the logo surrounds it, like the middle of an O or letters cut into a box">
+            <option value="auto">Keep in plates, clear holes</option>
+            <option value="keep">Keep</option>
+            <option value="clear">Clear</option>
+          </select>
+        </div>
+      )}
+      <Range label="Smoothing" value={smooth} min={0} max={100} unit="%" onChange={setSmooth} />
+      <Range label="Drop specks under" value={specks} min={0} max={60} unit="px" onChange={setSpecks} />
     </Modal>
   )
 }
@@ -408,6 +554,8 @@ export function ImageDialogs() {
   switch (editor.dialog) {
     case 'svg-colors':
       return <SvgColorsDialog />
+    case 'sharpen-logo':
+      return editor.doc ? <SharpenLogoDialog /> : null
     case 'livery-colors':
       return editor.doc ? <LiveryColorsDialog /> : null
     case 'image-size':

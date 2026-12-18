@@ -25,6 +25,7 @@ export const Icons = {
   rect: svg(<rect x="4" y="6" width="16" height="12" rx="1" />),
   ellipse: svg(<ellipse cx="12" cy="12" rx="8.5" ry="6.5" />),
   line: svg(<path d="M5 19L19 5" />),
+  pen: svg([<path key="a" d="M12 3l5 8-5 10-5-10z" />, <path key="b" d="M12 13v8" />, <circle key="c" cx="12" cy="12" r="1.4" />]),
   text: svg([<path key="a" d="M5 6V4h14v2M12 4v16M9 20h6" />]),
   number: svg(<path d="M10 4L8 20M16 4l-2 16M5 9h15M4 15h15" />),
   eyedropper: svg([<path key="a" d="M14 6l4 4M4 20l2-1 9-9-4-4-9 9z" />, <path key="b" d="M15.5 4.5a2.1 2.1 0 013 3L17 9l-2-2z" />]),

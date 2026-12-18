@@ -1,0 +1,343 @@
+LIVERYHAUS END USER LICENSE AGREEMENT
+Copyright (c) 2026 Hank Twichell. All rights reserved.
+
+Please read this agreement carefully. By downloading, installing, copying, activating or
+using Liveryhaus, you agree to it. If you do not agree, do not download, install or use
+Liveryhaus. If you are using Liveryhaus for a company or other organization, you agree on
+its behalf and confirm you have the authority to do so.
+
+Liveryhaus is not open source. Its source code is visible on GitHub for transparency only.
+Visibility of the code is not permission to use it except as this agreement allows.
+
+
+1. DEFINITIONS
+
+"Author", "we", "us" and "our" mean Hank Twichell, the owner of Liveryhaus.
+
+"Software" means Liveryhaus in every form: source code, compiled builds, installers,
+updates, plugins (including the Photoshop plugin), user interface, artwork, icons,
+documentation, data files, built-in content and every other file in the Liveryhaus
+repository or distributed by the Author with Liveryhaus.
+
+"Third-Party Material" means software, fonts, logos, names, data and other material in or
+used with the Software that the Author does not own, listed in THIRD_PARTY_NOTICES.md.
+
+"Game Files" means car models, livery templates, textures, liveries and any other files
+made by the developers or publishers of a racing simulator or by car makers, teams or
+other third parties, whether the Software reads, displays or writes them.
+
+"Your Content" means the liveries, images, layers, palettes, logos, text and other
+material you create, import, or edit with the Software.
+
+"License Key" means any key, code, account or other credential the Author issues to unlock
+the Software or any part of it.
+
+
+2. ELIGIBILITY
+
+You must be at least 13 years old to use the Software. If you are under 18, or under the
+age of majority where you live, you may use it only with the permission of a parent or
+legal guardian who agrees to this agreement for you. The Software has no accounts or
+sign-up and does not knowingly collect personal information from anyone, including
+children under 13.
+
+
+3. LICENSE GRANT
+
+Subject to your compliance with this agreement (and, where a License Key is required,
+your valid License Key), the Author grants you a personal, limited, non-exclusive,
+non-transferable, non-sublicensable, revocable license to:
+
+  (a) download, install and run official builds of the Software published by the Author,
+      on computers you own or control, for your own use; and
+
+  (b) use the Software to make liveries and other Your Content, which you may use, share
+      and publish, including in racing simulators, subject to section 7.
+
+The Software is licensed, not sold. The Author keeps all rights, title and interest in
+the Software, including all copyrights, trademarks (including the name and logo
+"Liveryhaus"), trade secrets and other intellectual property. All rights not expressly
+granted in this agreement are reserved.
+
+
+4. RESTRICTIONS
+
+Except as expressly allowed by this agreement or by a law that cannot be waived, you must
+not, and must not let or help anyone else:
+
+  (a) copy, modify, adapt, translate or create derivative works of the Software;
+  (b) redistribute, publish, sublicense, sell, rent, lease, lend, host or otherwise make
+      the Software or any part of it available to anyone else, in source or compiled form;
+  (c) use the Software, its source code, or any part of either in another product,
+      service, model, dataset or project, including to build a competing product;
+  (d) decompile, disassemble or reverse engineer the Software, except where the law
+      expressly allows it despite this restriction;
+  (e) remove, hide or change any copyright, trademark, license or other notice in the
+      Software;
+  (f) get around, disable, share, publish, sell or generate License Keys, or any
+      activation, update or other access control in the Software;
+  (g) use the Software in breach of any law, or of any agreement, end user license,
+      terms of service or content policy that applies to you, including those of any
+      racing simulator; or
+  (h) use the Software to make or spread material that is unlawful, infringing,
+      defamatory, obscene, hateful or harassing.
+
+Forking this repository on GitHub, as GitHub's Terms of Service allow, does not give you
+any of these rights.
+
+
+5. GAME FILES, DECRYPTION AND SHARING
+
+You may never use the Software to decrypt, extract, rip, convert, share or distribute 3D
+car models or any other protected, encrypted or proprietary Game Files. Liveryhaus does
+not condone the decryption or sharing of proprietary 3D car files or other protected
+game content.
+
+The Software is designed to work with files you are already entitled to use. You are
+solely responsible for making sure you have the right to use every Game File you open,
+import or load into the Software, including any 3D model you load yourself.
+
+Game Files belong to their respective owners and are not licensed to you by this
+agreement. The Le Mans Ultimate livery templates are made freely available, unencrypted,
+by Studio 397 for painters to use, and remain the property of Studio 397 and their other
+owners. Any use of Game Files is governed by their owners' own terms.
+
+
+6. LICENSE KEYS
+
+Some versions or features of the Software may need a License Key. Each License Key:
+
+  (a) can be activated only once, by one person, and is used up when it is activated;
+  (b) is personal to the person it was issued to, and may not be shared, sold, given
+      away, transferred or published;
+  (c) may be issued free of charge (for example to selected beta testers) or sold, at
+      the Author's sole choice. A free License Key carries the same rights as a paid
+      one, unless the terms it was issued with say otherwise.
+
+The Author may cancel, without refund, any License Key that is shared, resold, published,
+generated or obtained without permission, used more than once, or used in breach of this
+agreement. Using the Software without a valid License Key where one is required is not
+allowed. Whether a feature needs a License Key, and what a License Key unlocks, may change
+in future versions.
+
+
+7. YOUR CONTENT, LOGOS AND TRADEMARKS
+
+You own Your Content, to the extent it is yours to own. This agreement claims no rights in
+it, and the Author does not receive a copy of it unless you send one.
+
+You are solely responsible for Your Content and for having every right, license and
+permission needed for it, including for any logo, trademark, team name, driver name,
+photograph, font or other material you put on a livery, whether you imported it or took it
+from the Software's built-in logo library, color data or starter graphics.
+
+Brand names, logos and colors in the Software are trademarks of their respective owners.
+They are included only to help painters identify and reproduce them where the painter has
+the right to do so. Their inclusion is not a license to use them, and does not mean that
+any owner is affiliated with, endorses or sponsors the Software or Your Content. Some
+racing simulators and leagues have their own rules on real-world brands, logos and
+liveries (for example, rules that forbid third-party trademarks without the owner's
+permission). You must follow them.
+
+If you send feedback, ideas or suggestions about the Software, the Author may use them
+freely, without any obligation to you.
+
+
+8. BETA, ALPHA AND PRE-RELEASE VERSIONS
+
+Alpha, beta, preview and other pre-release versions are provided for testing. They may be
+incomplete, contain errors, lose or corrupt files, or stop working, and features in them
+may change or be removed. Keep backups of your work. You must not share pre-release
+builds or License Keys issued for them with anyone. The Author may end any pre-release
+program at any time.
+
+
+9. UPDATES AND INTERNET FEATURES
+
+The Software may check for, download and install updates, and may download livery
+templates, stock content and other files from servers chosen by the Author (currently
+GitHub). Updates are covered by this agreement unless they come with their own terms. The
+Author has no duty to provide updates, support, or any particular feature, and may change
+or discontinue the Software or any feature at any time.
+
+The Software does not include analytics or telemetry. When it contacts a server (for
+example to check for updates), that server receives the technical information any
+internet request carries, such as your IP address, and handles it under its own terms.
+
+
+10. AI FEATURES AND THIRD-PARTY SERVICES
+
+The Livery Assistant and Claude link features are off by default. If you turn them on and
+choose an online provider, the text, settings and livery information you send are sent
+directly from your computer to that provider (for example OpenAI, Anthropic, Google,
+Groq, OpenRouter, or a provider you configure), under that provider's own terms and
+privacy policy, using your own account or API key. The Author does not receive this data,
+and is not responsible for any third-party service, its availability, its charges or
+what it does with your data.
+
+AI output may be wrong, unexpected, or similar to material owned by others. Review it
+before you use it. You are responsible for how you use AI output, as with any other
+Your Content.
+
+Links from the Software to other websites or services (such as livery-sharing sites) are
+for convenience only. The Author does not control them and is not responsible for them.
+
+
+11. NO AFFILIATION
+
+Liveryhaus is an independent tool. It is not affiliated with, endorsed by, sponsored by,
+or approved by any racing simulator or its developers or publishers, any car maker, team,
+driver or sponsor, or any of the companies whose products, names or logos appear in or
+with the Software. All names, logos and trademarks belong to their respective owners and
+are used only to identify those products.
+
+
+12. DISCLAIMER OF WARRANTIES
+
+TO THE FULLEST EXTENT PERMITTED BY LAW, THE SOFTWARE, ALL CONTENT IN IT, AND ALL UPDATES
+AND SERVICES ARE PROVIDED "AS IS" AND "AS AVAILABLE", WITH ALL FAULTS AND WITHOUT WARRANTY
+OF ANY KIND. THE AUTHOR DISCLAIMS ALL WARRANTIES, EXPRESS, IMPLIED OR STATUTORY,
+INCLUDING ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE,
+NON-INFRINGEMENT, ACCURACY, QUIET ENJOYMENT, AND ANY WARRANTIES ARISING FROM COURSE OF
+DEALING OR USAGE OF TRADE. THE AUTHOR DOES NOT WARRANT THAT THE SOFTWARE WILL BE
+ERROR-FREE, SECURE OR UNINTERRUPTED, THAT IT WILL WORK WITH ANY GAME, GAME VERSION,
+HARDWARE OR OTHER SOFTWARE, THAT FILES IT PRODUCES WILL BE ACCEPTED BY ANY GAME, LEAGUE OR
+SERVICE, OR THAT ANY BUILT-IN CONTENT (INCLUDING LOGOS, COLORS, TEMPLATES OR MODELS) IS
+ACCURATE OR FREE TO USE FOR YOUR PURPOSE. YOU USE THE SOFTWARE AT YOUR OWN RISK. YOU ARE
+RESPONSIBLE FOR BACKING UP YOUR FILES.
+
+
+13. LIMITATION OF LIABILITY
+
+TO THE FULLEST EXTENT PERMITTED BY LAW:
+
+  (a) THE AUTHOR WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
+      EXEMPLARY OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF PROFITS, REVENUE, DATA, FILES,
+      WORK, GOODWILL OR USE, OR ANY ACCOUNT SUSPENSION OR BAN BY A GAME OR SERVICE,
+      ARISING OUT OF OR RELATED TO THE SOFTWARE OR THIS AGREEMENT, HOWEVER CAUSED AND
+      UNDER ANY THEORY OF LIABILITY, EVEN IF THE AUTHOR WAS TOLD THEY WERE POSSIBLE; AND
+
+  (b) THE AUTHOR'S TOTAL LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATED TO THE
+      SOFTWARE OR THIS AGREEMENT WILL NOT EXCEED THE GREATER OF (i) THE AMOUNT YOU PAID
+      FOR THE SOFTWARE IN THE 12 MONTHS BEFORE THE EVENT GIVING RISE TO THE CLAIM, AND
+      (ii) TWENTY-FIVE US DOLLARS (US$25).
+
+These limits apply even if a remedy fails of its essential purpose, and are an essential
+part of the bargain between you and the Author.
+
+
+14. INDEMNITY
+
+To the fullest extent permitted by law, you will defend, indemnify and hold harmless the
+Author from and against all claims, damages, losses, liabilities, costs and expenses
+(including reasonable attorneys' fees) arising out of or related to: (a) Your Content,
+including any claim that it infringes anyone's copyright, trademark or other rights;
+(b) your use of any Game File, logo or other material you did not have the right to use;
+(c) your breach of this agreement; or (d) your breach of any law or of any third party's
+terms, including those of any racing simulator, league or AI provider.
+
+
+15. TERMINATION
+
+This agreement lasts until it ends. Your rights under it end automatically and
+immediately, without notice, if you breach any of its terms. The Author may also end it,
+or cancel any License Key, if you breach it. You may end it at any time by deleting all
+copies of the Software. When it ends, you must stop using the Software and delete all
+copies. Sections 1, 4, 5, 7, 12, 13, 14, 15, 18 and 19 survive the end of this agreement,
+and so does your ownership of Your Content.
+
+
+16. PURCHASES AND REFUNDS
+
+If the Software or a License Key is sold, the sale may be handled by a reseller or
+payment provider acting as merchant of record, whose terms also apply to the purchase.
+Refunds are handled under the refund policy shown at the time of purchase and any
+consumer law that applies to you.
+
+If any purchase renews automatically (a subscription), the price, billing period, the
+fact that it renews until cancelled, and how to cancel will be shown clearly next to the
+purchase button before you buy, and you will receive a confirmation that includes them.
+You may cancel at any time, online, in the same way you signed up, and cancellation takes
+effect at the end of the period you have paid for. No renewal will be charged without
+that disclosure and your consent.
+
+
+17. COPYRIGHT AND TRADEMARK COMPLAINTS
+
+The Author respects the rights of others. If you believe that anything included with or
+distributed by the Software (for example a logo in the built-in logo library) infringes
+your copyright or trademark, send a notice to the Author through
+https://github.com/hanktwichell with: your name and contact details; the work or mark you
+own; where the material appears in the Software; a statement that you believe in good
+faith that the use is not authorized by you, your agent or the law; a statement, under
+penalty of perjury, that your notice is accurate and that you are the owner or authorized
+to act for the owner; and your physical or electronic signature. The Author will review
+each valid notice promptly and remove or disable material where appropriate. The
+Software does not host or publish Your Content; material you share on other sites is
+governed by those sites' own copyright policies.
+
+
+18. EXPORT AND SANCTIONS
+
+You may not use, export or re-export the Software in breach of any export control or
+sanctions law, including those of the United States. You confirm you are not located in,
+or a resident of, a country or region under comprehensive US sanctions, and are not on
+any US government list of restricted parties.
+
+
+19. GENERAL
+
+Governing law. This agreement is governed by the laws of the State of Florida, United
+States, without regard to its conflict-of-laws rules. The United Nations Convention on
+Contracts for the International Sale of Goods does not apply. Any dispute arising out of
+or related to this agreement will be brought only in the state or federal courts located
+in Orange County, Florida, and you and the Author consent to their jurisdiction, except that the
+Author may seek an injunction in any court to protect its intellectual property.
+
+Consumer rights. Nothing in this agreement limits rights you have as a consumer that the
+law of your country does not allow to be limited or excluded. Where such a law applies,
+the disclaimers and limits above apply only as far as that law allows.
+
+Informal resolution first. Before starting any claim against the Author, you agree to
+send a written description of the dispute to the Author through
+https://github.com/hanktwichell and to try in good faith to resolve it for at least 60
+days.
+
+Individual claims only. To the fullest extent permitted by law, any claim must be brought
+in your individual capacity, and not as a plaintiff or class member in any class,
+collective or representative proceeding.
+
+Time limit. To the fullest extent permitted by law, any claim arising out of or related to
+the Software or this agreement must be brought within one (1) year after it arose, or it
+is permanently barred.
+
+Not for high-risk use. The Software is a graphics tool for entertainment. It is not
+designed or licensed for any use where its failure could lead to death, injury, or
+property or environmental damage.
+
+Changes. The Author may update this agreement. The version included with, or published
+for, a version of the Software applies to that version. Continuing to use the Software
+after an updated agreement takes effect means you accept it.
+
+Severability. If any part of this agreement is found unenforceable, that part will be
+enforced as far as possible and the rest stays in effect.
+
+No waiver. Not enforcing any part of this agreement is not a waiver of it.
+
+Assignment. You may not assign or transfer this agreement or any License Key. The Author
+may assign this agreement, including to a successor business.
+
+Entire agreement. This agreement, with THIRD_PARTY_NOTICES.md and any terms that come
+with a License Key or purchase, is the entire agreement between you and the Author about
+the Software, and replaces any earlier understanding. If this agreement and the license
+of any Third-Party Material conflict, that license controls for that material only.
+
+Privacy. The Author's handling of information is described in PRIVACY.md, which forms
+part of this agreement.
+
+Third-Party Material. Third-Party Material is licensed by its own owners under its own
+terms, listed in THIRD_PARTY_NOTICES.md. Nothing in this agreement limits rights those
+terms give you in that material, or grants you rights in it beyond them.
+
+Contact. For permissions or questions, contact Hank Twichell through
+https://github.com/hanktwichell.

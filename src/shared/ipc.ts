@@ -402,6 +402,43 @@ export interface StockLivery {
   installed: boolean
 }
 
+/** Progress of an asset pack import. */
+export interface AssetPackProgress {
+  /** Bytes written so far and in all. */
+  got: number
+  bytes: number
+  files: number
+  totalFiles: number
+  /** The file being written. */
+  current: string
+  running: boolean
+}
+
+/** What an asset pack import added, by where it went. */
+export interface AssetPackResult {
+  models: number
+  templates: number
+  stock: number
+  acc: number
+  library: number
+  logos: number
+  /** Files already in the app (same file there, or bundled with it). */
+  already: number
+  /** Files that did not match their list (damaged or changed), by name. */
+  bad: string[]
+  /** Files in the packs the app does not use. */
+  ignored: number
+  cancelled: boolean
+  /** Items in a list (models, templates, stock liveries) whose files are in other parts not imported yet. */
+  missing: { models: number; templates: number; stock: number }
+  /** Palette files (.ase, .aco, .gpl) of companies, for the app to read. */
+  palettes: { company: string; name: string; file: string; data: Uint8Array }[]
+  /** Company palettes from company-palettes.json. */
+  companyPalettes: { company: string; colors: { hex: string; name?: string }[] }[]
+  /** Companies that got logos or palettes. */
+  companies: string[]
+}
+
 /** Progress of installing the stock livery pack. */
 export interface StockPackProgress {
   done: number
@@ -474,6 +511,7 @@ export type MenuCommand =
   | 'stop-follow'
   | 'import-image'
   | 'logo-library'
+  | 'import-asset-packs'
   | 'import-model'
   | 'undo'
   | 'redo'
@@ -505,6 +543,7 @@ export type MenuCommand =
   | 'compare-versions'
   | 'open-autosave'
   | 'update-template'
+  | 'move-livery'
   | 'cut'
   | 'copy'
   | 'copy-merged'
@@ -588,7 +627,9 @@ export type MenuCommand =
   | 'logo-replace'
   | 'logo-reset'
   | 'logo-colors'
+  | 'logo-sharpen'
   | 'livery-colors'
+  | 'car-paints'
   | 'align-left'
   | 'align-hcenter'
   | 'align-right'
@@ -615,6 +656,8 @@ export type MenuCommand =
   | 'mirror-other-side'
   | 'mirror-other-side-flipped'
   | 'stripes'
+  | 'place-svg-shapes'
+  | 'make-shapes-editable'
   | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'
