@@ -12,6 +12,7 @@ import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
 import { listAccLibrary, importAccTemplate, importAccModel, removeAccItem, accRoot } from './acc'
+import { addLogos, importLogoPack, listLogos, logosFolder, moveLogo, pickLogoFiles, pickLogoPack, removeLogo, renameCompany, saveLogo, setLogoResources } from './logoLibrary'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
 import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
@@ -22,6 +23,7 @@ import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportReq
 
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
+setLogoResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
 const livePaintWriter = new LivePaintWriter()
 let mainWindow: BrowserWindow | null = null
@@ -83,6 +85,7 @@ function buildMenu(): void {
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
         item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Logo and Palette Library...', 'logo-library', 'CmdOrCtrl+Alt+L'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
         item('Settings...', 'settings', 'CmdOrCtrl+,'),
@@ -764,6 +767,18 @@ function registerIpc(): void {
   ipcMain.handle('fonts:import', () => importFonts(mainWindow))
   ipcMain.handle('fonts:showFolder', () => showFontsFolder())
 
+  ipcMain.handle('logos:list', () => listLogos())
+  ipcMain.handle('logos:import', async (_e, company: string) => addLogos(company, await pickLogoFiles(mainWindow)))
+  ipcMain.handle('logos:add', (_e, company: string, paths: string[]) => addLogos(company, paths))
+  ipcMain.handle('logos:save', (_e, company: string, variant: string, ext: string, data: Uint8Array) => saveLogo(company, variant, ext, data))
+  ipcMain.handle('logos:move', (_e, path: string, company: string, variant: string) => moveLogo(path, company, variant))
+  ipcMain.handle('logos:remove', (_e, path: string) => removeLogo(path))
+  ipcMain.handle('logos:renameCompany', (_e, from: string, to: string) => renameCompany(from, to))
+  ipcMain.handle('logos:importPack', async (_e, folder: boolean) => {
+    const p = await pickLogoPack(mainWindow, folder)
+    return p ? importLogoPack(p) : null
+  })
+  ipcMain.handle('logos:folder', () => logosFolder())
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
 
