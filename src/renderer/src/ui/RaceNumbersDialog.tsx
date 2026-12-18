@@ -199,7 +199,7 @@ export function RaceNumbersDialog() {
               </div>
             </>
           )}
-          <p className="muted">The numbers are linked: change the number, font or colors on any of them and the others follow. Each one can still be moved and sized on its own.</p>
+          <p className="muted">The numbers are linked: edit one and the others follow.</p>
           {game === 'iracing' && <p className="muted">iRacing draws its own numbers on top unless you export as Car (own numbers), car_num_&lt;ID&gt;.tga.</p>}
           {game === 'acc' && <p className="muted">ACC also shows the race number from the car's file. Set the same number there.</p>}
         </div>
