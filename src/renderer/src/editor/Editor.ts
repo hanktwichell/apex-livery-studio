@@ -731,7 +731,7 @@ export class Editor {
 
   private updateTitle(): void {
     const d = this.doc
-    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - Apex Livery Studio` : 'Apex Livery Studio')
+    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - Liveryhaus` : 'Liveryhaus')
   }
 
   requestComposite(): void {
@@ -2537,7 +2537,7 @@ export class Editor {
     if (!doc || !this.zones.length) return
     const path = await window.api.saveDialog(`${baseName(doc.templateName ?? doc.name).replace(/\.[^.]+$/, '')} zones.json`, [{ name: 'Zones', extensions: ['json'] }])
     if (!path) return
-    const data = { app: 'Apex Livery Studio', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
+    const data = { app: 'Liveryhaus', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
     const ok = await window.api.writeFile(path, new TextEncoder().encode(JSON.stringify(data, null, 2)))
     this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
   }
@@ -7677,7 +7677,7 @@ export class Editor {
     this.stopIracingLive()
     const r = await window.api.iracingRestoreLive(f.folder, f.names)
     if (r.error) return this.toast(`Couldn't restore: ${r.error}`, 'error', 8000)
-    if (!r.written.length) return this.toast(`No backup in ${f.where}\\Apex Livery Studio backup for these files.`, 'info', 6000)
+    if (!r.written.length) return this.toast(`No backup in ${f.where}\\Liveryhaus backup for these files.`, 'info', 6000)
     this.toast(`Put back ${r.written.join(' and ')} in ${f.where}. Live preview is off.`, 'ok', 7000)
   }
 
@@ -7782,7 +7782,7 @@ export class Editor {
       this.toast(`Live preview couldn't write to ${t.where}: ${r.error}`, 'error', 8000)
     } else {
       this.iracingLiveStatus = { time: fmtTime(), where: t.where, putBack: this.iracingLiveStatus?.putBack }
-      if (r.backups.length) this.toast(`Kept a copy of the ${r.backups.join(' and ')} that ${r.backups.length === 1 ? 'was' : 'were'} there in ${t.where}\\Apex Livery Studio backup. File > Restore iRacing Paint puts ${r.backups.length === 1 ? 'it' : 'them'} back.`, 'info', 8000)
+      if (r.backups.length) this.toast(`Kept a copy of the ${r.backups.join(' and ')} that ${r.backups.length === 1 ? 'was' : 'were'} there in ${t.where}\\Liveryhaus backup. File > Restore iRacing Paint puts ${r.backups.length === 1 ? 'it' : 'them'} back.`, 'info', 8000)
     }
     this.emit()
   }

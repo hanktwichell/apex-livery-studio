@@ -1,4 +1,4 @@
-# Apex Livery Studio
+# Liveryhaus
 
 A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
 
@@ -14,20 +14,20 @@ A 60 second demo recorded from the real app: pick the official Porsche 963 templ
 
 ## Download
 
-Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/apex-livery-studio/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
+Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/liveryhaus/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
 
 **Windows 10/11 (64-bit)**
-- `Apex-Livery-Studio-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
-- `Apex-Livery-Studio-<version>-portable.exe` runs without installing.
+- `Liveryhaus-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
+- `Liveryhaus-<version>-portable.exe` runs without installing.
 - The app isn't code-signed yet, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 **macOS (11 or later)**
-- Apple silicon (M1 and later): `Apex-Livery-Studio-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
+- Apple silicon (M1 and later): `Liveryhaus-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
 - Open the .dmg and drag the app to Applications.
-- The app isn't notarized by Apple yet. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Apex Livery Studio. If macOS says the app "is damaged", run this once in Terminal, then open it again:
+- The app isn't notarized by Apple yet. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Liveryhaus. If macOS says the app "is damaged", run this once in Terminal, then open it again:
 
 ```bash
-xattr -cr "/Applications/Apex Livery Studio.app"
+xattr -cr "/Applications/Liveryhaus.app"
 ```
 
 **Updates**
@@ -39,7 +39,7 @@ xattr -cr "/Applications/Apex Livery Studio.app"
 ## Quick start
 
 1. Start the app and pick a car under **Start from a template**. The gallery lists LMU's templates (the app finds them through Steam, in `...\steamapps\common\Le Mans Ultimate\Support\LiveryTemplates`), your iRacing templates and your own library. Search by name or filter by class. A template opens as a new, untitled file, so the template itself is never overwritten.
-   The **Stock liveries** tab shows the game's own liveries for every car (653 of them, with pictures). They are too large for the installer (4.9 GB), so **Install Pack** downloads them once into `Documents/Apex Livery Studio/Stock Liveries`, and **From Folder...** copies them from a folder you already have. After that they open without a connection. Clicking one that is not installed yet downloads just that one. A stock livery opens as a new, untitled file with its car's 3D model when it is in the app.
+   The **Stock liveries** tab shows the game's own liveries for every car (653 of them, with pictures). They are too large for the installer (4.9 GB), so **Install Pack** downloads them once into `Documents/Liveryhaus/Stock Liveries`, and **From Folder...** copies them from a folder you already have. After that they open without a connection. Clicking one that is not installed yet downloads just that one. A stock livery opens as a new, untitled file with its car's 3D model when it is in the app.
 2. Paint on the 2D template. The layers, masks, blend modes, Levels layer and Region group work as they do in Photoshop.
 3. Press **Export to LMU** (Ctrl+E). The first time, pick the folder and a name: the app finds LMU through Steam and suggests `...\Le Mans Ultimate\UserData\Liveries`. After that Ctrl+E rewrites both TGAs in one keystroke.
 4. In LMU's showroom, press **RELOAD** to see the change.
@@ -93,7 +93,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 ## Templates
 
 - **File > New From Template** (Ctrl+Alt+N) opens the same gallery as the start screen.
-- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Apex Livery Studio\Templates`). Use it for a base livery you reuse: team colors, sponsor layout, number plates. It shows under **My library**.
+- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Liveryhaus\Templates`). Use it for a base livery you reuse: team colors, sponsor layout, number plates. It shows under **My library**.
 - **Add...** in the gallery copies any .psd into your library. The folder button opens the library folder.
 - iRacing templates: point **Settings > iRacing > Templates** at the folder where you keep iRacing's paint templates (.psd). They open in iRacing mode.
 - Thumbnails come from the preview Photoshop saves in each .psd. A template without one gets a thumbnail the first time it is opened.
@@ -115,7 +115,7 @@ Make a new iRacing paint with **File > New iRacing Paint** (2048 x 2048), open a
 
 The dialog finds the paint folder, lists the car folders already in it and remembers the folder for each template. Your customer ID is on your iRacing account page. In the sim, press **Ctrl+R** to reload paints. Other drivers see your paint only through a paint service such as Trading Paints.
 
-**Live in iRacing.** The **Live in iRacing** button next to Export to iRacing (also **File > Live Preview in iRacing**) writes the paint and spec map to the same files as the export about a second after each change, so iRacing's car viewer (Cars, then the 3D view of the car) shows the livery while you work. In a session, press **Ctrl+R** in the sim to reload paints. Export to iRacing once first so the app knows your ID, the paint folder and the car folder. It is off each time the app starts, and turns off when another file is opened or the file leaves iRacing mode. Before it first replaces a file, it copies the file that was there (your Trading Paints paint, an earlier export) into `Apex Livery Studio backup` in the car folder, and keeps that original until you restore it: **File > Restore iRacing Paint** puts it back and turns live preview off. Files are written whole and then swapped in, so iRacing never reads half a file. If the Trading Paints downloader is running, the app warns you. While live preview is on, the app checks its files every 3 seconds and writes your livery again if Trading Paints (or anything else) replaced them; the status bar counts how often. Pausing Trading Paints while you preview avoids the back and forth.
+**Live in iRacing.** The **Live in iRacing** button next to Export to iRacing (also **File > Live Preview in iRacing**) writes the paint and spec map to the same files as the export about a second after each change, so iRacing's car viewer (Cars, then the 3D view of the car) shows the livery while you work. In a session, press **Ctrl+R** in the sim to reload paints. Export to iRacing once first so the app knows your ID, the paint folder and the car folder. It is off each time the app starts, and turns off when another file is opened or the file leaves iRacing mode. Before it first replaces a file, it copies the file that was there (your Trading Paints paint, an earlier export) into `Liveryhaus backup` in the car folder, and keeps that original until you restore it: **File > Restore iRacing Paint** puts it back and turns live preview off. Files are written whole and then swapped in, so iRacing never reads half a file. If the Trading Paints downloader is running, the app warns you. While live preview is on, the app checks its files every 3 seconds and writes your livery again if Trading Paints (or anything else) replaced them; the status bar counts how often. Pausing Trading Paints while you preview avoids the back and forth.
 
 **Your current paint and Trading Paints.** **File > Import Current Game Paint as Layer** adds the `car_<ID>.tga` iRacing loads now (often your Trading Paints paint) as a layer, to design on top of it. **File > Send to Trading Paints** saves the paint as a TGA, copies the spec map's `.mip` next to it when the sim has made one, and opens the Trading Paints upload page. Uploading there is the lasting fix for Trading Paints putting its paint back over local files.
 
@@ -283,7 +283,7 @@ The table is saved in the .psd with the design. Rows without an iRacing ID are s
 If you'd rather keep painting in Photoshop, the app can follow it:
 
 - **Follow a file** (File > Follow Photoshop File, Ctrl+Shift+L): pick the TGA you export from Photoshop. Each time Photoshop writes it (and its `_region.tga`), the 3D view reloads.
-- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\Apex Livery Studio\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
+- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\Liveryhaus\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
 
 ## Tools
 

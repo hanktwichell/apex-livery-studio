@@ -1,5 +1,5 @@
-// Apex Livery Studio Link: sends the active document's livery and region map to
-// Apex Livery Studio over a local WebSocket, so its 3D view follows the edits.
+// Liveryhaus Link: sends the active document's livery and region map to
+// Liveryhaus over a local WebSocket, so its 3D view follows the edits.
 // Message: [u32 little-endian header length][header JSON][RGBA pixels].
 const { app, core, imaging } = require('photoshop')
 
@@ -37,7 +37,7 @@ function connect() {
     setConnected(false)
     status('Disconnected.')
   }
-  ws.onerror = () => status(`Couldn't reach Apex Livery Studio on port ${port}. Is it running?`)
+  ws.onerror = () => status(`Couldn't reach Liveryhaus on port ${port}. Is it running?`)
 }
 
 function utf8(s) {
@@ -94,7 +94,7 @@ async function sendNow() {
         // Hide the guide layers and the regions for the livery, then show only the
         // regions for the region map. The history is rolled back afterwards, so the
         // document is left exactly as it was.
-        const sid = await ctx.hostControl.suspendHistory({ documentID: doc.id, name: 'Apex Livery Studio preview' })
+        const sid = await ctx.hostControl.suspendHistory({ documentID: doc.id, name: 'Liveryhaus preview' })
         try {
           const top = doc.layers
           const regions = top.filter(isRegion)
@@ -109,7 +109,7 @@ async function sendNow() {
           await ctx.hostControl.resumeHistory(sid, false)
         }
       },
-      { commandName: 'Apex Livery Studio preview' }
+      { commandName: 'Liveryhaus preview' }
     )
     status(`Sent ${doc.title} at ${new Date().toLocaleTimeString()} (${Date.now() - t0} ms).`)
   } catch (err) {

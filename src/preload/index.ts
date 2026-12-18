@@ -125,7 +125,7 @@ const api = {
   /** Asks for TTF or OTF files and copies them into the app's fonts folder. */
   importFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:import'),
   showFontsFolder: (): Promise<string> => ipcRenderer.invoke('fonts:showFolder'),
-  /** The logo library: the user's saved logos (Documents/Apex Livery Studio/Logos) and the built-in ones. */
+  /** The logo library: the user's saved logos (Documents/Liveryhaus/Logos) and the built-in ones. */
   listLogos: (): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:list'),
   /** Asks for logo files and copies them into a company's folder. */
   importLogos: (company: string): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:import', company),

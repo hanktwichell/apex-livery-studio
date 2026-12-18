@@ -1,4 +1,4 @@
-// Apex Livery Studio: 3D preview of a livery on a local car mesh (.glb), plus the
+// Liveryhaus: 3D preview of a livery on a local car mesh (.glb), plus the
 // showroom link that writes the livery into LMU and shows the game window.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';

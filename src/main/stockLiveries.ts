@@ -11,11 +11,11 @@ import type { StockLivery, StockPackProgress } from '../shared/ipc'
 // kept on the codex/stock-archive branch of this app's repository. The list and a small picture
 // of each one ship with the app (resources/stock-liveries, staged by scripts/private-beta.cjs).
 // The PSDs are too large for the installers (GitHub takes at most 2 GB per release file), so the
-// pack installs once into Documents/Apex Livery Studio/Stock Liveries and then works offline.
+// pack installs once into Documents/Liveryhaus/Stock Liveries and then works offline.
 
 /** The commit the list, pictures and files are read from. Change it together with private-beta.cjs. */
 export const STOCK_COMMIT = '3280f089cd58c871681ebf95b4ad13da4dbc71ea'
-const BASE = `https://raw.githubusercontent.com/hanktwichell/apex-livery-studio/${STOCK_COMMIT}/stock-liveries/`
+const BASE = `https://raw.githubusercontent.com/hanktwichell/liveryhaus/${STOCK_COMMIT}/stock-liveries/`
 
 interface CatalogEntry {
   id: string
@@ -60,7 +60,7 @@ export function setStockResources(dir: string): void {
 }
 
 export function stockFolder(): string {
-  const dir = join(app.getPath('documents'), 'Apex Livery Studio', 'Stock Liveries')
+  const dir = join(app.getPath('documents'), 'Liveryhaus', 'Stock Liveries')
   mkdirSync(dir, { recursive: true })
   return dir
 }

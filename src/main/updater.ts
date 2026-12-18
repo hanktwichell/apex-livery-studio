@@ -12,9 +12,9 @@ import { channelFile, feedUrl, isNewer, parseFeed, releasesPage, updateMode, typ
  */
 
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
-const FIRST_CHECK_MS = Number(process.env.APEX_UPDATE_FIRST_CHECK_MS) || 15 * 1000
+const FIRST_CHECK_MS = Number(process.env.LIVERYHAUS_UPDATE_FIRST_CHECK_MS) || 15 * 1000
 /** For testing against another feed (a folder served over http with a latest*.yml). */
-const FEED = process.env.APEX_UPDATE_FEED_URL || feedUrl(RELEASE_STAGE)
+const FEED = process.env.LIVERYHAUS_UPDATE_FEED_URL || feedUrl(RELEASE_STAGE)
 
 let mode: UpdateMode = 'off'
 let getWindow: () => BrowserWindow | null = () => null
@@ -61,7 +61,7 @@ function setUpInstaller(): void {
       manualCheck = false
       void showBox({
         type: 'info',
-        message: `Apex Livery Studio ${info.version} is downloading.`,
+        message: `Liveryhaus ${info.version} is downloading.`,
         detail: 'You will be asked to restart when it is ready. You can keep working.'
       })
     }
@@ -93,7 +93,7 @@ async function askToRestart(version: string): Promise<void> {
     buttons: ['Restart to Update', 'Later'],
     defaultId: 0,
     cancelId: 1,
-    message: `Apex Livery Studio ${version} is ready to install.`,
+    message: `Liveryhaus ${version} is ready to install.`,
     detail: 'Restart now to update, or it will install the next time you quit.'
   })
   if (response === 0) {
@@ -106,7 +106,7 @@ async function askToRestart(version: string): Promise<void> {
 }
 
 function upToDate(): Promise<Electron.MessageBoxReturnValue> {
-  return showBox({ type: 'info', message: 'Apex Livery Studio is up to date.', detail: `You have version ${app.getVersion()}.` })
+  return showBox({ type: 'info', message: 'Liveryhaus is up to date.', detail: `You have version ${app.getVersion()}.` })
 }
 
 function checkFailed(err: unknown): Promise<Electron.MessageBoxReturnValue> {
@@ -156,7 +156,7 @@ export async function checkForUpdates(manual: boolean): Promise<void> {
       buttons: ['Open Download Page', 'Later'],
       defaultId: 0,
       cancelId: 1,
-      message: `Apex Livery Studio ${info.version} is available.`,
+      message: `Liveryhaus ${info.version} is available.`,
       detail:
         `You have version ${app.getVersion()}. ` +
         (process.platform === 'darwin'

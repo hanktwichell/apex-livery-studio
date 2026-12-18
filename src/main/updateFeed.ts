@@ -7,7 +7,7 @@
  * address. The Build workflow writes the feed; see .github/workflows/build.yml.
  */
 
-export const UPDATE_REPO = 'hanktwichell/apex-livery-studio'
+export const UPDATE_REPO = 'hanktwichell/liveryhaus'
 
 /** Stage names, earliest first. A build of one stage also feeds every earlier stage. */
 export const STAGE_ORDER = ['alpha', 'beta', 'stable'] as const
