@@ -4,9 +4,11 @@ import { normHex, type Swatch } from './swatches'
 // Brand colours of motorsport manufacturers, sponsors and series, for the Brand Colours dialog.
 // Each brand's values come from one source, named in its entry:
 //   official   the brand's published guidelines or press kit
-//   logo-file  the fills of the brand's vector logo
-//   reference  a colour reference site checked against a second one, or the Simple Icons
-//              set (CC0), whose colours come from the brand's own site or guidelines
+//   logo-file  the flat colours of the brand's logo: its file on Wikimedia Commons, or the
+//              SVG Logos (CC0), theSVG (MIT), car-brand-logos (MIT), Car Logos Dataset (MIT)
+//              or VectorLogoZone sets
+//   reference  a colour reference site checked against a second one, the Simple Icons set
+//              (CC0) or theSVG, or brandcolors.net
 
 export interface BrandColor {
   name: string
@@ -26,17 +28,22 @@ export interface Brand {
 
 const CATEGORY_ORDER = [
   'Manufacturers',
+  'Teams',
+  'Series',
   'Fuel and Oil',
   'Tyres',
   'Parts and Tools',
   'Apparel',
-  'Sim Racing',
+  'Sim Racing and Gaming',
   'Drinks',
+  'Food',
   'Watches',
   'Logistics and Retail',
-  'Tech and Finance',
-  'Series',
-  'Heritage Liveries',
+  'Travel',
+  'Tech',
+  'Finance and Insurance',
+  'Telecoms and Media',
+  'Heritage Sponsors',
   'Racing Colours'
 ]
 
