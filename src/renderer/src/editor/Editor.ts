@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -377,6 +377,10 @@ export class Editor {
   app: AppSettings | null = null
   regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
   fleet: Awaited<ReturnType<typeof window.api.fleet>> = []
+  /** An asset pack import in progress. */
+  packProgress: AssetPackProgress | null = null
+  /** Goes up after each asset pack import, so the galleries list again. */
+  assetsVersion = 0
   model: ModelState | null = null
   viewer: Viewer | null = null
   cursorDoc: { x: number; y: number } | null = null
@@ -516,6 +520,10 @@ export class Editor {
     this.showZones = a.showZones ?? true
     this.setTexSize(a.textureResolution3D ?? 2048)
     window.api.onMenuCommand((cmd) => void this.command(cmd))
+    window.api.onAssetPackProgress((p) => {
+      this.packProgress = p.running ? p : null
+      this.emit()
+    })
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
     window.api.onOpenPath((p) => void this.openPath(p))
     window.api.onLiveLinkFrame((h, px) => this.onLiveFrame(h, px))
@@ -3253,6 +3261,74 @@ export class Editor {
     if (!res.logos && !palettes && !res.skipped) this.toast('No logos or palettes found. A pack has a folder per company with the logo files in it.', 'info', 5000)
     else if (!res.logos && !palettes) this.toast(`Nothing new: the ${res.skipped} logo${res.skipped === 1 ? ' is' : 's are'} already in the library.`, 'info', 3000)
     else this.toast(`Added ${parts.join(' and ')} for ${res.companies.length} compan${res.companies.length === 1 ? 'y' : 'ies'}.${tail}`, 'ok', 4000)
+  }
+
+  /**
+   * Asset packs (.zip parts or folders): car models, blank templates, stock liveries, ACC files,
+   * templates, logos and palettes, each installed where the app looks for it.
+   */
+  async importAssetPacks(paths?: string[]): Promise<void> {
+    if (this.packProgress) return void window.api.cancelAssetPackImport()
+    let res: AssetPackResult | null
+    try {
+      res = await window.api.importAssetPacks(paths)
+    } catch (err) {
+      this.packProgress = null
+      this.toast(`Could not import the pack: ${String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`, 'error', 8000)
+      return
+    }
+    this.packProgress = null
+    if (!res) return this.emit()
+    // Palette files, and company palettes not already the same as the company's built-in colors.
+    const add: SwatchGroup[] = []
+    const have = (company: string, name: string): boolean =>
+      this.swatchLibrary.some((h) => h.company === company && h.name === name) || add.some((h) => h.company === company && h.name === name)
+    for (const p of res.palettes) {
+      try {
+        const groups = cleanGroups(readSwatchFile(p.file, p.data)).filter((g) => g.colors.length)
+        for (const g of groups) {
+          const name = groups.length === 1 ? p.name : g.name
+          if (!have(p.company, name)) add.push({ ...g, name, company: p.company })
+        }
+      } catch {
+        /* not a palette */
+      }
+    }
+    const key = (hexes: string[]): string => hexes.map((h) => h.toUpperCase()).sort().join(',')
+    for (const c of res.companyPalettes) {
+      const brand = brandByName(c.company)
+      if (brand && key(brand.colors.map((x) => x.hex)) === key(c.colors.map((x) => x.hex))) continue
+      if (have(c.company, c.company)) continue
+      add.push({ id: newSwatchId(), name: c.company, company: c.company, colors: c.colors.map((x) => ({ hex: x.hex.toLowerCase(), ...(x.name ? { name: x.name } : {}) })) })
+    }
+    if (add.length) this.setSwatchGroups('library', [...this.swatchLibrary, ...add], 'Import Asset Packs')
+    this.fleet = await window.api.fleet()
+    await this.refreshLogos()
+    this.assetsVersion++
+    this.emit()
+    const n = (k: number, one: string, many: string): string => `${k} ${k === 1 ? one : many}`
+    const parts: string[] = []
+    if (res.models) parts.push(n(res.models, 'car model', 'car models'))
+    if (res.templates) parts.push(n(res.templates, 'LMU template', 'LMU templates'))
+    if (res.stock) parts.push(n(res.stock, 'stock livery', 'stock liveries'))
+    if (res.acc) parts.push(n(res.acc, 'ACC file', 'ACC files'))
+    if (res.library) parts.push(n(res.library, 'template for your library', 'templates for your library'))
+    if (res.logos) parts.push(n(res.logos, 'logo', 'logos'))
+    if (add.length) parts.push(n(add.length, 'palette', 'palettes'))
+    const notes: string[] = []
+    if (res.already) notes.push(`${res.already} already in the app`)
+    const miss = [
+      res.missing.models ? n(res.missing.models, 'car model', 'car models') : '',
+      res.missing.templates ? n(res.missing.templates, 'template', 'templates') : '',
+      res.missing.stock ? n(res.missing.stock, 'stock livery', 'stock liveries') : ''
+    ].filter(Boolean)
+    if (miss.length) notes.push(`${miss.join(', ')} still to come from the other parts`)
+    if (res.bad.length) notes.push(`${n(res.bad.length, 'file', 'files')} did not match ${res.bad.length === 1 ? 'its' : 'their'} list and ${res.bad.length === 1 ? 'was' : 'were'} left out (${res.bad.slice(0, 3).map((b) => b.split('/').pop()).join(', ')}${res.bad.length > 3 ? ', ...' : ''})`)
+    const tail = notes.length ? ` ${notes.join('. ')}.` : ''
+    if (res.cancelled) this.toast(`Import stopped.${parts.length ? ` Added ${parts.join(', ')}.` : ''}`, 'info', 8000)
+    else if (parts.length) this.toast(`Added ${parts.join(', ')}.${tail}`, res.bad.length ? 'error' : 'ok', 12000)
+    else if (res.already) this.toast(`Nothing new.${tail}`, 'info', 8000)
+    else this.toast('Nothing in that pack is something the app uses: car models, templates, stock liveries, ACC files, logos or palettes.', 'error', 9000)
   }
 
   /** Swatch files (.ase, .aco, .gpl) as palettes of a company, in the library. */
@@ -8574,6 +8650,8 @@ export class Editor {
         return this.placeImageDialog()
       case 'logo-library':
         return this.openLogoLibrary()
+      case 'import-asset-packs':
+        return this.importAssetPacks()
       case 'stripes':
         return void this.openStripes()
       case 'place-svg-shapes':

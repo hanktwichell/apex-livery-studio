@@ -1,5 +1,6 @@
 import { bundledAssets } from './bundled'
-import { cancelStockLivery, importStockFolder, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
+import { cancelAssetPackImport, importAssetPacks, importedFolders, pickAssetPacks, setAssetPackResources } from './assetPacks'
+import { cancelStockLivery, importStockFolder, resetStockCatalog, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
 import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
@@ -21,7 +22,8 @@ import { checkForUpdates, initUpdater, stopUpdater } from './updater'
 import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
-const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
+const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'), importedFolders)
+setAssetPackResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setLogoResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
@@ -89,6 +91,7 @@ function buildMenu(): void {
         item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
         item('Place SVG as Shapes...', 'place-svg-shapes'),
         item('Logo and Palette Library...', 'logo-library', 'CmdOrCtrl+Alt+L'),
+        item('Import Asset Packs...', 'import-asset-packs'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
         item('Settings...', 'settings', 'CmdOrCtrl+,'),
@@ -765,6 +768,20 @@ function registerIpc(): void {
   ipcMain.handle('stock:packState', () => stockPackState())
   ipcMain.handle('stock:stopPack', () => stopStockPack())
   ipcMain.handle('stock:import', (_e, folder: string) => importStockFolder(folder))
+  // Asset packs: picked .zip parts or folders, or paths given (dropped files).
+  ipcMain.handle('packs:import', async (e, given?: string[]) => {
+    const paths = given?.length ? given : await pickAssetPacks(mainWindow)
+    if (!paths.length) return null
+    try {
+      return await importAssetPacks(paths, (p) => {
+        if (!e.sender.isDestroyed()) e.sender.send('packs:progress', p)
+      })
+    } finally {
+      bundled.reload()
+      resetStockCatalog()
+    }
+  })
+  ipcMain.handle('packs:cancel', () => cancelAssetPackImport())
   ipcMain.handle('stock:folder', () => stockFolder())
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
   ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
