@@ -590,7 +590,7 @@ export function OptionsBar() {
           <button
             className={editor.iracingLive ? 'on' : ''}
             onClick={() => void editor.toggleIracingLive()}
-            title="Write the paint and spec map to iRacing's paint folder about a second after each change, so iRacing's car viewer shows the livery as you work. Off when the app starts."
+            title="Write the paint and spec map to iRacing's paint folder after each change, for iRacing's car viewer"
           >
             Live in iRacing
           </button>

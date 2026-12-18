@@ -419,26 +419,20 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
             )}
             {(tab === 'all' || tab === 'iracing') && !counts.iracing && (
               <p>
-                iRacing's paint templates are downloaded per car from iRacing's website as .psd files. Put them in one folder and pick it here.{' '}
+                No iRacing templates yet. Download them from iRacing's website into one folder.{' '}
                 <button onClick={() => void pickIracing()}>Choose folder</button>
               </p>
             )}
-            {tab === 'library' && !counts.library && <p>Your own starting points: File &gt; Save as Template keeps a copy of the open file here, and Add... copies any .psd in.</p>}
+            {tab === 'library' && !counts.library && <p>Nothing here yet. Use File &gt; Save as Template, or Add... a .psd.</p>}
             {list.length > 0 && q && <p className="muted">Nothing matches "{q}".</p>}
           </div>
         )}
       </div>
-      {list !== null && (counts.lmu > 0 || counts.iracing > 0) && (
+      {list !== null && counts.lmu > 0 && counts.iracing === 0 && (
         <div className="muted small" style={{ marginTop: 6 }}>
-          A template opens as a new, untitled file.
-          {counts.iracing === 0 && (
-            <>
-              {' '}
-              <a className="link" onClick={() => void pickIracing()}>
-                Add an iRacing templates folder
-              </a>
-            </>
-          )}
+          <a className="link" onClick={() => void pickIracing()}>
+            Add an iRacing templates folder
+          </a>
         </div>
       )}
     </div>
@@ -491,8 +485,7 @@ function AccGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: Re
       </div>
       {list !== null && !imported && (
         <p className="muted small" style={{ margin: '0 0 8px' }}>
-          ACC templates and 3D models don't come with the app. Import the ones you have for each car: a .psd template, and a .glb, .gltf, .obj or .fbx model
-          whose UVs match it. The app keeps a copy of each in its ACC folder.
+          Import a .psd template and a matching .glb, .gltf, .obj or .fbx model for each car.
         </p>
       )}
       <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
@@ -502,11 +495,6 @@ function AccGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: Re
         ))}
         {list !== null && !shown.length && <div className="gallery-empty muted">{q ? `Nothing matches "${q}".` : 'No cars to show.'}</div>}
       </div>
-      {list !== null && (
-        <div className="muted small" style={{ marginTop: 6 }}>
-          A template opens as a new, untitled file. Export PNG for ACC saves it for Customs\Liveries (decals.png or sponsors.png).
-        </div>
-      )}
     </div>
   )
 }
@@ -680,7 +668,7 @@ function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: 
     try {
       const r = await window.api.installStockPack()
       if (r.error) editor.toast(`The stock livery pack stopped at ${r.error}. Install Pack again to carry on.`, 'error', 9000)
-      else if (r.done === r.total) editor.toast(`All ${r.total} stock liveries are installed and open without a connection.`, 'info', 6000)
+      else if (r.done === r.total) editor.toast(`Installed all ${r.total} stock liveries.`, 'info', 6000)
     } catch (err) {
       editor.toast(`Could not install the stock livery pack: ${String((err as Error)?.message ?? err)}`, 'error', 8000)
     }
@@ -719,7 +707,7 @@ function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: 
         </select>
         <input type="search" className="grow" placeholder="Search stock liveries" value={q} onChange={(e) => setQ(e.target.value)} />
         {(missing.length > 0 || running) && (
-          <button title={running ? 'Stop installing' : `Download the ${missing.length} stock liveries not on this computer (${gigabytes(missingBytes)}) once, to use them offline`} onClick={() => void install()}>
+          <button title={running ? 'Stop installing' : `Download the other ${missing.length} stock liveries (${gigabytes(missingBytes)})`} onClick={() => void install()}>
             {running ? 'Stop' : 'Install Pack'}
           </button>
         )}
@@ -745,15 +733,10 @@ function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: 
         {list !== null && shown.map((l) => <StockCard key={l.id} livery={l} onChanged={reload} progress={dls.get(`stock:${l.id}`)} />)}
         {list !== null && !shown.length && (
           <div className="gallery-empty">
-            {list.length ? <p className="muted">Nothing matches.</p> : <p>The stock livery list could not be read. It comes with the app, or from the web on first use.</p>}
+            {list.length ? <p className="muted">Nothing matches.</p> : <p>Couldn't load the stock livery list.</p>}
           </div>
         )}
       </div>
-      {list !== null && list.length > 0 && (
-        <div className="muted small" style={{ marginTop: 6 }}>
-          A stock livery opens as a new, untitled file. {missing.length ? `${list.length - missing.length} of ${list.length} installed; Install Pack downloads the rest (${gigabytes(missingBytes)}) once.` : `All ${list.length} are installed.`}
-        </div>
-      )}
     </div>
   )
 }
@@ -784,7 +767,7 @@ function SaveTemplateDialog() {
         </>
       }
     >
-      <p>Keeps a copy of this file, with all its layers, in your template library. It shows under My library when you start a new livery.</p>
+      <p>Saves a copy of this file to My library.</p>
       <div className="row">
         <span className="lbl">Name</span>
         <input className="grow" type="text" value={name} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void go()} />
@@ -1177,8 +1160,7 @@ function SaveVersionDialog() {
       }
     >
       <p>
-        Saves the file and keeps a copy of it under this name{folder ? <> in the <b>{folder}</b> folder beside it</> : ' in a folder beside it'}. Compare versions or go back to
-        one from the Versions tab.
+        Saves the file and keeps a copy under this name{folder ? <> in the <b>{folder}</b> folder</> : ''}.
       </p>
       <div className="row">
         <span className="lbl">Name</span>
@@ -1660,7 +1642,7 @@ function FilterDialog() {
         <p className="small muted">
           On {s.edit.layer.name}
           {s.edit.which === 'mask' ? ' (mask)' : ''}
-          {editor.selection ? ', inside the selection' : ''}. The image shows the result as you change it.
+          {editor.selection ? ', inside the selection' : ''}.
         </p>
         {def.params.map((p) => {
           const v = values[p.key] ?? p.default
@@ -1751,7 +1733,7 @@ function ColorRangeDialog() {
         </>
       }
     >
-      <p className="small">Selects every pixel of the image close to a color, anywhere on the template (GIMP's Select by Color). Use the eyedropper first to pick a color from the image.</p>
+      <p className="small">Selects every pixel close to a color. Pick the color with the eyedropper first.</p>
       <div className="row">
         <span className="lbl">Color</span>
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
@@ -2084,7 +2066,7 @@ function PanelLinesDialog() {
         </label>
       </div>
       <p className="muted small" style={{ margin: '6px 0 0' }}>
-        The lines go on a new layer above the active one. Erase or mask the ones you don't want, or change the layer's opacity and blend mode.
+        The lines go on a new layer above the active one.
       </p>
     </Modal>
   )
