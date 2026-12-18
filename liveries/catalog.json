@@ -1,0 +1,4542 @@
+[
+  {
+    "car": "Corvette",
+    "id": "397_24_z06gt3r",
+    "vehicles": [
+      [
+        "397_24_Z06GT3R.veh",
+        "Z06GT3R Custom Team #397",
+        "AAA0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_24_Z06GT3R.dds",
+        "1afc5351d8502fe68da3d5879582ac12673c87300ccc3b51a0b33ffff7046598"
+      ],
+      "_region.dds": [
+        "397_24_Z06GT3R_region.dds",
+        "a06e6956d842a5129c623359b0d7b5636cf5d856b2f503c2207b7677020fc0a7"
+      ],
+      ".json": [
+        "397_24_Z06GT3R.json",
+        "9f5d1295bdf4a83b0000e927f1b50c831ed81376395aa17aeb38075986158f24"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Corvette/397_24_z06gt3r.psd",
+    "sha256": "7924a72abf24f12bffb9519bba5818b05fe5d015cf7b39f0fffba45c379711df",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaint",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "397_25_z06gt3r",
+    "vehicles": [
+      [
+        "397_25_Z06GT3R.veh",
+        "Z06GT3R Custom Team 2025 #397",
+        "BBB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_25_Z06GT3R.dds",
+        "05cb0fbb0165197de4a3b066b35fcfeef40901ac4a9b04e598f7a6dc265672e5"
+      ],
+      "_region.dds": [
+        "397_25_Z06GT3R_Region.dds",
+        "62d066e64cb611de33c5bf5dcd4548197ec0f325012adc2bac4176b61545f33b"
+      ],
+      ".json": [
+        "397_25_Z06GT3R.json",
+        "9f5d1295bdf4a83b0000e927f1b50c831ed81376395aa17aeb38075986158f24"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Corvette/397_25_z06gt3r.psd",
+    "sha256": "ce59e1192ff7062bd66ed469a8157f9720df0a9e5b123f81d0c5073ceb0b4f72",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaint",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "397_25elms_z06gt3r",
+    "vehicles": [
+      [
+        "397_25ELMS_Z06GT3R.veh",
+        "Z06GT3R ELMS Custom Team 2025 #397",
+        "BBB0A"
+      ],
+      [
+        "397_26ELMS_Z06GT3R.veh",
+        "Z06GT3R ELMS Custom Team 2026 #397",
+        "BBB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_25ELMS_Z06GT3R.dds",
+        "63d8421fcefbac148395008724d1f0e4491d229b0ecd729c42edda9ab1d94eff"
+      ],
+      "_region.dds": [
+        "397_25ELMS_Z06GT3R_region.dds",
+        "ebc68c72a4ba2e034f7c30f4afd32b12a09c9b7ca12128b50ff64f646d42d053"
+      ],
+      ".json": [
+        "397_25ELMS_Z06GT3R.json",
+        "1e53629bd71c66855ba7386977b304d30a9febd5e842972ce6bcf42851c395cd"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        254,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Corvette/397_25elms_z06gt3r.psd",
+    "sha256": "c683f8b551e1a6d6146f00c6704da84f4557d4fe9e2afa29ac74b1a22b7d0d28",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicFlakesStrong",
+          "Blue": "vinylWrapMatte",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "397_26_z06gt3r",
+    "vehicles": [
+      [
+        "397_26_Z06GT3R.veh",
+        "Z06GT3R Custom Team 2026 #397:CS",
+        "BBB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_26_Z06GT3R.DDS",
+        "3a70c58cce1576a3debfc0b56c7e2f49ce122b9f5d767e857d90c20df937ec20"
+      ],
+      "_region.dds": [
+        "397_26_Z06GT3R_region.DDS",
+        "d4e0d0d449b3271a8fd20ef47d74cf658030bb208a578c9bd3669e53fd3182a0"
+      ],
+      ".json": [
+        "397_26_Z06GT3R.json",
+        "0b1297e8522fd07e8d78b2dd4a6865f407b6b6a72f67988ddfcfbc2cac012e66"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Corvette/397_26_z06gt3r.psd",
+    "sha256": "25299aee564a1dfea1eddbcab257f5738c2a127c21aca61b31f992f1f920e8dc",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carbonFibreMatteSoft",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyMedium",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "397_24_296gt3",
+    "vehicles": [
+      [
+        "397_24_296GT3.veh",
+        "296GT3 Custom Team 2024 #397",
+        "AAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_24_296GT3.dds",
+        "0428099b55d08891da26579f33135bc883ab32705b38ae539eefb41c4948f29d"
+      ],
+      "_region.dds": [
+        "397_24_296GT3_region.dds",
+        "2dd45888f8384106654af7b9daec755c27fde36cec2f812dc965bc5770f5e824"
+      ],
+      ".json": [
+        "397_24_296GT3.json",
+        "2f438f178d89736dcd4ecf5075b31fe6b558cdeb1ac32455f0cf8030eb76e23e"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Ferrari/397_24_296gt3.psd",
+    "sha256": "4ca0cdbbc11eb61e3bd8a60bd811ea9029f09d612c75f132821d06162133f9d1",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaint",
+          "Blue": "vinylShinyLambo",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "397_25_296gt3",
+    "vehicles": [
+      [
+        "397_25_296GT3.veh",
+        "296GT3 Custom Team 2025 #397",
+        "ACBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_25_296GT3.dds",
+        "ae1112f1ec85084f92ee7808f2d26e4659888e5e4c3a37803008689a6f381940"
+      ],
+      "_region.dds": [
+        "397_25_296GT3_region.dds",
+        "8e730472cadb642320ca59033ff661a981b461d3ea2f1a5586664ceb68ce5c25"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Ferrari/397_25_296gt3.psd",
+    "sha256": "e594b408a6efd20e02071db28650e5639ebae39f0a082e01bdf7672700e10cdd"
+  },
+  {
+    "car": "Ferrari",
+    "id": "397_25elms_296gt3",
+    "vehicles": [
+      [
+        "397_25ELMS_296GT3.veh",
+        "296GT3 ELMS Custom Team 2025 #397",
+        "ACBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_25ELMS_296GT3.dds",
+        "69bae80c9c59928ab2ea75616bcccb19fdb39f37785e0652239894764137d2b4"
+      ],
+      "_region.dds": [
+        "397_25ELMS_296GT3_Region.dds",
+        "08ced1cb35b516bdd15b522dd4ee72c91f1df1a8e64b64d8290fb321c5042065"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Ferrari/397_25elms_296gt3.psd",
+    "sha256": "a20d081c5dea0d4bd49ef576ee95e84663c77d02559d2043987fd04e61776ea5"
+  },
+  {
+    "car": "Ferrari",
+    "id": "397_26_296gt3",
+    "vehicles": [
+      [
+        "397_26_296GT3.veh",
+        "296GT3 Custom Team 2026 #397",
+        "ACCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_26_296GT3.DDS",
+        "5b651838fa190e8d507bd4678add36f866a1081d8074957917e02ab9eb5ea7e6"
+      ],
+      "_region.dds": [
+        "397_26_296GT3_region.DDS",
+        "e6a955a1709cb62d5131eef0e34ea7a144190cb406cea468e207944689d517b7"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Ferrari/397_26_296gt3.psd",
+    "sha256": "39c01ce5499f873af723be884547918c1fbe900c373afc8b807d443c74a7852c"
+  },
+  {
+    "car": "Ferrari",
+    "id": "397_26elms_296gt3",
+    "vehicles": [
+      [
+        "397_26ELMS_296GT3.veh",
+        "296GT3 ELMS Custom Team 2026 #397",
+        "ACBBB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_26ELMS_296GT3.dds",
+        "1ac2d73bf5780c862caca2e92ba685746ff79bfefa152ba0005bb70f2db88efc"
+      ],
+      "_region.dds": [
+        "397_26ELMS_296GT3_region.dds",
+        "51590e23a5ee6de0abf6b18cfabfdb88b96078cee713a0022c8db1dd944d5cbd"
+      ],
+      ".json": [
+        "397_26ELMS_296GT3.json",
+        "8b5bab770019850b64c4a937a709c75fac320b1686341b1414f054192712e039"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Ferrari/397_26elms_296gt3.psd",
+    "sha256": "6d4051c461092c0b006258fd50bde8d038dcb5062a3520fdcec7e4f001b2fa06",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicSoft",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylWrapMatte",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "397_25_amvalk",
+    "vehicles": [
+      [
+        "397_25_AMValk.veh",
+        "AM Valkyrie Custom Team 2025 #397",
+        "A9"
+      ],
+      [
+        "397_26_AMValk.veh",
+        "AM Valkyrie Custom Team 2026 #397",
+        "A9"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "397_25_AMValk.dds",
+        "86c7faa27fb6adcca02ce84593add21a4eae161a6f740533c19fc63860e41eef"
+      ],
+      "_region.dds": [
+        "397_25_AMValk_Region.dds",
+        "d1ad1ca9c409b89ec34afafecfc7240a162854068b3704d7432d012aa4873faf"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        255,
+        255
+      ],
+      "Material map": [
+        255,
+        255
+      ]
+    },
+    "regionSize": [
+      4096,
+      4096
+    ],
+    "path": "Defaults/Valkyrie/397_25_amvalk.psd",
+    "sha256": "a88e5775097e70c2eadcf698a87ebcf7463ee056e4a9692f6aed54dc05c14450"
+  },
+  {
+    "car": "Corvette",
+    "id": "81_24_tf_lm",
+    "vehicles": [
+      [
+        "81_24_TFS_F0B5E0D0.veh",
+        "TF Sport #81:LM",
+        "AAA0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "81_24_TF_LM.DDS",
+        "4f1ad1272d4c9896187d7d00052f1cd43237e005dbed6349dc4ce5ea5183bf5c"
+      ],
+      "_region.dds": [
+        "81_24_TF_LM_region.DDS",
+        "e110a986242f5bd427608821fc3bff2125021623187e9fa785ca294143b7683a"
+      ],
+      ".json": [
+        "81_24_TF_LM.json",
+        "cfbbede5a70113530b94f2b0d80d8ec35cbc3465f6f93e0ba5f18388bf4e5beb"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/81_24_tf_lm.psd",
+    "sha256": "9270e91906cc5706a222019087ac4e5328c50b4d2759cdefa6b0974aa66247bf",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylHeavyShiny",
+          "Blue": "vinylHeavyMatte",
+          "Green": "carPaintMetallicMedium",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "82_24_tf_lm",
+    "vehicles": [
+      [
+        "82_24_TFS_DE51D581.veh",
+        "TF Sport #82:LM",
+        "AAA0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "82_24_TF_LM.DDS",
+        "9ae09acd14c57d7350ba99cb4152aabb7eb37d213f0dbc67a17014eb4d30a18c"
+      ],
+      "_region.dds": [
+        "82_24_TF_LM_region.DDS",
+        "d13e485c2d8fe2e941c694964c13d27c5c1c0eeb75968b52c59bcb8014cee5cc"
+      ],
+      ".json": [
+        "82_24_TF_LM.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/82_24_tf_lm.psd",
+    "sha256": "bf4a53fa91c8b612e028357cec4d2265f3df22eca772b8da7dfeed255a28c25e",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "81_24_tf_wec",
+    "vehicles": [
+      [
+        "81_24_TFS_5D431240.veh",
+        "TF Sport #81:EC",
+        "BAA0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "81_24_TF_WEC.DDS",
+        "69ade7cbf80b511f5d888b2f17e3e2b2741ff6c4b322fdeb5f88bc5c8fd65383"
+      ],
+      "_region.dds": [
+        "81_24_TF_WEC_region.DDS",
+        "4118b18cf29c68c18488afdab7eda63b88722e7f44aea2e36368d5843c147b9c"
+      ],
+      ".json": [
+        "81_24_TF_WEC.json",
+        "cfbbede5a70113530b94f2b0d80d8ec35cbc3465f6f93e0ba5f18388bf4e5beb"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/81_24_tf_wec.psd",
+    "sha256": "e72a24a4b4ad581909ab0b010dbfb0bda819705a1a00a5855ef80041611f557a",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylHeavyShiny",
+          "Blue": "vinylHeavyMatte",
+          "Green": "carPaintMetallicMedium",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "82_24_tf_wec",
+    "vehicles": [
+      [
+        "82_24_TFS_73105E10.veh",
+        "TF Sport #82:EC",
+        "BAA0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "82_24_TF_WEC.DDS",
+        "77a9db4989f132978d7d2cf31b52d86d9d9ee5a64d2c8e1677b7f51a8f4b86ca"
+      ],
+      "_region.dds": [
+        "82_24_TF_WEC_region.DDS",
+        "f0710996ce7a5292ccd8e61e91000b292c2d27ffef31e1ab732905e88faea1a7"
+      ],
+      ".json": [
+        "82_24_TF_WEC.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/82_24_tf_wec.psd",
+    "sha256": "27df248ca2948886440c00d8e3f267c73aaedae07250c590d1ae49e1c912d3a4",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "13_25_awa_lm",
+    "vehicles": [
+      [
+        "13_25_AWA_ED286DBB.veh",
+        "AWA Racing 2025 #13:LM",
+        "BDB1A"
+      ],
+      [
+        "13_25_AWA_ED386DBB.veh",
+        "AWA Racing 2025 #13:LM2",
+        "BDB1B"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "13_25_AWA_LM.DDS",
+        "530a7c52c14074756ee7a25c3f76f304792d933570ee1e50c07038dc51f66858"
+      ],
+      "_region.dds": [
+        "13_25_AWA_LM_region.DDS",
+        "0b7b7b2a9918c3e8531acaf5130e099d4b64166ccdfb9fbf88b09af4a5bbbdda"
+      ],
+      ".json": [
+        "13_25_AWA_LM.json",
+        "a373396ec32b4856a79bd7c18d20eaeaf63bc29875c040a8cbbac0dc7321cedc"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/13_25_awa_lm.psd",
+    "sha256": "3adc5f1afab93a46868f57ce9a326fb780e6506f86f84be2627c4b4109fb780d",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "82_25_tfs_elms",
+    "vehicles": [
+      [
+        "82_25_TFS_745F4460.veh",
+        "TF Sport 2025 #82:ELMS",
+        "BEB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "82_25_TFS_ELMS.DDS",
+        "a9a63b10cd99ef5a4b3167155e7d14d2dbbbba52b975df07ae763007a2d07c91"
+      ],
+      "_region.dds": [
+        "82_25_TFS_ELMS_region.DDS",
+        "a27c712799385db83020f0ef2a7614ed479a4bb9e97d415ea9a84a56503f7e4b"
+      ],
+      ".json": [
+        "82_25_TFS_ELMS.json",
+        "bb0693350389888339524cb285837fd7cc82c23f491cc8ea95411133a142c741"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/82_25_tfs_elms.psd",
+    "sha256": "64c9bae583992c5529aab43569d7f5b18dd43278125ca48feed84120fa8ee275",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicFlakesStrong",
+          "Blue": "vinylWrapMatte",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "33_25_tfsport_lm",
+    "vehicles": [
+      [
+        "33_25_TFSP8CFFDF39.veh",
+        "TF Sport 2025 #33:LM",
+        "BCB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "33_25_TFSPORT_LM.DDS",
+        "c054300a37927eef6f27ba5231912aac825825bb514db54fc082974437094809"
+      ],
+      "_region.dds": [
+        "33_25_TFSPORT_LM_region.DDS",
+        "ad13f2a3d3eb8d60ef7a153f014b48cc3a050d5b91814f65ef8eee46df6714ca"
+      ],
+      ".json": [
+        "33_25_TFSPORT_LM.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/33_25_tfsport_lm.psd",
+    "sha256": "aa9c25024300e3102b36cef67bfc9e565c306d7f721b2fa872292a3156552a78",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "81_25_tfsport_lm",
+    "vehicles": [
+      [
+        "81_25_TFSPE51148A7.veh",
+        "TF Sport 2025 #81:LM",
+        "BCB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "81_25_TFSPORT_LM.DDS",
+        "646a77b3da7fbf4df4ef62c8c75ba30c80e86d760be260103a2e13dc40dc06e1"
+      ],
+      "_region.dds": [
+        "81_25_TFSPORT_LM_region.DDS",
+        "f9b880498c955e6a06d91769b603c347a913ee8509846ba972636abc35811b97"
+      ],
+      ".json": [
+        "81_25_TFSPORT_LM.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/81_25_tfsport_lm.psd",
+    "sha256": "3a40815a916439f041be26aefac6a255eba4ae3cd962ef217ca51b314f7b4eb7",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "33_25_tfsport_wec",
+    "vehicles": [
+      [
+        "33_25_TFSP9C2F26A0.veh",
+        "TF Sport 2025 #33:WEC",
+        "BBB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "33_25_TFSPORT_WEC.DDS",
+        "e63776c59842297c3fd8b70a3b32808de60d69aaa7983af9eec7d67674e7c687"
+      ],
+      "_region.dds": [
+        "33_25_TFSPORT_WEC_region.DDS",
+        "31d79e46e76d8a125a414a3235f82f94ea40def55c351d7781c349f6631d5f12"
+      ],
+      ".json": [
+        "33_25_TFSPORT_WEC.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/33_25_tfsport_wec.psd",
+    "sha256": "8305d852911c9ae7d129a79654688d5a0e0810b3fcfc58299950eed94a26b905",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "81_25_tfsport_wec",
+    "vehicles": [
+      [
+        "81_25_TFSP2359C8D5.veh",
+        "TF Sport 2025 #81:WEC",
+        "BBB0A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "81_25_TFSPORT_WEC.DDS",
+        "a768018529d664a94cbe16a47c7a0a8a759f164ee715c72f453715dafc84e73a"
+      ],
+      "_region.dds": [
+        "81_25_TFSPORT_WEC_region.DDS",
+        "0c963e7031e1c5912dc63499a650f42d7ac21e08439595cd252866682f4bb6bb"
+      ],
+      ".json": [
+        "81_25_TFSPORT_WEC.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/81_25_tfsport_wec.psd",
+    "sha256": "9e38bef425811861fb93b7d780fa110f8ddd23d22e9934f2177329f80575a2bb",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "13_26_autosport_lm",
+    "vehicles": [
+      [
+        "13_26_13Au64749108.veh",
+        "13 Autosport 2026 #13:LM",
+        "BJB1A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "13_26_Autosport_LM.DDS",
+        "50a88b87e641108a6c2b05caee465ee6284994056b5cf6ec069946cee808c48f"
+      ],
+      "_region.dds": [
+        "13_26_Autosport_LM_region.DDS",
+        "8c5d8609921610eb2518ae2f715f3df60ea69be36350e33ba8825a7130f1021d"
+      ],
+      ".json": [
+        "13_26_Autosport_LM.json",
+        "0c26bc552bff996f2b6a3ac62f3cbc4a1cc476f2959a6178c78d21cd3af245b1"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/13_26_autosport_lm.psd",
+    "sha256": "80c260c4385602a4fbd54bd9e6a41168f428a14cce8c441e78ee437858eabab0",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapMediumStrong",
+          "Blue": "vinylWrapMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "33_26_tfsport_elms",
+    "vehicles": [
+      [
+        "33_26_TFSp74306766.veh",
+        "TF Sport 2026 #33:ELMS",
+        "BHB3A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "33_26_TFSport_ELMS.DDS",
+        "028cb0500bf2c5355c648619669a67544f3bc04a1d0ec4d4996434f2a8e7c82b"
+      ],
+      "_region.dds": [
+        "33_26_TFSport_ELMS_region.DDS",
+        "920aa4e38141061b801b63b7179c13cee05313b369bf0633e1a263160c91ea16"
+      ],
+      ".json": [
+        "33_26_TFSport_ELMS.json",
+        "6a3b9bdf4370cf5f689385181e24165911372e10f8e17aa2f3cb1d5e37942ce3"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/33_26_tfsport_elms.psd",
+    "sha256": "95850f3c5e9116a7623a7d5c135b5a9267480ff47ea80e5670a9964156c39220",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylWrapMedium",
+          "Green": "vinylHeavyMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "2_26_tfsport_lm",
+    "vehicles": [
+      [
+        "2_26_TFSpo46601482.veh",
+        "TF Sport 2026 #2:LM",
+        "BJB1A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "2_26_TFSport_LM.DDS",
+        "abc6d0fa66a6bcb005ff45b08e6e327101b16f83239aa3a3d3bb244e03e362a9"
+      ],
+      "_region.dds": [
+        "2_26_TFSport_LM_region.DDS",
+        "8f3fe51dc51ac9ccc5caa858cc14309523f1400797bd9418e2117982871b7535"
+      ],
+      ".json": [
+        "2_26_TFSport_LM.json",
+        "5255d60c4649760a025ee598ba442a3f75f7853f451160f76320119655adf1bf"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/2_26_tfsport_lm.psd",
+    "sha256": "1b9cc87fe3b2a8bcf9af805e8b55d29e0237bc17ad7086e043b8a09ea883479b",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinySoft",
+          "Blue": "vinylWrapMatte",
+          "Green": "chrome",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        0.0,
+        0.392156,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "33_26_tfsport_lm",
+    "vehicles": [
+      [
+        "33_26_TFSp96347225.veh",
+        "TF Sport 2026 #33:LM",
+        "BJB1A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "33_26_TFSPORT_LM.DDS",
+        "017d5473af7b93e3118fd3ca010524dbdc1cf9e11e6c0fcf1cefedec3ddf307c"
+      ],
+      "_region.dds": [
+        "33_26_TFSPORT_LM_region.DDS",
+        "868bb8a560c1c08f5f8d534e273201817602ba97ff1edc52e231c148caa34864"
+      ],
+      ".json": [
+        "33_26_TFSPORT_LM.json",
+        "de6738242433f573d0372ecb08859a6e6a40aee442d56337490c3b413b61a679"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/33_26_tfsport_lm.psd",
+    "sha256": "afb5ce55ca79c0b61892043f16ed74942f1096b8cf8093823acf0d0e87b953e5",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "basePaintMatte",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "34_26_tfsport_lm",
+    "vehicles": [
+      [
+        "34_26_TFSp28117283.veh",
+        "Racing Team Turkey by TF 2026 #34:LM",
+        "BJB1A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "34_26_TFSport_LM.DDS",
+        "cbd017622444e672cb259bdf3e502e75bace289dd7cbcc4d58d4c85a3bd1b643"
+      ],
+      "_region.dds": [
+        "34_26_TFSport_LM_region.DDS",
+        "cb75fee425bf71276774539d94aca9c105b15f5f2c5d3e72d93343c605bb5ae2"
+      ],
+      ".json": [
+        "34_26_TFSport_LM.json",
+        "30d870464bde0658d36d350d5e0dcb0426e623838d7d3de923497dc5605753de"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/34_26_tfsport_lm.psd",
+    "sha256": "88b2b5ec642466d11e9d97e7ad139db721cf4e4dc789d1c6ca55c5342aa2151d",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinySoft",
+          "Blue": "vinylWrapMatte",
+          "Green": "vinylHeavyMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "33_26_tfsport_wec",
+    "vehicles": [
+      [
+        "33_26_TFSp28162365.veh",
+        "TF Sport 2026 #33:WEC",
+        "BBB2A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "33_26_TFSPORT_WEC.DDS",
+        "670dc7deb68e15bb9265c2e703f085aea92a8433009ab31522bb9084e2298b69"
+      ],
+      "_region.dds": [
+        "33_26_TFSPORT_WEC_region.DDS",
+        "0be27e7f033ceb12035447bb10c25ece6aa35f74079b54bcf4d0651dec2c9f2f"
+      ],
+      ".json": [
+        "33_26_TFSPORT_WEC.json",
+        "ded34c8c118759f4522dbac8b39429bfb624cbc8fcd695d977e00d313b9c2217"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/33_26_tfsport_wec.psd",
+    "sha256": "71a54868401279454ce35ce80625072031dc9a288e88c854341d051fafa763b7",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylWrapMatte",
+          "Green": "vinylHeavyMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        0.74117,
+        0.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Corvette",
+    "id": "34_26_tfsport_wec",
+    "vehicles": [
+      [
+        "34_26_TFSp47451091.veh",
+        "Racing Team Turkey by TF 2026 #34:WEC",
+        "BBB2A"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "34_26_TFSPORT_WEC.DDS",
+        "8fe142720c96f414d61daa99aa7eba4ccc73f11e970af498b6886e103ebdeb0d"
+      ],
+      "_region.dds": [
+        "34_26_TFSPORT_WEC_region.DDS",
+        "7bdd11628927a236acb3fca77aca7fbe69b72e41c22a84ace4a90a422141ec97"
+      ],
+      ".json": [
+        "34_26_TFSPORT_WEC.json",
+        "30d870464bde0658d36d350d5e0dcb0426e623838d7d3de923497dc5605753de"
+      ]
+    },
+    "archiveSHA256": "e049390f7fe8322dabc661143f698caad36a24ab572ba4548275801d36b04374",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Corvette/34_26_tfsport_wec.psd",
+    "sha256": "9a574ee57ccde2c5eed900105068fcb0b22b4474dc7423bb5993e5a1bc295173",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinySoft",
+          "Blue": "vinylWrapMatte",
+          "Green": "vinylHeavyMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "86_24_gr_lm",
+    "vehicles": [
+      [
+        "86_24_GRR_82B297D8.veh",
+        "GR Racing 2024 #86:LM",
+        "BAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "86_24_GR_LM.DDS",
+        "d7439364e3b39fc51138f776fe137026c060853439d8d8cd29778524ad4c1e07"
+      ],
+      "_region.dds": [
+        "86_24_GR_LM_region.DDS",
+        "b32e97d6a452e5b387415c87faa0c80969c01175601a77b7d554a7d385fbab3e"
+      ],
+      ".json": [
+        "86_24_GR_LM.json",
+        "f0637dd054c0e9259c74c51a0658cd6e2ed230bc763e41ad40b12759102564cd"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/86_24_gr_lm.psd",
+    "sha256": "991edd3997e09d3906dd526abfcb5b76ffad77e33412b4c383550ac5f7af5b08",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaint",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "66_24_jmw_lm",
+    "vehicles": [
+      [
+        "66_24_JMW_3051A6BA.veh",
+        "JMW Motorsport 2024 #66:LM",
+        "ABAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "66_24_JMW_LM.DDS",
+        "7c855ec9b64ffa992ff230ec6a9eba5b5275e07fc14c746512f408a3aa292524"
+      ],
+      "_region.dds": [
+        "66_24_JMW_LM_region.DDS",
+        "51aa7153a0d87851fb0480aac955af28bdca2a4ce817ec222a94edcdf2892401"
+      ],
+      ".json": [
+        "66_24_JMW_LM.json",
+        "90c6e7d869ae13d0ae3ae74f02a88b7d3c304dc80c2124871d0b8dd574ad19a4"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/66_24_jmw_lm.psd",
+    "sha256": "81c89c0938a0e47d737e6ce0dbbe6a166cff0df5161fe823b6826f9012456573",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaint",
+          "Blue": "carPaint",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "155_24_spiritofrace_lm",
+    "vehicles": [
+      [
+        "155_24_SORABB7F1C1.veh",
+        "Spirit Of Race 2024 #155:LM",
+        "AAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "155_24_Spiritofrace_LM.DDS",
+        "11135aa51a914abbfbc1329aef68588d6ceb8e5c42ae6f0e35a4e0a715c84468"
+      ],
+      "_region.dds": [
+        "155_24_Spiritofrace_LM_region.DDS",
+        "df9aacd5c043d385b5a19d8254f3180396a3cc545e2e8982833fa7ab73d76eea"
+      ],
+      ".json": [
+        "155_24_Spiritofrace_LM.json",
+        "218df9c4f1c8b7a17b79fd145a1c4b457e67a0745de64da750af91ac7c89d865"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/155_24_spiritofrace_lm.psd",
+    "sha256": "ce14204dead005b9c4b3fb03ec54949f4a1c983c5f00942536b41ddf6d12880d",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaint",
+          "Blue": "vinylHeavyShiny",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "54_24_vistaaf_lm",
+    "vehicles": [
+      [
+        "54_24_AFCo6DAA6EF0.veh",
+        "Vista AF Corse 2024 #54:LM",
+        "AAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "54_24_VistaAF_LM.DDS",
+        "3c1d2d00adc6a21f387893724798ad075c8801bed0834b4ceff53cd320454067"
+      ],
+      "_region.dds": [
+        "54_24_VistaAF_LM_region.DDS",
+        "183564416fef181356953aa221ecdba72159123c65540cbd9415eb537b7da0e4"
+      ],
+      ".json": [
+        "54_24_VistaAF_LM.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/54_24_vistaaf_lm.psd",
+    "sha256": "58988ba2e58458a03abcdb145cd5d22b9891c8000e23a97fda5ca8919cf8b508",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "55_24_vistaaf_lm",
+    "vehicles": [
+      [
+        "55_24_AFCo8D7C17D4.veh",
+        "Vista AF Corse 2024 #55:LM",
+        "AAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "55_24_VistaAF_LM.DDS",
+        "f256939e9a22ee3b7cd11dd8364e2d449cebcd68632d8736feff79e3991d2a93"
+      ],
+      "_region.dds": [
+        "55_24_VistaAF_LM_region.DDS",
+        "1716acadaba9a0fe68a692df4685d9cab8f070493d1a03c7ccbe7bdf52afd11c"
+      ],
+      ".json": [
+        "55_24_VistaAF_LM.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/55_24_vistaaf_lm.psd",
+    "sha256": "bab87cd388f78c6a08258ff25723764274b08dffa586fdb676a81b48a9e6290b",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "54_24_vistaaf_wec",
+    "vehicles": [
+      [
+        "54_24_AFCo29D9A0D4.veh",
+        "Vista AF Corse 2024 #54:EC",
+        "AAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "54_24_VistaAF_WEC.DDS",
+        "64d99287eaaa43703bc4afc24eab254ea45bfa952a21c4346cf7922e82cc0e85"
+      ],
+      "_region.dds": [
+        "54_24_VistaAF_WEC_region.DDS",
+        "99289001b9db4ec41860700e08d7ffee582b355ecbbd5d58418afae43ef58d58"
+      ],
+      ".json": [
+        "54_24_VistaAF_WEC.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/54_24_vistaaf_wec.psd",
+    "sha256": "e0826525ee96f3eb505983d632467671ff885b91ccab897345fdca790cf6dfb6",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "55_24_vistaaf_wec",
+    "vehicles": [
+      [
+        "55_24_AFCoB65363E7.veh",
+        "Vista AF Corse 2024 #55:EC",
+        "AAAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "55_24_VistaAF_WEC.DDS",
+        "b3d4bd438ee64b296a5e03b6187b9fa6cd55cd7b81ed2777dae3267f4086d851"
+      ],
+      "_region.dds": [
+        "55_24_VistaAF_WEC_region.DDS",
+        "676ff387066d80e198870d68347a88d9db9868c82a4aa320760c9a4c2572f4f8"
+      ],
+      ".json": [
+        "55_24_VistaAF_WEC.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/55_24_vistaaf_wec.psd",
+    "sha256": "aca514a644327f559cdec74bd156726264e3e575ab0c4e008783d6d48595065f",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "50_25_afcorse_elms",
+    "vehicles": [
+      [
+        "50_25_AFCo4C7FFF1A.veh",
+        "Richard Mille AF Corse 2025 #50:ELMS",
+        "AEBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "50_25_AFCorse_ELMS.DDS",
+        "c4b24b34f6388539f87b914a831555d47382866706258043840fced181691196"
+      ],
+      "_region.dds": [
+        "50_25_AFCorse_ELMS_region.DDS",
+        "e30bda15b9d8cbd77a0c7f56bc1be5eb1537f1cbc8c63c8d5a3f35a46372bc5c"
+      ],
+      ".json": [
+        "50_25_AFCorse_ELMS.json",
+        "8b5bab770019850b64c4a937a709c75fac320b1686341b1414f054192712e039"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/50_25_afcorse_elms.psd",
+    "sha256": "c04a8043d96f183ad99d9875748d0641ad8b852ae37995f0d07c36ca82d57970",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicSoft",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylWrapMatte",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "51_25_afcorse_elms",
+    "vehicles": [
+      [
+        "51_25_AFCoDD49435F.veh",
+        "AF Corse 2025 #51:ELMS",
+        "AEBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "51_25_AFCorse_ELMS.DDS",
+        "c2d767dacd9543db6f25865d8d581a89bda43b3dbaef2dd461d5f1908364a8c9"
+      ],
+      "_region.dds": [
+        "51_25_AFCorse_ELMS_region.DDS",
+        "7f18e605ca08964288d642c59591ada3f9a648ccd291b51c81b0455bd7aac936"
+      ],
+      ".json": [
+        "51_25_AFCorse_ELMS.json",
+        "6a003b749e87d261a08a07ec1828f8ddcc1df6e15297edd08466739990e23b3f"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/51_25_afcorse_elms.psd",
+    "sha256": "456a3c2ac32afdc11d27166600fef22a34be0ce5934a5d92e68b82b5638cd436",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapShiny",
+          "Green": "chrome",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.2,
+        0.2,
+        0.2,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "150_25_afcorse_lm",
+    "vehicles": [
+      [
+        "150_25_AFC7978CC2F.veh",
+        "Richard Mille AF Corse 2025 #150:LM",
+        "AEBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "150_25_AFCORSE_LM.DDS",
+        "f5da1f713374d0fdff350f0f81100cd8b9a1894cda6c2b1a766b7b5cd8cc507a"
+      ],
+      "_region.dds": [
+        "150_25_AFCORSE_LM_REGION.DDS",
+        "7858792c498969e2ef7b0107baf7e9da26a65c7d231a4a04e02d47de6f3d8508"
+      ],
+      ".json": [
+        "150_25_AFCorse_LM.json",
+        "80ae1755de3bb82fcc047a6f2076522dd4e2b69118aac08e23b35a5a17a43fe8"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/150_25_afcorse_lm.psd",
+    "sha256": "0bebbb8ce1e7471ad97b94f42b9b2d09aad3a08706c5eebf296a838cee0357fc",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapMedium",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylWrapMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "21_25_afcorse_lm",
+    "vehicles": [
+      [
+        "21_25_AFCo72EE38BF.veh",
+        "Vista AF Corse 2025 #21:LM",
+        "ACBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "21_25_AFCorse_LM.DDS",
+        "1e649a22299c64843c50e75d123635bc1dc28a4a4bd30ca111b3e9ab3b761e7f"
+      ],
+      "_region.dds": [
+        "21_25_AFCorse_LM_region.DDS",
+        "9213143e356f63f66f45372252cb5cfa686229e65897157aa17aa7e2c2058338"
+      ],
+      ".json": [
+        "21_25_AFCorse_LM.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/21_25_afcorse_lm.psd",
+    "sha256": "9739294b0f05ec17d79a599bd055bda318503ab6795e19602f07d6b311301632",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "54_25_afcorse_lm",
+    "vehicles": [
+      [
+        "54_25_AFCo859850D7.veh",
+        "Vista AF Corse 2025 #54:LM",
+        "ADBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "54_25_AFCorse_LM.DDS",
+        "ba230d77463fd304692582cc6507120984e65cf94891d6c9ee5bd1c5f9cf9a7e"
+      ],
+      "_region.dds": [
+        "54_25_AFCorse_LM_region.DDS",
+        "39b5c47a4e42dbcaeeb20a67efac1ecea5600df5f54cb9345f3ae6319f06b601"
+      ],
+      ".json": [
+        "54_25_AFCorse_LM.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/54_25_afcorse_lm.psd",
+    "sha256": "d8966cb8e7a32ad77cd9dc40a1d3ba7087ff4963d1f6e47949b8de3490a45211",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "21_25_afcorse_wec",
+    "vehicles": [
+      [
+        "21_25_AFCo36CA1D94.veh",
+        "Vista AF Corse 2025 #21:WEC",
+        "ACBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "21_25_AFCorse_WEC.DDS",
+        "a1705f3ca1941646ba445c288625c780828eae1e65799184de628c33fe3a2ebb"
+      ],
+      "_region.dds": [
+        "21_25_AFCorse_WEC_region.DDS",
+        "cb0a1c54ea9afb184a9b2cd46f85dc52671ad24bd547cf471c6c5c03d91df563"
+      ],
+      ".json": [
+        "21_25_AFCorse_WEC.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/21_25_afcorse_wec.psd",
+    "sha256": "1c945fd559c18b6b40fb0d5f467366dba0f95312b6ef08aa068d3ec4610f2c34",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "54_25_afcorse_wec",
+    "vehicles": [
+      [
+        "54_25_AFCoC5FA7500.veh",
+        "Vista AF Corse 2025 #54:WEC",
+        "ACBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "54_25_AFCorse_WEC.DDS",
+        "f057d3e5f3f79f7b10527c9ebf41bd28934edf76c7ece0ab28b6ebabfec113ba"
+      ],
+      "_region.dds": [
+        "54_25_AFCorse_WEC_region.DDS",
+        "07ce25f7b18660cb878073db3f3f4adc10ec13e7ebd1ced5f4e135e2787f99bd"
+      ],
+      ".json": [
+        "54_25_AFCorse_WEC.json",
+        "b2b6ea256ebfa233cd75aa29c5506c131d845d1ec226b8e59bfaada128ebc6d9"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/54_25_afcorse_wec.psd",
+    "sha256": "09ba4c100cff080d5cade50a55dd4e5f1e76d531e78e19706cdd665e5ed819ec",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "86_25_gr_elms",
+    "vehicles": [
+      [
+        "86_GRRacin8BE3F08E.veh",
+        "GR Racing 2025 #86:ELMS",
+        "BIAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "86_25_GR_ELMS.DDS",
+        "0115f1a0593314479f611140bc74cd9d7708dfe7628d5fee517fcb2fbed35b29"
+      ],
+      "_region.dds": [
+        "86_25_GR_ELMS_region.DDS",
+        "e410fda9d07af275286425ae91e873666d4eed7b3e3c075c6e630446e2a9fd4c"
+      ],
+      ".json": [
+        "86_25_GR_ELMS.json",
+        "ee54f8dab0b4da2f2891622cd145a213cfa789e27a985b97ee95c03c1ff94250"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/86_25_gr_elms.psd",
+    "sha256": "9a2f1a04abe1564242e4043a6a0c9698714b50e5633b8ec8e5c2ae38a4416774",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyMedium",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "66_25_jmw_elms",
+    "vehicles": [
+      [
+        "66_25_JMW_C253BDB0.veh",
+        "JMW Motorsport 2025 #66:ELMS",
+        "AHAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "66_25_JMW_ELMS.DDS",
+        "d36a1c07b158e0502539ebda6666e5e85512901b9a72f7bd8f3b142a93680782"
+      ],
+      "_region.dds": [
+        "66_25_JMW_ELMS_region.DDS",
+        "5725fb513ffc29482c2d389e69c99c7670e662a2a1691e8dfb6f1ecb430b54c3"
+      ],
+      ".json": [
+        "66_25_JMW_ELMS.json",
+        "aae90e18d02326d796f7454179f6a3305a60bc6636e49543f7df2dc588f01a48"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/66_25_jmw_elms.psd",
+    "sha256": "193a342ebe55c59905ad8f79d8023cd80be93e3b5094c7f7fdae80ab413b5324",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapSoft",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyMedium",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "57_25_kessel_elms",
+    "vehicles": [
+      [
+        "57_25_Kess76A94C8D.veh",
+        "Kessel Racing 2025 #57:ELMS",
+        "AGAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "57_25_kessel_ELMS.DDS",
+        "97da07be51b9d6ba01357e047f4f50fac51eea38cb7792ef9879bf97e27aca29"
+      ],
+      "_region.dds": [
+        "57_25_kessel_ELMS_region.DDS",
+        "c3eea867d844549362082d0f9425a0685d938fb59638088f20ee32d8b8092963"
+      ],
+      ".json": [
+        "57_25_kessel_ELMS.json",
+        "aae90e18d02326d796f7454179f6a3305a60bc6636e49543f7df2dc588f01a48"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/57_25_kessel_elms.psd",
+    "sha256": "b6e6099497e36ceeea6d3460f181fa5a9a70d19db6b13711973f790925082baa",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapSoft",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyMedium",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901000261306763,
+        0.1882299929857254,
+        0.5019599795341492,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "74_25_kessel_elms",
+    "vehicles": [
+      [
+        "74_25_Kess89876FD7.veh",
+        "Kessel Racing 2025 #74:ELMS",
+        "AGAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "74_25_kessel_ELMS.DDS",
+        "be20cf5ab8bd30d7b2f9efc89a3a5e4ce671b61ee6493ab68221ef0e0ee78a16"
+      ],
+      "_region.dds": [
+        "74_25_kessel_ELMS_region.DDS",
+        "48ecb505c13c0923f4564a99951ee1c3063df5faabe0aee8b22132a13b9c9df8"
+      ],
+      ".json": [
+        "74_25_kessel_ELMS.json",
+        "a2baa1b502d1e0efa4490ff9b2681494a56934167940a886b17ac2744bf5d2b5"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/74_25_kessel_elms.psd",
+    "sha256": "a24121f34d5c594692336a3eeb6db355809f1b3884dbba182e0cc349541ba585",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicShinySoft",
+          "White": "vinylHeavyShiny",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyStrong",
+          "Blue": "vinylWrapShiny"
+        }
+      },
+      "metallicFlakeColour": [
+        0.09019,
+        0.13333,
+        0.10196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "57_25_kessel_lm",
+    "vehicles": [
+      [
+        "57_25_Kess202D81B1.veh",
+        "Kessel Racing 2025 #57:LM",
+        "ADBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "57_25_kessel_LM.DDS",
+        "ed626af05d63715589dec9a4fb1616ed376eb62da2b211b8881d525c1d7894d3"
+      ],
+      "_region.dds": [
+        "57_25_kessel_LM_region.DDS",
+        "8ae4020d0b3e6280d94ecd30c516dd49af5e4df102a47c4c8f1fc8a81b206267"
+      ],
+      ".json": [
+        "57_25_kessel_LM.json",
+        "5cafcf04834be360c5bd677a69d86da4feca3307c2ea46fc951eef2bafd2705e"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/57_25_kessel_lm.psd",
+    "sha256": "85225e70dd22fa42b5535dbb4fc71b18e6ca946da0d7072a2aec37cf138391bd",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapSoft",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "55_25_spiritofrace_elms",
+    "vehicles": [
+      [
+        "55_25_SpirFF701058.veh",
+        "Spirit of Race 2025 #55:ELMS",
+        "AEAAA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "55_25_SpiritOfRace_ELMS.DDS",
+        "f6632ffe0cd27ab6fdc67596987b2ac770252c069e94b9725d4eef1135560e8c"
+      ],
+      "_region.dds": [
+        "55_25_SpiritOfRace_ELMS_region.DDS",
+        "dc4584be7c18a2767b7a4d72ccfcf2289252f2260f5ba8b844893816410b4898"
+      ],
+      ".json": [
+        "55_25_SpiritOfRace_ELMS.json",
+        "bd2a482371c9f81726e9fa1518edce449c9c2d8b0ef0669dc1b54f05b5cd7963"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/55_25_spiritofrace_elms.psd",
+    "sha256": "7b9f50c55eab2995f0004d3dd9efa186e87c6ff2b874b653b1268ea7000b9420",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicShinyStrong",
+          "White": "vinylHeavyShiny",
+          "Green": "chromeMatte",
+          "Red": "carbonFibreShinyStrong",
+          "Blue": "vinylWrapShiny"
+        }
+      },
+      "metallicFlakeColour": [
+        0.09019,
+        0.13333,
+        0.10196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "193_25_ziggo_lm",
+    "vehicles": [
+      [
+        "193_25_ZigF7CD1F92.veh",
+        "Ziggo Sport Tempesta 2025 #193:LM",
+        "AFBAB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "193_25_ZIGGO_LM.DDS",
+        "5299a19e0acc73da27d4da2286805f797bf7837c78f4c607fab53a422ab18452"
+      ],
+      "_region.dds": [
+        "193_25_ZIGGO_LM_region.DDS",
+        "8ceb72dab1caf9a76f476aa870691cc79245b9aa8bef5b70e6825a4718dfe9e6"
+      ],
+      ".json": [
+        "193_25_ZIGGO_LM.json",
+        "7bc127bcefb51fad2b8b4e032815db46832c75b39cf42b951dd851b2fa4332f7"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/193_25_ziggo_lm.psd",
+    "sha256": "c2469a607e7bcc9e7102bca0dabfc90abe544976b2b8b0e499dada14960fd11a",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinySoft",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylWrapMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.9529399871826172,
+        0.45489999651908875,
+        0.011760000139474869,
+        1.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "50_26_afcorse_elms",
+    "vehicles": [
+      [
+        "50_26_AFCo65459354.veh",
+        "Richard Mille AF Corse 2026 #50:ELMS",
+        "APCBB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "50_26_AFCorse_ELMS.DDS",
+        "4d2cb263537258fda0504460b8454a1c58c8fc6bc49e07e2e2a870da6bc95ad8"
+      ],
+      "_region.dds": [
+        "50_26_AFCorse_ELMS_region.DDS",
+        "d1ee7cbefc07b473c546646189c92cc2bc6feb721233d8447945707522b14a6b"
+      ],
+      ".json": [
+        "50_26_AFCorse_ELMS.json",
+        "bc54f768a9c7a11fe839a1bb31b0921e9c8e0907cb09f721541bbe381be84810"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/50_26_afcorse_elms.psd",
+    "sha256": "b3bc74957a4ba40142c49c3e1040d35cfab444a5e1969a41f06edcf771f4ba9b",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyStrong",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "51_26_afcorse_elms",
+    "vehicles": [
+      [
+        "51_26_AFCo83755194.veh",
+        "AF Corse 2026 #51:ELMS",
+        "APCBB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "51_26_AFCorse_ELMS.DDS",
+        "1eb7b53159074771b0b570ede44f801e8bea31d8b9d2efc434158e405851bcd0"
+      ],
+      "_region.dds": [
+        "51_26_AFCorse_ELMS_region.DDS",
+        "35094a0076ea7ff22cb26a7f9ce79637e673289148ded166216adaa4f3091c73"
+      ],
+      ".json": [
+        "51_26_AFCorse_ELMS.json",
+        "f01e8018106f9a7e4cfc20aaf5f30a4d91c40230328d2907dbb4d5fe195f8c42"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/51_26_afcorse_elms.psd",
+    "sha256": "fe3f74ebd193a372f81f6d76e64381a70fe648d8de3f50b11eb7aacab567efbb",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        0.0,
+        0.0,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "150_26_afcorse_lm",
+    "vehicles": [
+      [
+        "150_26_AFC71744116.veh",
+        "Richard Mille AF Corse 2026 #150:LM",
+        "ALCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "150_26_AFCorse_LM.DDS",
+        "cef88693b35c8d4cf1e5c7e40edd372662f8a4da12bbfe51121098c48e3f15fe"
+      ],
+      "_region.dds": [
+        "150_26_AFCorse_LM_region.DDS",
+        "64ee3d59f8ca2c493a51f7f6b7ce9047198e67c2a4ca6e82b111a992fd05f1ce"
+      ],
+      ".json": [
+        "150_26_AFCorse_LM.json",
+        "9b4a72fbafbe734794e172bfacd7f41ab3fd25ba57ba488f02c1ab7a360b96dc"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/150_26_afcorse_lm.psd",
+    "sha256": "5cca5c5d1992119b3515007e2bfdcde35fa6b7ead490051f5d72480bb5fe1988",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylWrapMatte",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        1.0,
+        0.0,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "21_26_afcorse_lm",
+    "vehicles": [
+      [
+        "21_26_AFCo31910023.veh",
+        "Vista AF Corse 2026 #21:LM",
+        "AKCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "21_26_AFCorse_LM.DDS",
+        "751e3c53d9359d3a400f6bacb3830754f86e4e73ce13aa2298f91dc1e4ff2084"
+      ],
+      "_region.dds": [
+        "21_26_AFCorse_LM_region.DDS",
+        "3e1ee1cfe5d5e0cae422754544d31bab1767174d2f73d3d39b38f053c66aecb3"
+      ],
+      ".json": [
+        "21_26_AFCorse_LM.json",
+        "2c57478a58d72fecfca82d0c126d5dd43c60060cb80be9068f0b16d488f9e287"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/21_26_afcorse_lm.psd",
+    "sha256": "c568995fff7a91f73e9a4b243fd96594ef8f21bbf3eafb686f232b1f4f875d8b",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylHeavyShiny",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "54_26_afcorse_lm",
+    "vehicles": [
+      [
+        "54_26_AFCo54087704.veh",
+        "Vista AF Corse 2026 #54:LM",
+        "AKCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "54_26_AFCorse_LM.DDS",
+        "163ecb1c8d26bb9a33ffd2ccb19f315b28f8ac54ae34cc9930ac72d3edb5ee33"
+      ],
+      "_region.dds": [
+        "54_26_AFCorse_LM_region.DDS",
+        "de0f710b0a77e802ab45ce91ab6e4610b0dd7e478c42d69deb11ae0c96835b63"
+      ],
+      ".json": [
+        "54_26_AFCorse_LM.json",
+        "2c57478a58d72fecfca82d0c126d5dd43c60060cb80be9068f0b16d488f9e287"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/54_26_afcorse_lm.psd",
+    "sha256": "e4c3ced7cc8abb731f3a725ca32b855272e352be46740f9aecf1a81913ea5d1c",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylHeavyShiny",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "21_26_afcorse_wec",
+    "vehicles": [
+      [
+        "21_26_AFCo95641716.veh",
+        "Vista AF Corse 2026 #21:WEC",
+        "AJCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "21_26_AFCorse_WEC.DDS",
+        "15f1d95b944ba3d4cba523a63f9d73ebdd17c01da90934b4e3e95bd71e2fa208"
+      ],
+      "_region.dds": [
+        "21_26_AFCorse_WEC_region.DDS",
+        "51852c2bf7149314b1c7c64d19269f14895620b6c5527cbcb5b60120e2941724"
+      ],
+      ".json": [
+        "21_26_AFCorse_WEC.json",
+        "7ffe6be7058d90e0d749633fec2a1a683401a919803f0435dc786554b019965f"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/21_26_afcorse_wec.psd",
+    "sha256": "f4848fb06161009384660c90a9bd8ff4c6cd72382e881fe04162aa21a5032225",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "54_26_afcorse_wec",
+    "vehicles": [
+      [
+        "54_26_AFCo96652607.veh",
+        "Vista AF Corse 2026 #54:WEC",
+        "AJCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "54_26_AFCorse_WEC.DDS",
+        "23d3c497da9e408b7c1eb4848fb2ec782e65c3fc2364d6f534790a2ab70b75a9"
+      ],
+      "_region.dds": [
+        "54_26_AFCorse_WEC_region.DDS",
+        "e636e1477fe8a2c4735f8b33d64e763dabe9760d44c07e396593793b2ea45e1b"
+      ],
+      ".json": [
+        "54_26_AFCorse_WEC.json",
+        "7ffe6be7058d90e0d749633fec2a1a683401a919803f0435dc786554b019965f"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/54_26_afcorse_wec.psd",
+    "sha256": "f8cf82e1d294bba28d37dc4800c80e8008fbd8f512ae47e2bb803fb9b1c376a8",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinyMedium",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreMatteSoft",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "86_26_gr_elms",
+    "vehicles": [
+      [
+        "86_26_GRRa35987849.veh",
+        "GR Racing 2026 #86:ELMS",
+        "BOCBB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "86_26_GR_ELMS.DDS",
+        "389f6523dd126d851d7ff7dd521c74a7f482887f3fe36511c66011a202076e71"
+      ],
+      "_region.dds": [
+        "86_26_GR_ELMS_region.DDS",
+        "6add06cd616cf232d3a3dc5932c227392befddbbfe46741ac3e91fa8340f16fc"
+      ],
+      ".json": [
+        "86_26_GR_ELMS.json",
+        "0e3d502205a4d94c83d77ba8c118867b148433e1d316e900d764628a12364f55"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/86_26_gr_elms.psd",
+    "sha256": "fa6c055f12a711404e3c9cfc5667e81c34b4df0739727256c85922958577e8e7",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylHeavyMatte",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "57_26_kessel_elms",
+    "vehicles": [
+      [
+        "57_26_Kess75581141.veh",
+        "Kessel Racing 2026 #57:ELMS",
+        "ANABA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "57_26_kessel_ELMS.DDS",
+        "af61e5dbc4144d817a1e0bc30cbb7885f3ee5b74df7e5b0d7f6aa08ead66bf29"
+      ],
+      "_region.dds": [
+        "57_26_kessel_ELMS_region.DDS",
+        "3ec2e56306f5a2915fed13c93e37285603d2caa26433f282458b9a70d001ff30"
+      ],
+      ".json": [
+        "57_26_kessel_ELMS.json",
+        "5cafcf04834be360c5bd677a69d86da4feca3307c2ea46fc951eef2bafd2705e"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/57_26_kessel_elms.psd",
+    "sha256": "a19e3f920a95b8e1203c99f7921baa686a8cdfe863b7c018ad851098c656b045",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "vinylWrapShiny",
+          "Blue": "vinylWrapSoft",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.14901,
+        0.18823,
+        0.50196,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "74_26_kessel_elms",
+    "vehicles": [
+      [
+        "74_26_Kess40986092.veh",
+        "Kessel Racing 2026 #74:ELMS",
+        "ANABA"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "74_26_Kessel_ELMS.DDS",
+        "b0888ce7102e83adaeb5b29a7ced881ab63e7240b4430605b269409d30f35f7b"
+      ],
+      "_region.dds": [
+        "74_26_Kessel_ELMS_region.DDS",
+        "bae16a647f2f71afa1358bdb854b7090f41966f6c234e9c86ae4c8d4f4a37c6b"
+      ],
+      ".json": [
+        "74_26_Kessel_ELMS.json",
+        "aa86aa99f76d4d098b920e3fa732c7432d4603724a1284b9e31a7ecc8bc0d0af"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/74_26_kessel_elms.psd",
+    "sha256": "0873996ece9ef5ae5529f7f7579e7d3cb8e008492c4c7da27db8bd7dd32c0976",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicSoft",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylHeavyMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        0.0,
+        0.0,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "57_26_kessel_lm",
+    "vehicles": [
+      [
+        "57_26_Kess47090593.veh",
+        "Kessel Racing 2026 #57:LM",
+        "ALCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "57_26_kessel_LM.DDS",
+        "127311665e26546efe1d26f757b545cf654b98a87557eee342f8203299d89f58"
+      ],
+      "_region.dds": [
+        "57_26_kessel_LM_region.DDS",
+        "64089f503f46fb981bc838881597f906393fddf134edadd2fae813cb8b086f40"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/57_26_kessel_lm.psd",
+    "sha256": "812c93267fcca3f73e38111dfa5c122a8a2ea4e7251ba8354e2ca55a93755039"
+  },
+  {
+    "car": "Ferrari",
+    "id": "74_26_kessel_lm",
+    "vehicles": [
+      [
+        "74_26_Kess60006998.veh",
+        "Kessel Racing 2026 #74:LM",
+        "AMCBC"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "74_26_Kessel_LM.DDS",
+        "5dc0bd62339d374cd6b72b96d6b5d70e324b4173ff8b2c107e62087b51dfa601"
+      ],
+      "_region.dds": [
+        "74_26_Kessel_LM_region.DDS",
+        "0faef68cd50bcb9ba3d68a4797d619ace1e4ab5ca51510c9d174a2f3a78cac28"
+      ],
+      ".json": [
+        "74_26_Kessel_LM.json",
+        "ae93440cee20882fc2e94bfce3f2e68008a5046c638e8058a0087081edbc124e"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/74_26_kessel_lm.psd",
+    "sha256": "2aa95dcb26f6273c21df1887a1ed00541a2a31a07131bdb648420cbe9491b1f9",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicMedium",
+          "Blue": "vinylWrapMediumStrong",
+          "Green": "vinylHeavyShiny",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        0.0,
+        0.0,
+        1
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Ferrari",
+    "id": "55_26_spiritofrace_elms",
+    "vehicles": [
+      [
+        "55_26_Spir84723860.veh",
+        "Spirit of Race 2026 #55:ELMS",
+        "AECBB"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "55_26_SpiritOfRace_ELMS.DDS",
+        "08e8430b7bd30b18d598891b2a315fdd2ee8941e4b1ee0b4351777b5829f97dc"
+      ],
+      "_region.dds": [
+        "55_26_SpiritOfRace_ELMS_region.DDS",
+        "170c245b73337dccbd0e0099ce358881b1e26639902b871fe316fe70276d1234"
+      ],
+      ".json": [
+        "55_26_SpiritOfRace_ELMS.json",
+        "65480d6ed5328b14a3d0df21054c1f05b08c767edf84f90a5f7baf219e1e0ad5"
+      ]
+    },
+    "archiveSHA256": "3f087f12ae69938a8a0e7968b81c854c4b0fd04c633fb0c3d6d9a871ab980ca3",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Ferrari/55_26_spiritofrace_elms.psd",
+    "sha256": "0132e4bbe2f2908ffb7528fd1627eb0277548898152d111d196102e2245efcc2",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "vinylHeavyMedium",
+          "Black": "carPaintMetallicShinySoft",
+          "Blue": "vinylWrapShiny",
+          "Green": "vinylHeavyStrongMatte",
+          "Red": "carbonFibreShinyStrong",
+          "White": "vinylHeavyMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        0.0,
+        0.196078,
+        0.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "007_25_thor_lm",
+    "vehicles": [
+      [
+        "007_25_THO10AE91D8.veh",
+        "Aston Martin THOR Team 2025 #007:LM",
+        "B7"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "007_25_THOR_LM.DDS",
+        "f66398cd5004cda586afcd71d7c1f5613b788e40716b2d0caeee4d26739a6f6a"
+      ],
+      "_region.dds": [
+        "007_25_THOR_LM_region.DDS",
+        "c9b059fae38eec2d9881d964bec0fc7837dd1ba4e75c8d69da97a13de4bec752"
+      ],
+      ".json": [
+        "007_25_THOR_LM.json",
+        "f22d36bbcd30211042d83aea1376226ffaeb12a224b13b1db195b202da0ffd2e"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/007_25_thor_lm.psd",
+    "sha256": "f1607b209d20d2b9ee4e79c819e6d8e3cfe5e18e693f468451c9784b5059058e",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMatte",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylHeavyStrongMatte"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "009_25_thor_lm",
+    "vehicles": [
+      [
+        "009_25_THO56EF0039.veh",
+        "Aston Martin THOR Team 2025 #009:LM",
+        "B9"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "009_25_THOR_LM.DDS",
+        "5269fc6a39f6ae80205d69ecefb4ad1459b77e62e33da65bc959741ed7da01a5"
+      ],
+      "_region.dds": [
+        "009_25_THOR_LM_region.DDS",
+        "bec7d09e82337c760d87c581daa6e0bdee94feddf61d444b2f4d25603e51b6b7"
+      ],
+      ".json": [
+        "009_25_THOR_LM.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/009_25_thor_lm.psd",
+    "sha256": "77f813dae37839fbafe0cf7f3758f168d48b7afe49c0286912a0760325310ed5",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "007_25_thor_qa",
+    "vehicles": [
+      [
+        "007_25_THOD39E6097.veh",
+        "Aston Martin THOR Team 2025 #007:QA",
+        "A7"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "007_25_THOR_QA.DDS",
+        "5cb1209ff2814f8aff312624ca83c176b1a5dd83220cc4e14dbc173a2ce54969"
+      ],
+      "_region.dds": [
+        "007_25_THOR_QA_region.DDS",
+        "ae606a53c61fbb9f777a539edeedc4b8892ccf38c5f3b4de13c4f1a421a22146"
+      ],
+      ".json": [
+        "007_25_THOR_QA.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/007_25_thor_qa.psd",
+    "sha256": "e4d2bafaf6e59454299ac8943dda3b26c051f65e16b879d4644c0d0701bb6233",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "009_25_thor_qa",
+    "vehicles": [
+      [
+        "009_25_THO91FE16D4.veh",
+        "Aston Martin THOR Team 2025 #009:QA",
+        "A9"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "009_25_THOR_QA.DDS",
+        "53b45923af4be525e4012113ab94bdd71e539df9f6a322cc15a353013be35ae5"
+      ],
+      "_region.dds": [
+        "009_25_THOR_QA_region.DDS",
+        "59286184c9c8da374546702aa5009323893b5cb44cc1db5fe49beeebac580ee2"
+      ],
+      ".json": [
+        "009_25_THOR_QA.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/009_25_thor_qa.psd",
+    "sha256": "66ddf6fe1339cb9e18370e9798a2be68cd5dc8854c69e68b42d6196399d3d72a",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "007_25_thor_wec",
+    "vehicles": [
+      [
+        "007_25_THOEAFB145B.veh",
+        "Aston Martin THOR Team 2025 #007:EC",
+        "A7"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "007_25_THOR_WEC.DDS",
+        "fe8e800803323684e064bcca60b1f01801cdee4a842f0876aee5f154cbf2f13c"
+      ],
+      "_region.dds": [
+        "007_25_THOR_WEC_region.DDS",
+        "32f2955ef4c69123ee90ab12c47246524d55883e3105258e3e780b8e891d5814"
+      ],
+      ".json": [
+        "007_25_THOR_WEC.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/007_25_thor_wec.psd",
+    "sha256": "ee2465fd128769bc134dd70e1cdd1dd507b8015c52ede79f113aac4e371e3425",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "009_25_thor_wec",
+    "vehicles": [
+      [
+        "009_25_THOCF55367F.veh",
+        "Aston Martin THOR Team 2025 #009:EC",
+        "A9"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "009_25_THOR_WEC.DDS",
+        "28101fcf2854cf38b141e03145c898b428b1bb02db1424c9c92bc85e8fd97f86"
+      ],
+      "_region.dds": [
+        "009_25_THOR_WEC_region.DDS",
+        "fa29cabf8635fa2ed1567ceb15eafb61f3633f8c4789ef36c5d381f7d76ac502"
+      ],
+      ".json": [
+        "009_25_THOR_WEC.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/009_25_thor_wec.psd",
+    "sha256": "a32653f7f3f7c9be571853741055d746ce4a7d21fb87be807dc463950a83c4de",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "007_26_thor_lm",
+    "vehicles": [
+      [
+        "007_26_THO73564855.veh",
+        "Aston Martin THOR Team 2026 #007:LM",
+        "C7"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "007_26_THOR_LM.DDS",
+        "0f29264ca959c394497d5b4e92b16d4889b4759af7202bb369cc8edc8c8a4e42"
+      ],
+      "_region.dds": [
+        "007_26_THOR_LM_region.DDS",
+        "66396c8cde0ad6dd2985c4cfe0b03311ffc6c0170aec6c73b91310312a031508"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/007_26_thor_lm.psd",
+    "sha256": "dfe533eb90cd62754ceec689dc0e65d445cdc6ccd0f6a83bcbd4d9a0ccf2120d"
+  },
+  {
+    "car": "Valkyrie",
+    "id": "009_26_thor_lm",
+    "vehicles": [
+      [
+        "009_26_THO96632041.veh",
+        "Aston Martin THOR Team 2026 #009:LM",
+        "C9"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "009_26_THOR_LM.DDS",
+        "c2adf28f0646b27f42dfc5e65d3c65be826c3c675ba8884136a7aa895f5dcad1"
+      ],
+      "_region.dds": [
+        "009_26_THOR_LM_region.DDS",
+        "3bafe30d88d6c0b1c2a670161c16ec0f62de4d023fab42bfef950d205f93b931"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/009_26_thor_lm.psd",
+    "sha256": "8b1420e10eb82552ea7b0ea8b2adbf72c85e549239acf86bcd73f790e41b841e"
+  },
+  {
+    "car": "Valkyrie",
+    "id": "007_26_thor_wec",
+    "vehicles": [
+      [
+        "007_26_THO22699059.veh",
+        "Aston Martin THOR Team 2026 #007:WEC",
+        "A7"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "007_26_THOR_WEC.DDS",
+        "ce821c073dade1a7f7fcfcb7340c1dcb4f1743d89f628d8f45dfab279511660e"
+      ],
+      "_region.dds": [
+        "007_26_THOR_WEC_region.DDS",
+        "39bfdf365eba752d6aba86b6cf9fbb1024cd39a9fcab26f3ad3358fcc3b77e06"
+      ],
+      ".json": [
+        "007_26_THOR_WEC.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/007_26_thor_wec.psd",
+    "sha256": "75603985333a02c122111835a9f37cfdaafaeb9fda0d19a6e0ce4c19068bebb1",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  },
+  {
+    "car": "Valkyrie",
+    "id": "009_26_thor_wec",
+    "vehicles": [
+      [
+        "009_26_THO14274046.veh",
+        "Aston Martin THOR Team 2026 #009:WEC",
+        "A9"
+      ]
+    ],
+    "files": {
+      ".dds": [
+        "009_26_THOR_WEC.DDS",
+        "7acd7767550bac404452efecab6f9857f9c4f61abb73a17e563840fad2153f58"
+      ],
+      "_region.dds": [
+        "009_26_THOR_WEC_region.DDS",
+        "2b54e56e81b8aac20dc4a745cb845ecbc72ae4c539f103db0ccf427a8ec83158"
+      ],
+      ".json": [
+        "009_26_THOR_WEC.json",
+        "af8255d605909892cd99d6de8627e82d1afd58fb8d93490cc9e8b056e30812f1"
+      ]
+    },
+    "archiveSHA256": "1f1f81e479e851d716ad70d3caad2cdeb32e881d26029b4e946fa2b1052d08e2",
+    "size": [
+      4096,
+      4096
+    ],
+    "mode": "RGBA",
+    "alpha": {
+      "Body": [
+        251,
+        255
+      ],
+      "Material map": [
+        251,
+        255
+      ]
+    },
+    "regionSize": [
+      2048,
+      2048
+    ],
+    "path": "Teams/Valkyrie/009_26_thor_wec.psd",
+    "sha256": "fc409e3d6e3d3ff3fc2abba627eb3ecf54d76600b3aac962e56d1ad90cba23ae",
+    "finish": {
+      "meta": {
+        "selectedMaterial": {
+          "Alpha": "basePaintDefault",
+          "Black": "carPaintMetallicFlakesAMValk",
+          "Blue": "vinylHeavyMedium",
+          "Green": "vinylHeavyMedium",
+          "Red": "carbonFibreShinySmooth",
+          "White": "vinylWrapMedium"
+        }
+      },
+      "metallicFlakeColour": [
+        1.0,
+        1.0,
+        1.0,
+        0.0
+      ],
+      "shader": "L2IBLCARBODY"
+    }
+  }
+]

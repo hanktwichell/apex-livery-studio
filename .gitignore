@@ -12,3 +12,5 @@ models/
 *.glb
 *.gltf
 docs/preview/
+
+/LMU-stock-archives/
