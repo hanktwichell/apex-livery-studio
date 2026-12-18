@@ -68,7 +68,48 @@ function Range({ label, value, min, max, step = 1, unit = '', onChange }: { labe
 
 // ---------------------------------------------------------------- template library
 
-const CLASS_LABELS: Record<string, string> = { HYPER: 'Hypercar', LMP2: 'LMP2', LMP3: 'LMP3', GT3: 'LMGT3', GTE: 'GTE' }
+const CLASS_LABELS: Record<string, string> = { HYPER: 'Hypercar', LMP2: 'LMP2', LMP3: 'LMP3', GT3: 'LMGT3', GTE: 'GTE', IC: 'Innovative Car' }
+
+// Car names for LMU's template files, keyed by the file name's car part in lower case.
+const CAR_NAMES: Record<string, string> = {
+  astonmartinvantage: 'Aston Martin Vantage AMR',
+  bmwm4lmgt3: 'BMW M4 LMGT3',
+  corvettez06lmgt3: 'Corvette Z06 LMGT3.R',
+  ferrari296lmgt3: 'Ferrari 296 LMGT3',
+  'ferrari296lmgt3 evo': 'Ferrari 296 LMGT3 Evo',
+  fordmustanglmgt3: 'Ford Mustang LMGT3',
+  'fordmustang evo lmgt3': 'Ford Mustang LMGT3 Evo',
+  lamborghinihuracan: 'Lamborghini Huracán LMGT3 Evo2',
+  lexusrcf: 'Lexus RC F LMGT3',
+  mclaren720evo: 'McLaren 720S LMGT3 Evo',
+  mercedesamg: 'Mercedes-AMG LMGT3',
+  porsche911lmgt3r: 'Porsche 911 GT3 R LMGT3',
+  corvettec8r: 'Corvette C8.R',
+  ferrari488: 'Ferrari 488 GTE Evo',
+  porschersr: 'Porsche 911 RSR-19',
+  alpinea424: 'Alpine A424',
+  astonmartinvalkyrie: 'Aston Martin Valkyrie',
+  bmwmhybrid: 'BMW M Hybrid V8',
+  'bmwmhybrid evo': 'BMW M Hybrid V8 Evo',
+  cadillacvseries: 'Cadillac V-Series.R',
+  'cadillacvseries evo': 'Cadillac V-Series.R Evo',
+  ferrari499p: 'Ferrari 499P',
+  genesisgmr001: 'Genesis GMR-001',
+  glickenhausscg007: 'Glickenhaus SCG 007 LMH',
+  isottafraschinitipo6: 'Isotta Fraschini Tipo 6',
+  lamborghinisc63: 'Lamborghini SC63',
+  peugeot9x8: 'Peugeot 9X8',
+  porsche963: 'Porsche 963',
+  toyotagr010: 'Toyota GR010 Hybrid',
+  toyotatr010: 'Toyota TR010 Hybrid',
+  vanwall680: 'Vanwall Vandervell 680',
+  camarozl1: 'Chevrolet Camaro ZL1',
+  oreca07: 'Oreca 07',
+  'adess ad25': 'ADESS AD25',
+  'duqueine d09': 'Duqueine D09',
+  'ginetta g61evo': 'Ginetta G61-LT-P3 Evo',
+  'ligier jsp325': 'Ligier JS P325'
+}
 
 /** "Template_GT3_AstonMartinVantage_2025_ELMS" -> class GT3, "Aston Martin Vantage", "2025 ELMS". */
 export function prettyTemplate(name: string): { cls: string | null; title: string; tags: string } {
@@ -81,10 +122,12 @@ export function prettyTemplate(name: string): { cls: string | null; title: strin
   if (parts.length > 1 && CLASS_LABELS[parts[0].toUpperCase()]) cls = parts.shift()!.toUpperCase()
   const tags = parts.filter((p) => /^(\d{4}|ELMS|WEC|IMSA)$/i.test(p))
   const rest = parts.filter((p) => !tags.includes(p))
-  const title = rest
-    .join(' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/([a-z])(\d)/g, '$1 $2')
+  const title =
+    CAR_NAMES[rest.join(' ').toLowerCase()] ??
+    rest
+      .join(' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/([a-z])(\d)/g, '$1 $2')
   return { cls, title: title || name, tags: tags.join(' ') }
 }
 
