@@ -1,4 +1,4 @@
-# Apex Livery Studio
+# Liveryhaus
 
 A desktop livery editor for Le Mans Ultimate, with an iRacing side, that also works as a standalone photo editor. It
 is built like Photoshop, with a live 3D view of the car next to the 2D file being edited.
@@ -25,7 +25,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
-  file per variant in Documents/Apex Livery Studio/Logos (`src/main/logoLibrary.ts`), built-in logos in
+  file per variant in Documents/Liveryhaus/Logos (`src/main/logoLibrary.ts`), built-in logos in
   `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
   to a company (library swatch groups with `company`) next to the company's built-in brand colors.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
@@ -33,7 +33,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
 - Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
   (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
-  Documents/Apex Livery Studio/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
+  Documents/Liveryhaus/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
   download ACC templates or models: Kunos has not published them for reuse and the ACC EULA bars extracting them.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.

@@ -13,7 +13,7 @@ test('every ACC car has its own number', () => {
 
 test('a path in the ACC library tells its car', () => {
   const car = ACC_CARS.find((c) => c.modelType === 34)!
-  const p = join('Documents', 'Apex Livery Studio', 'ACC', accFolderName(car), 'model', 'car.glb')
+  const p = join('Documents', 'Liveryhaus', 'ACC', accFolderName(car), 'model', 'car.glb')
   assert.equal(accCarForPath(p)?.modelType, 34)
   assert.equal(accCarForPath(join('Documents', 'other', 'car.glb')), undefined)
 })

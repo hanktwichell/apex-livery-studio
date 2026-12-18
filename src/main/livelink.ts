@@ -43,7 +43,7 @@ export class LiveLinkServer {
         this.clientNames.delete(ws)
         this.emit()
       })
-      ws.send(JSON.stringify({ type: 'welcome', app: 'Apex Livery Studio' }))
+      ws.send(JSON.stringify({ type: 'welcome', app: 'Liveryhaus' }))
     })
   }
 

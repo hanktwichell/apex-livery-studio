@@ -273,7 +273,7 @@ function buildMenu(): void {
     {
       label: 'Help',
       submenu: [
-        item('About Apex Livery Studio', 'about'),
+        item('About Liveryhaus', 'about'),
         { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
         {
           label: 'Check for Updates Automatically',
@@ -283,7 +283,7 @@ function buildMenu(): void {
         },
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
+          click: () => shell.openExternal('https://github.com/hanktwichell/liveryhaus')
         }
       ]
     }
@@ -299,7 +299,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     backgroundColor: '#16181c',
-    title: 'Apex Livery Studio',
+    title: 'Liveryhaus',
     icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -845,7 +845,7 @@ function registerIpc(): void {
     const src = app.isPackaged
       ? join(process.resourcesPath, 'photoshop-plugin')
       : join(__dirname, '../../resources/photoshop-plugin')
-    const dest = join(app.getPath('documents'), 'Apex Livery Studio', 'Photoshop Plugin')
+    const dest = join(app.getPath('documents'), 'Liveryhaus', 'Photoshop Plugin')
     await fsp.mkdir(dest, { recursive: true })
     await copyDir(src, dest)
     shell.openPath(dest)
@@ -872,12 +872,12 @@ let linkCallId = 0
 /** Asks the app window to run a link tool and waits for the answer. */
 function runLinkTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
   const win = mainWindow
-  if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Apex Livery Studio window is closed.' }], isError: true })
+  if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Liveryhaus window is closed.' }], isError: true })
   const id = ++linkCallId
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       linkCalls.delete(id)
-      resolve({ content: [{ type: 'text', text: 'Apex Livery Studio took too long to answer.' }], isError: true })
+      resolve({ content: [{ type: 'text', text: 'Liveryhaus took too long to answer.' }], isError: true })
     }, 180_000)
     linkCalls.set(id, { resolve, timer })
     win.webContents.send('link:call', id, name, args)

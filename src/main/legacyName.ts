@@ -1,15 +1,15 @@
-// The app was called "LMU Paint Booth", then briefly "Apex Studio" (beta 74), before it became
-// Apex Livery Studio. Electron names the
+// The app was called "LMU Paint Booth", then briefly "Apex Studio" (beta 74), then
+// "Apex Livery Studio", before it became Liveryhaus. Electron names the
 // settings folder after the product, and the app keeps its library under Documents, so
 // both folders moved with the rename. This carries a user's settings, template library,
 // downloaded LMU templates and Photoshop plugin over from the old folders the first time
-// Apex Livery Studio starts. Anything already in the new folder is left alone.
+// Liveryhaus starts. Anything already in the new folder is left alone.
 import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
 // Newest first, so the most recent settings win when both old folders exist.
-const LEGACY_NAMES = ['Apex Studio', 'LMU Paint Booth']
+const LEGACY_NAMES = ['Apex Livery Studio', 'Apex Studio', 'LMU Paint Booth']
 
 function moveContents(from: string, to: string): boolean {
   if (from === to || !existsSync(from)) return false

@@ -19,7 +19,7 @@ export interface McpToolResult {
   isError?: boolean
 }
 
-const SERVER_NAME = 'apex-livery-studio'
+const SERVER_NAME = 'liveryhaus'
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 let server: Server | null = null
@@ -34,7 +34,7 @@ function tools(planFormat: string): unknown[] {
     {
       name: 'get_canvas',
       description:
-        'Describes the file open in Apex Livery Studio: size, template, game, the car parts with their boxes on the flat template (when a 3D model is loaded), number and sponsor zones, the top-level layers and the fonts. Call this before add_layers.',
+        'Describes the file open in Liveryhaus: size, template, game, the car parts with their boxes on the flat template (when a 3D model is loaded), number and sponsor zones, the top-level layers and the fonts. Call this before add_layers.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false }
     },
     {
@@ -95,12 +95,12 @@ export function resetMcpToken(): void {
   writeFileSync(join(folder, 'token'), token, { mode: 0o600 })
 }
 
-const BRIDGE = `// Apex Livery Studio: Claude link bridge. Started by an MCP client (such as Claude Desktop);
+const BRIDGE = `// Liveryhaus: Claude link bridge. Started by an MCP client (such as Claude Desktop);
 // passes its messages to the app's link on 127.0.0.1. Written by the app; safe to delete.
 const http = require('http')
 const readline = require('readline')
-const port = Number(process.env.APEX_LINK_PORT || 39798)
-const token = process.env.APEX_LINK_TOKEN || ''
+const port = Number(process.env.LIVERYHAUS_LINK_PORT || 39798)
+const token = process.env.LIVERYHAUS_LINK_TOKEN || ''
 const out = (msg) => process.stdout.write(JSON.stringify(msg) + '\\n')
 let queue = Promise.resolve()
 function send(line) {
@@ -113,13 +113,13 @@ function send(line) {
       res.setEncoding('utf8')
       res.on('data', (c) => (body += c))
       res.on('end', () => {
-        if (res.statusCode === 401) return fail('Apex Livery Studio refused the link token. Copy the setup again from the app (Settings, Livery Assistant).')
-        if (body.trim()) { try { out(JSON.parse(body)) } catch (e) { fail('Unreadable answer from Apex Livery Studio.') } }
+        if (res.statusCode === 401) return fail('Liveryhaus refused the link token. Copy the setup again from the app (Settings, Livery Assistant).')
+        if (body.trim()) { try { out(JSON.parse(body)) } catch (e) { fail('Unreadable answer from Liveryhaus.') } }
         resolve()
       })
     })
-    req.on('error', () => fail('Apex Livery Studio is not running, or its Claude link is off. Open the app and turn the link on in Settings > Livery Assistant.'))
-    req.setTimeout(300000, () => { req.destroy(); fail('Apex Livery Studio took too long to answer.') })
+    req.on('error', () => fail('Liveryhaus is not running, or its Claude link is off. Open the app and turn the link on in Settings > Livery Assistant.'))
+    req.setTimeout(300000, () => { req.destroy(); fail('Liveryhaus took too long to answer.') })
     req.end(line)
   })
 }
@@ -127,7 +127,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => { if (li
 `
 
 function bridgePath(): string {
-  const p = join(folder, 'apex-livery-bridge.cjs')
+  const p = join(folder, 'liveryhaus-bridge.cjs')
   try {
     if (readFileSync(p, 'utf8') === BRIDGE) return p
   } catch {
@@ -191,9 +191,9 @@ async function handleRpc(msg: RpcMessage, run: ToolRunner, planFormat: () => Pro
       return ok({
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: SERVER_NAME, title: 'Apex Livery Studio', version: appVersion },
+        serverInfo: { name: SERVER_NAME, title: 'Liveryhaus', version: appVersion },
         instructions:
-          'Apex Livery Studio is a livery editor for Le Mans Ultimate and iRacing. Call get_canvas first, then add_layers with a plan, then view_livery to check the result. Everything you add is a normal layer the user can edit or undo.'
+          'Liveryhaus is a livery editor for Le Mans Ultimate and iRacing. Call get_canvas first, then add_layers with a plan, then view_livery to check the result. Everything you add is a normal layer the user can edit or undo.'
       })
     }
     case 'ping':
@@ -269,7 +269,7 @@ export function mcpLinkInfo(userData: string, port: number, enabled: boolean, ex
       [SERVER_NAME]: {
         command: execPath,
         args: [bridge],
-        env: { ELECTRON_RUN_AS_NODE: '1', APEX_LINK_PORT: String(port), APEX_LINK_TOKEN: token }
+        env: { ELECTRON_RUN_AS_NODE: '1', LIVERYHAUS_LINK_PORT: String(port), LIVERYHAUS_LINK_TOKEN: token }
       }
     }
   }
@@ -286,6 +286,6 @@ export function mcpLinkInfo(userData: string, port: number, enabled: boolean, ex
     claudeCodeCommand: `claude mcp add --scope user --transport http ${SERVER_NAME} ${url} --header ${q(`Authorization: Bearer ${token}`)}`,
     genericHttpConfig: JSON.stringify({ mcpServers: { [SERVER_NAME]: { type: 'http', url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2),
     stdioCommand: `${q(execPath)} ${q(bridge)}`,
-    stdioEnv: `ELECTRON_RUN_AS_NODE=1 APEX_LINK_PORT=${port} APEX_LINK_TOKEN=${token}`
+    stdioEnv: `ELECTRON_RUN_AS_NODE=1 LIVERYHAUS_LINK_PORT=${port} LIVERYHAUS_LINK_TOKEN=${token}`
   }
 }

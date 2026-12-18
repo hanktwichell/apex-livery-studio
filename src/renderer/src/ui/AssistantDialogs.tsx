@@ -361,41 +361,41 @@ export function AssistantLinkDialog() {
       </div>
       {info && tab === 'desktop' && (
         <>
-          {info.portable && <p className="small">This is the portable version, which moves each time it starts. Install Apex Livery Studio to use the link with Claude Desktop, or use Claude Code.</p>}
+          {info.portable && <p className="small">This is the portable version, which moves each time it starts. Install Liveryhaus to use the link with Claude Desktop, or use Claude Code.</p>}
           <ol>
-            <li>Keep Apex Livery Studio open with the link on.</li>
+            <li>Keep Liveryhaus open with the link on.</li>
             <li>
               In Claude Desktop, open Settings, then Developer, and click Edit Config. That opens <code>{configPath}</code>.
             </li>
             <li>
-              Copy the text below into that file. If the file already has an <code>mcpServers</code> section, add only the <code>apex-livery-studio</code> entry inside it.
+              Copy the text below into that file. If the file already has an <code>mcpServers</code> section, add only the <code>liveryhaus</code> entry inside it.
             </li>
           </ol>
           <CopyBox value={info.claudeDesktopConfig} rows={12} />
           <ol start={4}>
             <li>Save the file, then quit Claude Desktop completely ({mac ? 'Claude menu, Quit' : 'right-click the tray icon, Quit'}) and open it again.</li>
             <li>
-              In a new chat, check that <b>apex-livery-studio</b> shows in the tools menu (the search and tools button below the message box).
+              In a new chat, check that <b>liveryhaus</b> shows in the tools menu (the search and tools button below the message box).
             </li>
-            <li>Ask for a livery, for example: "Make a red livery with a white side stripe and number 27 on the doors in Apex Livery Studio."</li>
+            <li>Ask for a livery, for example: "Make a red livery with a white side stripe and number 27 on the doors in Liveryhaus."</li>
           </ol>
         </>
       )}
       {info && tab === 'code' && (
         <>
           <ol>
-            <li>Keep Apex Livery Studio open with the link on.</li>
+            <li>Keep Liveryhaus open with the link on.</li>
             <li>Run this in a terminal (it adds the link for all your projects):</li>
           </ol>
           <CopyBox value={info.claudeCodeCommand} rows={2} />
           <ol start={3}>
             <li>
-              Start <code>claude</code> and type <code>/mcp</code> to check that apex-livery-studio is connected.
+              Start <code>claude</code> and type <code>/mcp</code> to check that liveryhaus is connected.
             </li>
-            <li>Ask for a livery, for example: "Use apex-livery-studio to make a Gulf style livery on the open car."</li>
+            <li>Ask for a livery, for example: "Use liveryhaus to make a Gulf style livery on the open car."</li>
           </ol>
           <p className="small muted">
-            To remove it later: <code>claude mcp remove apex-livery-studio</code>
+            To remove it later: <code>claude mcp remove liveryhaus</code>
           </p>
         </>
       )}

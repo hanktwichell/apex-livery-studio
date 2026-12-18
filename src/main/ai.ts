@@ -96,7 +96,7 @@ function headers(t: Target): Record<string, string> {
   const h: Record<string, string> = { 'content-type': 'application/json' }
   if (t.key) h.authorization = `Bearer ${t.key}`
   if (t.id === 'openrouter') {
-    h['x-title'] = 'Apex Livery Studio'
+    h['x-title'] = 'Liveryhaus'
   }
   return h
 }
