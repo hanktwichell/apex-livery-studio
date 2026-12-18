@@ -17,10 +17,10 @@ import { useEditor } from './useEditor'
 type Target = 'lmu' | 'iracing' | 'acc' | 'png'
 
 const TARGETS: { id: Target; label: string; hint: string }[] = [
-  { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car, named from the file column (or the design name and number).' },
-  { id: 'iracing', label: 'iRacing', hint: "Paint and spec map per car, named from the id column (each driver's customer ID)." },
-  { id: 'acc', label: 'ACC', hint: 'A folder per car with its decals.png, for Customs\\Liveries.' },
-  { id: 'png', label: 'PNG files', hint: 'The flat livery of each car, for previews or other games.' }
+  { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car, named from the file column.' },
+  { id: 'iracing', label: 'iRacing', hint: 'Paint and spec map per car, named from the id column.' },
+  { id: 'acc', label: 'ACC', hint: 'A folder per car with its decals.png.' },
+  { id: 'png', label: 'PNG files', hint: 'One PNG per car.' }
 ]
 
 const NAME_DEFAULTS: TeamTextOptions = { names: true, banner: true, font: 'Saira Condensed Black', color: '#ffffff', board: '#111111', wrap: true }
@@ -217,7 +217,7 @@ export function TeamSetDialog() {
       }
     >
       <p className="muted small" style={{ marginTop: 0 }}>
-        One design, every car of the team. Each row of the table is a car. A text layer with <code>{'{number}'}</code>, <code>{'{driver 1}'}</code> or any other <code>{'{field}'}</code> in it gets the row's value, and the accent column swaps one of the design's colors for the car's own. Click a row to see that car in 2D and 3D.
+        One row per car. Text with <code>{'{number}'}</code>, <code>{'{driver 1}'}</code> or any <code>{'{field}'}</code> gets the row's value. Click a row to see that car.
       </p>
 
       <div className="row small">
@@ -235,7 +235,7 @@ export function TeamSetDialog() {
               </span>
             </>
           ) : (
-            <span className="muted">No fields yet. Add race numbers and names below, or type a field into any text layer.</span>
+            <span className="muted">No fields yet.</span>
           )}
         </span>
       </div>
@@ -247,7 +247,7 @@ export function TeamSetDialog() {
         <button disabled={!has3D || (!names.names && !names.banner)} title={has3D ? "The drivers' names on each side and the team's name on the windshield banner, from the table" : 'Load the car model first'} onClick={() => void addNames()}>
           Add Driver Names
         </button>
-        {!has3D && <span className="muted small">Load the car model to place these on it.</span>}
+        {!has3D && <span className="muted small">Needs the car model.</span>}
       </div>
       {has3D && (
         <div className="row small">
@@ -291,7 +291,7 @@ export function TeamSetDialog() {
             <span className="swatch" style={{ background: accent }} />
           </span>
         )}
-        {accent && <span className="muted">Each car's accent column replaces this color.</span>}
+        {accent && <span className="muted">Replaced by each car's accent.</span>}
       </div>
 
       <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -299,7 +299,7 @@ export function TeamSetDialog() {
         <div className="grow">
           <textarea className="roster-text" rows={5} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
           <div className="row small" style={{ margin: '4px 0 0' }}>
-            <span className="muted grow">Paste from a spreadsheet, or type with tabs between the columns.</span>
+            <span className="muted grow">Paste from a spreadsheet.</span>
             <button onClick={() => void openTable()}>Open CSV...</button>
             {fields.length > 0 && (
               <button
@@ -448,7 +448,7 @@ export function TeamSetDialog() {
         <span className="lbl">Share</span>
         <label>
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
-          A share package (.zip) for each car, with install steps{has3D ? ' and pictures' : ''}
+          A share package (.zip) for each car
         </label>
       </div>
       {share && (
@@ -469,7 +469,7 @@ export function TeamSetDialog() {
           </div>
           <div className="row">
             <span className="lbl">Designer</span>
-            <input className="grow" type="text" value={designer} onChange={(e) => setDesigner(e.target.value)} placeholder="Your name, for the install notes" />
+            <input className="grow" type="text" value={designer} onChange={(e) => setDesigner(e.target.value)} placeholder="Your name" />
           </div>
         </>
       )}
@@ -477,7 +477,7 @@ export function TeamSetDialog() {
         <span className="lbl">Fleet sheet</span>
         <label style={{ opacity: has3D ? 1 : 0.5 }}>
           <input type="checkbox" disabled={!has3D} checked={sheet && has3D} onChange={(e) => setSheet(e.target.checked)} />
-          Also save one image of every car from the 3/4 front
+          One image of every car
         </label>
         {!has3D && <span className="muted small">(open the 3D view)</span>}
       </div>
