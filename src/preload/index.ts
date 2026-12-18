@@ -1,7 +1,12 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type {
+  AiChatRequest,
+  AiChatResult,
+  AiKeyStatus,
+  AiProviderId,
   AppSettings,
   FileFilter,
+  McpLinkInfo,
   LiveLinkFrameHeader,
   LiveLinkStatus,
   LmuExportRequest,
@@ -22,6 +27,19 @@ function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () 
 const api = {
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),
+  /** Livery Assistant: which providers have a key (never the key), storing one, and a request. */
+  aiKeyStatus: (): Promise<AiKeyStatus> => ipcRenderer.invoke('ai:keyStatus'),
+  aiSetKey: (id: AiProviderId, key: string): Promise<AiKeyStatus> => ipcRenderer.invoke('ai:setKey', id, key),
+  aiChat: (req: AiChatRequest): Promise<AiChatResult> => ipcRenderer.invoke('ai:chat', req),
+  aiModels: (o: { provider: AiProviderId; baseUrl?: string; key?: string }): Promise<AiChatResult & { models?: string[] }> =>
+    ipcRenderer.invoke('ai:models', o),
+  /** Claude link: setup details, a new token, and tool calls from MCP clients. */
+  linkInfo: (): Promise<McpLinkInfo> => ipcRenderer.invoke('link:info'),
+  linkResetToken: (): Promise<McpLinkInfo> => ipcRenderer.invoke('link:resetToken'),
+  linkResult: (id: number, result: unknown): void => ipcRenderer.send('link:result', id, result),
+  onLinkCall: (cb: (id: number, name: string, args: Record<string, unknown>) => void) =>
+    on<[number, string, Record<string, unknown>]>('link:call', cb),
+  onLinkStatus: (cb: (info: McpLinkInfo) => void) => on<[McpLinkInfo]>('link:status', cb),
   openFile: (kind: string, defaultPath?: string): Promise<OpenFileResult | null> =>
     ipcRenderer.invoke('dialog:open', kind, defaultPath),
   pickPath: (kind: string, defaultPath?: string): Promise<string | null> =>

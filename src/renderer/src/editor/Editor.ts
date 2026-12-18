@@ -29,6 +29,7 @@ import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
+import { runLinkTool } from './aiLivery'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { sourceFromFile } from '../io/sourceFile'
@@ -110,6 +111,8 @@ export type DialogId =
   | 'update-template'
   | 'prompt'
   | 'brand-colors'
+  | 'livery-assistant'
+  | 'assistant-link'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
@@ -400,6 +403,11 @@ export class Editor {
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
     window.api.onOpenPath((p) => void this.openPath(p))
     window.api.onLiveLinkFrame((h, px) => this.onLiveFrame(h, px))
+    window.api.onLinkCall((id, name, args) => {
+      void runLinkTool(this, name, args)
+        .catch((e) => ({ content: [{ type: 'text' as const, text: String((e as Error)?.message ?? e) }], isError: true }))
+        .then((r) => window.api.linkResult(id, r))
+    })
     window.api.onLiveLinkStatus((s) => {
       this.liveStatus = s
       this.emit()
@@ -998,6 +1006,44 @@ export class Editor {
     let n = 0
     if (this.doc) for (const { layer } of this.doc.walk()) if (layer.kind === 'pixel') n++
     return n
+  }
+
+  /** Adds layers (bottom first) in a new group above the active layer, as one undo step. */
+  addLayerGroup(name: string, layers: Layer[]): GroupLayer | null {
+    const doc = this.doc
+    if (!doc || !layers.length) return null
+    const g = makeGroup(name, layers)
+    // Above the active layer, unless that is in the template's own parts (stickers, carbon,
+    // region map, guides): then above the topmost paint layer at the top level, so the
+    // template's parts stay on top of the design.
+    const fixed = (l: Layer): boolean => !!l.role || this.isTemplatePart(l)
+    let top: Layer | null = this.activeLayer
+    while (top && doc.parentOf(top) && doc.parentOf(top) !== doc.root) top = doc.parentOf(top)!
+    this.structural(name, () => {
+      const ref = this.insertionPoint()
+      if (ref && top && !fixed(top)) {
+        if (ref.kind === 'group' && !ref.open) {
+          const parent = doc.parentOf(ref) ?? doc.root
+          parent.children.splice(parent.children.indexOf(ref) + 1, 0, g)
+        } else doc.insertAbove(g, ref)
+      } else {
+        const list = doc.root.children
+        let i = -1
+        for (let k = list.length - 1; k >= 0; k--)
+          if (!fixed(list[k])) {
+            i = k
+            break
+          }
+        if (i < 0) i = list.findIndex(fixed) - 1
+        list.splice(Math.max(0, i + 1), 0, g)
+      }
+      this.activeId = g.id
+      this.editMask = false
+    })
+    for (const l of layers) doc.changed('pixels', l)
+    doc.changed('structure', g)
+    this.emit()
+    return g
   }
 
   newGroup(): void {
@@ -5445,6 +5491,9 @@ export class Editor {
         return this.setView('front34')
       case 'settings':
         this.dialog = 'settings'
+        return this.emit()
+      case 'livery-assistant':
+        this.dialog = 'livery-assistant'
         return this.emit()
       case 'about':
         this.dialog = 'about'

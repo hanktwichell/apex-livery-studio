@@ -67,6 +67,149 @@ export interface AppSettings {
   showZones?: boolean
   /** Swatch groups shown in every file. */
   swatchLibrary?: SwatchGroupData[]
+  /** The Livery Assistant (text to layers with an AI model). Off by default; off means no network use. */
+  aiEnabled?: boolean
+  aiProvider?: AiProviderId
+  /** Model per provider, when the user picked another than the default. */
+  aiModels?: Partial<Record<AiProviderId, string>>
+  /** Server address per provider, when the user changed it (local servers, the custom service). */
+  aiBaseUrls?: Partial<Record<AiProviderId, string>>
+  /** The Claude link: a local MCP server for Claude Desktop, Claude Code and other MCP clients. Off by default. */
+  aiLinkEnabled?: boolean
+  aiLinkPort?: number
+}
+
+export interface McpLinkInfo {
+  enabled: boolean
+  listening: boolean
+  error: string | null
+  port: number
+  url: string
+  token: string
+  /** The Windows portable build, whose program path changes each run. */
+  portable: boolean
+  claudeDesktopConfig: string
+  claudeCodeCommand: string
+  genericHttpConfig: string
+  stdioCommand: string
+  stdioEnv: string
+}
+
+export type AiProviderId = 'ollama' | 'lmstudio' | 'gemini' | 'groq' | 'openrouter' | 'openai' | 'anthropic' | 'custom'
+
+export interface AiProviderInfo {
+  id: AiProviderId
+  label: string
+  /** Where it runs and what it costs, shown in Settings. */
+  note: string
+  baseUrl: string
+  model: string
+  needsKey: boolean
+  /** Asks for JSON output (OpenAI's response_format). */
+  jsonMode: boolean
+  /** Where the user gets a key or the program. */
+  link: string
+}
+
+/** The services the Livery Assistant can use. All but Anthropic speak OpenAI's chat API. */
+export const AI_PROVIDERS: AiProviderInfo[] = [
+  {
+    id: 'ollama',
+    label: 'Ollama (on this computer)',
+    note: 'Free. Runs on this computer, so nothing leaves it and it works offline. Needs Ollama installed and a model pulled; 16 GB of memory or more works best.',
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'qwen3:8b',
+    needsKey: false,
+    jsonMode: true,
+    link: 'https://ollama.com/download'
+  },
+  {
+    id: 'lmstudio',
+    label: 'LM Studio (on this computer)',
+    note: 'Free. Runs on this computer. Start the local server in LM Studio and load a model.',
+    baseUrl: 'http://localhost:1234/v1',
+    model: '',
+    needsKey: false,
+    jsonMode: false,
+    link: 'https://lmstudio.ai'
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    note: 'Free tier with a daily limit, no card needed. Google may use free-tier requests to improve its models.',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: 'gemini-2.5-flash',
+    needsKey: true,
+    jsonMode: true,
+    link: 'https://aistudio.google.com/apikey'
+  },
+  {
+    id: 'groq',
+    label: 'Groq',
+    note: 'Free tier with a daily limit, no card needed. Open models, fast answers.',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
+    needsKey: true,
+    jsonMode: true,
+    link: 'https://console.groq.com/keys'
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    note: 'One key for many models. Models ending in :free cost nothing, with a daily limit.',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'meta-llama/llama-3.3-70b-instruct:free',
+    needsKey: true,
+    jsonMode: false,
+    link: 'https://openrouter.ai/keys'
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    note: 'Paid, billed by OpenAI to your account.',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4.1-mini',
+    needsKey: true,
+    jsonMode: true,
+    link: 'https://platform.openai.com/api-keys'
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic Claude',
+    note: 'Paid, billed by Anthropic to your account.',
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: 'claude-sonnet-5-5',
+    needsKey: true,
+    jsonMode: false,
+    link: 'https://console.anthropic.com/settings/keys'
+  },
+  {
+    id: 'custom',
+    label: 'Other (OpenAI-compatible)',
+    note: 'Any service with an OpenAI-compatible chat API: give its address, your key and a model.',
+    baseUrl: '',
+    model: '',
+    needsKey: false,
+    jsonMode: false,
+    link: ''
+  }
+]
+
+export function aiProvider(id: AiProviderId | undefined): AiProviderInfo {
+  return AI_PROVIDERS.find((p) => p.id === id) ?? AI_PROVIDERS[0]
+}
+
+export interface AiChatRequest {
+  system: string
+  user: string
+}
+
+export type AiChatResult = { ok: true; text: string; model?: string } | { ok: false; error: string }
+
+export interface AiKeyStatus {
+  has: Partial<Record<AiProviderId, boolean>>
+  /** Keys are encrypted with the system keychain. */
+  encrypted: boolean
 }
 
 export interface SwatchGroupData {
@@ -297,6 +440,7 @@ export type MenuCommand =
   | 'toggle-grid'
   | 'toggle-zones'
   | 'fill-number-zones'
+  | 'livery-assistant'
   | 'toggle-snap'
   | 'grid-settings'
   | 'view-flip'

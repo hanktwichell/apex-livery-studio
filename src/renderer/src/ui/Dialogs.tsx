@@ -4,6 +4,8 @@ import { joinPath, type ImageFormat } from '../io/files'
 import { useEditor } from './useEditor'
 import { ExportChecks, ExtraDialogs, TemplateGallery } from './DialogsExtra'
 import { ImageDialogs } from './DialogsImage'
+import { AssistantLinkDialog, AssistantSettings, LiveryAssistantDialog } from './AssistantDialogs'
+import type { AppSettings } from '../../../shared/ipc'
 import type { Game } from '../../../shared/ipc'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
@@ -340,8 +342,10 @@ function SettingsDialog() {
   const [irPaint, setIrPaint] = useState(a?.iracingPaintFolder ?? '')
   const [irTemplates, setIrTemplates] = useState(a?.iracingTemplatesFolder ?? '')
   const [defaultGame, setDefaultGame] = useState<Game>(a?.defaultGame ?? 'lmu')
+  const [assistant, setAssistant] = useState<Partial<AppSettings>>({})
   const save = async (): Promise<void> => {
     await editor.saveAppSettings({
+      ...assistant,
       iracingCustomerId: custId.trim(),
       iracingTeamId: teamId.trim(),
       iracingPaintFolder: irPaint || null,
@@ -476,6 +480,7 @@ function SettingsDialog() {
         <input type="number" min={1024} max={65535} value={port} onChange={(e) => setPort(+e.target.value)} style={{ width: 90 }} />
         <span className="muted small">Takes effect after a restart.</span>
       </div>
+      <AssistantSettings onChange={(patch) => setAssistant(patch)} />
     </Modal>
   )
 }
@@ -562,6 +567,10 @@ export function Dialogs() {
       return <SettingsDialog />
     case 'about':
       return <AboutDialog />
+    case 'livery-assistant':
+      return <LiveryAssistantDialog />
+    case 'assistant-link':
+      return <AssistantLinkDialog />
     case 'livelink':
       return <LiveLinkDialog />
     default:
