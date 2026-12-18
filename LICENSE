@@ -16,14 +16,15 @@ property of Hank Twichell. It is not open source.
      of it, in source or compiled form;
    - use the Software or any part of it in another product or service;
    - remove or alter any copyright, trademark or license notice in the Software;
-   - use the Software to decrypt, extract, share or distribute 3D car models or other
-     protected game files. Liveryhaus does not condone the decryption or sharing of
-     proprietary 3D car files: use only files you are entitled to use;
    - get around, share, or generate license keys, or any other access control in the
      Software.
 
    Forking this repository on GitHub, as GitHub's Terms of Service allow, does not grant
    any of these rights.
+
+   You may never use the Software to decrypt, extract, share or distribute 3D car models
+   or other protected game files. Liveryhaus does not condone the decryption or sharing
+   of proprietary 3D car files: use only files you are entitled to use.
 
 3. License keys
    Some features or versions of the Software may need a license key. Each key:
