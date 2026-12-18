@@ -1,0 +1,1253 @@
+[
+ {
+  "brand": "Infiniti",
+  "source": "https://infiniti.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#231F20"
+   }
+  ]
+ },
+ {
+  "brand": "Kamaz",
+  "source": "https://kamaz.ru",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#003055"
+   }
+  ]
+ },
+ {
+  "brand": "Oreca",
+  "source": "https://oreca.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0B233E"
+   },
+   {
+    "hex": "#FA8000"
+   }
+  ]
+ },
+ {
+  "brand": "Polestar",
+  "source": "https://polestar.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#10171F"
+   }
+  ]
+ },
+ {
+  "brand": "Prodrive",
+  "source": "https://prodrive.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Yamaha Motor",
+  "source": "https://global.yamaha-motor.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   }
+  ]
+ },
+ {
+  "brand": "ExxonMobil",
+  "source": "https://corporate.exxonmobil.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#EC1E30"
+   }
+  ]
+ },
+ {
+  "brand": "Motul",
+  "source": "https://motul.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#ED1D25"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Bridgestone",
+  "source": "https://bridgestone.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FF0000"
+   }
+  ]
+ },
+ {
+  "brand": "3M",
+  "source": "https://3m.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   }
+  ]
+ },
+ {
+  "brand": "Caterpillar",
+  "source": "https://caterpillar.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FEC823"
+   }
+  ]
+ },
+ {
+  "brand": "Craftsman",
+  "source": "https://craftsman.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#DC0B1C"
+   }
+  ]
+ },
+ {
+  "brand": "Adidas",
+  "source": "https://adidas-group.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Puma",
+  "source": "https://eu.puma.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#131313"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "The North Face",
+  "source": "https://thenorthface.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Under Armour",
+  "source": "https://underarmour.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "ASUS ROG",
+  "source": "https://rog.asus.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#EA0A2A"
+   }
+  ]
+ },
+ {
+  "brand": "Corsair",
+  "source": "https://corsair.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#010101"
+   }
+  ]
+ },
+ {
+  "brand": "Razer",
+  "source": "https://razer.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#00D600"
+   }
+  ]
+ },
+ {
+  "brand": "Twitch",
+  "source": "https://twitch.tv",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#9146FF"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Carlsberg",
+  "source": "https://carlsberggroup.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#123C32"
+   }
+  ]
+ },
+ {
+  "brand": "DoorDash",
+  "source": "https://doordash.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF3008"
+   }
+  ]
+ },
+ {
+  "brand": "General Mills",
+  "source": "https://generalmills.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#13386B"
+   },
+   {
+    "hex": "#E32726"
+   }
+  ]
+ },
+ {
+  "brand": "Heinz",
+  "source": "https://heinz.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#C92E31"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Instacart",
+  "source": "https://instacart.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0AAD0A"
+   },
+   {
+    "hex": "#FF7009"
+   }
+  ]
+ },
+ {
+  "brand": "Casio",
+  "source": "https://world.casio.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0A3282"
+   }
+  ]
+ },
+ {
+  "brand": "El Corte Inglés",
+  "source": "https://elcorteingles.es",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#008F32"
+   }
+  ]
+ },
+ {
+  "brand": "Target",
+  "source": "https://target.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#CC0000"
+   }
+  ]
+ },
+ {
+  "brand": "Airbnb",
+  "source": "https://airbnb.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF385C"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Cathay Pacific",
+  "source": "https://cathaypacific.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#026564"
+   }
+  ]
+ },
+ {
+  "brand": "KLM",
+  "source": "https://klm.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#00A1DE"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Lufthansa",
+  "source": "https://lufthansa.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000036"
+   }
+  ]
+ },
+ {
+  "brand": "Turkish Airlines",
+  "source": "https://turkishairlines.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#C80B0F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Akamai",
+  "source": "https://akamai.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0097D7"
+   }
+  ]
+ },
+ {
+  "brand": "AMD",
+  "source": "https://amd.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Cisco",
+  "source": "https://cisco.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00BCEB"
+   }
+  ]
+ },
+ {
+  "brand": "ElevenLabs",
+  "source": "https://elevenlabs.io",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Ericsson",
+  "source": "https://ericsson.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#010101"
+   }
+  ]
+ },
+ {
+  "brand": "Groq",
+  "source": "https://groq.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#F43E01"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "HubSpot",
+  "source": "https://hubspot.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF4800"
+   },
+   {
+    "hex": "#F8F5EE"
+   }
+  ]
+ },
+ {
+  "brand": "Lenovo",
+  "source": "https://lenovo.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#E31D1A"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "NetApp",
+  "source": "https://netapp.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Norton",
+  "source": "https://norton.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFE01A"
+   },
+   {
+    "hex": "#242424"
+   }
+  ]
+ },
+ {
+  "brand": "Palantir",
+  "source": "https://palantir.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#101820"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Panasonic",
+  "source": "https://holdings.panasonic",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#F2F2F2"
+   },
+   {
+    "hex": "#0041C0"
+   }
+  ]
+ },
+ {
+  "brand": "Qualcomm",
+  "source": "https://qualcomm.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#3153DC"
+   }
+  ]
+ },
+ {
+  "brand": "Trimble",
+  "source": "https://trimble.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0063A3"
+   }
+  ]
+ },
+ {
+  "brand": "Wipro",
+  "source": "https://wipro.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#341A54"
+   }
+  ]
+ },
+ {
+  "brand": "Workday",
+  "source": "https://workday.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0057AE"
+   },
+   {
+    "hex": "#FC5B05"
+   }
+  ]
+ },
+ {
+  "brand": "Xiaomi",
+  "source": "https://mi.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#EC6617"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Allianz",
+  "source": "https://allianz.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#003781"
+   }
+  ]
+ },
+ {
+  "brand": "Aviva",
+  "source": "https://aviva.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FDD900"
+   },
+   {
+    "hex": "#191D64"
+   }
+  ]
+ },
+ {
+  "brand": "Bank of America",
+  "source": "https://bankofamerica.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#E31837"
+   },
+   {
+    "hex": "#012169"
+   }
+  ]
+ },
+ {
+  "brand": "Barclays",
+  "source": "https://home.barclays",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#00AEEF"
+   }
+  ]
+ },
+ {
+  "brand": "Capital One",
+  "source": "https://capitalone.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#D22F2F"
+   }
+  ]
+ },
+ {
+  "brand": "Citi",
+  "source": "https://citi.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#056DAE"
+   },
+   {
+    "hex": "#D8232A"
+   }
+  ]
+ },
+ {
+  "brand": "Deutsche Bank",
+  "source": "https://db.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0018A8"
+   }
+  ]
+ },
+ {
+  "brand": "FanDuel",
+  "source": "https://fanduel.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0078FF"
+   }
+  ]
+ },
+ {
+  "brand": "Interactive Brokers",
+  "source": "https://interactivebrokers.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#D92027"
+   },
+   {
+    "hex": "#1D1D1D"
+   }
+  ]
+ },
+ {
+  "brand": "Nasdaq",
+  "source": "https://nasdaq.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0090BA"
+   }
+  ]
+ },
+ {
+  "brand": "OKX",
+  "source": "https://okx.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#515151"
+   }
+  ]
+ },
+ {
+  "brand": "PokerStars",
+  "source": "https://pokerstars.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#EC2224"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Société Générale",
+  "source": "https://societegenerale.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "State Farm",
+  "source": "https://statefarm.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#E0251C"
+   }
+  ]
+ },
+ {
+  "brand": "Stripe",
+  "source": "https://stripe.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#533AFD"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Visa",
+  "source": "https://corporate.visa.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#1434CB"
+   }
+  ]
+ },
+ {
+  "brand": "Western Union",
+  "source": "https://westernunion.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFDD00"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Telefónica",
+  "source": "https://telefonica.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0066FF"
+   }
+  ]
+ },
+ {
+  "brand": "Rivian",
+  "source": "https://rivian.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Hennessey",
+  "source": "https://hennesseyperformance.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#F01C24"
+   }
+  ]
+ },
+ {
+  "brand": "Noble",
+  "source": "https://noblecars.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#161616"
+   }
+  ]
+ },
+ {
+  "brand": "Kaspersky",
+  "source": "https://kaspersky.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#006D5C"
+   }
+  ]
+ },
+ {
+  "brand": "Ralph Lauren",
+  "source": "https://ralphlauren.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#041E3A"
+   }
+  ]
+ },
+ {
+  "brand": "DAF",
+  "source": "https://daf.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#00539B"
+   },
+   {
+    "hex": "#EB2030"
+   }
+  ]
+ },
+ {
+  "brand": "Ducati",
+  "source": "https://ducati.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#CC0000"
+   }
+  ]
+ },
+ {
+  "brand": "KTM",
+  "source": "https://ktm.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF6600"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Lamborghini",
+  "source": "https://lamborghini.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Tesla",
+  "source": "https://tesla.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#C90000"
+   }
+  ]
+ },
+ {
+  "brand": "Volkswagen",
+  "source": "https://vw.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#002054"
+   }
+  ]
+ },
+ {
+  "brand": "ABB",
+  "source": "https://global.abb",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FF000F"
+   }
+  ]
+ },
+ {
+  "brand": "Oakley",
+  "source": "https://oakley.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#222222"
+   }
+  ]
+ },
+ {
+  "brand": "Kellogg's",
+  "source": "https://kelloggcompany.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#F50A45"
+   }
+  ]
+ },
+ {
+  "brand": "Omega",
+  "source": "https://omegawatches.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#C40D2E"
+   }
+  ]
+ },
+ {
+  "brand": "Expedia",
+  "source": "https://expedia.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FDDB32"
+   },
+   {
+    "hex": "#191E3B"
+   },
+   {
+    "hex": "#3C3B3A"
+   }
+  ]
+ },
+ {
+  "brand": "Iberia",
+  "source": "https://iberia.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#D7192D"
+   }
+  ]
+ },
+ {
+  "brand": "Bose",
+  "source": "https://bose.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#676767"
+   }
+  ]
+ },
+ {
+  "brand": "Box",
+  "source": "https://box.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0061D5"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Canon",
+  "source": "https://global.canon",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "DJI",
+  "source": "https://dji.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#141414"
+   }
+  ]
+ },
+ {
+  "brand": "Google Chrome",
+  "source": "https://google.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#4285F4"
+   },
+   {
+    "hex": "#EA4335"
+   },
+   {
+    "hex": "#34A853"
+   },
+   {
+    "hex": "#FBBC05"
+   }
+  ]
+ },
+ {
+  "brand": "Intel",
+  "source": "https://intel.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0068B5"
+   }
+  ]
+ },
+ {
+  "brand": "Kodak",
+  "source": "https://kodak.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FDB714"
+   },
+   {
+    "hex": "#ED2324"
+   }
+  ]
+ },
+ {
+  "brand": "LG",
+  "source": "https://lg.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#A50034"
+   }
+  ]
+ },
+ {
+  "brand": "Philips",
+  "source": "https://philips.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0B5ED7"
+   }
+  ]
+ },
+ {
+  "brand": "Snowflake",
+  "source": "https://snowflake.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#29B5E8"
+   }
+  ]
+ },
+ {
+  "brand": "Yahoo",
+  "source": "https://yahooinc.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#7D2EFF"
+   }
+  ]
+ },
+ {
+  "brand": "ABN AMRO",
+  "source": "https://abnamro.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#009286"
+   },
+   {
+    "hex": "#FDB913"
+   }
+  ]
+ },
+ {
+  "brand": "BBVA",
+  "source": "https://bbva.es",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#00288F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Binance",
+  "source": "https://binance.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#F3BA2E"
+   }
+  ]
+ },
+ {
+  "brand": "EY",
+  "source": "https://ey.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#2E2E38"
+   },
+   {
+    "hex": "#FEE733"
+   }
+  ]
+ },
+ {
+  "brand": "HSBC",
+  "source": "https://hsbc.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#DE0000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Apple TV",
+  "source": "https://apple.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#1D1D1F"
+   }
+  ]
+ },
+ {
+  "brand": "AT&T",
+  "source": "https://att.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#009FDB"
+   }
+  ]
+ },
+ {
+  "brand": "CBS",
+  "source": "https://cbs.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0281FE"
+   }
+  ]
+ },
+ {
+  "brand": "Fox",
+  "source": "https://foxcorporation.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#004C97"
+   }
+  ]
+ },
+ {
+  "brand": "Movistar",
+  "source": "https://movistar.es",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#0066FF"
+   }
+  ]
+ },
+ {
+  "brand": "Spotify",
+  "source": "https://spotify.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#1ED760"
+   }
+  ]
+ },
+ {
+  "brand": "T-Mobile",
+  "source": "https://t-mobile.com",
+  "kind": "site-icon",
+  "colors": [
+   {
+    "hex": "#E20074"
+   }
+  ]
+ }
+]
