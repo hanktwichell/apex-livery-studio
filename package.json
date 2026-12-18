@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "chokidar": "^6.0.1",
+    "electron-updater": "^6.8.11",
     "ws": "^8.23.3"
   },
   "devDependencies": {
@@ -45,6 +46,12 @@
     "afterPack": "./scripts/private-beta.cjs",
     "productName": "Apex Livery Studio",
     "artifactName": "Apex-Livery-Studio-${version}-${os}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/hanktwichell/apex-livery-studio/releases/download/update-feed-alpha/"
+      }
+    ],
     "directories": {
       "output": "release",
       "buildResources": "build"

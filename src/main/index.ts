@@ -15,6 +15,7 @@ import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, 
 import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
 import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
+import { checkForUpdates, initUpdater, stopUpdater } from './updater'
 import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
@@ -269,6 +270,13 @@ function buildMenu(): void {
       label: 'Help',
       submenu: [
         item('About Apex Livery Studio', 'about'),
+        { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
+        {
+          label: 'Check for Updates Automatically',
+          type: 'checkbox',
+          checked: getSettings().checkForUpdates !== false,
+          click: (mi) => saveSettings({ ...getSettings(), checkForUpdates: mi.checked })
+        },
         {
           label: 'Project Page',
           click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
@@ -920,6 +928,7 @@ if (!gotLock) {
     createWindow()
     syncLink()
     startLiveLink()
+    initUpdater({ window: () => mainWindow, checkOnStart: () => getSettings().checkForUpdates !== false })
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
@@ -928,6 +937,9 @@ if (!gotLock) {
   app.on('window-all-closed', () => {
     watcher.stop()
     liveLink?.stop()
-    if (!isMac) app.quit()
+    if (!isMac) {
+      stopUpdater()
+      app.quit()
+    }
   })
 }
