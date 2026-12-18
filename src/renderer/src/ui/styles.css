@@ -2268,3 +2268,33 @@ textarea.roster-text {
   display: flex;
   gap: 2px;
 }
+
+/* Stripes and Two-Tone: a side panel that leaves the 2D and 3D views visible. */
+.stripes-panel {
+  position: fixed;
+  right: 16px;
+  top: 70px;
+  width: 380px;
+  z-index: 50;
+}
+.stripe-layouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 2px 0 6px;
+}
+.stripe-layouts button.active {
+  outline: 2px solid var(--accent, #4a9eff);
+}
+.stripe-swatches {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.stripe-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--bg4);
+  border-radius: 3px;
+}

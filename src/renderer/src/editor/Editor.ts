@@ -47,6 +47,8 @@ import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
+import { bakeStripes, defaultStripes, LAYOUTS, type CarMetrics, type StripeData, type StripeSurface } from './stripes'
+import { stripeSurface } from '../three/stripeSurface'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, Rect, XForm } from '../doc/types'
@@ -120,6 +122,7 @@ export type DialogId =
   | 'prompt'
   | 'brand-colors'
   | 'logo-library'
+  | 'stripes'
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
@@ -4919,6 +4922,175 @@ export class Editor {
     })
   }
 
+  // ---------------------------------------------------------------- stripes and two-tone
+
+  /** The open Stripes and Two-Tone dialog: the layer it draws into, and how to put things back. */
+  stripesSession: {
+    layer: PixelLayer
+    isNew: boolean
+    before: LayerSnap | null
+    data: StripeData
+    surface: StripeSurface
+    metrics: CarMetrics
+    pending: StripeData | null
+    drawing: boolean
+  } | null = null
+
+  private stripeInputs(): { surface: StripeSurface; metrics: CarMetrics } | null {
+    const surf = this.decalSurface()
+    const parts = this.carParts()
+    const v = this.viewer
+    if (!surf || !parts || !v) return null
+    return stripeSurface(surf, parts, v.modelMatrix())
+  }
+
+  /** Layer > Stripes and Two-Tone: a new layout, or the active stripes layer edited again. */
+  async openStripes(): Promise<void> {
+    const doc = this.doc
+    if (!doc || this.stripesSession) return
+    if (!this.model || !this.viewer?.modelObject) return this.toast('Stripes and Two-Tone needs the car loaded in the 3D view: the layouts follow its shape.', 'error', 6000)
+    this.commitTransform()
+    let inputs: ReturnType<Editor['stripeInputs']> = null
+    await this.run('Measuring the car...', async () => {
+      inputs = this.stripeInputs()
+    })
+    if (!inputs) return this.toast('Could not measure the car: the loaded model has no livery parts.', 'error', 6000)
+    const { surface, metrics } = inputs as { surface: StripeSurface; metrics: CarMetrics }
+    const a = this.activeLayer
+    if (a && a.kind === 'pixel' && a.stripes) {
+      this.stripesSession = { layer: a, isNew: false, before: snapLayer(a), data: a.stripes, surface, metrics, pending: null, drawing: false }
+    } else {
+      const data = defaultStripes('center', /^#[0-9a-f]{6}$/i.test(this.fg) && this.fg.toLowerCase() !== '#ffffff' ? this.fg : '#d81f26')
+      const layer = makePixelLayer('Stripes', createCanvas(1, 1), 0, 0)
+      if (doc.game === 'lmu') layer.finish = [0, 0, 0]
+      // Shown while the dialog is open; added with its undo step on OK.
+      const ref = this.activeLayer
+      const top = (l: Layer | null): Layer | null => {
+        let t = l
+        while (t && doc.parentOf(t) && doc.parentOf(t) !== doc.root) t = doc.parentOf(t)!
+        return t
+      }
+      const fixed = (l: Layer | null): boolean => !!l && (!!l.role || this.isTemplatePart(l))
+      if (ref && !fixed(top(ref)) && !(ref.kind === 'group' && !ref.open)) doc.insertAbove(layer, ref)
+      else {
+        const list = doc.root.children
+        let i = -1
+        for (let k = list.length - 1; k >= 0; k--)
+          if (!fixed(list[k])) {
+            i = k
+            break
+          }
+        if (i < 0) i = list.findIndex((l) => fixed(l)) - 1
+        list.splice(Math.max(0, i + 1), 0, layer)
+      }
+      doc.changed('structure', layer)
+      this.stripesSession = { layer, isNew: true, before: null, data, surface, metrics, pending: null, drawing: false }
+    }
+    this.dialog = 'stripes'
+    this.emit()
+    this.previewStripes(this.stripesSession!.data)
+  }
+
+  private drawStripes(data: StripeData, full: boolean): void {
+    const s = this.stripesSession
+    const doc = this.doc
+    if (!s || !doc) return
+    const k = full ? 1 : Math.min(1, 1536 / Math.max(doc.width, doc.height))
+    const b = bakeStripes(s.surface, doc.width, doc.height, data, s.metrics, k, full ? 3 : 2)
+    const img = createCanvas(b.width, b.height)
+    ctx2d(img).putImageData(new ImageData(b.data, b.width, b.height), 0, 0)
+    let canvas = img
+    if (k !== 1) {
+      canvas = createCanvas(doc.width, doc.height)
+      const g = ctx2d(canvas)
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(img, 0, 0, doc.width, doc.height)
+    }
+    const r = alphaBounds(canvas, 0)
+    const l = s.layer
+    if (r) {
+      l.canvas = r.x || r.y || r.w !== canvas.width || r.h !== canvas.height ? crop(canvas, r) : canvas
+      l.x = r.x
+      l.y = r.y
+    } else {
+      l.canvas = createCanvas(1, 1)
+      l.x = 0
+      l.y = 0
+    }
+    l.source = undefined
+    l.textData = undefined
+    l.stripes = data
+    s.data = data
+    doc.changed('pixels', l)
+  }
+
+  /** Draws the layout again at preview size; changes that come while it draws are merged. */
+  previewStripes(data: StripeData): void {
+    const s = this.stripesSession
+    if (!s) return
+    s.pending = data
+    if (s.drawing) return
+    s.drawing = true
+    const step = (): void => {
+      const cur = this.stripesSession
+      if (!cur || cur !== s) return
+      const next = cur.pending
+      cur.pending = null
+      if (!next) {
+        cur.drawing = false
+        return
+      }
+      this.drawStripes(next, false)
+      this.emit()
+      setTimeout(step, 0)
+    }
+    setTimeout(step, 0)
+  }
+
+  /** Closes the dialog: OK draws the layout at full size as one undo step; Cancel puts things back. */
+  async endStripes(ok: boolean, data?: StripeData): Promise<void> {
+    const s = this.stripesSession
+    const doc = this.doc
+    if (!s || !doc) return
+    s.pending = null
+    const final = data ?? s.data
+    if (!ok) {
+      this.stripesSession = null
+      if (s.isNew) {
+        const parent = doc.parentOf(s.layer) ?? doc.root
+        const i = parent.children.indexOf(s.layer)
+        if (i >= 0) parent.children.splice(i, 1)
+        doc.changed('structure')
+      } else if (s.before) {
+        applySnap(s.layer, s.before)
+        doc.changed('pixels', s.layer)
+      }
+      this.dialog = null
+      this.emit()
+      return
+    }
+    await this.run('Drawing the stripes...', async () => {
+      this.drawStripes(final, true)
+    })
+    this.stripesSession = null
+    this.dialog = null
+    const label = LAYOUTS.find((x) => x.id === final.layout)?.label ?? 'Stripes'
+    if (s.isNew) {
+      const layer = s.layer
+      const parent = doc.parentOf(layer) ?? doc.root
+      const i = parent.children.indexOf(layer)
+      parent.children.splice(i, 1)
+      layer.name = label
+      this.structural(`Add ${label}`, () => {
+        parent.children.splice(i, 0, layer)
+        this.activeId = layer.id
+        this.editMask = false
+      })
+      doc.changed('pixels', layer)
+    } else if (s.before) this.pushSnapEntry(s.layer, s.before, `Edit ${label}`)
+    this.emit()
+  }
+
   private mirrorCache: { surf: Surface; key: string; mirror: CarMirror } | null = null
 
   /** The car's two sides matched up (for Car Sides symmetry and Mirror Side), or null with no model. */
@@ -6269,6 +6441,8 @@ export class Editor {
         return this.placeImageDialog()
       case 'logo-library':
         return this.openLogoLibrary()
+      case 'stripes':
+        return void this.openStripes()
       case 'import-model':
         return this.loadModelDialog()
       case 'undo':

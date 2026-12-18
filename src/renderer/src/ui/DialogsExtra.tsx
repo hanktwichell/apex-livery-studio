@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
+import { StripesDialog } from './StripesDialog'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
@@ -49,7 +50,7 @@ export const closeDialog = (): void => {
   editor.emit()
 }
 
-function Range({ label, value, min, max, step = 1, unit = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
+export function Range({ label, value, min, max, step = 1, unit = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
   return (
     <div className="row">
       <span className="lbl">{label}</span>
@@ -1927,6 +1928,8 @@ export function ExtraDialogs() {
       return <BrandColorsDialog />
     case 'logo-library':
       return <LogoLibraryDialog />
+    case 'stripes':
+      return <StripesDialog />
     default:
       return null
   }

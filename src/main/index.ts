@@ -206,6 +206,7 @@ function buildMenu(): void {
         { type: 'separator' },
         item('Mirror Left Side to Right', 'mirror-left-to-right'),
         item('Mirror Right Side to Left', 'mirror-right-to-left'),
+        item('Stripes and Two-Tone...', 'stripes'),
         { type: 'separator' },
         item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),

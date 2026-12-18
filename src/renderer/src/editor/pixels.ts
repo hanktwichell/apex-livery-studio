@@ -1,6 +1,7 @@
 import { LiveryDocument, createCanvas, ctx2d, ensureFullCanvas, unionRect, intersectRect } from '../doc/document'
 import type { Layer, LayerMask, LayerSource, Rect, TextData } from '../doc/types'
 import type { HistoryEntry } from './history'
+import type { StripeData } from './stripes'
 
 // A pixel edit on a layer's pixels or its mask. The canvas is grown to cover the document
 // first, the original is kept, and on commit only the changed rectangle goes to history.
@@ -39,6 +40,8 @@ export class PixelEdit {
   private oldSource: LayerSource | undefined
   /** Painting on type makes it pixels, as Photoshop's rasterize does (back on undo). */
   private oldText: TextData | undefined
+  /** Painting on stripes makes them plain pixels (back on undo). */
+  private oldStripes: StripeData | undefined
 
   constructor(
     readonly doc: LiveryDocument,
@@ -51,6 +54,8 @@ export class PixelEdit {
       layer.source = undefined
       this.oldText = layer.textData
       layer.textData = undefined
+      this.oldStripes = layer.stripes
+      layer.stripes = undefined
       this.replaced = ensureFullCanvas(layer, doc)
       this.canvas = layer.canvas
       this.ox = layer.x
@@ -110,6 +115,7 @@ export class PixelEdit {
     }
     if (layer.kind === 'pixel' && this.oldSource) layer.source = this.oldSource
     if (layer.kind === 'pixel' && this.oldText) layer.textData = this.oldText
+    if (layer.kind === 'pixel' && this.oldStripes) layer.stripes = this.oldStripes
     if (this.oldMask) layer.mask = this.oldMask
   }
 
@@ -127,6 +133,7 @@ export class PixelEdit {
     const oldMask = this.oldMask
     const oldSource = this.oldSource
     const oldText = this.oldText
+    const oldStripes = this.oldStripes
     const newCanvas = this.canvas
     const newMask = layer.mask
     const pos = which === 'pixels' && layer.kind === 'pixel' ? { x: layer.x, y: layer.y } : null
@@ -152,6 +159,7 @@ export class PixelEdit {
         if (oldMask) layer.mask = oldMask
         if (oldSource && layer.kind === 'pixel') layer.source = oldSource
         if (oldText && layer.kind === 'pixel') layer.textData = oldText
+        if (oldStripes && layer.kind === 'pixel') layer.stripes = oldStripes
         notify()
       },
       redo: () => {
@@ -164,6 +172,7 @@ export class PixelEdit {
         if (oldMask) layer.mask = newMask
         if (oldSource && layer.kind === 'pixel') layer.source = undefined
         if (oldText && layer.kind === 'pixel') layer.textData = undefined
+        if (oldStripes && layer.kind === 'pixel') layer.stripes = undefined
         notify()
       }
     }

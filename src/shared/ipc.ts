@@ -562,6 +562,7 @@ export type MenuCommand =
   | 'toggle-symmetry'
   | 'mirror-left-to-right'
   | 'mirror-right-to-left'
+  | 'stripes'
   | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'

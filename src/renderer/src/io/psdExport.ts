@@ -3,6 +3,7 @@ import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { Layer, LayerMask, PixelLayer } from '../doc/types'
 import { corners, gridXf } from '../editor/layerSource'
 import { sourceFileData } from './sourceFile'
+import type { StripeData } from '../editor/stripes'
 import { writeAppXmp, type SavedText } from './decalXmp'
 import type { Decal } from '../doc/types'
 
@@ -44,6 +45,7 @@ let texts: Record<string, SavedText> = {}
 let nextTextId = 1
 /** Layer finishes by layer id, and the ids written so far (a duplicated layer carries its original's). */
 let finishes: Record<string, [number, number, number]> = {}
+let stripes: Record<string, StripeData> = {}
 const usedIds = new Set<number>()
 
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
@@ -170,6 +172,10 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
     if (typeof out.id !== 'number') out.id = nextTextId++
     finishes[out.id] = [...l.finish]
   }
+  if (l.kind === 'pixel' && l.stripes) {
+    if (typeof out.id !== 'number') out.id = nextTextId++
+    stripes[out.id] = { ...l.stripes }
+  }
   if (typeof out.id === 'number') usedIds.add(out.id)
   return out
 }
@@ -193,6 +199,7 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   decals = {}
   texts = {}
   finishes = {}
+  stripes = {}
   usedIds.clear()
   let maxId = 0
   for (const { layer } of doc.walk()) {
@@ -208,11 +215,13 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     roster: doc.roster,
     templateInfo: doc.templateName ? { name: doc.templateName, ...(doc.game === 'acc' ? { game: 'acc' } : {}) } : doc.game === 'acc' ? { name: doc.name, game: 'acc' } : undefined,
     finishes,
+    stripes,
     zones: doc.zones,
     swatches: doc.swatches
   })
   texts = {}
   finishes = {}
+  stripes = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata
   decals = {}

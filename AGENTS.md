@@ -28,6 +28,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   file per variant in Documents/Apex Livery Studio/Logos (`src/main/logoLibrary.ts`), built-in logos in
   `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
   to a company (library swatch groups with `company`) next to the company's built-in brand colors.
+- Has Stripes and Two-Tone (Layer menu, `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
+  level and diagonal two-tone, hockey stick and chevron, worked out on the loaded 3D car (along its length, height and
+  center line) and drawn into the template through the UVs as one layer that can be edited again (`PixelLayer.stripes`,
+  saved in the PSD's XMP). Needs a car loaded; works the same for LMU, iRacing and ACC.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.

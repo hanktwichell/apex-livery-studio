@@ -3,6 +3,7 @@ import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
 import type { Zone } from '../editor/zones'
 import type { SwatchGroup } from '../editor/swatches'
+import type { StripeData } from '../editor/stripes'
 
 // The app's own data in the PSD's XMP metadata: logos wrapped on the car keep their 3D anchor,
 // keyed by smart object, and a template keeps the state its protected layers had when it was
@@ -31,6 +32,8 @@ export interface AppXmp {
   zones?: Zone[]
   /** Brand swatch groups. */
   swatches?: SwatchGroup[]
+  /** Stripes and two-tone layouts by layer id, so they can be edited again. */
+  stripes?: Record<string, StripeData>
 }
 
 // XMP namespace stored inside saved files. It keeps the old repo name so files saved by
@@ -63,6 +66,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.finishes && Object.keys(data.finishes).length) parts.push(`<lmupb:finishes>${encode(JSON.stringify(data.finishes))}</lmupb:finishes>`)
   if (data.zones && data.zones.length) parts.push(`<lmupb:zones>${encode(JSON.stringify(data.zones))}</lmupb:zones>`)
   if (data.swatches && data.swatches.length) parts.push(`<lmupb:swatches>${encode(JSON.stringify(data.swatches))}</lmupb:swatches>`)
+  if (data.stripes && Object.keys(data.stripes).length) parts.push(`<lmupb:stripes>${encode(JSON.stringify(data.stripes))}</lmupb:stripes>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
   if (!parts.length) return clean
   const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
@@ -90,6 +94,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     templateInfo: readField<{ name: string; game?: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
     zones: readField<Zone[]>(xmp, 'zones'),
-    swatches: readField<SwatchGroup[]>(xmp, 'swatches')
+    swatches: readField<SwatchGroup[]>(xmp, 'swatches'),
+    stripes: readField<Record<string, StripeData>>(xmp, 'stripes')
   }
 }
