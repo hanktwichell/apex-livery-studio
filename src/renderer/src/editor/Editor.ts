@@ -19,6 +19,7 @@ import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type Sheet
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
 import { cleanGroups, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
+import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
 import { applyRosterRow, fillTokens, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
@@ -108,6 +109,7 @@ export type DialogId =
   | 'compare'
   | 'update-template'
   | 'prompt'
+  | 'brand-colors'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
@@ -1972,6 +1974,38 @@ export class Editor {
     }
     this.newSwatchGroup(place, l.name.replace(/\.(svg|png|pdf|ai|jpe?g)$/i, ''), withColors({ id: '', name: '', colors: [] }, colors).colors)
     return colors.length
+  }
+
+  /** Brands from the built-in list as swatch groups, one step to undo; a brand already there gains any missing colours. */
+  addBrandGroups(names: string[], place: SwatchPlace = this.doc ? 'file' : 'library'): number {
+    if (place === 'file' && !this.doc) place = 'library'
+    const groups = this.swatchGroups(place).map((g) => ({ ...g }))
+    const added: string[] = []
+    const there: string[] = []
+    for (const n of names) {
+      const b = brandByName(n)
+      if (!b) continue
+      const colors = brandSwatches(b)
+      const i = groups.findIndex((g) => g.name === b.name)
+      if (i < 0) groups.push({ id: newSwatchId(), name: b.name, colors })
+      else {
+        const g = withColors(groups[i], colors)
+        if (g.colors.length === groups[i].colors.length) {
+          there.push(b.name)
+          continue
+        }
+        groups[i] = g
+      }
+      added.push(b.name)
+    }
+    const where = place === 'library' ? 'the library' : 'the file'
+    if (!added.length) {
+      if (there.length) this.toast(there.length === 1 ? `${there[0]} is already in ${where}.` : `${there.length} brands are already in ${where}.`, 'info', 2000)
+      return 0
+    }
+    this.setSwatchGroups(place, groups, 'Add Brand Colours')
+    this.toast(`${added.length === 1 ? added[0] : `${added.length} brands`} added to ${where}.`, 'ok', 2000)
+    return added.length
   }
 
   /** Swatch groups from an .ase, .aco or .gpl file. */

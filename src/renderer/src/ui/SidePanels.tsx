@@ -188,6 +188,15 @@ export function ColorPanel() {
         <button onClick={() => editor.addLayerColors(editor.doc ? 'file' : 'library')} disabled={editor.activeLayer?.kind !== 'pixel'} title="New Swatch Group from Layer Colours">
           From Layer
         </button>
+        <button
+          onClick={() => {
+            editor.dialog = 'brand-colors'
+            editor.emit()
+          }}
+          title="Brand Colours"
+        >
+          Brands...
+        </button>
         <button onClick={() => void editor.importSwatches()} title="Import Swatches (.ase, .aco, .gpl)">
           Import...
         </button>

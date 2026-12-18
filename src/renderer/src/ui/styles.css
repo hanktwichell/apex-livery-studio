@@ -1964,3 +1964,65 @@ textarea.roster-text {
 .swatch-actions {
   margin-top: 8px;
 }
+
+/* Brand Colours dialog */
+.brand-list {
+  margin-top: 8px;
+  height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--bg4);
+  border-radius: 4px;
+  background: var(--bg1);
+}
+.brand-row {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--bg3);
+  cursor: default;
+  user-select: none;
+}
+.brand-row:hover {
+  background: var(--bg3);
+}
+.brand-row.on {
+  background: var(--sel);
+}
+.brand-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.brand-chip {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #111;
+  outline: 1px solid #555;
+  cursor: pointer;
+}
+.brand-chip:hover {
+  outline-color: #fff;
+}
+.brand-src {
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand-src:hover {
+  text-decoration: underline;
+}
+.brand-none {
+  padding: 16px;
+  text-align: center;
+}

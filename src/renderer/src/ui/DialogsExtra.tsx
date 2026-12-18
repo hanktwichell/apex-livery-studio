@@ -14,6 +14,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
+import { BRAND_CATEGORIES, SOURCE_LABEL, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
@@ -683,6 +684,101 @@ function PromptDialog() {
   )
 }
 
+// ---------------------------------------------------------------- brand colours
+
+/** The built-in brand colours: pick brands to add as swatch groups; a colour chip sets the foreground. */
+function BrandColorsDialog() {
+  useEditor()
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('')
+  const [picked, setPicked] = useState<string[]>([])
+  const [anchor, setAnchor] = useState<string | null>(null)
+  const list = useMemo(() => findBrands(query, category), [query, category])
+  const hasDoc = !!editor.doc
+  const add = (place: 'file' | 'library', names = picked): void => {
+    if (editor.addBrandGroups(names, place)) setPicked([])
+  }
+  const pick = (e: React.MouseEvent, name: string): void => {
+    if (e.shiftKey && anchor) {
+      const a = list.findIndex((b) => b.name === anchor)
+      const z = list.findIndex((b) => b.name === name)
+      if (a >= 0 && z >= 0) {
+        const range = list.slice(Math.min(a, z), Math.max(a, z) + 1).map((b) => b.name)
+        setPicked([...new Set([...picked, ...range])])
+        return
+      }
+    }
+    if (e.ctrlKey || e.metaKey) setPicked(picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name])
+    else setPicked([name])
+    setAnchor(name)
+  }
+  return (
+    <Modal
+      title="Brand Colours"
+      width={640}
+      onClose={closeDialog}
+      foot={
+        <>
+          <span className="muted small spacer">{picked.length ? `${picked.length} selected` : `${list.length} brands`}</span>
+          <button disabled={!picked.length} className={hasDoc ? '' : 'primary'} onClick={() => add('library')} title="Shown in Every File">
+            Add to Library
+          </button>
+          <button disabled={!picked.length || !hasDoc} className={hasDoc ? 'primary' : ''} onClick={() => add('file')}>
+            Add to File
+          </button>
+          <button onClick={closeDialog}>Close</button>
+        </>
+      }
+    >
+      <div className="row">
+        <input className="grow" type="search" placeholder="Search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">All Categories</option>
+          {BRAND_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="brand-list">
+        {list.map((b) => (
+          <div
+            key={b.name}
+            className={`brand-row${picked.includes(b.name) ? ' on' : ''}`}
+            onClick={(e) => pick(e, b.name)}
+            onDoubleClick={() => add(hasDoc ? 'file' : 'library', [b.name])}
+          >
+            <div className="brand-name">
+              <span>{b.name}</span>
+              <span className="muted small">{category ? '' : b.category}</span>
+            </div>
+            <div className="brand-chips">
+              {b.colors.map((c) => (
+                <span
+                  key={c.hex + c.name}
+                  className="brand-chip"
+                  style={{ background: c.hex }}
+                  title={colorTitle(c)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    editor.setColor(e.ctrlKey || e.metaKey ? 'bg' : 'fg', c.hex)
+                  }}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                />
+              ))}
+            </div>
+            <a className="brand-src muted small" href={b.source} target="_blank" rel="noreferrer" title={`${SOURCE_LABEL[b.kind]}: ${b.source}`} onClick={(e) => e.stopPropagation()}>
+              {SOURCE_LABEL[b.kind]}
+            </a>
+          </div>
+        ))}
+        {!list.length && <div className="muted small brand-none">No Matches</div>}
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- roster
 
 const ROSTER_TARGETS = [
@@ -1262,6 +1358,8 @@ export function ExtraDialogs() {
       return <TemplateUpdateDialog />
     case 'prompt':
       return <PromptDialog />
+    case 'brand-colors':
+      return <BrandColorsDialog />
     default:
       return null
   }
