@@ -2,6 +2,8 @@ import alfaSlab from '../assets/fonts/AlfaSlabOne-Regular.ttf?url'
 import anton from '../assets/fonts/Anton-Regular.ttf?url'
 import bebas from '../assets/fonts/BebasNeue-Regular.ttf?url'
 import bungee from '../assets/fonts/Bungee-Regular.ttf?url'
+import racerProItalic from '../assets/fonts/RacerPro-Italic.woff2?url'
+import racerPro from '../assets/fonts/RacerPro-Regular.woff2?url'
 import racingSans from '../assets/fonts/RacingSansOne-Regular.ttf?url'
 import russo from '../assets/fonts/RussoOne-Regular.ttf?url'
 import sairaBlack from '../assets/fonts/SairaCondensed-Black.ttf?url'
@@ -9,12 +11,15 @@ import sairaBlack from '../assets/fonts/SairaCondensed-Black.ttf?url'
 // The fonts the text and number tools can use, in three groups: the fonts that come with the
 // app, the fonts the user imported into the app, and the fonts installed on the computer.
 
-// Fonts that come with the app, for numbers and lettering: SIL Open Font License, with the
-// license of each beside it in assets/fonts.
-export const BUNDLED_FONTS: { family: string; url: string }[] = [
+// Fonts that come with the app, for numbers and lettering, with the license of each beside it in
+// assets/fonts: SIL Open Font License, except Racer Pro (commercial, licensed for this app).
+// A family with an italic file lists it twice.
+export const BUNDLED_FONTS: { family: string; url: string; style?: 'italic' }[] = [
   { family: 'Saira Condensed Black', url: sairaBlack },
   { family: 'Anton', url: anton },
   { family: 'Bebas Neue', url: bebas },
+  { family: 'Racer Pro', url: racerPro },
+  { family: 'Racer Pro', url: racerProItalic, style: 'italic' },
   { family: 'Racing Sans One', url: racingSans },
   { family: 'Russo One', url: russo },
   { family: 'Alfa Slab One', url: alfaSlab },
@@ -73,7 +78,7 @@ export interface FontList {
   installedComplete: boolean
 }
 
-let list: FontList = { bundled: BUNDLED_FONTS.map((f) => f.family), imported: [], installed: [], installedComplete: false }
+let list: FontList = { bundled: [...new Set(BUNDLED_FONTS.map((f) => f.family))], imported: [], installed: [], installedComplete: false }
 /** Lower-case family, full name or PostScript name, to the family the canvas is given. */
 const aliases = new Map<string, string>()
 const listeners = new Set<() => void>()
@@ -203,7 +208,7 @@ async function addFace(family: string, source: string | ArrayBuffer, desc?: Font
 async function loadBundled(): Promise<void> {
   await Promise.all(
     BUNDLED_FONTS.map(async (f) => {
-      if (await addFace(f.family, `url("${f.url}")`)) alias(f.family, f.family)
+      if (await addFace(f.family, `url("${f.url}")`, { style: f.style ?? 'normal' })) alias(f.family, f.family)
     })
   )
 }
