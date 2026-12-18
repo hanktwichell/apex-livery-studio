@@ -78,11 +78,8 @@ export function LiveryAssistantDialog() {
           </>
         }
       >
-        <p>Describe a livery in your own words and an AI model adds it to the file as normal layers you can edit.</p>
-        <p>
-          It is off. Turn it on in Settings under Livery Assistant and pick where the AI runs: on this computer (free, works offline), a service with a free tier, or your own key for any
-          service. You can also connect Claude Desktop or Claude Code to the app and use your Claude subscription.
-        </p>
+        <p>Describe a livery and it is added to the file as layers.</p>
+        <p>Turn it on in Settings under Livery Assistant, or use Claude Desktop or Claude Code.</p>
       </Modal>
     )
   return (
@@ -110,7 +107,7 @@ export function LiveryAssistantDialog() {
     >
       <p className="small muted">
         {p.label}
-        {model ? `, ${model}` : ''}. {editor.model ? 'The car model is loaded, so the assistant knows where the parts are.' : 'Load the car model first so the assistant knows where the doors, hood and other parts are.'}
+        {model ? `, ${model}` : ''}. {editor.model ? '' : 'Load the car model first to place things on the doors, hood and other parts.'}
       </p>
       <textarea
         autoFocus
@@ -326,8 +323,7 @@ export function AssistantLinkDialog() {
   return (
     <Modal title="Use your Claude subscription" width={680} onClose={close} foot={<button onClick={close}>Close</button>}>
       <p>
-        Claude Desktop and Claude Code can drive this app through its Claude link (an MCP connector). You ask Claude for the livery in a chat, and Claude adds the layers to the file open here,
-        looks at the result on the car, and fixes it. It runs on your Claude plan, so no API key is needed.
+        Ask Claude Desktop or Claude Code for a livery and it adds the layers to the open file. Runs on your Claude plan, no API key needed.
       </p>
       <div className="row">
         <span className="lbl">Link</span>
@@ -410,7 +406,7 @@ export function AssistantLinkDialog() {
       )}
       {info && (
         <p className="small muted">
-          The setup holds a token made for this computer; only apps that have it can connect, and only from this computer.{' '}
+          The setup holds a token for this computer only.{' '}
           <button
             className="link"
             onClick={async () => {
