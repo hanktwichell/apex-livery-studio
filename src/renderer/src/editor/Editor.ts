@@ -25,7 +25,7 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { NAME_SPOTS, NUMBER_SPOTS, RAIL_SPOTS, STACK_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NameSpotId, type NumberSpotDef, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
+import { NAME_SPOTS, NUMBER_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NameSpotId, type NumberSpotDef, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
 import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
@@ -188,8 +188,6 @@ export interface RaceNumberOptions {
 }
 
 /** What Team Set's Add Driver Names places. */
-/** Group names Autoset gives the names it places (GT roof rail, prototype door top). */
-const RAIL_GROUPS = ['Roof Rail Names', 'Door Top Names'] as const
 
 interface TeamSavedLayer {
   canvas: HTMLCanvasElement
@@ -236,8 +234,6 @@ export interface TeamTextOptions {
   board: string
   /** Each driver's flag (the table's flag column) before their name. */
   flags?: boolean
-  /** Every driver's name in a row along the roof rail (above the door window on a prototype). */
-  rail?: boolean
   /** Wrapped to the car's shape, or laid flat on the texture. */
   wrap: boolean
 }
@@ -2421,7 +2417,7 @@ export class Editor {
   // ---------------------------------------------------------------- team set
 
   /** The text a Team Set name board or banner gets: the table's driver or team columns as fields. */
-  teamTextFields(r: Roster | undefined, flags = false): { names: string; rail: string; team: string } {
+  teamTextFields(r: Roster | undefined, flags = false): { names: string; team: string } {
     const cols = r?.columns ?? []
     const drivers = cols.filter((c) => /^driver/.test(fieldKeyOf(c)))
     const team = cols.find((c) => /^team(_name)?$/.test(fieldKeyOf(c)))
@@ -2435,7 +2431,6 @@ export class Editor {
     const one = (c: string): string => (flags ? `{${flagOf(c)}} {${c}}` : `{${c}}`)
     return {
       names: list.map(one).join('\n'),
-      rail: list.map(one).join('   '),
       team: `{${team ?? 'team'}}`
     }
   }
@@ -2460,88 +2455,6 @@ export class Editor {
         if (v && !/\{[^{}]+\}/.test(v) && (!best || score(v) > score(best))) best = v
       }
     return best || fallback
-  }
-
-  /**
-   * A GT's drivers along its roof rail: one layer per driver ({flag 1} {driver 1}, then 2, 3...),
-   * each found on the rail at its own place from front to back, so the row follows the rail's
-   * curve. Driver 1 is at the front. All are the size of the longest name.
-   */
-  private placeRailNames(o: TeamTextOptions, surf: Surface, parts: CarParts, mm: THREE.Matrix4, covered: (p: THREE.Vector3, n: THREE.Vector3) => boolean, size: number): PixelLayer[] {
-    const doc = this.doc!
-    const r = doc.roster
-    const flagCols = (n: number): string => (o.flags ? `{flag ${n}} {driver ${n}}` : `{driver ${n}}`)
-    // As many places as the biggest lineup (or one when each driver has a car).
-    const team = doc.team
-    const slots = Math.max(1, team ? Math.max(1, ...(team.mode === 'lineups' ? team.lineups.map((l) => l.drivers.length) : [1])) : r ? r.columns.filter((c) => /^driver_\d+$/.test(fieldKeyOf(c))).length : 3)
-    const texts = Array.from({ length: slots }, (_, i) => flagCols(i + 1))
-    const fallback = o.flags ? `${flagMarker('fr')} C. DRIVER` : 'C. DRIVER'
-    let sampleText = ''
-    for (const t of texts) {
-      const v = this.sampleTeamText(t, fallback)
-      if (v.length > sampleText.length) sampleText = v
-    }
-    const base: TextData = { text: '', font: o.font, size, bold: false, italic: false, color: o.color, align: 'center', letterSpacing: Math.round(size * 0.04) }
-    if (o.board) base.panel = { shape: 'rect', color: o.board, pad: 0.35 }
-    const sample = renderText({ ...base, text: sampleText })
-    const ink = alphaBounds(sample) ?? { x: 0, y: 0, w: sample.width, h: sample.height }
-    const aspect = sample.width / sample.height
-    const defs = (['rail:left', 'rail:right'] as const).map((id) => RAIL_SPOTS.find((d) => d.id === id)!)
-    // The rail's middle on each side, and the size every name gets.
-    const centers = defs.map((d) => findSpot(surf, parts, mm, d, 'left', aspect * slots, false, undefined, covered))
-    if (!centers[0] && !centers[1]) return []
-    const fwd = new THREE.Vector3(...parts.axes.fwd).applyMatrix3(new THREE.Matrix3().setFromMatrix4(mm).invert()).normalize()
-    const c0 = (centers[0] ?? centers[1])!
-    const k = Math.min((c0.room.w * 0.55) / (ink.w * slots), (this.carLength(surf) * 0.0095) / ink.h, (c0.room.h * 0.9) / ink.h)
-    const pitch = sample.width * k * 1.2
-    const layers: PixelLayer[] = []
-    // Each driver's name on the left and right is one linked pair.
-    const links = texts.map(() => newLinkId())
-    defs.forEach((def, side) => {
-      const c = centers[side] ?? centers[1 - side]!
-      // Lay the row out from the rail's middle; if an end runs off the rail, slide the row back on.
-      let mid = c.hit.point.dot(fwd)
-      let found: (SpotAnchor | null)[] = []
-      for (let tries = 0; tries < 3; tries++) {
-        found = []
-        let worst = 0
-        for (let i = 0; i < slots; i++) {
-          const along = mid + ((slots - 1) / 2 - i) * pitch
-          const a = slots === 1 ? c : findSpot(surf, parts, mm, { ...def, target: { along, slack: pitch * 0.25 } }, 'left', aspect, false, undefined, covered)
-          found.push(a)
-          const dev = a ? a.hit.point.dot(fwd) - along : 0
-          if (Math.abs(dev) > Math.abs(worst)) worst = dev
-        }
-        if (Math.abs(worst) <= pitch * 0.15) break
-        mid += worst
-      }
-      for (let i = 0; i < slots; i++) {
-        const a = found[i]
-        if (!a) continue
-        const t: TextData = { ...base, text: texts[i], link: links[i] }
-        const img = renderText(t)
-        const width = img.width * k
-        const height = img.height * k
-        const normal = a.hit.normal.clone().normalize()
-        const up = tangentUp(a.up, normal)
-        const right = new THREE.Vector3().crossVectors(up, normal).normalize()
-        const fr: Frame = { origin: a.hit.point.clone(), normal, up, right, width, height, depth: 0.5 * Math.max(width, height), maxAngle: 80, flip: false }
-        const xf = descriptorXf(surf, a.hit, fr, img.width, img.height)
-        const src: LayerSource = { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(fr, surf.key, xf) } : {}) }
-        const layer = makePixelLayer(`Driver ${i + 1} ${spotLabel(def, parts.style)}`, createCanvas(1, 1))
-        layer.textData = { ...t }
-        renderInto(layer, src, doc)
-        if (doc.game === 'lmu') layer.finish = [255, 255, 255]
-        layers.push(layer)
-      }
-    })
-    if (!layers.length) return []
-    const at = this.activeLayer
-    const open = at?.kind === 'group' ? at.open : null
-    if (at?.kind === 'group') at.open = false
-    this.addLayerGroup(RAIL_GROUPS[0], layers)
-    if (at?.kind === 'group' && open !== null) at.open = open
-    return layers
   }
 
   /** The spots Team Set can put names on, on the loaded car. */
@@ -2582,25 +2495,14 @@ export class Editor {
     const size = Math.max(32, Math.round(Math.min(doc.width, doc.height) * 0.03))
     const made: PixelLayer[] = []
     const missed: string[] = []
-    const jobs: { ids: NameSpotId[]; text: string; sample: string; label: string; fill: number; stack?: boolean }[] = []
+    const jobs: { ids: NameSpotId[]; text: string; sample: string; label: string; fill: number }[] = []
     const sampleNames = o.flags ? `${flagMarker('fr')} A. DRIVER\n${flagMarker('fr')} B. DRIVER\n${flagMarker('fr')} C. DRIVER` : 'A. DRIVER\nB. DRIVER\nC. DRIVER'
     if (o.names) jobs.push({ ids: ['name:left', 'name:right'], text: f.names, sample: this.sampleTeamText(f.names, sampleNames), label: 'Driver Names', fill: 0.5 })
     if (o.banner) jobs.push({ ids: ['banner'], text: f.team, sample: this.sampleTeamText(f.team, 'TEAM NAME RACING'), label: 'Team Name', fill: 0.8 })
-    if (o.rail) {
-      const sampleRail = o.flags ? `${flagMarker('fr')} A. DRIVER   ${flagMarker('fr')} B. DRIVER   ${flagMarker('fr')} C. DRIVER` : 'A. DRIVER   B. DRIVER   C. DRIVER'
-      // A GT has its drivers in a row along the roof rail; a prototype stacks them, one per line, above the door window.
-      if (parts.style === 'prototype') jobs.push({ ids: ['stack:left', 'stack:right'], text: f.names, sample: this.sampleTeamText(f.names, sampleNames), label: RAIL_GROUPS[1], fill: 0.9, stack: true })
-      else {
-        const rail = this.placeRailNames(o, surf, parts, mm, covered, size)
-        if (rail.length) made.push(...rail)
-        else missed.push('roof rail')
-        void sampleRail
-      }
-    }
-    const spotDef = (id: string): NumberSpotDef => [...NAME_SPOTS, ...RAIL_SPOTS, ...STACK_SPOTS].find((d) => d.id === id)!
+    const spotDef = (id: string): NumberSpotDef => NAME_SPOTS.find((d) => d.id === id)!
     for (const job of jobs) {
       const link = newLinkId()
-      const t: TextData = { text: job.text, font: o.font, size, bold: false, italic: false, color: o.color, align: job.stack ? 'left' : 'center', letterSpacing: Math.round(size * 0.04), link }
+      const t: TextData = { text: job.text, font: o.font, size, bold: false, italic: false, color: o.color, align: 'center', letterSpacing: Math.round(size * 0.04), link }
       if (o.board && job.ids[0] !== 'banner') t.panel = { shape: 'rect', color: o.board, pad: 0.35 }
       const img = renderText(t)
       // Sized on the longest names in the table, so every car's names fit the spot.
@@ -2625,18 +2527,8 @@ export class Editor {
       for (const a of anchors.values()) {
         if (!a) continue
         const sz = spotSize(a.room, a.flat, { w: sample.width, h: sample.height }, ink, job.fill)
-        // A roof rail is a thin strip: names there are as tall as racing cars have them (about 5 cm
-        // on a 4.6 m car), as long as the rail allows. Elsewhere they stay a band, not a block: at
-        // most a third of the part's height.
-        if (job.stack) {
-          // Lines as tall as rail names, kept to the body above the window.
-          const lines = job.sample.split('\n').length
-          k = Math.min(k, (a.room.w * 0.3) / ink.w, (this.carLength(surf) * 0.0115 * lines * 1.15) / ink.h, (a.flat * 1.3) / sample.height)
-        } else if (job.ids[0].startsWith('rail')) {
-          const lines = job.sample.split('\n').length
-          k = Math.min(k, (a.room.w * 0.5) / ink.w, (this.carLength(surf) * 0.0115 * Math.max(1, lines)) / ink.h)
-        }
-        else k = Math.min(k, sz.width / sample.width, (a.room.h * 0.34) / ink.h)
+        // Names stay a band, not a block: at most a third of the part's height.
+        k = Math.min(k, sz.width / sample.width, (a.room.h * 0.34) / ink.h)
       }
       const layers: PixelLayer[] = []
       for (const id of job.ids) {
@@ -2817,6 +2709,7 @@ export class Editor {
 
   private switchTeamView(id: string | null): void {
     this.commitTransform()
+    this.textRevision++
     this.leaveTeamProfile()
     if (id) this.enterTeamProfile(id)
     this.compositeNow()
@@ -2980,35 +2873,86 @@ export class Editor {
     return tally.colors()
   }
 
+  /** Bumped when type changes outside the Type panel (a team field set, a driver shown), so the panel shows it. */
+  textRevision = 0
+
   /**
-   * Autoset: the drivers' names, each with its flag, in a row on the roof rail of a GT (above
-   * the door window of a prototype), on both sides, as racing cars carry them. The layers are
-   * ordinary linked field layers, so they can be moved, resized or unlinked from there. Names
-   * placed this way before are replaced.
+   * What a text layer can be in the team: a driver's name, flag or both, every driver one per line
+   * (a prototype's stack), the number or the team's name. The text is the fields it is filled from.
    */
-  async autosetTeamNames(o: { font: string; color: string; flags: boolean; board?: string }): Promise<PixelLayer[]> {
+  teamSlots(): { id: string; label: string; text: string }[] {
+    const team = this.doc?.team
+    if (!team) return []
+    const n = Math.max(1, team.mode === 'lineups' ? Math.max(1, ...team.lineups.map((l) => l.drivers.length)) : 1)
+    const out: { id: string; label: string; text: string }[] = []
+    for (let i = 1; i <= n; i++) {
+      const who = n === 1 ? 'Driver' : `Driver ${i}`
+      out.push({ id: `fn${i}`, label: `${who}: flag and name`, text: `{flag ${i}} {driver ${i}}` })
+      out.push({ id: `n${i}`, label: `${who}: name`, text: `{driver ${i}}` })
+      out.push({ id: `f${i}`, label: `${who}: flag`, text: `{flag ${i}}` })
+    }
+    if (n > 1) {
+      const lines = (flags: boolean): string => Array.from({ length: n }, (_, i) => (flags ? `{flag ${i + 1}} {driver ${i + 1}}` : `{driver ${i + 1}}`)).join('\n')
+      out.push({ id: 'stackf', label: 'Every driver, one per line, with flags', text: lines(true) })
+      out.push({ id: 'stack', label: 'Every driver, one per line', text: lines(false) })
+    }
+    out.push({ id: 'number', label: 'Race number', text: '{number}' })
+    out.push({ id: 'team', label: 'Team name', text: '{team}' })
+    return out
+  }
+
+  /** The text layers a team slot goes to: the active text layer, or every text layer in the active group. */
+  teamSlotTargets(): PixelLayer[] {
+    const a = this.activeLayer
+    if (!a) return []
+    if (a.kind === 'group') {
+      const out: PixelLayer[] = []
+      const walk = (g: GroupLayer): void => g.children.forEach((c) => (c.kind === 'group' ? walk(c) : c.kind === 'pixel' && c.textData && out.push(c)))
+      walk(a)
+      return out
+    }
+    return a.kind === 'pixel' && a.textData ? [a] : []
+  }
+
+  /** The slot the targets have now, when they all have the same one. */
+  teamSlotOf(layers = this.teamSlotTargets()): string {
+    if (!layers.length) return ''
+    const v = this.teamView
+    const texts = layers.map((l) => (v?.layers.get(l)?.textData ?? l.textData!).text)
+    const slot = this.teamSlots().find((s) => texts.every((t) => t === s.text))
+    return slot?.id ?? ''
+  }
+
+  /**
+   * Makes the selected text layers (or every text layer in the selected group) a team field:
+   * their text becomes the slot's fields, so each driver or car fills it in, and the layer
+   * switches, links and exports like any field. Font, size, color, arc and place are kept.
+   */
+  async useForTeam(slotId: string): Promise<void> {
     const doc = this.doc
-    if (!doc?.team) return []
+    const slot = this.teamSlots().find((s) => s.id === slotId)
+    const layers = this.teamSlotTargets()
+    if (!doc?.team || !slot || !layers.length) return
     await this.loadTeamImages()
+    this.commitTransform()
     const shown = this.teamView?.id ?? null
     const mark = this.history.mark
-    this.commitTransform()
-    this.switchTeamView(null)
-    const old: Layer[] = []
-    for (const { layer } of doc.walk()) if (layer.kind === 'group' && (RAIL_GROUPS as readonly string[]).includes(layer.name)) old.push(layer)
-    if (old.length)
-      this.structural('Remove Names', () => {
-        for (const g of old) {
-          const parent = doc.parentOf(g) ?? doc.root
-          parent.children.splice(parent.children.indexOf(g), 1)
-        }
-      })
-    const made = this.placeTeamText({ names: false, banner: false, rail: true, font: o.font, color: o.color, board: o.board ?? '', wrap: true, flags: o.flags })
-    const first = shown ?? this.teamProfiles()[0]?.id ?? null
-    this.switchTeamView(first)
-    // The switches around it are not steps of their own: one undo takes the names away.
-    this.history.joinSince(mark, 'Autoset Names')
-    return made
+    if (shown) {
+      this.switchTeamView(null)
+      this.history.push({ label: 'Show Design', bytes: 0, undo: () => this.switchTeamView(shown), redo: () => this.switchTeamView(null) })
+    }
+    for (const l of layers) {
+      this.setText(l, { text: slot.text })
+      l.name = slot.label.replace(/:/, '').replace(/^Driver: /, 'Driver ')
+    }
+    const show = shown ?? this.teamProfiles()[0]?.id ?? null
+    if (show) {
+      this.switchTeamView(show)
+      this.history.push({ label: 'Show Driver', bytes: 0, undo: () => this.switchTeamView(null), redo: () => this.switchTeamView(show) })
+    }
+    this.history.joinSince(mark, `Use for ${slot.label}`)
+    this.textRevision++
+    this.emit()
   }
 
   // ---------------------------------------------------------------- zones

@@ -12,10 +12,10 @@ import { Modal, closeDialog } from './DialogsExtra'
 import { useEditor } from './useEditor'
 
 // Team Set: one design made into every car of a team. The team's drivers (name, number and flag,
-// a country or a picture of their own), and for endurance racing lineups of up to five drivers in
+// a country or a picture of their own), and for endurance racing lineups of up to six drivers in
 // one car. The design's names, numbers and flags are fields that each driver (or lineup) fills;
-// the bar over the editor switches between them. Autoset puts the names and flags where racing
-// cars carry them. Every car is exported for LMU, iRacing or ACC, with a .zip for each if asked.
+// the bar over the editor switches between them. A name, number or flag the user places on the
+// car becomes one of them from the bar (Team field). Every car is exported for LMU, iRacing or ACC, with a .zip for each if asked.
 
 type Target = 'lmu' | 'iracing' | 'acc' | 'png'
 
@@ -238,16 +238,9 @@ export function TeamSetDialog() {
     await flush()
     await editor.setTeam(team)
     await editor.showTeamProfile(null, false)
-    editor.placeTeamText({ ...names, rail: false })
+    editor.placeTeamText(names)
     await editor.showTeamProfile(editor.teamProfiles()[0]?.id ?? null, false)
   }
-  const autoset = async (): Promise<void> => {
-    lastNames = names
-    await flush()
-    await editor.setTeam(team)
-    await editor.autosetTeamNames({ font: names.font, color: names.color, flags: !!names.flags, board: names.board })
-  }
-
   const go = async (): Promise<void> => {
     await flush()
     await editor.setTeam(team)
@@ -268,7 +261,6 @@ export function TeamSetDialog() {
     )
     if (res) await close()
   }
-  const ready = team.drivers.some((d) => d.name.trim())
   return (
     <Modal
       title="Team Set"
@@ -377,7 +369,7 @@ export function TeamSetDialog() {
               <thead>
                 <tr>
                   <th>Car</th>
-                  <th>Entry</th>
+                  <th>Lineup name</th>
                   {Array.from({ length: MAX_LINEUP }, (_, i) => (
                     <th key={i}>Driver {i + 1}</th>
                   ))}
@@ -393,7 +385,7 @@ export function TeamSetDialog() {
                       <input type="text" style={{ width: 44 }} value={l.number} placeholder="6" onChange={(e) => setLineup(l.id, { number: e.target.value })} />
                     </td>
                     <td>
-                      <input type="text" style={{ width: 110 }} value={l.name} placeholder={team.name || 'Entry name'} onChange={(e) => setLineup(l.id, { name: e.target.value })} />
+                      <input type="text" style={{ width: 110 }} value={l.name} placeholder="Lineup name" title="Added to this car's file names, to tell the versions apart" onChange={(e) => setLineup(l.id, { name: e.target.value })} />
                     </td>
                     {Array.from({ length: MAX_LINEUP }, (_, i) => (
                       <td key={i}>
@@ -453,7 +445,7 @@ export function TeamSetDialog() {
           <input type="checkbox" checked={!!names.flags} onChange={(e) => setNames({ ...names, flags: e.target.checked })} />
           Flags
         </label>
-        <label title="A board behind the names">
+        <label title="A board behind the names on Add Name Boards">
           <input type="checkbox" checked={!!names.board} onChange={(e) => setNames({ ...names, board: e.target.checked ? '#111111' : '' })} />
           Board
         </label>
@@ -461,10 +453,7 @@ export function TeamSetDialog() {
       </div>
       <div className="row">
         <span className="lbl" />
-        <button className="primary" disabled={!has3D || !ready} title={has3D ? 'Names and flags on the roof rail (above the door window on a prototype), both sides, as racing cars carry them. Drag them from there.' : 'Load the car model first'} onClick={() => void autoset()}>
-          Autoset Names
-        </button>
-        <button disabled={!has3D} title={has3D ? "Linked race numbers on the sides, hood or nose and roof, each car's own number" : 'Load the car model first'} onClick={() => void addNumbers()}>
+        <button disabled={!has3D} title={has3D ? "Linked race numbers on the hood or nose, roof and a prototype's fin, each car's own number" : 'Load the car model first'} onClick={() => void addNumbers()}>
           Add Race Numbers
         </button>
         <button disabled={!has3D || (!names.names && !names.banner)} title={has3D ? 'A name board on each door and the team name on the windshield banner' : 'Load the car model first'} onClick={() => void addNames()}>
@@ -487,7 +476,7 @@ export function TeamSetDialog() {
         </div>
       )}
       <p className="muted small" style={{ margin: '0 0 8px 104px' }}>
-        Moving a name, number or flag moves it for every {who}. To move it for one {who} only, show that {who} and tick Unlink in the bar over the editor.
+        To use your own name rail or stack, place the type (with a driver's name and flag) where you want it, select it or its group, and pick its driver in Team field in the bar over the editor. Moving a name, number or flag moves it for every {who}. To move it for one {who} only, show that {who} and tick Unlink in the bar over the editor.
       </p>
 
       <div className="row small" style={{ flexWrap: 'wrap' }}>

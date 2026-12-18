@@ -3,7 +3,8 @@ import { useEditor } from './useEditor'
 
 // The Team Set bar over the editor: which driver (or endurance lineup) the livery shows, with
 // quick switching between them. Names, numbers and flags are edited in place for every driver at
-// once; a layer can be unlinked for the driver shown when it needs its own place.
+// once; a layer can be unlinked for the driver shown when it needs its own place. Team field
+// makes the selected type (the user's own name rail or stack) a driver's name, flag or number.
 
 export function TeamBar() {
   useEditor()
@@ -15,6 +16,9 @@ export function TeamBar() {
   const who = lineups ? 'car' : 'driver'
   const targets = editor.teamLinkTargets()
   const state = editor.teamUnlinkState(targets)
+  const slots = editor.teamSlots()
+  const slotTargets = editor.teamSlotTargets()
+  const slot = editor.teamSlotOf(slotTargets)
   const setMode = async (mode: 'drivers' | 'lineups'): Promise<void> => {
     if (mode === team.mode) return
     await editor.setTeam({ ...team, mode })
@@ -31,7 +35,7 @@ export function TeamBar() {
           <button className={lineups ? '' : 'on'} title="One car for each driver" onClick={() => void setMode('drivers')}>
             Drivers
           </button>
-          <button className={lineups ? 'on' : ''} title="Endurance lineups: up to five drivers in one car" onClick={() => void setMode('lineups')}>
+          <button className={lineups ? 'on' : ''} title="Endurance lineups: up to six drivers in one car (LMU allows six)" onClick={() => void setMode('lineups')}>
             Lineups
           </button>
         </span>
@@ -71,6 +75,19 @@ export function TeamBar() {
           Unlink for this {who}
         </label>
       )}
+      <select
+        value={slot}
+        disabled={!slotTargets.length}
+        title={slotTargets.length ? `Which driver's name or flag, or the number, the selected type shows for every ${who}` : 'Select a type layer (or a group of them) on the car to make it a team field'}
+        onChange={(e) => e.target.value && void editor.useForTeam(e.target.value)}
+      >
+        <option value="">{slotTargets.length ? 'Team field...' : 'Team field'}</option>
+        {slots.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.label}
+          </option>
+        ))}
+      </select>
       <button title="Drivers, numbers, flags, lineups and export" onClick={() => void editor.command('roster')}>
         Team...
       </button>

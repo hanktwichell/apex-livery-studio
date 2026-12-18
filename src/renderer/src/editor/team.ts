@@ -1,11 +1,11 @@
 import type { Roster } from './roster'
 
-// Team Set's team: drivers (name, number, flag) and, for endurance racing, lineups of up to five
+// Team Set's team: drivers (name, number, flag) and, for endurance racing, lineups of up to six
 // drivers in one car. Each driver (or each lineup) is a profile: the editor shows one at a time and
 // exports one set of files for each. The profiles become rows of a roster table, so the design's
 // fields ({number}, {driver 1}, {flag 1}, {team}) take their values. No DOM, unit tested.
 
-export const MAX_LINEUP = 5
+export const MAX_LINEUP = 6
 
 export interface TeamDriver {
   id: string
@@ -24,7 +24,7 @@ export interface TeamLineup {
   id: string
   /** The car's number. */
   number: string
-  /** The car's entry name, when it isn't the team's. */
+  /** The lineup's name ("Le Mans", "Sprint"): shown in the list and added to its file names. */
   name: string
   /** Driver ids, at most MAX_LINEUP. */
   drivers: string[]
@@ -90,7 +90,8 @@ export function teamProfiles(t: Team): Profile[] {
     return t.lineups.map((l, i) => {
       const names = l.drivers.map((id) => byId.get(id)?.name ?? '').filter(Boolean)
       const num = l.number.trim()
-      return { id: l.id, label: [num ? `#${num.replace(/^#/, '')}` : `Car ${i + 1}`, names.map(surname).join(' / ')].filter(Boolean).join(' ') }
+      const tag = l.name.trim()
+      return { id: l.id, label: [tag, num ? `#${num.replace(/^#/, '')}` : `Car ${i + 1}`, names.map(surname).join(' / ')].filter(Boolean).join(' ') }
     })
   }
   return t.drivers.map((d, i) => {
@@ -110,22 +111,25 @@ function cleanFile(s: string): string {
 }
 
 /**
- * The team as a roster table: one row per profile, columns number, driver 1 to 5, flag 1 to 5,
+ * The team as a roster table: one row per profile, columns number, driver 1 to 6, flag 1 to 6,
  * team, accent, file and id, so the design's fields and the export work as for any table.
  */
 export function teamRoster(t: Team, base: string): Roster {
-  const columns = ['number', ...[1, 2, 3, 4, 5].flatMap((n) => [`driver ${n}`, `flag ${n}`]), 'team', 'accent', 'file', 'id']
+  const columns = ['number', ...Array.from({ length: MAX_LINEUP }, (_, i) => i + 1).flatMap((n) => [`driver ${n}`, `flag ${n}`]), 'team', 'accent', 'file', 'id']
   const byId = new Map(t.drivers.map((d) => [d.id, d]))
   const stem = cleanFile(t.name) || base
-  const row = (number: string, drivers: (TeamDriver | undefined)[], team: string, accent: string, id: string, fallback: string): string[] => {
-    const slots = [0, 1, 2, 3, 4].flatMap((i) => [drivers[i]?.name ?? '', drivers[i]?.flag ?? ''])
+  // A file name: the team, the number, then the lineup's (or driver's) name, so each version of
+  // the livery is told apart.
+  const row = (number: string, drivers: (TeamDriver | undefined)[], team: string, accent: string, id: string, fallback: string, tag: string): string[] => {
+    const slots = Array.from({ length: MAX_LINEUP }, (_, i) => i).flatMap((i) => [drivers[i]?.name ?? '', drivers[i]?.flag ?? ''])
     const num = number.trim().replace(/^#/, '')
-    return [num, ...slots, team, accent, `${stem}_${cleanFile(num) || fallback}`, id]
+    const file = [stem, cleanFile(num) || fallback, cleanFile(tag)].filter(Boolean).join('_')
+    return [num, ...slots, team, accent, file, id]
   }
   const rows =
     t.mode === 'lineups'
-      ? t.lineups.map((l, i) => row(l.number, l.drivers.map((id) => byId.get(id)), l.name.trim() || t.name, l.accent ?? '', l.iracingId ?? '', String(i + 1)))
-      : t.drivers.map((d, i) => row(d.number, [d], t.name, d.accent ?? '', d.iracingId ?? '', cleanFile(d.name) || String(i + 1)))
+      ? t.lineups.map((l, i) => row(l.number, l.drivers.map((id) => byId.get(id)), t.name, l.accent ?? '', l.iracingId ?? '', String(i + 1), l.name))
+      : t.drivers.map((d, i) => row(d.number, [d], t.name, d.accent ?? '', d.iracingId ?? '', String(i + 1), d.name))
   // Two profiles with the same number get their own file names.
   const seen = new Map<string, number>()
   for (const r of rows) {
@@ -145,7 +149,7 @@ export function teamFromRoster(r: Roster, key: (c: string) => string): Team {
   const team = col(/^team(_name)?$/)
   const accent = col(/^(accent|accent_color|team_color)$/)
   const id = col(/^(id|iracing_id|customer_id|member_id|team_id|cust_id)$/)
-  const slots = [1, 2, 3, 4, 5].map((n) => ({ name: col(new RegExp(`^(driver|name)_${n}$`)), flag: col(new RegExp(`^(flag|nationality|country)_${n}$`)) }))
+  const slots = Array.from({ length: MAX_LINEUP }, (_, i) => i + 1).map((n) => ({ name: col(new RegExp(`^(driver|name)_${n}$`)), flag: col(new RegExp(`^(flag|nationality|country)_${n}$`)) }))
   if (slots[0].name < 0) slots[0] = { name: col(/^(driver|name|driver_1)$/), flag: col(/^(flag|nationality|country)(_1)?$/) }
   const cell = (row: string[], i: number): string => (i >= 0 ? (row[i] ?? '').trim() : '')
   const multi = r.rows.some((row) => slots.filter((s) => cell(row, s.name)).length > 1)
@@ -162,7 +166,7 @@ export function teamFromRoster(r: Roster, key: (c: string) => string): Team {
       }
       ids.push(d.id)
     }
-    if (multi) t.lineups.push({ id: newTeamId('l'), number: cell(row, num), name: cell(row, team), drivers: ids.slice(0, MAX_LINEUP), ...(cell(row, accent) ? { accent: cell(row, accent) } : {}), ...(cell(row, id) ? { iracingId: cell(row, id) } : {}) })
+    if (multi) t.lineups.push({ id: newTeamId('l'), number: cell(row, num), name: cell(row, team) === t.name ? '' : cell(row, team), drivers: ids.slice(0, MAX_LINEUP), ...(cell(row, accent) ? { accent: cell(row, accent) } : {}), ...(cell(row, id) ? { iracingId: cell(row, id) } : {}) })
   }
   if (multi) t.mode = 'lineups'
   if (r.accent) t.accent = r.accent
