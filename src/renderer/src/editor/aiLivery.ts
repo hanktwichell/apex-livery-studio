@@ -9,7 +9,8 @@ import type { Layer, PixelLayer, TextData } from '../doc/types'
 import type { Editor } from './Editor'
 import { svgSource } from './layerSource'
 import { alphaBounds, renderInto } from './transform'
-import { FONTS, renderText } from './text'
+import { renderText } from './text'
+import { allFonts } from './fonts'
 import { numberData } from './numbers'
 import { parseColor } from './pixels'
 import { BRANDS } from './brandColorData'
@@ -114,7 +115,7 @@ export async function describeCanvas(editor: Editor, request = ''): Promise<Reco
       : 'No 3D model is loaded, so the car parts are unknown.',
     zones: editor.zones.map((z) => ({ name: z.name, kind: z.kind, box: { x: pct(z.x, doc.width), y: pct(z.y, doc.height), w: pct(z.w, doc.width), h: pct(z.h, doc.height) } })),
     topLevelLayers: layers.reverse(),
-    fonts: FONTS.slice(0, 24),
+    fonts: allFonts().slice(0, 24),
     brandColors: request ? brandsIn(request) : []
   }
 }
@@ -259,7 +260,7 @@ export async function buildLayers(editor: Editor, plan: LiveryPlan): Promise<Lay
         break
       }
       case 'text': {
-        const font = op.font && FONTS.includes(op.font) ? op.font : 'Arial Black'
+        const font = op.font && allFonts().includes(op.font) ? op.font : 'Arial Black'
         const t: TextData = {
           text: op.text,
           font,
