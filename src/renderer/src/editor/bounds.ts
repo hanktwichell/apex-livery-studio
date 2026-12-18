@@ -124,7 +124,7 @@ export function pickLayerAt(doc: LiveryDocument, x: number, y: number, opts: { r
   return visit(doc.root, null)
 }
 
-/** Edges and centres of a box, the lines smart guides snap to. */
+/** Edges and centers of a box, the lines smart guides snap to. */
 export function guideLines(r: Rect): { x: number[]; y: number[] } {
   return { x: [r.x, r.x + r.w / 2, r.x + r.w], y: [r.y, r.y + r.h / 2, r.y + r.h] }
 }
@@ -138,7 +138,7 @@ export interface Snapped {
   gy: number | null
 }
 
-/** Snaps lines (a box's edges and centre) to the nearest guide within `tol`. */
+/** Snaps lines (a box's edges and center) to the nearest guide within `tol`. */
 export function snapLines(mx: number[], my: number[], gx: number[], gy: number[], tol: number): Snapped {
   const best = (ms: number[], gs: number[]): [number, number | null] => {
     let d = 0
@@ -161,7 +161,7 @@ export function snapLines(mx: number[], my: number[], gx: number[], gy: number[]
 }
 
 /**
- * Lines smart guides snap to: the canvas's edges and centre, the selection's, and every other
+ * Lines smart guides snap to: the canvas's edges and center, the selection's, and every other
  * visible layer's box (bounds that would take long to work out are left out until known).
  */
 export function guideTargets(doc: LiveryDocument, moving: Layer, opts: { region: boolean; selection: Rect | null }): { x: number[]; y: number[] } {

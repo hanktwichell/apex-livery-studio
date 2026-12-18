@@ -48,13 +48,13 @@ export function Toolbox() {
         </div>
       ))}
       <div className="swatches">
-        <label className="sw fg" style={{ background: editor.fg }} title="Foreground colour">
+        <label className="sw fg" style={{ background: editor.fg }} title="Foreground color">
           <input type="color" value={editor.fg} onChange={(e) => editor.setColor('fg', e.target.value)} />
         </label>
-        <label className="sw bg" style={{ background: editor.bg }} title="Background colour">
+        <label className="sw bg" style={{ background: editor.bg }} title="Background color">
           <input type="color" value={editor.bg} onChange={(e) => editor.setColor('bg', e.target.value)} />
         </label>
-        <span className="swap" onClick={() => editor.swapColors()} title="Swap colours (X)">
+        <span className="swap" onClick={() => editor.swapColors()} title="Swap colors (X)">
           ⇄
         </span>
       </div>
@@ -109,8 +109,8 @@ function SymmetryControls() {
               Y <input type="number" className="num" value={Math.round(editor.symmetryY)} onChange={(e) => editor.setSymmetryAxis(null, +e.target.value)} />
             </label>
           )}
-          <button onClick={() => editor.setSymmetryAxis(d.width / 2, d.height / 2)} title="Put the axes at the centre of the image">
-            Centre
+          <button onClick={() => editor.setSymmetryAxis(d.width / 2, d.height / 2)} title="Put the axes at the center of the image">
+            Center
           </button>
         </>
       )}
@@ -244,7 +244,7 @@ function RefPicker() {
   )
 }
 
-/** Small alignment icons: a bar for the target edge or centre line, two boxes lined up on it. */
+/** Small alignment icons: a bar for the target edge or center line, two boxes lined up on it. */
 function AlignIcon({ edge }: { edge: string }) {
   const v = edge === 'left' || edge === 'hcenter' || edge === 'right'
   const pos = { left: 2, hcenter: 8, right: 14, top: 2, vcenter: 8, bottom: 14 }[edge] ?? 8
@@ -271,10 +271,10 @@ function AlignIcon({ edge }: { edge: string }) {
 
 const ALIGN_EDGES: [string, string][] = [
   ['left', 'Align left edges'],
-  ['hcenter', 'Align horizontal centres'],
+  ['hcenter', 'Align horizontal centers'],
   ['right', 'Align right edges'],
   ['top', 'Align top edges'],
-  ['vcenter', 'Align vertical centres'],
+  ['vcenter', 'Align vertical centers'],
   ['bottom', 'Align bottom edges']
 ]
 
@@ -298,7 +298,7 @@ function CropBar() {
     const k = v === -1 ? doc.width / doc.height : v
     editor.cropRatio = k
     if (k) {
-      // Fit the box to the ratio about its centre, inside its current size.
+      // Fit the box to the ratio about its center, inside its current size.
       let w = r.w
       let h = w / k
       if (h > r.h) {
@@ -356,7 +356,7 @@ function MoveBar() {
         <input type="checkbox" checked={editor.showTransformControls} onChange={(e) => editor.setMoveOptions({ showTransformControls: e.target.checked })} />
         Transform controls
       </label>
-      <label title="Snap to the canvas, the selection and other layers' edges and centres. Hold Ctrl to move freely.">
+      <label title="Snap to the canvas, the selection and other layers' edges and centers. Hold Ctrl to move freely.">
         <input type="checkbox" checked={editor.smartGuides} onChange={(e) => editor.setMoveOptions({ smartGuides: e.target.checked })} />
         Smart guides
       </label>
@@ -502,7 +502,7 @@ export function OptionsBar() {
             )}
             {t === 'number' && (
               <>
-                <label title="Outlines for new numbers, in the background and foreground colours">
+                <label title="Outlines for new numbers, in the background and foreground colors">
                   Style
                   <select value={s.numberStyle} onChange={(e) => set({ numberStyle: e.target.value as NumberStyleId })}>
                     {NUMBER_STYLES.map((n) => (

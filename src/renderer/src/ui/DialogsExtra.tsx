@@ -164,7 +164,7 @@ function useDownloads(): ReadonlyMap<string, TemplateProgress> {
 
 const megabytes = (n: number): string => `${n < 10e6 ? (n / 1e6).toFixed(1) : Math.round(n / 1e6)} MB`
 
-/** Downloads a template from the template list; false when it failed or was cancelled. */
+/** Downloads a template from the template list; false when it failed or was canceled. */
 async function fetchTemplate(entry: TemplateEntry): Promise<boolean> {
   setDownload(entry.name, { name: entry.name, got: 0, total: entry.remote?.download ?? 0 })
   try {
@@ -172,7 +172,7 @@ async function fetchTemplate(entry: TemplateEntry): Promise<boolean> {
     return true
   } catch (err) {
     const why = String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
-    if (why !== 'cancelled') editor.toast(`Could not download "${entry.path.split(/[\\/]/).pop()}" because ${why}.`, 'error', 8000)
+    if (why !== 'canceled') editor.toast(`Could not download "${entry.path.split(/[\\/]/).pop()}" because ${why}.`, 'error', 8000)
     return false
   } finally {
     setDownload(entry.name, null)
@@ -899,9 +899,9 @@ function PromptDialog() {
   )
 }
 
-// ---------------------------------------------------------------- brand colours
+// ---------------------------------------------------------------- brand colors
 
-/** The built-in brand colours: pick brands to add as swatch groups; a colour chip sets the foreground. */
+/** The built-in brand colors: pick brands to add as swatch groups; a color chip sets the foreground. */
 function BrandColorsDialog() {
   useEditor()
   const [query, setQuery] = useState('')
@@ -930,7 +930,7 @@ function BrandColorsDialog() {
   }
   return (
     <Modal
-      title="Brand Colours"
+      title="Brand Colors"
       width={640}
       onClose={closeDialog}
       foot={
@@ -1260,7 +1260,7 @@ function RosterDialog() {
         {target === 'lmu' && (
           <label style={{ marginLeft: 12 }}>
             <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
-            Snap region colours
+            Snap region colors
           </label>
         )}
         {target === 'iracing' && kind !== 'car_num' && (
@@ -1398,7 +1398,7 @@ function ColorRangeDialog() {
   const [mode, setMode] = useState<'replace' | 'add' | 'subtract'>('replace')
   return (
     <Modal
-      title="Select Colour Range"
+      title="Select Color Range"
       width={460}
       onClose={closeDialog}
       foot={
@@ -1416,9 +1416,9 @@ function ColorRangeDialog() {
         </>
       }
     >
-      <p className="small">Selects every pixel of the image close to a colour, anywhere on the template (GIMP's Select by Colour). Use the eyedropper first to pick a colour from the image.</p>
+      <p className="small">Selects every pixel of the image close to a color, anywhere on the template (GIMP's Select by Color). Use the eyedropper first to pick a color from the image.</p>
       <div className="row">
-        <span className="lbl">Colour</span>
+        <span className="lbl">Color</span>
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
         <button onClick={() => setColor(editor.fg)}>Foreground</button>
         <button onClick={() => setColor(editor.bg)}>Background</button>
@@ -1498,9 +1498,9 @@ function PatternDialog() {
       <Range label="Scale" value={scale} min={2} max={512} unit="px" onChange={setScale} />
       <Range label="Angle" value={angle} min={-180} max={180} unit="°" onChange={setAngle} />
       <div className="row">
-        <span className="lbl">Colours</span>
-        <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} title="Pattern colour" />
-        <input type="color" value={bg} disabled={transparent} onChange={(e) => setBg(e.target.value)} title="Background colour" />
+        <span className="lbl">Colors</span>
+        <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} title="Pattern color" />
+        <input type="color" value={bg} disabled={transparent} onChange={(e) => setBg(e.target.value)} title="Background color" />
         <label>
           <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} /> Transparent background
         </label>

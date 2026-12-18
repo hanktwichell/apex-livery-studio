@@ -2,7 +2,7 @@ import { createCanvas, ctx2d } from '../doc/document'
 import type { LayerSource, XForm, Rect } from '../doc/types'
 
 // Lossless transforms. A placed logo (or any layer once it has been scaled or rotated) keeps
-// its original pixels, or its SVG, and where that original sits: centre, scale, rotation and
+// its original pixels, or its SVG, and where that original sits: center, scale, rotation and
 // skew. The layer's pixels are always rendered from the original onto the document's pixel
 // grid, so turning a logo 10° twenty times gives the same pixels as turning it 200° once, and
 // scaling it down and back up brings back every detail.
@@ -56,10 +56,10 @@ export function sourceMatrix(s: LayerSource): DOMMatrix {
 
 /**
  * The placement as drawn. A box square to the grid gets its edges on pixel edges: a box of
- * whole pixels is moved by up to half a pixel (an odd-by-even logo turned 90° about its centre
+ * whole pixels is moved by up to half a pixel (an odd-by-even logo turned 90° about its center
  * would otherwise land between pixels and blur), and with `sizes` a box of fractional size is
  * also drawn a fraction of a pixel bigger or smaller, so no edge is left half-covered. The
- * stored placement keeps the exact centre and scale, so turning or scaling back and forth never
+ * stored placement keeps the exact center and scale, so turning or scaling back and forth never
  * drifts. The PSD writer passes `sizes` false, keeping the exact size for Photoshop.
  */
 export function gridXf(xf: XForm, w: number, h: number, sizes = true): XForm {
@@ -68,7 +68,7 @@ export function gridXf(xf: XForm, w: number, h: number, sizes = true): XForm {
   const bw = Math.abs(quarter ? xf.sy * h : xf.sx * w)
   const bh = Math.abs(quarter ? xf.sx * w : xf.sy * h)
   const whole = (v: number): boolean => Math.abs(v - Math.round(v)) < 1e-6
-  // The box's size and centre along one axis, as drawn.
+  // The box's size and center along one axis, as drawn.
   const snap = (size: number, c: number): [number, number] => {
     const e = c - size / 2
     if (whole(size)) return [size, whole(e) ? c : Math.round(e) + size / 2]
@@ -119,7 +119,7 @@ export function normDeg(a: number): number {
   return r
 }
 
-/** Splits an affine matrix (source to document) into centre, rotation, skew and scale. */
+/** Splits an affine matrix (source to document) into center, rotation, skew and scale. */
 export function decompose(m: DOMMatrix, w: number, h: number): XForm {
   const { a, b, c, d } = m
   const sx = Math.hypot(a, b) || 1e-6
@@ -128,8 +128,8 @@ export function decompose(m: DOMMatrix, w: number, h: number): XForm {
   const sin = Math.sin(th)
   const sy = -c * sin + d * cos
   const skewT = (c * cos + d * sin) / (sy || 1e-6)
-  const centre = m.transformPoint(new DOMPoint(w / 2, h / 2))
-  return tidyXf({ tx: centre.x, ty: centre.y, sx, sy, rot: (th * 180) / Math.PI, skew: (Math.atan(skewT) * 180) / Math.PI })
+  const center = m.transformPoint(new DOMPoint(w / 2, h / 2))
+  return tidyXf({ tx: center.x, ty: center.y, sx, sy, rot: (th * 180) / Math.PI, skew: (Math.atan(skewT) * 180) / Math.PI })
 }
 
 export function corners(xf: XForm, w: number, h: number): [number, number][] {
@@ -387,7 +387,7 @@ export function rasterSource(canvas: HTMLCanvasElement, fileName: string, placed
   }
 }
 
-// ---------------------------------------------------------------- SVG colours
+// ---------------------------------------------------------------- SVG colors
 
 const NAMED: Record<string, string> = {
   black: '#000000',
@@ -421,14 +421,14 @@ const NAMED: Record<string, string> = {
 }
 
 /**
- * One pass finds every colour: hex and rgb() values anywhere (not id references such as
- * url(#a1b2c3) or href="#abc"), and colour names given to a paint property (a name followed
+ * One pass finds every color: hex and rgb() values anywhere (not id references such as
+ * url(#a1b2c3) or href="#abc"), and color names given to a paint property (a name followed
  * by "(" is a function such as rgb(), found by the first branch).
  */
 const COLOR_TOKEN =
   /(?<!url\(\s*['"]?)(?<!href\s*=\s*['"])(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\(\s*\d+(?:\.\d+)?%?\s*[ ,]\s*\d+(?:\.\d+)?%?\s*[ ,]\s*\d+(?:\.\d+)?%?(?:\s*[,/]\s*[\d.]+%?)?\s*\))|((?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*(?:=\s*["']|:\s*))([a-zA-Z]+)\b(?!\s*\()/g
 
-/** Turns one colour value into #rrggbb, or null if it isn't a plain colour. */
+/** Turns one color value into #rrggbb, or null if it isn't a plain color. */
 export function normColor(v: string): string | null {
   const s = v.trim().toLowerCase()
   if (NAMED[s]) return NAMED[s]
@@ -444,7 +444,7 @@ export function normColor(v: string): string | null {
   return null
 }
 
-/** The distinct colours an SVG paints with, most used first. */
+/** The distinct colors an SVG paints with, most used first. */
 export function svgColors(text: string): string[] {
   const count = new Map<string, number>()
   for (const m of text.matchAll(COLOR_TOKEN)) {
@@ -456,7 +456,7 @@ export function svgColors(text: string): string[] {
   return [...count.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0])
 }
 
-/** Replaces colours in an SVG in one pass: every spelling of a colour (hex, short hex, rgb(), name) maps to the new one. */
+/** Replaces colors in an SVG in one pass: every spelling of a color (hex, short hex, rgb(), name) maps to the new one. */
 export function recolorSvg(text: string, map: Record<string, string>): string {
   let out = text.replace(COLOR_TOKEN, (all, value: string | undefined, prop: string | undefined, name: string | undefined) => {
     if (value) {

@@ -5,7 +5,7 @@ import { useEditor } from './useEditor'
 
 // Dialogs for logos and for the image itself (size, canvas).
 
-/** Swaps an SVG logo's colours, previewed on the canvas and in 3D as they change. */
+/** Swaps an SVG logo's colors, previewed on the canvas and in 3D as they change. */
 function SvgColorsDialog() {
   const [colors] = useState<string[]>(() => editor.recolorColors)
   const [map, setMap] = useState<Record<string, string>>(() => Object.fromEntries(colors.map((c) => [c, c])))
@@ -22,7 +22,7 @@ function SvgColorsDialog() {
   const set = (from: string, to: string): void => setMap((m) => ({ ...m, [from]: to }))
   return (
     <Modal
-      title="Logo Colours"
+      title="Logo Colors"
       width={460}
       onClose={() => close(false)}
       foot={
@@ -39,7 +39,7 @@ function SvgColorsDialog() {
       {colors.length ? (
         <>
           <p className="muted small" style={{ marginTop: 0 }}>
-            Each colour changes everywhere it is used in the SVG.
+            Each color changes everywhere it is used in the SVG.
           </p>
           <div className="svg-colors">
             {colors.map((c) => (
@@ -60,7 +60,7 @@ function SvgColorsDialog() {
                     if (/^#?[0-9a-f]{6}$/i.test(v)) set(c, v.startsWith('#') ? v.toLowerCase() : `#${v.toLowerCase()}`)
                   }}
                 />
-                <button className="ghost" title="Use the foreground colour" onClick={() => set(c, editor.fg)}>
+                <button className="ghost" title="Use the foreground color" onClick={() => set(c, editor.fg)}>
                   FG
                 </button>
               </div>
@@ -68,7 +68,7 @@ function SvgColorsDialog() {
           </div>
         </>
       ) : (
-        <p className="muted">This SVG has no solid colours.</p>
+        <p className="muted">This SVG has no solid colors.</p>
       )}
     </Modal>
   )
@@ -177,8 +177,8 @@ function CanvasSizeDialog() {
   const hasBackground = bottom?.kind === 'pixel' && !bottom.source
   const apply = (): void => {
     closeDialog()
-    const colour = fill === 'transparent' || !hasBackground ? null : fill === 'white' ? '#ffffff' : fill === 'black' ? '#000000' : editor.bg
-    editor.canvasSize(w, h, anchor[0], anchor[1], colour)
+    const color = fill === 'transparent' || !hasBackground ? null : fill === 'white' ? '#ffffff' : fill === 'black' ? '#000000' : editor.bg
+    editor.canvasSize(w, h, anchor[0], anchor[1], color)
   }
   return (
     <Modal
@@ -224,7 +224,7 @@ function CanvasSizeDialog() {
             <option value="transparent">Transparent</option>
             <option value="white">White</option>
             <option value="black">Black</option>
-            <option value="background">Background colour</option>
+            <option value="background">Background color</option>
           </select>
           <span className="muted small">on "{bottom.name}"</span>
         </div>

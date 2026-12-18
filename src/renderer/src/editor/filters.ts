@@ -323,10 +323,10 @@ export const FILTERS: FilterDef[] = [
   },
   {
     id: 'color-to-alpha',
-    label: 'Colour to Alpha',
-    params: [{ key: 'color', label: 'Colour', type: 'color', default: '#ffffff' }],
+    label: 'Color to Alpha',
+    params: [{ key: 'color', label: 'Color', type: 'color', default: '#ffffff' }],
     apply: (src, v) => {
-      // GIMP's Color to Alpha: the least opacity that, laid over the colour, gives the pixel.
+      // GIMP's Color to Alpha: the least opacity that, laid over the color, gives the pixel.
       const { out, img, d } = pixels(src)
       const c = parseColor(v.color as string).map((x) => x / 255)
       for (let i = 0; i < d.length; i += 4) {
@@ -381,7 +381,7 @@ export function defaultValues(f: FilterDef): FilterValues {
   return v
 }
 
-/** Layer masks keep their value in alpha: run a filter on it as a grey image. */
+/** Layer masks keep their value in alpha: run a filter on it as a gray image. */
 export function filterMaskCanvas(src: HTMLCanvasElement, f: FilterDef, v: FilterValues): HTMLCanvasElement {
   const { out, img, d } = pixels(src)
   for (let i = 0; i < d.length; i += 4) {

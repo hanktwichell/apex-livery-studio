@@ -61,14 +61,14 @@ test('zoom stops at its limits without moving the photo', () => {
   near(z.y, p.y)
 })
 
-test('turning about the photo centre leaves it in place, about another point moves it', () => {
+test('turning about the photo center leaves it in place, about another point moves it', () => {
   const p = fitPlacement(1000, 1000, 800, 600)
   const r = rotateAt(p, 30, 400, 300, 800, 600)
   near(r.rot, 30)
   near(r.x, 0)
   near(r.y, 0)
   const q = rotateAt(p, 90, 400 + 60, 300, 800, 600)
-  // The centre was 60 px left of the pivot; a quarter turn clockwise puts it 60 px above.
+  // The center was 60 px left of the pivot; a quarter turn clockwise puts it 60 px above.
   near(q.x * 600, 60, 1e-9)
   near(q.y * 600, -60, 1e-9)
   // Twelve turns of 30 degrees come back to where they started.
@@ -86,7 +86,7 @@ test('angles wrap into -180 to 180', () => {
   assert.equal(wrapAngle(0), 0)
 })
 
-test('the CSS puts the photo centre where the placement says, and flips it', () => {
+test('the CSS puts the photo center where the placement says, and flips it', () => {
   const p = { ...fitPlacement(400, 200, 800, 600), x: 0.25, flip: true, rot: 12 }
   const css = cssTransform(p, 400, 200, 800, 600)
   const b = screenBox(p, 400, 200, 800, 600)

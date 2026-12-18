@@ -434,7 +434,7 @@ export class Compositor {
   }
 
   /**
-   * Layer finishes: each layer with one is drawn in its finish colour where it shows, in stack
+   * Layer finishes: each layer with one is drawn in its finish color where it shows, in stack
    * order. A normal layer over it without a finish takes the finish away where it covers it, and
    * layers in a group with a finish take the group's. Null when no layer has a finish.
    */
@@ -503,7 +503,7 @@ export class Compositor {
     return { canvas: c, x: p.x, y: p.y }
   }
 
-  /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no colour). */
+  /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no color). */
   private stamp(out: HTMLCanvasElement, shape: HTMLCanvasElement, rgb: Rgb | undefined, alpha: number, x = 0, y = 0): void {
     if (rgb) {
       const sg = ctx2d(shape)

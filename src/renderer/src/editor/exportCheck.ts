@@ -3,7 +3,7 @@ import { REGION_COLORS } from '../doc/types'
 import { checkTemplate } from './templateGuard'
 
 // What to look at before a livery goes to the sim. Each of these fails silently in game:
-// transparent paint exports as black, in-between region colours, a moved number plate, a
+// transparent paint exports as black, in-between region colors, a moved number plate, a
 // logo wrapped on another model. The notes on online use and sim settings come from LMU's
 // livery guide and Trading Paints' help pages.
 
@@ -41,7 +41,7 @@ function pct(n: number, of: number): string {
   return p < 0.1 ? '<0.1' : p < 10 ? p.toFixed(1) : Math.round(p).toString()
 }
 
-/** The canvas at n x n, nearest pixel, so colours aren't blended. */
+/** The canvas at n x n, nearest pixel, so colors aren't blended. */
 function sampled(c: HTMLCanvasElement, n: number, smooth: boolean): Uint8ClampedArray {
   const s = createCanvas(n, n)
   const g = ctx2d(s)
@@ -87,7 +87,7 @@ export function runExportChecks(input: CheckInput): ExportCheck[] {
       out.push({
         level: onCar ? 'warn' : 'info',
         text: onCar
-          ? `${pct(clear, n)}% of the car's painted area is transparent and exports as black. Fill it, or add a base colour layer under the design.`
+          ? `${pct(clear, n)}% of the car's painted area is transparent and exports as black. Fill it, or add a base color layer under the design.`
           : `${pct(clear, n)}% of the livery is transparent and exports as black. That only matters where it is on the car; load the car model to check.`
       })
     else out.push({ level: 'ok', text: onCar ? 'No transparent paint on the car.' : 'No transparent areas.' })
@@ -112,9 +112,9 @@ export function runExportChecks(input: CheckInput): ExportCheck[] {
         const b = d[i * 4 + 2]
         if (a !== 255 || !cols.some((c) => c[0] === r && c[1] === g && c[2] === b)) off++
       }
-      if (!off) out.push({ level: 'ok', text: 'The region map uses only the five region colours.' })
-      else if (input.snap) out.push({ level: 'info', text: `${pct(off, n)}% of the region map is between the five colours (soft edges, blends). Snapping sets each pixel to the nearest one.` })
-      else out.push({ level: 'warn', text: `${pct(off, n)}% of the region map is between the five colours, and snapping is off. LMU expects pure black, red, green, blue and white.` })
+      if (!off) out.push({ level: 'ok', text: 'The region map uses only the five region colors.' })
+      else if (input.snap) out.push({ level: 'info', text: `${pct(off, n)}% of the region map is between the five colors (soft edges, blends). Snapping sets each pixel to the nearest one.` })
+      else out.push({ level: 'warn', text: `${pct(off, n)}% of the region map is between the five colors, and snapping is off. LMU expects pure black, red, green, blue and white.` })
     }
 
     // The template's protected parts.

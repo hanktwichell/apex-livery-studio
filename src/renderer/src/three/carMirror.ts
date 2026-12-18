@@ -3,7 +3,7 @@ import { createCanvas, ctx2d } from '../doc/document'
 import type { Surface } from './decals'
 
 // The car's two sides, matched triangle by triangle. In the car's space the width runs along
-// z; each livery triangle is paired with the triangle at its mirror image across the centre
+// z; each livery triangle is paired with the triangle at its mirror image across the center
 // line. A point on the texture then has a twin on the other side's panel, wherever the
 // template put that panel, and a whole side can be copied onto the other through the UVs.
 
@@ -23,7 +23,7 @@ export class CarMirror {
   readonly twin: Int32Array
   /** For triangle t's corner j, the twin's corner at its mirror image. */
   readonly perm: Uint8Array
-  /** -1 left, 1 right, 0 on the centre line (by the triangle's middle). */
+  /** -1 left, 1 right, 0 on the center line (by the triangle's middle). */
   readonly side: Int8Array
   /** Triangles that found a twin, out of all. */
   readonly matched: number
@@ -114,7 +114,7 @@ export class CarMirror {
       if (m0 < 0 || m1 < 0 || m2 < 0) continue
       const list = byPoints.get(triKey(m0, m1, m2))
       if (!list) continue
-      // A triangle can be its own twin on the centre line; prefer another where there is one.
+      // A triangle can be its own twin on the center line; prefer another where there is one.
       const c = list.find((q) => q !== t) ?? list[0]
       let ok = true
       for (let j = 0; j < 3; j++) {

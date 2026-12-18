@@ -191,7 +191,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     const pixels = (pl as unknown as { __pixels?: WorkerLayerPixels }).__pixels
     const vf = pl.vectorFill
     if (vf && vf.type === 'color') {
-      // Solid colour fill layer.
+      // Solid color fill layer.
       return { ...base, mask, kind: 'fill', color: colorToRgb(vf.color) }
     }
     if (pixels?.uniform) {

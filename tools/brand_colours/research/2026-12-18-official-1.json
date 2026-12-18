@@ -15,22 +15,22 @@
     "pantone": "355 C"
    },
    {
-    "name": "Dark Grey",
+    "name": "Dark Gray",
     "hex": "#323232",
     "pantone": "Cool Gray 11 C"
    },
    {
-    "name": "Medium Grey 2",
+    "name": "Medium Gray 2",
     "hex": "#75787B",
     "pantone": "Cool Gray 9 C"
    },
    {
-    "name": "Medium Grey 1",
+    "name": "Medium Gray 1",
     "hex": "#A2AAAD",
     "pantone": "429 C"
    },
    {
-    "name": "Light Grey",
+    "name": "Light Gray",
     "hex": "#D9D9D6",
     "pantone": "427 C"
    },
@@ -56,17 +56,17 @@
     "pantone": "White C"
    },
    {
-    "name": "Scania Light Grey",
+    "name": "Scania Light Gray",
     "hex": "#C8C9C7",
     "pantone": "Cool Gray 3 C"
    },
    {
-    "name": "Scania Medium Grey",
+    "name": "Scania Medium Gray",
     "hex": "#97999B",
     "pantone": "Cool Gray 7 C"
    },
    {
-    "name": "Scania Dark Grey",
+    "name": "Scania Dark Gray",
     "hex": "#53565A",
     "pantone": "Cool Gray 11 C"
    },

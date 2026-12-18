@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-// The car body material. The livery texture gives the colour; the region map (black, red,
+// The car body material. The livery texture gives the color; the region map (black, red,
 // green, blue, white) picks the finish per pixel, as LMU does: each of the five regions gets
 // its own roughness, metalness, clear coat, metal flake and carbon weave.
 
@@ -12,7 +12,7 @@ export interface Finish {
   clearcoat: number
   clearcoatRoughness: number
   flake: number
-  /** 1 replaces the livery colour with carbon weave (LMU's carbon region does). */
+  /** 1 replaces the livery color with carbon weave (LMU's carbon region does). */
   carbon: number
 }
 
@@ -24,7 +24,7 @@ export const FINISHES: Finish[] = [
   { id: 'matte', label: 'Matte', roughness: 0.85, metalness: 0, clearcoat: 0, clearcoatRoughness: 0.5, flake: 0, carbon: 0 },
   { id: 'chrome', label: 'Chrome', roughness: 0.05, metalness: 1, clearcoat: 0, clearcoatRoughness: 0.1, flake: 0, carbon: 0 },
   { id: 'brushed', label: 'Brushed metal', roughness: 0.3, metalness: 1, clearcoat: 0, clearcoatRoughness: 0.1, flake: 0, carbon: 0 },
-  { id: 'carbon', label: 'Carbon fibre', roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, flake: 0, carbon: 1 },
+  { id: 'carbon', label: 'Carbon fiber', roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, flake: 0, carbon: 1 },
   { id: 'carbon-matte', label: 'Matte carbon', roughness: 0.6, metalness: 0, clearcoat: 0, clearcoatRoughness: 0.4, flake: 0, carbon: 1 },
   { id: 'sticker', label: 'Sticker (gloss)', roughness: 0.38, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.08, flake: 0, carbon: 0 },
   { id: 'vinyl', label: 'Wrap vinyl (satin)', roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.3, flake: 0, carbon: 0 }
@@ -128,10 +128,10 @@ vec3 carbonWeave(vec2 uv) {
   float along = twill < 2.0 ? f.y : f.x;
   float across = twill < 2.0 ? f.x : f.y;
   float tow = sin(along * 3.14159);
-  float fibre = 0.85 + 0.15 * sin(across * 40.0);
+  float fiber = 0.85 + 0.15 * sin(across * 40.0);
   // Fade the weave to its average where it is smaller than a pixel (no moire).
   float detail = clamp(1.5 - 2.0 * max(fwidth(p.x), fwidth(p.y)), 0.0, 1.0);
-  float v = mix(0.045, mix(0.012, 0.075, tow * fibre), detail);
+  float v = mix(0.045, mix(0.012, 0.075, tow * fiber), detail);
   return vec3(v * 0.95, v, v * 1.05);
 }`
       )

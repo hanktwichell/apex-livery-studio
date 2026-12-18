@@ -29,7 +29,7 @@ const state = {
   liveryName: 'UV checker',
   liveryLoaded: false,           // false while the UV checker is showing
   regions: null,
-  regionCanvas: null,            // exact region colours, written to the game as-is
+  regionCanvas: null,            // exact region colors, written to the game as-is
   regionName: '',
   finishes: Object.fromEntries(REGIONS.map((r) => [r.id, r.finish])),
   uvChannel: 0,
@@ -486,7 +486,7 @@ function bindOpenButton(id, inputId, load) {
     try {
       [handle] = await window.showOpenFilePicker({ id: 'livery-files', types: IMAGE_TYPES });
     } catch {
-      return; // picker cancelled
+      return; // picker canceled
     }
     const file = await handle.getFile();
     try {

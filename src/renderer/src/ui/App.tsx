@@ -227,7 +227,7 @@ export default function App() {
         <div className="panel" style={{ flex: '0 1 auto', maxHeight: '46%' }}>
           <div className="panel-head">
             <button className={`tab${tab === 'color' ? ' on' : ''}`} onClick={() => setTab('color')}>
-              Colour
+              Color
             </button>
             {!image && (
               <button className={`tab${tab === 'materials' ? ' on' : ''}`} onClick={() => setTab('materials')}>

@@ -107,7 +107,7 @@ export function scaledCanvas(src: HTMLCanvasElement, w: number, h: number): HTML
   return c
 }
 
-/** Snaps every pixel of a region map to the nearest of LMU's five region colours. */
+/** Snaps every pixel of a region map to the nearest of LMU's five region colors. */
 export function quantizeRegion(img: RGBAImage): RGBAImage {
   const d = img.data
   const cols = REGION_COLORS.map((c) => c.rgb)

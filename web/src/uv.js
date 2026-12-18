@@ -54,7 +54,7 @@ export function uvInRangeRatio(meshes, channel = 0) {
   return total ? inside / total : 0;
 }
 
-// Metres of surface per UV unit, from total world area over total UV area,
+// Meters of surface per UV unit, from total world area over total UV area,
 // for sizing tiled detail such as the carbon weave at real-world scale.
 export function uvWorldScale(meshes, channel = 0) {
   const attr = uvAttributeName(channel);

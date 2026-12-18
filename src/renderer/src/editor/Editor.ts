@@ -78,7 +78,7 @@ export interface VersionImages {
   region: HTMLCanvasElement | null
 }
 
-/** An image centred in a w x h canvas of the given colour, as large as it fits. */
+/** An image centered in a w x h canvas of the given color, as large as it fits. */
 function fitInto(img: HTMLCanvasElement, w: number, h: number, bg: string): HTMLCanvasElement {
   const c = createCanvas(w, h)
   const g = ctx2d(c)
@@ -119,7 +119,7 @@ export type DialogId =
   | 'autosave'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
-/** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
+/** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
 export type Symmetry = 'off' | 'x' | 'y' | 'xy' | 'car'
 
 export interface ToolSettings {
@@ -1305,7 +1305,7 @@ export class Editor {
     if (this.editMask && a.mask) return { layer: a, which: 'mask' }
     if (a.kind === 'pixel' && a.source?.placed) return fail(`"${a.name}" is a logo. Rasterize it to paint on it, or add a mask.`)
     if (a.kind === 'pixel') return { layer: a, which: 'pixels' }
-    // A pixel layer of one colour, kept as a fill while it stays that way: pixels again when painted on.
+    // A pixel layer of one color, kept as a fill while it stays that way: pixels again when painted on.
     if (a.kind === 'fill' && a.psdExtra?.__wasPixelLayer) {
       if (silent) return { layer: a, which: 'pixels' }
       this.rasterize()
@@ -1313,7 +1313,7 @@ export class Editor {
       return px?.kind === 'pixel' ? { layer: px, which: 'pixels' } : null
     }
     if (a.mask) return { layer: a, which: 'mask' }
-    if (a.kind === 'fill') return fail(`"${a.name}" is a colour fill. Add a mask to paint where it shows, or rasterize it.`)
+    if (a.kind === 'fill') return fail(`"${a.name}" is a color fill. Add a mask to paint where it shows, or rasterize it.`)
     if (a.kind === 'group') return fail('Select a layer inside the group to paint on.')
     return fail('Adjustment layers can only be painted through a mask.')
   }
@@ -1624,7 +1624,7 @@ export class Editor {
 
   /**
    * A number in the Number tool's style for a click at (x, y): the roster's number when there is a
-   * roster. Inside a number zone it is sized to fill the zone and centred in it.
+   * roster. Inside a number zone it is sized to fill the zone and centered in it.
    */
   private numberAt(x: number, y: number): { t: TextData; c: HTMLCanvasElement; x: number; y: number; name: string } {
     const doc = this.doc!
@@ -1663,7 +1663,7 @@ export class Editor {
     return best || '00'
   }
 
-  /** A racing number centred on (x, y), or fitted to the number zone there. */
+  /** A racing number centered on (x, y), or fitted to the number zone there. */
   addNumber(x: number, y: number): PixelLayer | null {
     if (!this.doc) return null
     const n = this.numberAt(x, y)
@@ -1925,7 +1925,7 @@ export class Editor {
 
   // ---------------------------------------------------------------- prompt
 
-  /** Asks for a name in a small dialog; null when it is cancelled. */
+  /** Asks for a name in a small dialog; null when it is canceled. */
   prompt(title: string, label: string, value: string): Promise<string | null> {
     this.promptState?.resolve(null)
     return new Promise((resolve) => {
@@ -2048,7 +2048,7 @@ export class Editor {
     this.toast(to === 'library' ? `${g.name} added to the library.` : `${g.name} added to the file.`, 'ok', 2000)
   }
 
-  /** The active layer's colours into a group, or into a new group named after the layer. */
+  /** The active layer's colors into a group, or into a new group named after the layer. */
   addLayerColors(place: SwatchPlace, id?: string): number {
     const l = this.activeLayer
     if (!l || l.kind !== 'pixel') {
@@ -2057,19 +2057,19 @@ export class Editor {
     }
     const colors = layerColors(l).map((hex) => ({ hex }))
     if (!colors.length) {
-      this.toast(`No solid colours in "${l.name}".`, 'info', 2000)
+      this.toast(`No solid colors in "${l.name}".`, 'info', 2000)
       return 0
     }
     if (id) {
       const before = this.swatchGroups(place).find((g) => g.id === id)?.colors.length ?? 0
-      this.editGroup(place, id, 'Add Layer Colours', (g) => withColors(g, colors))
+      this.editGroup(place, id, 'Add Layer Colors', (g) => withColors(g, colors))
       return (this.swatchGroups(place).find((g) => g.id === id)?.colors.length ?? 0) - before
     }
     this.newSwatchGroup(place, l.name.replace(/\.(svg|png|pdf|ai|jpe?g)$/i, ''), withColors({ id: '', name: '', colors: [] }, colors).colors)
     return colors.length
   }
 
-  /** Brands from the built-in list as swatch groups, one step to undo; a brand already there gains any missing colours. */
+  /** Brands from the built-in list as swatch groups, one step to undo; a brand already there gains any missing colors. */
   addBrandGroups(names: string[], place: SwatchPlace = this.doc ? 'file' : 'library'): number {
     if (place === 'file' && !this.doc) place = 'library'
     const groups = this.swatchGroups(place).map((g) => ({ ...g }))
@@ -2096,7 +2096,7 @@ export class Editor {
       if (there.length) this.toast(there.length === 1 ? `${there[0]} is already in ${where}.` : `${there.length} brands are already in ${where}.`, 'info', 2000)
       return 0
     }
-    this.setSwatchGroups(place, groups, 'Add Brand Colours')
+    this.setSwatchGroups(place, groups, 'Add Brand Colors')
     this.toast(`${added.length === 1 ? added[0] : `${added.length} brands`} added to ${where}.`, 'ok', 2000)
     return added.length
   }
@@ -2116,12 +2116,12 @@ export class Editor {
       return 0
     }
     if (!groups.length) {
-      this.toast(`${baseName(name)} has no colours.`, 'info')
+      this.toast(`${baseName(name)} has no colors.`, 'info')
       return 0
     }
     this.setSwatchGroups(place, [...this.swatchGroups(place), ...groups], 'Import Swatches')
     const n = groups.reduce((s, g) => s + g.colors.length, 0)
-    this.toast(`${n} colour${n > 1 ? 's' : ''} from ${baseName(name)}.`, 'ok', 2500)
+    this.toast(`${n} color${n > 1 ? 's' : ''} from ${baseName(name)}.`, 'ok', 2500)
     return groups.length
   }
 
@@ -2444,7 +2444,7 @@ export class Editor {
     this.emit()
   }
 
-  /** Swaps a logo's file for another, fitted into the same box (same centre, turn and skew). */
+  /** Swaps a logo's file for another, fitted into the same box (same center, turn and skew). */
   async replaceLogoContents(): Promise<void> {
     const l = this.activeLayer
     if (!this.doc || l?.kind !== 'pixel') return this.toast('Select a logo or pixel layer to replace.', 'error')
@@ -2477,7 +2477,7 @@ export class Editor {
     })
   }
 
-  /** Back to the logo's own size, unturned and unskewed, about its centre. */
+  /** Back to the logo's own size, unturned and unskewed, about its center. */
   resetLogoTransform(): void {
     const l = this.activeLayer
     if (l?.kind !== 'pixel' || !l.source) return
@@ -2489,16 +2489,16 @@ export class Editor {
 
   private recolor: { layer: PixelLayer; before: LayerSnap; source: LayerSource; seq: number; colors: string[] } | null = null
 
-  /** The colours of the logo whose colours are being edited. */
+  /** The colors of the logo whose colors are being edited. */
   get recolorColors(): string[] {
     return this.recolor?.colors ?? []
   }
 
-  /** Opens the SVG colour editor for the active logo; returns its colours, most used first. */
+  /** Opens the SVG color editor for the active logo; returns its colors, most used first. */
   beginRecolor(): string[] | null {
     const l = this.activeLayer
     if (l?.kind !== 'pixel' || l.source?.kind !== 'svg' || !l.source.svg) {
-      this.toast('Select an SVG logo to change its colours.', 'error')
+      this.toast('Select an SVG logo to change its colors.', 'error')
       return null
     }
     this.commitTransform()
@@ -2507,7 +2507,7 @@ export class Editor {
     return colors
   }
 
-  /** Shows the logo with colours swapped (old #rrggbb to new). */
+  /** Shows the logo with colors swapped (old #rrggbb to new). */
   async previewRecolor(map: Record<string, string>): Promise<void> {
     const r = this.recolor
     const doc = this.doc
@@ -2526,7 +2526,7 @@ export class Editor {
     const r = this.recolor
     this.recolor = null
     if (!r) return
-    if (apply && r.layer.source !== r.source) this.pushSnapEntry(r.layer, r.before, 'Logo Colours')
+    if (apply && r.layer.source !== r.source) this.pushSnapEntry(r.layer, r.before, 'Logo Colors')
     else {
       applySnap(r.layer, r.before)
       this.doc?.changed('pixels', r.layer)
@@ -2603,7 +2603,7 @@ export class Editor {
     this.emit()
   }
 
-  /** Flips the layer about its centre; inside Free Transform it flips the box and stays open. */
+  /** Flips the layer about its center; inside Free Transform it flips the box and stays open. */
   flip(axis: 'h' | 'v'): void {
     const open = !!this.transform
     if (!this.beginTransform()) return
@@ -2723,7 +2723,7 @@ export class Editor {
     this.selectMask(growMask(floodMask(sample, x, y, 0, true), 1), mode, 'Island')
   }
 
-  /** Select > Colour Range: every pixel near a colour, across the image (GIMP's By Colour). */
+  /** Select > Color Range: every pixel near a color, across the image (GIMP's By Color). */
   selectColorRange(color: string, tolerance: number, mode: SelMode): void {
     const doc = this.doc
     if (!doc) return
@@ -2742,7 +2742,7 @@ export class Editor {
     }
     const c = createCanvas(doc.width, doc.height)
     ctx2d(c).putImageData(out, 0, 0)
-    this.selectMask(c, mode, 'Colour range')
+    this.selectMask(c, mode, 'Color range')
   }
 
   /** The active layer's opaque pixels as the selection (GIMP's Alpha to Selection). */
@@ -3213,7 +3213,7 @@ export class Editor {
     const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : 'Untitled')
     doc.game = game
     if (game === 'image') {
-      // A plain image: a Background layer of the colour (none when transparent) and an empty layer.
+      // A plain image: a Background layer of the color (none when transparent) and an empty layer.
       const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
       doc.root.children = [layer]
       if (color !== 'transparent') {
@@ -3230,7 +3230,7 @@ export class Editor {
       return
     }
     const [r, g, b] = parseColor(color)
-    const base = makeFill('Base colour', r, g, b)
+    const base = makeFill('Base color', r, g, b)
     let material: GroupLayer
     if (game === 'iracing') {
       const [sr, sg, sb] = DEFAULT_SPEC
@@ -4406,13 +4406,13 @@ export class Editor {
     const movesKey = JSON.stringify(moves)
     let c = this.partsCache
     if (!c || c.surf !== surf || c.key !== key) {
-      let tyres = v.meshesWithRole('tyre')
-      if (tyres.length < 2) tyres = v.meshesWithRole('rim')
+      let tires = v.meshesWithRole('tyre')
+      if (tires.length < 2) tires = v.meshesWithRole('rim')
       const base = analyseCar({
         surf,
         modelMatrix: mm,
         meshRanges: meshRanges(v.liveryMeshes(), m.uvChannel, (mesh) => `${mesh.name} ${v.originalMaterialName(mesh)}`.trim()),
-        wheels: carBoxes(root, mm, tyres),
+        wheels: carBoxes(root, mm, tires),
         name: [m.path ?? '', this.doc?.templateName ?? ''].join(' '),
         style: edits?.style
       })
@@ -4704,7 +4704,7 @@ export class Editor {
     return Math.max(s.x, s.y, s.z) || 1
   }
 
-  /** Centimetres per model unit, when the model's scale is clear. */
+  /** Centimeters per model unit, when the model's scale is clear. */
   carUnit(): number | null {
     const surf = this.decalSurface()
     return surf ? cmPerUnit(surf) : null
@@ -4817,7 +4817,7 @@ export class Editor {
     this.emit()
   }
 
-  /** Scales a logo about its centre and/or turns it, flat or wrapped. */
+  /** Scales a logo about its center and/or turns it, flat or wrapped. */
   adjustLogo(layer: PixelLayer, change: { scale?: number; rotate?: number; angle?: number }, label = 'Adjust Logo'): void {
     const s = layer.source
     if (!s || !this.doc) return
@@ -4829,7 +4829,7 @@ export class Editor {
     this.logoStep(layer, label, () => renderInto(layer, { ...s, xf }, this.doc!))
   }
 
-  /** Width of a logo on the car: centimetres (or model units) when wrapped, pixels when flat. */
+  /** Width of a logo on the car: centimeters (or model units) when wrapped, pixels when flat. */
   logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
     const s = layer.source
     if (!s) return null
@@ -4888,7 +4888,7 @@ export class Editor {
     const surf = this.decalSurface()
     if (!surf) return this.toast('Load the car model to wrap logos to it.', 'error')
     const fh = this.frameOfLayer(surf, { ...s, decal: undefined })
-    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    if (!fh) return this.toast('The logo\'s center is not on the car\'s livery area.', 'error')
     // Wrapped, it is a logo (a smart object in the PSD), so its original is kept on save.
     this.setLayerSource(layer, { ...s, placed: true, decal: this.newDecal(fh.frame, surf.key, s.xf) }, 'Wrap to Car')
   }
@@ -4904,7 +4904,7 @@ export class Editor {
     const surf = this.decalSurface()
     if (!surf) return this.toast('Load the car model to mirror logos across it.', 'error')
     const fh = this.frameOfLayer(surf, s)
-    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    if (!fh) return this.toast('The logo\'s center is not on the car\'s livery area.', 'error')
     const m = mirrorFrame(surf, fh.frame, v.modelMatrix())
     if (!m) return this.toast('No livery surface on the other side.', 'error')
     const { frame: mf, hit } = m
@@ -4917,7 +4917,7 @@ export class Editor {
     this.insertLogoLayer(copy, 'Mirror to Other Side')
   }
 
-  /** A filled shape in the foreground colour, as an SVG logo. */
+  /** A filled shape in the foreground color, as an SVG logo. */
   async shapeSource(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<{ source: LayerSource; name: string }> {
     const c = this.fg
     const shapes = {
@@ -5018,7 +5018,7 @@ export class Editor {
     const base = edit.base
     let out = edit.which === 'mask' ? filterMaskCanvas(base, def, values) : def.apply(base, values)
     if (edit.which === 'pixels' && edit.layer.lockAlpha) {
-      // Alpha lock: the filter changes colour only.
+      // Alpha lock: the filter changes color only.
       const keep = cloneCanvas(base)
       const kg = ctx2d(keep)
       kg.globalCompositeOperation = 'source-in'
@@ -5875,7 +5875,7 @@ export function templateKey(name: string): string {
 
 export const editor = new Editor()
 
-/** How far to move a box so one of its edges, or its centre, lines up with a target's. */
+/** How far to move a box so one of its edges, or its center, lines up with a target's. */
 function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom', b: { x: number; y: number; w: number; h: number }, r: { x: number; y: number; w: number; h: number }): [number, number] {
   switch (edge) {
     case 'left':

@@ -52,7 +52,7 @@ export class Viewer {
   readonly regionTexture: THREE.CanvasTexture
   readonly liveryMaterial: THREE.MeshPhysicalMaterial
   private readonly glass: THREE.MeshPhysicalMaterial
-  private readonly tyre: THREE.MeshStandardMaterial
+  private readonly tire: THREE.MeshStandardMaterial
   private readonly rim: THREE.MeshStandardMaterial
   private readonly black: THREE.MeshStandardMaterial
   private readonly modelRoot = new THREE.Group()
@@ -112,7 +112,7 @@ export class Viewer {
     this.liveryMaterial = createLiveryMaterial(this.liveryTexture, this.regionTexture)
 
     this.glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide })
-    this.tyre = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.9, metalness: 0 })
+    this.tire = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.9, metalness: 0 })
     this.rim = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.35, metalness: 0.85 })
     this.black = new THREE.MeshStandardMaterial({ color: 0x0e0e0f, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide })
 
@@ -247,7 +247,7 @@ export class Viewer {
     this.requestRender()
   }
 
-  /** Studio backdrop colour. */
+  /** Studio backdrop color. */
   setBackground(color: string): void {
     this.lighting.setBackground(color)
     this.requestRender()
@@ -380,7 +380,7 @@ export class Viewer {
     this.requestRender()
   }
 
-  /** Stands the model on the ground, centred, and sizes lights and camera limits to it. */
+  /** Stands the model on the ground, centered, and sizes lights and camera limits to it. */
   private fitModel(object: THREE.Object3D): void {
     object.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(object)
@@ -454,7 +454,7 @@ export class Viewer {
         p.mesh.castShadow = false
         break
       case 'tyre':
-        p.mesh.material = this.tyre
+        p.mesh.material = this.tire
         break
       case 'rim':
         p.mesh.material = this.rim

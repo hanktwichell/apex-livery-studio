@@ -200,7 +200,7 @@ function NewDialog() {
   const [color, setColor] = useState('#1b3a6b')
   const [iw, setIw] = useState(1920)
   const [ih, setIh] = useState(1080)
-  const [bg, setBg] = useState<'white' | 'black' | 'transparent' | 'colour'>('white')
+  const [bg, setBg] = useState<'white' | 'black' | 'transparent' | 'color'>('white')
   const [bgColor, setBgColor] = useState('#ffffff')
   const image = game === 'image'
   const preset = IMAGE_PRESETS.findIndex(([, w, h]) => w === iw && h === ih)
@@ -299,13 +299,13 @@ function NewDialog() {
           <div className="row">
             <span className="lbl">Background</span>
             <div className="seg">
-              {(['white', 'black', 'transparent', 'colour'] as const).map((k) => (
+              {(['white', 'black', 'transparent', 'color'] as const).map((k) => (
                 <button key={k} className={bg === k ? 'on' : ''} onClick={() => setBg(k)}>
                   {k[0].toUpperCase() + k.slice(1)}
                 </button>
               ))}
             </div>
-            {bg === 'colour' && <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />}
+            {bg === 'color' && <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />}
           </div>
         </>
       ) : (
@@ -318,7 +318,7 @@ function NewDialog() {
             </select>
           </div>
           <div className="row">
-            <span className="lbl">Base colour</span>
+            <span className="lbl">Base color</span>
             <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
           </div>
         </>

@@ -71,7 +71,7 @@ export function hashString(h: number, s: string): number {
   return h
 }
 
-/** oldMasks: a mask's colour channels counted too, as in files saved by earlier builds. */
+/** oldMasks: a mask's color channels counted too, as in files saved by earlier builds. */
 function layerHash(l: Layer, h: number, oldMasks = false): number {
   h = hashString(h, `${l.kind}|${l.visible ? 1 : 0}|${l.opacity.toFixed(3)}|${l.blendMode}`)
   if (l.mask) {
@@ -97,7 +97,7 @@ function layerHash(l: Layer, h: number, oldMasks = false): number {
 const HASH_MAX = 256
 let scratch: HTMLCanvasElement | null = null
 
-/** A mask's colour channels are not part of it (a PSD round trip turns white masks black): pass alphaOnly. */
+/** A mask's color channels are not part of it (a PSD round trip turns white masks black): pass alphaOnly. */
 export function pixelsHash(c: HTMLCanvasElement, h: number, max = HASH_MAX, alphaOnly = false): number {
   if (c.width < 1 || c.height < 1) return h
   const k = Math.min(1, max / Math.max(c.width, c.height))

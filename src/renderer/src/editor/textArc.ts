@@ -30,10 +30,10 @@ export function arcRadius(arcDeg: number, widest: number): number {
 /**
  * Places the letters of one line on the arc. `mids` are the middles of the letters along the
  * line, set flat (0 at the left end of the widest line, already aligned). Positive arcs bend
- * the type up like a bridge, with the circle's centre below; negative arcs bend it down like a
- * smile, with the centre above. Lines below the first sit on circles further down, so every
- * line keeps the same centre and the letters keep their spacing along their own line.
- * The circle's centre is at (0, 0).
+ * the type up like a bridge, with the circle's center below; negative arcs bend it down like a
+ * smile, with the center above. Lines below the first sit on circles further down, so every
+ * line keeps the same center and the letters keep their spacing along their own line.
+ * The circle's center is at (0, 0).
  */
 export function arcLine(mids: number[], arcDeg: number, widest: number, lineIndex: number, lineHeight: number, minRadius: number): ArcGlyph[] {
   const arc = clampArc(arcDeg)

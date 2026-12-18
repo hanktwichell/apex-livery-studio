@@ -1,16 +1,16 @@
-"""The flat colours of a logo file: an SVG's fills and strokes, or the main colours of an image.
+"""The flat colors of a logo file: an SVG's fills and strokes, or the main colors of an image.
 
-    python3 tools/brand_colours/logo_colours.py FILE...      prints each file's colours as JSON
+    python3 tools/brand_colours/logo_colours.py FILE...      prints each file's colors as JSON
     python3 tools/brand_colours/logo_colours.py --logos FOUND.json DIR OUT.json
         A research file (apply_research.py) from the logos fetch_logos.py downloaded into DIR.
     python3 tools/brand_colours/logo_colours.py --icons NAMES.txt DIR OUT.json
         The same from website icons: NAMES.txt lines are "Name<TAB>website".
 
-Check the colours by eye before applying a research file: a name can find the wrong company,
+Check the colors by eye before applying a research file: a name can find the wrong company,
 and an icon service can answer an unknown site with a stock icon.
 
-A logo drawn with gradients is no source of flat colours: `colours()` returns None for it, as
-it does for one with more distinct colours than a brand palette has (a photo or a crest).
+A logo drawn with gradients is no source of flat colors: `colours()` returns None for it, as
+it does for one with more distinct colors than a brand palette has (a photo or a crest).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ import brand_data as d  # noqa: E402
 
 MAX_COLOURS = 8
 NAMED = {'black': '#000000', 'white': '#FFFFFF', 'red': '#FF0000', 'blue': '#0000FF', 'green': '#008000',
-         'yellow': '#FFFF00', 'orange': '#FFA500', 'gray': '#808080', 'grey': '#808080', 'navy': '#000080'}
+         'yellow': '#FFFF00', 'orange': '#FFA500', 'grey': '#808080', 'gray': '#808080', 'navy': '#000080'}
 _PAINT = re.compile(r'(?:fill|stroke)\s*[:=]\s*["\']?\s*(#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)|[a-zA-Z]+)')
 
 
@@ -72,7 +72,7 @@ def image_colours(path: Path) -> list[str] | None:
         return None
     count = Counter(px)
     total = len(px)
-    # Flat artwork: a few colours cover nearly every pixel; antialiasing makes the rest.
+    # Flat artwork: a few colors cover nearly every pixel; antialiasing makes the rest.
     common = [(c, n) for c, n in count.most_common(64) if n / total >= 0.01]
     if sum(n for _, n in common) / total < 0.8:
         return None
@@ -119,7 +119,7 @@ def from_logos(found_file: str, dir_: str, out_file: str) -> None:
                 if e:
                     out.append(e)
     Path(out_file).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')
-    print(f'{len(out)} of {len(found)} logos have flat colours')
+    print(f'{len(out)} of {len(found)} logos have flat colors')
 
 
 def from_icons(names_file: str, dir_: str, out_file: str) -> None:
@@ -135,7 +135,7 @@ def from_icons(names_file: str, dir_: str, out_file: str) -> None:
             if e:
                 out.append(e)
     Path(out_file).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')
-    print(f'{len(out)} icons have flat colours')
+    print(f'{len(out)} icons have flat colors')
 
 
 if __name__ == '__main__':

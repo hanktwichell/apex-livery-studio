@@ -106,7 +106,7 @@ export function TraceLayer() {
       const w = el.clientWidth || 1
       const h = el.clientHeight || 1
       if (drag.rotate) {
-        // Alt + drag turns the photo about its centre.
+        // Alt + drag turns the photo about its center.
         const cx = w / 2 + s.placement.x * h
         const cy = h / 2 + s.placement.y * h
         const a0 = Math.atan2(drag.y - cy, drag.x - cx)

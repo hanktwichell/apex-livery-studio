@@ -3,13 +3,13 @@ import type { Rect } from '../doc/types'
 import { parseColor } from './pixels'
 
 // Built-in patterns for New Pattern Layer: tiles drawn in the foreground and background
-// colours at any scale (GIMP's and Krita's pattern fills), plus a halftone fade drawn across
+// colors at any scale (GIMP's and Krita's pattern fills), plus a halftone fade drawn across
 // the area. Livery staples: carbon weave, honeycomb, checks, stripes, camo.
 
 export interface PatternDef {
   id: string
   label: string
-  /** Draws one tile of `s` pixels (the scale) with colours a (foreground) and b (background). */
+  /** Draws one tile of `s` pixels (the scale) with colors a (foreground) and b (background). */
   tile?: (s: number, a: string, b: string) => HTMLCanvasElement
   /** Patterns drawn across the whole area instead of tiled. */
   area?: (g: CanvasRenderingContext2D, r: Rect, s: number, a: string, b: string, angle: number) => void
@@ -43,7 +43,7 @@ function seeded(seed: number): () => number {
 export const PATTERNS: PatternDef[] = [
   {
     id: 'carbon',
-    label: 'Carbon fibre (2x2 twill)',
+    label: 'Carbon fiber (2x2 twill)',
     tile: (s, a, b) => {
       const n = 4
       const cell = Math.max(2, s / n)

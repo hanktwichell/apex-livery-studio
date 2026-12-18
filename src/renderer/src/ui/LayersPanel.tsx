@@ -242,13 +242,13 @@ function LayerProperties() {
     const hex = toHex(a.color.r, a.color.g, a.color.b)
     return (
       <div className="layer-props">
-        <span className="muted">Fill colour</span>
+        <span className="muted">Fill color</span>
         <input
           type="color"
           value={hex}
           onChange={(e) => {
             const [r, g, b] = parseColor(e.target.value)
-            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Colour')
+            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Color')
           }}
         />
         <input
@@ -259,10 +259,10 @@ function LayerProperties() {
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             const [r, g, b] = parseColor((e.target as HTMLInputElement).value)
-            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Colour')
+            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Color')
           }}
         />
-        <button className="ghost" onClick={() => editor.setColor('fg', hex)} title="Use as foreground colour">
+        <button className="ghost" onClick={() => editor.setColor('fg', hex)} title="Use as foreground color">
           Pick
         </button>
       </div>
@@ -285,8 +285,8 @@ function LayerProperties() {
           </button>
         )}
         {src.kind === 'svg' && (
-          <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colours">
-            Colours
+          <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colors">
+            Colors
           </button>
         )}
         <button className="ghost" onClick={() => editor.resetLogoTransform()} title="Back to 100%, unturned">
@@ -294,7 +294,7 @@ function LayerProperties() {
         </button>
         {editor.viewer?.modelObject && (
           <>
-            <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its centre"}>
+            <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its center"}>
               {src.decal ? 'Flatten' : 'Wrap to car'}
             </button>
             <button className="ghost" onClick={() => editor.mirrorLogo(a)} title="A copy on the other side of the car, reading the right way round">
@@ -429,7 +429,7 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
         </label>
         {t.shadow && (
           <>
-            <input type="color" value={t.shadow.color} title="Shadow colour" onChange={(e) => set({ shadow: { ...t.shadow!, color: e.target.value } })} />
+            <input type="color" value={t.shadow.color} title="Shadow color" onChange={(e) => set({ shadow: { ...t.shadow!, color: e.target.value } })} />
             <NumField label="X" value={t.shadow.x} unit="px" width={36} onSet={(v) => set({ shadow: { ...t.shadow!, x: v } })} />
             <NumField label="Y" value={t.shadow.y} unit="px" width={36} onSet={(v) => set({ shadow: { ...t.shadow!, y: v } })} />
           </>
@@ -470,7 +470,7 @@ function FinishRow() {
             {o.label}
           </option>
         ))}
-        {doc.game === 'iracing' && <option value="fg">Foreground Colour</option>}
+        {doc.game === 'iracing' && <option value="fg">Foreground Color</option>}
         {key === 'custom' && cur && <option value="custom">{finishName(doc.game, cur, editor.regionFinishes)}</option>}
       </select>
       {cur && <span className="finish-chip" style={{ background: toHex(...cur) }} />}
@@ -543,7 +543,7 @@ export default function LayersPanel() {
         <button className="ghost" disabled={!a} onClick={() => editor.addMask()} title="Add layer mask (from the selection if there is one)">
           {Icons.mask}
         </button>
-        <button className="ghost" disabled={!doc} onClick={() => editor.newFillLayer()} title="New colour fill layer with the foreground colour">
+        <button className="ghost" disabled={!doc} onClick={() => editor.newFillLayer()} title="New color fill layer with the foreground color">
           {Icons.adjust}
         </button>
         <button className="ghost" disabled={!doc} onClick={() => editor.newGroup()} title="New group">

@@ -1,6 +1,6 @@
 import { createCanvas } from '../doc/document'
 
-// Paint bucket: the area around a point whose colour is within the tolerance, as an alpha mask.
+// Paint bucket: the area around a point whose color is within the tolerance, as an alpha mask.
 
 export function floodMask(img: ImageData, sx: number, sy: number, tolerance: number, contiguous: boolean): HTMLCanvasElement {
   const { width: w, height: h, data } = img
