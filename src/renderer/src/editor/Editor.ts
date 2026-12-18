@@ -16,6 +16,7 @@ import type { FinishTexture } from '../iracing/specTexture'
 import { findCarPatterns, patternLabel, recolorPixels } from '../iracing/carPatterns'
 import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
+import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction } from './templateZones'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
@@ -1799,6 +1800,168 @@ export class Editor {
     return this.doc?.zones ?? []
   }
 
+  /**
+   * Zones from the template's own sponsor and number blocks (hidden layers named Sponsor or
+   * Number in iRacing's templates, and any template that has them), each paired with its twin
+   * on the other side of the car. Zones already there are kept; a block a zone already covers
+   * is skipped.
+   */
+  zonesFromTemplate(): void {
+    const doc = this.doc
+    const comp = this.compositor
+    if (!doc || !comp) return
+    const blocks: { kind: 'sponsor' | 'number'; layers: Layer[] }[] = [
+      { kind: 'sponsor', layers: [] },
+      { kind: 'number', layers: [] }
+    ]
+    const decals: Layer[] = []
+    for (const { layer } of doc.walk()) {
+      if (layer.kind === 'group' || layer.role) continue
+      const k = blockKind(layer.name)
+      if (k) blocks.find((b) => b.kind === k)!.layers.push(layer)
+      else if (layer.visible && DECAL_LAYER.test(layer.name)) decals.push(layer)
+    }
+    if (!blocks.some((b) => b.layers.length))
+      return this.toast('No sponsor or number block layers in this file. Templates that have them (such as iRacing\'s) name them Sponsor and Number.', 'info', 7000)
+    const W = doc.width
+    const H = doc.height
+    const compose = (layers: Layer[]): ImageData => {
+      const out = createCanvas(W, H)
+      const g = ctx2d(out, true)
+      const one = createCanvas(W, H)
+      for (const l of layers) {
+        comp.renderSingle(l, one)
+        g.drawImage(one, 0, 0)
+      }
+      return g.getImageData(0, 0, W, H)
+    }
+    const found = findTemplateZones(
+      blocks.filter((b) => b.layers.length).map((b) => ({ kind: b.kind, img: compose(b.layers) })),
+      decals.length ? compose(decals) : null,
+      H
+    )
+    const existing = this.zones
+    const covered = (r: Rect): boolean => existing.some((z) => zoneContains(z, r.x + r.w / 2, r.y + r.h / 2))
+    const ids = found.zones.map(() => newZoneId())
+    const made: Zone[] = []
+    let names = [...existing]
+    found.zones.forEach((f, i) => {
+      if (covered(f)) return
+      const z: Zone = { id: ids[i], name: nextZoneName(names, f.kind), kind: f.kind, x: f.x, y: f.y, w: f.w, h: f.h }
+      if (f.kind === 'number') z.minContrast = DEFAULT_MIN_CONTRAST
+      if (f.twin !== undefined) {
+        z.twin = ids[f.twin]
+        z.twinKind = f.twinKind
+      }
+      if (f.turn) z.turn = f.turn
+      made.push(z)
+      names = [...names, z]
+    })
+    const kept = new Set(made.map((z) => z.id))
+    for (const z of made) if (z.twin && !kept.has(z.twin)) delete z.twin
+    if (!made.length) return this.toast('The template\'s blocks are all covered by zones already.', 'info', 4000)
+    this.setZones([...existing, ...made], 'Zones From Template')
+    if (!this.showZones) this.setShowZones(true)
+    const pairs = made.filter((z) => z.twin).length / 2
+    this.toast(`Added ${made.length} zones from the template${pairs ? `, ${pairs} of them pairs across the car` : ''}.`, 'ok', 5000)
+  }
+
+  /**
+   * Fits the active logo into a zone: the active zone, else the one under the logo's center.
+   * With a twin zone, a copy goes into the twin the way that side reads.
+   */
+  fitLogoToZone(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a || a.kind !== 'pixel') return this.toast('Select a logo layer.', 'info', 3000)
+    if (a.source?.decal) return this.toast('This logo is wrapped on the car. Fit to Zone works on flat logos.', 'info', 5000)
+    this.commitTransform()
+    const box = layerRect(a)
+    if (!box) return
+    const zone =
+      this.zones.find((z) => z.id === this.activeZoneId) ??
+      this.zones.filter((z) => zoneContains(z, box.x + box.w / 2, box.y + box.h / 2)).sort((p, q) => p.w * p.h - q.w * q.h)[0]
+    if (!zone) return this.toast('Pick a zone (click it in the Zones panel) or move the logo over one.', 'info', 5000)
+    const src = this.sourceOf(a)
+    if (!src) return
+    // Fit the logo's visible box, then move the source so that box is centered.
+    const place = (layer: PixelLayer, z: Zone, turn: number, flipV: boolean): void => {
+      const s = layer === a ? src : layer.source!
+      const f = fitToZone(box.w, box.h, z, turn)
+      const k = f.scale
+      const rot = normDeg(s.xf.rot + turn)
+      // Offset of the visible center from the source center, scaled and turned with it.
+      let ox = (box.x + box.w / 2 - src.xf.tx) * k
+      let oy = (box.y + box.h / 2 - src.xf.ty) * k
+      if (turn === 180) {
+        ox = -ox
+        oy = -oy
+      }
+      if (flipV) oy = -oy
+      const sy = src.xf.sy * k * (flipV ? -1 : 1)
+      renderInto(layer, { ...s, xf: { ...src.xf, sx: src.xf.sx * k, sy, rot, tx: f.cx - ox, ty: f.cy - oy } }, doc)
+    }
+    const twin = zone.twin ? this.zones.find((z) => z.id === zone.twin) : undefined
+    const before = snapLayer(a)
+    place(a, zone, zone.turn ?? 0, false)
+    const after = snapLayer(a)
+    this.history.push({
+      label: 'Fit to Zone',
+      bytes: a.canvas.width * a.canvas.height * 4,
+      undo: () => {
+        applySnap(a, before)
+        doc.changed('pixels', a)
+      },
+      redo: () => {
+        applySnap(a, after)
+        doc.changed('pixels', a)
+      }
+    })
+    doc.changed('pixels', a)
+    if (twin) {
+      const copy = makePixelLayer(`${a.name} (${twin.name})`, a.canvas, a.x, a.y)
+      copy.source = a.source
+      copy.opacity = a.opacity
+      copy.blendMode = a.blendMode
+      if (a.finish) copy.finish = [...a.finish] as [number, number, number]
+      if (a.finishTexture) copy.finishTexture = { ...a.finishTexture }
+      const kind = zone.twinKind ?? 'flipV'
+      place(copy, twin, kind === 'rot180' ? normDeg((zone.turn ?? 0) + 180) : (twin.turn ?? 0), kind === 'flipV')
+      this.structural('Fit to Twin Zone', () => {
+        doc.insertAbove(copy, a)
+        this.activeId = a.id
+      })
+    }
+    this.emit()
+    this.toast(twin ? `Fitted to ${zone.name} and put a copy in ${twin.name}.` : `Fitted to ${zone.name}.`, 'ok', 3000)
+  }
+
+  /** Layers that mostly land where the template's mask says the paint doesn't show. */
+  oversprayLayers(): { name: string; share: number }[] {
+    const doc = this.doc
+    const comp = this.compositor
+    if (!doc || !comp) return []
+    let mask: Layer | null = null
+    for (const { layer } of doc.walk()) if (layer.role === 'exportMask') mask = layer
+    if (!mask) return []
+    const S = 512
+    const m = createCanvas(S, S)
+    comp.renderSingle(mask, m)
+    const md = ctx2d(m, true).getImageData(0, 0, S, S)
+    const out: { name: string; share: number }[] = []
+    const c = createCanvas(S, S)
+    const g = ctx2d(c, true)
+    for (const { layer } of doc.walk()) {
+      if (layer.kind !== 'pixel' || !layer.visible || layer.role || doc.isInRegion(layer) || this.isTemplatePart(layer)) continue
+      if (layer.canvas.width * layer.canvas.height < 64) continue
+      g.clearRect(0, 0, S, S)
+      g.drawImage(layer.canvas, (layer.x * S) / doc.width, (layer.y * S) / doc.height, (layer.canvas.width * S) / doc.width, (layer.canvas.height * S) / doc.height)
+      const f = offPaintFraction(g.getImageData(0, 0, S, S), md)
+      if (f !== null && f > 0.5) out.push({ name: layer.name, share: f })
+    }
+    return out
+  }
+
   /** The smallest number zone at a point. */
   numberZoneAt(x: number, y: number): Zone | null {
     let best: Zone | null = null
@@ -3518,8 +3681,18 @@ export class Editor {
       cover,
       coverSize: 512,
       staleLogos: stale,
-      zones: this.zoneChecks()
+      zones: [...this.zoneChecks(), ...this.oversprayChecks()]
     })
+  }
+
+  private oversprayChecks(): ExportCheck[] {
+    const list = this.oversprayLayers()
+    if (!list.length) return []
+    const names = list
+      .slice(0, 4)
+      .map((l) => `${l.name} (${Math.round(l.share * 100)}%)`)
+      .join(', ')
+    return [{ level: 'warn', text: `Mostly where the template's mask says the paint doesn't show: ${names}${list.length > 4 ? ` and ${list.length - 4} more` : ''}. The Mask button shows those areas.` }]
   }
 
   /** Takes the template parts as they are now as intended. */
@@ -6359,6 +6532,10 @@ export class Editor {
         return this.setGrid({ showGrid: !this.showGrid })
       case 'toggle-zones':
         return this.setShowZones(!this.showZones)
+      case 'zones-from-template':
+        return this.zonesFromTemplate()
+      case 'fit-logo-zone':
+        return this.fitLogoToZone()
       case 'fill-number-zones':
         return this.fillNumberZones()
       case 'toggle-snap':

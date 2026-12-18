@@ -510,6 +510,8 @@ export type MenuCommand =
   | 'toggle-grid'
   | 'toggle-zones'
   | 'fill-number-zones'
+  | 'zones-from-template'
+  | 'fit-logo-zone'
   | 'livery-assistant'
   | 'toggle-snap'
   | 'grid-settings'

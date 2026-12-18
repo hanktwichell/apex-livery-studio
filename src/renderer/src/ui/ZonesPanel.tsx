@@ -36,6 +36,14 @@ export function ZonesPanel() {
           </button>
         ))}
       </div>
+      <div className="row zones-new">
+        <button onClick={() => editor.zonesFromTemplate()} title="Zones from the template's sponsor and number blocks (iRacing's templates have them), each paired with its twin on the other side of the car">
+          From Template
+        </button>
+        <button onClick={() => editor.fitLogoToZone()} title="Fits the selected logo into the picked zone (or the one under it), and puts a copy in its twin on the other side">
+          Fit Logo to Zone
+        </button>
+      </div>
       <div className="zones-list">
         {!zones.length && <div className="muted small zones-empty">No zones.</div>}
         {zones.map((v) => (

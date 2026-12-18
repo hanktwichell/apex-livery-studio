@@ -211,6 +211,8 @@ function buildMenu(): void {
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
         item('Fill Number Zones', 'fill-number-zones'),
+        item('Zones From Template Blocks', 'zones-from-template'),
+        item('Fit Logo to Zone (and Its Twin)', 'fit-logo-zone'),
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
