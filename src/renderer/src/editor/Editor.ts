@@ -2565,7 +2565,12 @@ export class Editor {
         layers.push(layer)
       }
       if (layers.length) {
+        // An open group as the active layer would take the new group inside it.
+        const at = this.activeLayer
+        const open = at?.kind === 'group' ? at.open : null
+        if (at?.kind === 'group') at.open = false
         this.addLayerGroup(job.label, layers)
+        if (at?.kind === 'group' && open !== null) at.open = open
         made.push(...layers)
       }
     }
