@@ -1,12 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   BACKUP_FOLDER,
   LivePaintWriter,
-  backupName,
   findPaintFolder,
   isPaintFileName,
   listsTradingPaints,
@@ -68,14 +67,10 @@ test('only iRacing paint file names are written', () => {
   for (const n of ['../car_1.tga', 'car_1.png', 'car_x.tga', 'car_1.tga.exe', 'paint.tga']) assert.ok(!isPaintFileName(n), n)
 })
 
-test('backup names carry the time', () => {
-  assert.equal(backupName('car_123.tga', new Date(2026, 11, 18, 9, 5, 7)), 'car_123 2026-12-18 090507.tga')
-})
-
-test('the writer backs up what was there once, then replaces the files whole', async () => {
+test('the writer keeps the original once, notices outside changes, and restores', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'irlive-'))
   const folder = join(dir, 'porsche992cup')
-  const w = new LivePaintWriter(() => new Date(2026, 11, 18, 9, 0, 0))
+  const w = new LivePaintWriter()
   // First write into a car folder that doesn't exist yet: nothing to back up.
   let r = await w.write(folder, [{ name: 'car_1.tga', data: new Uint8Array([1, 2, 3]) }])
   assert.deepEqual(r, { written: ['car_1.tga'], backups: [] })
@@ -88,19 +83,42 @@ test('the writer backs up what was there once, then replaces the files whole', a
     { name: 'car_spec_1.tga', data: new Uint8Array([5]) }
   ])
   assert.deepEqual(r, { written: ['car_1.tga', 'car_spec_1.tga'], backups: ['car_spec_1.tga'] })
-  assert.equal(readFileSync(join(folder, BACKUP_FOLDER, 'car_spec_1 2026-12-18 090000.tga'), 'utf8'), 'tp')
+  assert.equal(readFileSync(join(folder, BACKUP_FOLDER, 'car_spec_1.tga'), 'utf8'), 'tp')
   assert.deepEqual([...readFileSync(join(folder, 'car_spec_1.tga'))], [5])
+  assert.deepEqual(readdirSync(folder).sort(), [BACKUP_FOLDER, 'car_1.tga', 'car_spec_1.tga'].sort())
 
-  // Later writes don't back up again and leave no temporary files.
+  // Nothing changed since the app wrote them.
+  assert.deepEqual(await w.changedSince(folder, ['car_1.tga', 'car_spec_1.tga', 'car_num_1.tga']), [])
+  // Trading Paints puts its paint back: noticed, and the original backup is not overwritten.
+  writeFileSync(join(folder, 'car_spec_1.tga'), 'tp again')
+  assert.deepEqual(await w.changedSince(folder, ['car_1.tga', 'car_spec_1.tga']), ['car_spec_1.tga'])
   r = await w.write(folder, [{ name: 'car_spec_1.tga', data: new Uint8Array([6]) }])
   assert.deepEqual(r.backups, [])
-  assert.equal(readdirSync(join(folder, BACKUP_FOLDER)).length, 1)
-  assert.deepEqual(readdirSync(folder).sort(), [BACKUP_FOLDER, 'car_1.tga', 'car_spec_1.tga'].sort())
+  assert.equal(readFileSync(join(folder, BACKUP_FOLDER, 'car_spec_1.tga'), 'utf8'), 'tp')
+  assert.deepEqual(await w.changedSince(folder, ['car_spec_1.tga']), [])
+
+  // A new writer (the next run of the app) still keeps the first original.
+  writeFileSync(join(folder, 'car_spec_1.tga'), 'export')
+  await new LivePaintWriter().write(folder, [{ name: 'car_spec_1.tga', data: new Uint8Array([7]) }])
+  assert.equal(readFileSync(join(folder, BACKUP_FOLDER, 'car_spec_1.tga'), 'utf8'), 'tp')
+
+  // Restore puts the original back, removes the backup, and a file with no backup is left alone.
+  r = await w.restore(folder, ['car_1.tga', 'car_spec_1.tga'])
+  assert.deepEqual(r.written, ['car_spec_1.tga'])
+  assert.equal(readFileSync(join(folder, 'car_spec_1.tga'), 'utf8'), 'tp')
+  assert.deepEqual([...readFileSync(join(folder, 'car_1.tga'))], [4])
+  assert.ok(!existsSync(join(folder, BACKUP_FOLDER, 'car_spec_1.tga')))
+  assert.deepEqual(await w.changedSince(folder, ['car_spec_1.tga']), [])
+
+  // A removed file counts as changed.
+  rmSync(join(folder, 'car_1.tga'))
+  assert.deepEqual(await w.changedSince(folder, ['car_1.tga']), ['car_1.tga'])
 
   // Bad names are refused before anything is written.
   r = await w.write(folder, [{ name: '../evil.tga', data: new Uint8Array([0]) }])
   assert.ok(r.error)
   assert.ok(!existsSync(join(dir, 'evil.tga')))
+  assert.ok((await w.restore(folder, ['../evil.tga'])).error)
 })
 
 test('Trading Paints is spotted in a tasklist listing', () => {

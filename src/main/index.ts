@@ -69,6 +69,7 @@ function buildMenu(): void {
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
         item('Live Preview in iRacing (on/off)', 'iracing-live'),
+        item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
@@ -742,6 +743,8 @@ function registerIpc(): void {
   })
   ipcMain.handle('iracing:writeLive', (_e, folder: string, files: LiveFile[]) => livePaintWriter.write(folder, files))
   ipcMain.handle('iracing:tradingPaints', () => tradingPaintsRunning())
+  ipcMain.handle('iracing:liveChanged', (_e, folder: string, names: string[]) => livePaintWriter.changedSince(folder, names))
+  ipcMain.handle('iracing:restoreLive', (_e, folder: string, names: string[]) => livePaintWriter.restore(folder, names))
   ipcMain.handle('app:documents', () => app.getPath('documents'))
   ipcMain.handle('fonts:list', () => listImportedFonts())
   ipcMain.handle('fonts:import', () => importFonts(mainWindow))

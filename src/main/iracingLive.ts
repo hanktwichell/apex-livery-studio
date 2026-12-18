@@ -40,16 +40,6 @@ export function findPaintFolder(candidates: string[], exists: (p: string) => boo
   return candidates.find((p) => exists(p)) ?? null
 }
 
-/** A file name with the time in it, for a backup copy: car_123.tga becomes car_123 2026-12-18 0923.tga. */
-export function backupName(name: string, when: Date): string {
-  const dot = name.lastIndexOf('.')
-  const base = dot > 0 ? name.slice(0, dot) : name
-  const ext = dot > 0 ? name.slice(dot) : ''
-  const p = (n: number): string => String(n).padStart(2, '0')
-  const stamp = `${when.getFullYear()}-${p(when.getMonth() + 1)}-${p(when.getDate())} ${p(when.getHours())}${p(when.getMinutes())}${p(when.getSeconds())}`
-  return `${base} ${stamp}${ext}`
-}
-
 /** Only plain iRacing paint file names are written: no folders, no other extensions. */
 export function isPaintFileName(name: string): boolean {
   return /^(car|car_num|car_team|car_spec|car_spec_team|helmet|suit)_\d+\.tga$/.test(name)
@@ -83,16 +73,13 @@ export async function writeAtomic(path: string, data: Uint8Array): Promise<void>
 }
 
 /**
- * Keeps the first backup of each file per run of the app: the first live write of a file copies
- * what was there (a Trading Paints paint, an earlier export) into the backup folder.
+ * Writes live preview files. The first time a file is replaced, what was there (a Trading Paints
+ * paint, an earlier export) is copied to the backup folder; a backup already there is the
+ * original and is never overwritten, until it is restored. It also remembers what it wrote, so a
+ * file replaced by something else (the Trading Paints downloader) can be noticed and put back.
  */
 export class LivePaintWriter {
-  private backedUp = new Set<string>()
-  private now: () => Date
-
-  constructor(now: () => Date = () => new Date()) {
-    this.now = now
-  }
+  private wrote = new Map<string, { size: number; mtimeMs: number }>()
 
   async write(folder: string, files: LiveFile[]): Promise<LiveWriteResult> {
     const result: LiveWriteResult = { written: [], backups: [] }
@@ -101,17 +88,53 @@ export class LivePaintWriter {
       await fsp.mkdir(folder, { recursive: true })
       for (const f of files) {
         const path = join(folder, f.name)
-        if (!this.backedUp.has(path)) {
-          if (existsSync(path)) {
-            const dir = join(folder, BACKUP_FOLDER)
-            await fsp.mkdir(dir, { recursive: true })
-            await fsp.copyFile(path, join(dir, backupName(f.name, this.now())))
-            result.backups.push(f.name)
-          }
-          this.backedUp.add(path)
+        const backup = join(folder, BACKUP_FOLDER, f.name)
+        if (!this.wrote.has(path) && existsSync(path) && !existsSync(backup)) {
+          await fsp.mkdir(join(folder, BACKUP_FOLDER), { recursive: true })
+          await fsp.copyFile(path, backup)
+          result.backups.push(f.name)
         }
         await writeAtomic(path, f.data)
+        const st = await fsp.stat(path)
+        this.wrote.set(path, { size: st.size, mtimeMs: st.mtimeMs })
         result.written.push(f.name)
+      }
+    } catch (err) {
+      result.error = err instanceof Error ? err.message : String(err)
+    }
+    return result
+  }
+
+  /** The files written here that something else has since changed or removed. */
+  async changedSince(folder: string, names: string[]): Promise<string[]> {
+    const out: string[] = []
+    for (const name of names) {
+      const path = join(folder, name)
+      const had = this.wrote.get(path)
+      if (!had) continue
+      try {
+        const st = await fsp.stat(path)
+        if (st.size !== had.size || st.mtimeMs !== had.mtimeMs) out.push(name)
+      } catch {
+        out.push(name)
+      }
+    }
+    return out
+  }
+
+  /** Puts the backed-up originals back and removes the backups, so the next write backs up again. */
+  async restore(folder: string, names: string[]): Promise<LiveWriteResult> {
+    const result: LiveWriteResult = { written: [], backups: [] }
+    try {
+      for (const name of names) {
+        if (!isPaintFileName(name)) throw new Error(`Not an iRacing paint file name: ${name}`)
+        const path = join(folder, name)
+        const backup = join(folder, BACKUP_FOLDER, name)
+        if (!existsSync(backup)) continue
+        await writeAtomic(path, await fsp.readFile(backup))
+        await fsp.rm(backup, { force: true })
+        this.wrote.delete(path)
+        result.written.push(name)
       }
     } catch (err) {
       result.error = err instanceof Error ? err.message : String(err)

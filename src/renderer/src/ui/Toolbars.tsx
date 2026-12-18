@@ -646,7 +646,7 @@ export function StatusBar() {
       {editor.iracingLive && editor.iracingLiveStatus && (
         <span title={editor.iracingLiveStatus.error ?? ''}>
           <span className={`dot${editor.iracingLiveStatus.error ? '' : ' on'}`} />
-          Live in iRacing: {editor.iracingLiveStatus.error ? "couldn't write" : editor.iracingLiveStatus.time ? `wrote ${editor.iracingLiveStatus.time}` : 'writing'} ({editor.iracingLiveStatus.where}){' '}
+          Live in iRacing: {editor.iracingLiveStatus.error ? "couldn't write" : editor.iracingLiveStatus.time ? `wrote ${editor.iracingLiveStatus.time}` : 'writing'}{editor.iracingLiveStatus.putBack ? `, put back ${editor.iracingLiveStatus.putBack}x` : ''} ({editor.iracingLiveStatus.where}){' '}
           <a style={{ color: 'var(--text2)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => editor.stopIracingLive()}>
             stop
           </a>
