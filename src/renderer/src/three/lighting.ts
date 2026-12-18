@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import type { Lighting3D } from '../../../shared/ipc'
 
-// Lighting for the 3D view, modelled on how Le Mans Ultimate shows a car: the sun and sky
+// Lighting for the 3D view, modeled on how Le Mans Ultimate shows a car: the sun and sky
 // over the Circuit de la Sarthe in race week, paint that reflects the sky and the track
 // surroundings (asphalt, grass, tree line), filmic tone mapping, and exposure that adapts
 // to the light the way the game's does. A dark studio with softboxes stands in for the
@@ -54,8 +54,8 @@ export const WEATHER = [
 
 export const LIGHTING_DEFAULTS: Lighting3D = { mode: 'studio', time: 16, heading: 0, weather: 'light-clouds' }
 
-// Exposure is metered off an 18% grey ball at the car, seen from the camera, so the
-// livery's own colours never change the exposure. KEY is the ball's mean linear luminance
+// Exposure is metered off an 18% gray ball at the car, seen from the camera, so the
+// livery's own colors never change the exposure. KEY is the ball's mean linear luminance
 // after exposure; ADAPT is the adaptation time in seconds.
 const KEY = 0.16
 const ADAPT = 0.6
@@ -188,7 +188,7 @@ export class Lighting {
       return spot
     })
 
-    // Light meter: a grey ball only the meter camera sees.
+    // Light meter: a gray ball only the meter camera sees.
     this.meterBall = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 16),
       new THREE.MeshStandardMaterial({ color: new THREE.Color().setScalar(0.18), roughness: 1, metalness: 0 })
@@ -208,7 +208,7 @@ export class Lighting {
     this.pmrem.dispose()
   }
 
-  /** Studio backdrop colour. */
+  /** Studio backdrop color. */
   setBackground(color: string): void {
     this.studioBackground.set(color)
     if (this.settings.mode === 'studio') this.scene.background = this.studioBackground
@@ -306,8 +306,8 @@ export class Lighting {
 
     const u = this.sky.material.uniforms
     u.sunPosition.value.copy(this.sunDir)
-    // Little haze under cloud, so the cloud deck, not blue haze, sets the colour of the
-    // light: overcast reads grey, as in the game.
+    // Little haze under cloud, so the cloud deck, not blue haze, sets the color of the
+    // light: overcast reads gray, as in the game.
     u.turbidity.value = lerp(2.5, 4, clouds)
     u.rayleigh.value = lerp(1.6, 1, clouds)
     u.mieCoefficient.value = lerp(0.005, 0.01, clouds)
@@ -408,7 +408,7 @@ export class Lighting {
     if (lum > 1e-6) this.targetLog = clamp(Math.log2(KEY / lum), -14, 14)
   }
 
-  /** Renders the grey ball, seen from the given direction, into the meter target. */
+  /** Renders the gray ball, seen from the given direction, into the meter target. */
   private renderMeter(dir: THREE.Vector3): void {
     const { renderer, scene, meterCam: cam, meterBall: ball } = this
     const d = ball.scale.x / Math.sin(degToRad(cam.fov / 2))

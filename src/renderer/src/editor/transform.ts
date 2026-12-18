@@ -160,9 +160,9 @@ export class TransformSession {
   readonly fresh: boolean
   readonly empty: boolean
   readonly xf0: XForm
-  /** Absolute placement: centre in document pixels, scale, rotation and skew in degrees. */
+  /** Absolute placement: center in document pixels, scale, rotation and skew in degrees. */
   xf: XForm
-  /** Reference point (pivot), in fractions of the box from its centre: -0.5..0.5 on each side. */
+  /** Reference point (pivot), in fractions of the box from its center: -0.5..0.5 on each side. */
   ref: [number, number] = [0, 0]
   readonly orig: LayerSnap
   private shown: { xf: XForm; clipped: boolean } | null = null
@@ -213,7 +213,7 @@ export class TransformSession {
     return corners(gridXf(this.xf, this.w, this.h), this.w, this.h)
   }
 
-  /** A point of the box, given in fractions from its centre (-0.5..0.5), in document space. */
+  /** A point of the box, given in fractions from its center (-0.5..0.5), in document space. */
   boxPoint(fx: number, fy: number, xf: XForm = this.xf): [number, number] {
     const p = this.matrix(xf).transformPoint(new DOMPoint(this.w * (0.5 + fx), this.h * (0.5 + fy)))
     return [p.x, p.y]
@@ -223,7 +223,7 @@ export class TransformSession {
     return this.boxPoint(this.ref[0], this.ref[1])
   }
 
-  /** Document point to fractions of the box from its centre. */
+  /** Document point to fractions of the box from its center. */
   toFrac(x: number, y: number, xf: XForm = this.xf): [number, number] {
     const p = this.matrix(xf).inverse().transformPoint(new DOMPoint(x, y))
     return [p.x / this.w - 0.5, p.y / this.h - 0.5]
@@ -251,7 +251,7 @@ export class TransformSession {
     return this.xf.skew === 0 && Math.abs(normDeg(this.xf.rot)) % 90 === 0
   }
 
-  /** Mirrors the box in document space about its centre. */
+  /** Mirrors the box in document space about its center. */
   flip(axis: 'h' | 'v'): void {
     const xf = this.xf
     xf.rot = normDeg(-xf.rot)

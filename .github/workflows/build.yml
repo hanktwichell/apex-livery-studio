@@ -31,36 +31,121 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx electron-vite build
-      - run: npx electron-builder ${{ matrix.target }} --publish never
+      # Each build gets its own version, 0.1.<run number>, so the app can tell that a newer build exists.
+      # bash on every runner: PowerShell splits the -c.extraMetadata argument at the dot.
+      - run: npx electron-builder ${{ matrix.target }} --publish never --config.extraMetadata.version=0.1.${{ github.run_number }}
+        shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.os }}
+          name: app-${{ matrix.os }}
           path: |
             release/*.exe
             release/*.dmg
             release/*.zip
+          if-no-files-found: error
+      # What the in-app updater reads: latest.yml (Windows installer) or latest-mac.yml, and the
+      # installer's block map for smaller downloads.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feed-${{ matrix.os }}
+          path: |
+            release/latest*.yml
+            release/*.exe.blockmap
           if-no-files-found: error
 
   release:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: src/shared/releaseStage.ts
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
+          pattern: app-*
           path: artifacts
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: feed-*
+          path: feed
+          merge-multiple: true
       - name: Publish pre-release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           version=$(echo "${{ github.sha }}" | cut -c1-7)
-          tag="beta-${{ github.run_number }}"
+          # The stage (alpha, beta, or empty for a full release) is set in src/shared/releaseStage.ts.
+          # Builds are tagged <stage>-<run number>. The run number only goes up, so a new stage's
+          # numbers continue after the last one's and never reuse a tag (older builds are beta-<n>).
+          stage=$(sed -n "s/^export const RELEASE_STAGE[^=]*= '\([a-z]*\)'.*/\1/p" src/shared/releaseStage.ts)
+          grep -q "^export const RELEASE_STAGE" src/shared/releaseStage.ts || { echo "RELEASE_STAGE not found"; exit 1; }
+          if [ -n "$stage" ]; then
+            tag="${stage}-${{ github.run_number }}"
+            label="${stage} ${{ github.run_number }}"
+            kind="$(echo "${stage:0:1}" | tr a-z A-Z)${stage:1} build"
+          else
+            tag="build-${{ github.run_number }}"
+            label="build ${{ github.run_number }}"
+            kind="Build"
+          fi
           ls -la artifacts
           gh release create "$tag" artifacts/* \
             --target "${{ github.sha }}" \
             --prerelease \
-            --title "LMU Paint Booth beta ${{ github.run_number }} (${version})" \
-            --notes "Beta build from ${{ github.ref_name }} at ${version}. Windows: LMU-Paint-Booth-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."
+            --title "Apex Livery Studio ${label} (${version})" \
+            --notes "${kind} from ${{ github.ref_name }} at ${version}. Windows: Apex-Livery-Studio-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+          echo "stage=$stage" >> "$GITHUB_OUTPUT"
+      # Builds from main also go into the update feed the app checks (src/main/updateFeed.ts): one
+      # release per stage, update-feed-<stage>, holding latest.yml, latest-mac.yml and the newest
+      # Windows installer. A build also feeds every earlier stage, so alpha testers move on to the
+      # beta and then the full release. Branch builds stay out of the feed.
+      - name: Update the in-app update feed
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.publish.outputs.tag }}
+          LABEL: ${{ steps.publish.outputs.label }}
+          STAGE: ${{ steps.publish.outputs.stage }}
+        run: |
+          set -euo pipefail
+          ls -la feed
+          page="https://github.com/${GH_REPO}/releases/tag/${TAG}"
+          for f in feed/latest*.yml; do
+            printf 'releaseName: %s\nreleasePage: %s\n' "$LABEL" "$page" >> "$f"
+          done
+          installer=$(sed -n 's/^path: *//p' feed/latest.yml | tr -d "'\"\r")
+          [ -f "artifacts/$installer" ] || { echo "Installer $installer not found"; exit 1; }
+          cp "artifacts/$installer" feed/
+          case "$STAGE" in
+            alpha) feeds="alpha" ;;
+            beta) feeds="alpha beta" ;;
+            *) feeds="alpha beta stable" ;;
+          esac
+          for f in $feeds; do
+            ftag="update-feed-$f"
+            if ! gh release view "$ftag" >/dev/null 2>&1; then
+              gh release create "$ftag" --target "${{ github.sha }}" --prerelease \
+                --title "Update feed ($f)" \
+                --notes "Read by Apex Livery Studio to find updates. Download builds from the alpha-, beta- or build- releases instead."
+            fi
+            # The installer and block map first, then the .yml files that point at them.
+            gh release upload "$ftag" "feed/$installer" "feed/$installer.blockmap" --clobber
+            gh release upload "$ftag" feed/latest*.yml --clobber
+            # Keep only the newest installer, and the block maps of the last 10 builds (an
+            # installed build fetches its own block map to download only what changed).
+            gh release view "$ftag" --json assets --jq '.assets[].name' | { grep '\.exe$' || true; } | { grep -vxF "$installer" || true; } | while read -r old; do
+              gh release delete-asset "$ftag" "$old" -y
+            done
+            gh release view "$ftag" --json assets --jq '.assets[].name' | { grep '\.exe\.blockmap$' || true; } | sort -V | head -n -10 | while read -r old; do
+              gh release delete-asset "$ftag" "$old" -y
+            done
+          done

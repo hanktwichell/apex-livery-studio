@@ -4,7 +4,10 @@ import { joinPath, type ImageFormat } from '../io/files'
 import { useEditor } from './useEditor'
 import { ExportChecks, ExtraDialogs, TemplateGallery } from './DialogsExtra'
 import { ImageDialogs } from './DialogsImage'
+import { AssistantLinkDialog, AssistantSettings, LiveryAssistantDialog } from './AssistantDialogs'
+import type { AppSettings } from '../../../shared/ipc'
 import type { Game } from '../../../shared/ipc'
+import { RELEASE_STAGE } from '../../../shared/releaseStage'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -200,7 +203,7 @@ function NewDialog() {
   const [color, setColor] = useState('#1b3a6b')
   const [iw, setIw] = useState(1920)
   const [ih, setIh] = useState(1080)
-  const [bg, setBg] = useState<'white' | 'black' | 'transparent' | 'colour'>('white')
+  const [bg, setBg] = useState<'white' | 'black' | 'transparent' | 'color'>('white')
   const [bgColor, setBgColor] = useState('#ffffff')
   const image = game === 'image'
   const preset = IMAGE_PRESETS.findIndex(([, w, h]) => w === iw && h === ih)
@@ -246,6 +249,15 @@ function NewDialog() {
           >
             iRacing
           </button>
+          <button
+            className={game === 'acc' ? 'on' : ''}
+            onClick={() => {
+              setGame('acc')
+              setSize(4096)
+            }}
+          >
+            ACC
+          </button>
           <button className={image ? 'on' : ''} onClick={() => setGame('image')}>
             Image
           </button>
@@ -256,7 +268,9 @@ function NewDialog() {
           ? 'Exports PNG, JPG, WebP or TGA. File > Save keeps the layers as a .psd.'
           : game === 'iracing'
             ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing. For a real car, start from its template (File > New From Template).'
-            : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
+            : game === 'acc'
+              ? 'Exports a PNG for ACC (decals.png or sponsors.png). For a real car, import its template in the template gallery\'s ACC tab.'
+              : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
       </p>
       {image ? (
         <>
@@ -299,13 +313,13 @@ function NewDialog() {
           <div className="row">
             <span className="lbl">Background</span>
             <div className="seg">
-              {(['white', 'black', 'transparent', 'colour'] as const).map((k) => (
+              {(['white', 'black', 'transparent', 'color'] as const).map((k) => (
                 <button key={k} className={bg === k ? 'on' : ''} onClick={() => setBg(k)}>
                   {k[0].toUpperCase() + k.slice(1)}
                 </button>
               ))}
             </div>
-            {bg === 'colour' && <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />}
+            {bg === 'color' && <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} />}
           </div>
         </>
       ) : (
@@ -318,7 +332,7 @@ function NewDialog() {
             </select>
           </div>
           <div className="row">
-            <span className="lbl">Base colour</span>
+            <span className="lbl">Base color</span>
             <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
           </div>
         </>
@@ -334,14 +348,17 @@ function SettingsDialog() {
   const [templates, setTemplates] = useState(a?.templatesFolder ?? '')
   const [tex, setTex] = useState<number>(a?.textureResolution3D ?? 2048)
   const [autoExport, setAutoExport] = useState(a?.autoExportOnSave ?? false)
+  const [autosaveMin, setAutosaveMin] = useState(editor.autosaveMinutes)
   const [port, setPort] = useState(a?.liveLinkPort ?? 39797)
   const [custId, setCustId] = useState(a?.iracingCustomerId ?? '')
   const [teamId, setTeamId] = useState(a?.iracingTeamId ?? '')
   const [irPaint, setIrPaint] = useState(a?.iracingPaintFolder ?? '')
   const [irTemplates, setIrTemplates] = useState(a?.iracingTemplatesFolder ?? '')
   const [defaultGame, setDefaultGame] = useState<Game>(a?.defaultGame ?? 'lmu')
+  const [assistant, setAssistant] = useState<Partial<AppSettings>>({})
   const save = async (): Promise<void> => {
     await editor.saveAppSettings({
+      ...assistant,
       iracingCustomerId: custId.trim(),
       iracingTeamId: teamId.trim(),
       iracingPaintFolder: irPaint || null,
@@ -352,6 +369,7 @@ function SettingsDialog() {
       templatesFolder: templates || null,
       textureResolution3D: tex as 1024 | 2048 | 4096,
       autoExportOnSave: autoExport,
+      autosaveMinutes: autosaveMin,
       liveLinkPort: port
     })
     editor.setTexSize(tex)
@@ -415,6 +433,17 @@ function SettingsDialog() {
           Export the TGAs on every save (Ctrl+S), to LMU or iRacing as the file is for
         </label>
       </div>
+      <div className="row">
+        <span className="lbl">Autosave</span>
+        <select value={autosaveMin} onChange={(e) => setAutosaveMin(Number(e.target.value))}>
+          <option value={0}>Off</option>
+          <option value={1}>Every minute</option>
+          <option value={2}>Every 2 minutes</option>
+          <option value={5}>Every 5 minutes</option>
+          <option value={10}>Every 10 minutes</option>
+        </select>
+        <span className="muted small">A copy of a changed file, kept in the app's folder. File &gt; Open Autosaved File.</span>
+      </div>
       <div className="section-title">iRacing</div>
       <div className="row">
         <span className="lbl">Customer ID</span>
@@ -456,6 +485,9 @@ function SettingsDialog() {
           <button className={defaultGame === 'iracing' ? 'on' : ''} onClick={() => setDefaultGame('iracing')}>
             iRacing
           </button>
+          <button className={defaultGame === 'acc' ? 'on' : ''} onClick={() => setDefaultGame('acc')}>
+            ACC
+          </button>
           <button className={defaultGame === 'image' ? 'on' : ''} onClick={() => setDefaultGame('image')}>
             Image
           </button>
@@ -476,6 +508,7 @@ function SettingsDialog() {
         <input type="number" min={1024} max={65535} value={port} onChange={(e) => setPort(+e.target.value)} style={{ width: 90 }} />
         <span className="muted small">Takes effect after a restart.</span>
       </div>
+      <AssistantSettings onChange={(patch) => setAssistant(patch)} />
     </Modal>
   )
 }
@@ -486,9 +519,9 @@ function AboutDialog() {
     void window.api.appInfo().then(setInfo)
   }, [])
   return (
-    <Modal title="LMU Paint Booth" onClose={close} foot={<button onClick={close}>Close</button>}>
+    <Modal title="Apex Livery Studio" onClose={close} foot={<button onClick={close}>Close</button>}>
       <p>
-        Version {info?.version ?? ''} beta ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
+        Version {info?.version ?? ''}{RELEASE_STAGE ? ` ${RELEASE_STAGE}` : ''} ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
       </p>
       <p>
         Opens and saves layered .psd files, and exports the livery and region map as .tga for LMU, plus .png, .jpg and .webp. Built with Electron, three.js and ag-psd.
@@ -530,7 +563,7 @@ function LiveLinkDialog() {
       <div className="section-title">Option 2: Photoshop plugin (experimental)</div>
       <ol>
         <li>Install the plugin: click below, then load the folder in Adobe's UXP Developer Tool (Add Plugin, pick manifest.json, Load).</li>
-        <li>Open the "LMU Paint Booth" panel in Photoshop (Plugins menu) and press Connect.</li>
+        <li>Open the "Apex Livery Studio" panel in Photoshop (Plugins menu) and press Connect.</li>
         <li>With Auto on, the panel sends the livery and the Region group each time the document changes.</li>
       </ol>
       <div className="row">
@@ -562,6 +595,10 @@ export function Dialogs() {
       return <SettingsDialog />
     case 'about':
       return <AboutDialog />
+    case 'livery-assistant':
+      return <LiveryAssistantDialog />
+    case 'assistant-link':
+      return <AssistantLinkDialog />
     case 'livelink':
       return <LiveLinkDialog />
     default:
@@ -575,7 +612,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="inner">
-        <h1>LMU Paint Booth</h1>
+        <h1>Apex Livery Studio</h1>
         <div className="sub">Paint on the 2D template and see it on the car as you go. Pick a template to start, or open your own file.</div>
         <div className="section-title">Start from a template</div>
         <TemplateGallery limitHeight />

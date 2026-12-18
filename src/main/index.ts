@@ -1,18 +1,31 @@
 import { bundledAssets } from './bundled'
+import { cancelStockLivery, importStockFolder, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
+import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
-import { promises as fsp, existsSync, mkdirSync } from 'fs'
+import { LivePaintWriter, findPaintFolder, paintFolderCandidates, tradingPaintsRunning, type LiveFile } from './iracingLive'
+import { promises as fsp, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
+import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
+import { listAccLibrary, importAccTemplate, importAccModel, removeAccItem, accRoot } from './acc'
+import { addLogos, importLogoPack, listLogos, logosFolder, moveLogo, pickLogoFiles, pickLogoPack, removeLogo, renameCompany, saveLogo, setLogoResources } from './logoLibrary'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
-import { cancelDownload, downloadsFolder, downloadTemplate, feedThumbnail, templateFeed } from './templateFeed'
-import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
+import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
+import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
+import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
+import { checkForUpdates, initUpdater, stopUpdater } from './updater'
+import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
+import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
+setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
+setLogoResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
+const livePaintWriter = new LivePaintWriter()
 let mainWindow: BrowserWindow | null = null
 /** The 3D view's own window, while it is out of the main window. */
 let view3DWindow: BrowserWindow | null = null
@@ -47,19 +60,24 @@ function buildMenu(): void {
         item('Open...', 'open', 'CmdOrCtrl+O'),
         item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),
         item('Update Template...', 'update-template'),
+        item('Back to Car Selection', 'close', 'CmdOrCtrl+W'),
         { type: 'separator' },
         item('Save PSD', 'save', 'CmdOrCtrl+S'),
         item('Save PSD As...', 'save-as', 'CmdOrCtrl+Shift+S'),
         item('Save as Template...', 'save-as-template'),
         item('Save Version...', 'save-version', 'CmdOrCtrl+Alt+S'),
         item('Compare Versions...', 'compare-versions'),
+        item('Open Autosaved File...', 'open-autosave'),
         { type: 'separator' },
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
+        item('Live Preview in iRacing (on/off)', 'iracing-live'),
+        item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
+        item('Export Share Package (.zip)...', 'share-package'),
         item('Export Roster Set...', 'roster'),
         { type: 'separator' },
         item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
@@ -67,6 +85,7 @@ function buildMenu(): void {
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
         item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Logo and Palette Library...', 'logo-library', 'CmdOrCtrl+Alt+L'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
         item('Settings...', 'settings', 'CmdOrCtrl+,'),
@@ -84,7 +103,7 @@ function buildMenu(): void {
         item('Copy Merged', 'copy-merged', 'CmdOrCtrl+Shift+C'),
         item('Paste', 'paste', 'CmdOrCtrl+V'),
         item('Clear', 'clear'),
-        item('Fill With Foreground Colour', 'fill-fg', 'Alt+Backspace'),
+        item('Fill With Foreground Color', 'fill-fg', 'Alt+Backspace'),
         { type: 'separator' },
         item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
         item('Flip Horizontal', 'flip-h'),
@@ -96,11 +115,11 @@ function buildMenu(): void {
           label: 'Align Layer',
           submenu: [
             item('Left Edges', 'align-left'),
-            item('Horizontal Centres', 'align-hcenter'),
+            item('Horizontal Centers', 'align-hcenter'),
             item('Right Edges', 'align-right'),
             { type: 'separator' },
             item('Top Edges', 'align-top'),
-            item('Vertical Centres', 'align-vcenter'),
+            item('Vertical Centers', 'align-vcenter'),
             item('Bottom Edges', 'align-bottom')
           ]
         }
@@ -159,14 +178,14 @@ function buildMenu(): void {
         item('Sharpen (Unsharp Mask)...', 'filter-sharpen'),
         item('Add Noise...', 'filter-noise'),
         item('Pixelate...', 'filter-pixelate'),
-        item('Colour to Alpha...', 'filter-color-to-alpha')
+        item('Color to Alpha...', 'filter-color-to-alpha')
       ]
     },
     {
       label: 'Layer',
       submenu: [
         item('New Layer', 'new-layer', 'CmdOrCtrl+Shift+N'),
-        item('New Fill Layer (Foreground Colour)', 'new-fill'),
+        item('New Fill Layer (Foreground Color)', 'new-fill'),
         item('New Group', 'new-group'),
         item('Group Layer', 'group-layer', 'CmdOrCtrl+G'),
         item('Duplicate Layer / Layer Via Copy', 'duplicate-layer', 'CmdOrCtrl+J'),
@@ -179,7 +198,7 @@ function buildMenu(): void {
           label: 'Logo',
           submenu: [
             item('Replace Contents...', 'logo-replace'),
-            item('Change SVG Colours...', 'logo-colors'),
+            item('Change SVG Colors...', 'logo-colors'),
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
         },
@@ -193,6 +212,7 @@ function buildMenu(): void {
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
         item('Fill Number Zones', 'fill-number-zones'),
+        item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
@@ -207,7 +227,7 @@ function buildMenu(): void {
         item('Deselect', 'deselect', 'CmdOrCtrl+D'),
         item('Inverse', 'invert-selection', 'CmdOrCtrl+Shift+I'),
         { type: 'separator' },
-        item('Colour Range (Whole Image)...', 'select-color-range'),
+        item('Color Range (Whole Image)...', 'select-color-range'),
         item('Layer Transparency (Alpha to Selection)', 'select-layer-alpha'),
         { type: 'separator' },
         item('Feather...', 'select-feather', 'Shift+F6'),
@@ -253,10 +273,17 @@ function buildMenu(): void {
     {
       label: 'Help',
       submenu: [
-        item('About LMU Paint Booth', 'about'),
+        item('About Apex Livery Studio', 'about'),
+        { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
+        {
+          label: 'Check for Updates Automatically',
+          type: 'checkbox',
+          checked: getSettings().checkForUpdates !== false,
+          click: (mi) => saveSettings({ ...getSettings(), checkForUpdates: mi.checked })
+        },
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/le-mans-ultimate-paint-booth')
+          click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
         }
       ]
     }
@@ -272,7 +299,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     backgroundColor: '#16181c',
-    title: 'LMU Paint Booth',
+    title: 'Apex Livery Studio',
     icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -330,6 +357,7 @@ function createWindow(): void {
     })
   })
   mainWindow.on('closed', () => {
+    markSessionClosed()
     if (view3DWindow && !view3DWindow.isDestroyed()) view3DWindow.close()
     view3DWindow = null
   })
@@ -477,6 +505,21 @@ async function readFileResult(path: string): Promise<{ path: string; name: strin
   return { path, name: basename(path), data: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) }
 }
 
+function autosaveFolder(): string {
+  return join(app.getPath('userData'), 'Autosave')
+}
+
+/** The window closed normally: the next start has nothing to recover (see autosaveCore.ts). */
+function markSessionClosed(): void {
+  const file = join(autosaveFolder(), 'session.json')
+  try {
+    const s = JSON.parse(readFileSync(file, 'utf8'))
+    if (s && typeof s === 'object') writeFileSync(file, JSON.stringify({ ...s, clean: true }))
+  } catch {
+    // No session file: autosave never started.
+  }
+}
+
 function addRecent(path: string): void {
   const s = getSettings()
   s.recentFiles = [path, ...s.recentFiles.filter((p) => p !== path)].slice(0, 12)
@@ -485,10 +528,28 @@ function addRecent(path: string): void {
 
 function registerIpc(): void {
   ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('ai:keyStatus', () => aiKeyStatus())
+  ipcMain.handle('ai:setKey', (_e, id: AiProviderId, key: string) => setAiKey(id, key))
+  ipcMain.handle('ai:chat', (_e, req: AiChatRequest) => aiChat(getSettings(), req))
+  ipcMain.handle('ai:models', (_e, o: { provider: AiProviderId; baseUrl?: string; key?: string }) => aiListModels(getSettings(), o))
   ipcMain.handle('settings:set', (_e, patch: Partial<AppSettings>) => {
-    const s = { ...getSettings(), ...patch }
+    const before = getSettings()
+    const s = { ...before, ...patch }
     saveSettings(s)
+    if (!!before.aiEnabled !== !!s.aiEnabled || !!before.aiLinkEnabled !== !!s.aiLinkEnabled || before.aiLinkPort !== s.aiLinkPort) syncLink()
     return s
+  })
+  ipcMain.handle('link:info', () => linkInfo())
+  ipcMain.handle('link:resetToken', () => {
+    resetMcpToken()
+    return linkInfo()
+  })
+  ipcMain.on('link:result', (_e, id: number, result: McpToolResult) => {
+    const p = linkCalls.get(id)
+    if (!p) return
+    linkCalls.delete(id)
+    clearTimeout(p.timer)
+    p.resolve(result)
   })
 
   ipcMain.handle('dialog:open', async (_e, kind: string, defaultPath?: string) => {
@@ -581,6 +642,16 @@ function registerIpc(): void {
       return false
     }
   })
+  // Deletes a copy in the Autosave folder (a name, not a path: nothing outside the folder).
+  ipcMain.handle('autosave:remove', async (_e, name: string) => {
+    if (typeof name !== 'string' || !name || basename(name) !== name || name.startsWith('.')) return false
+    try {
+      await fsp.rm(join(autosaveFolder(), name), { force: true })
+      return true
+    } catch {
+      return false
+    }
+  })
   ipcMain.handle('fs:list', async (_e, folder: string, exts: string[]) => {
     try {
       const entries = await fsp.readdir(folder, { withFileTypes: true })
@@ -624,7 +695,10 @@ function registerIpc(): void {
     ]
     // One card per LMU template: the game's copy over a downloaded one.
     const lmu = new Set<string>()
-    const all = await listTemplates(folders)
+    // Only Studio 397's official templates count as LMU; other files in those folders
+    // (whatever else is in a folder the user pointed at) are left out.
+    const official = officialTemplateSet(bundled.entries.map((e) => e.name), await knownFeedNames())
+    const all = onlyOfficialLmu(await listTemplates(folders), official)
     for (const e of all) if (e.source === 'lmu' && e.folder !== downloadsFolder()) lmu.add(e.name.toLowerCase())
     const local = all.filter((e) => e.source !== 'lmu' || e.folder !== downloadsFolder() || !lmu.has(e.name.toLowerCase()))
     const have = new Set(local.filter(e => e.source === 'lmu').map(e => e.name.toLowerCase()))
@@ -647,22 +721,64 @@ function registerIpc(): void {
       if (!e.sender.isDestroyed()) e.sender.send('templates:progress', p)
     })
   )
+  ipcMain.handle('stock:list', () => listStockLiveries())
+  ipcMain.handle('stock:thumb', (_e, id: string) => stockThumbnail(id))
+  ipcMain.handle('stock:get', (e, id: string) =>
+    stockLiveryPath(id, (got, total) => {
+      if (!e.sender.isDestroyed()) e.sender.send('templates:progress', { name: `stock:${id}`, got, total })
+    })
+  )
+  ipcMain.handle('stock:cancel', (_e, id: string) => cancelStockLivery(id))
+  ipcMain.handle('stock:installPack', (e) =>
+    installStockPack((p) => {
+      if (!e.sender.isDestroyed()) e.sender.send('stock:packProgress', p)
+    })
+  )
+  ipcMain.handle('stock:packState', () => stockPackState())
+  ipcMain.handle('stock:stopPack', () => stopStockPack())
+  ipcMain.handle('stock:import', (_e, folder: string) => importStockFolder(folder))
+  ipcMain.handle('stock:folder', () => stockFolder())
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
+  ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
+  ipcMain.handle('fs:sha256', (_e, path: string) => fileSha256(path))
   ipcMain.handle('templates:feedThumb', (_e, name: string) => feedThumbnail(name))
   ipcMain.handle('templates:thumb', (_e, path: string) => bundled.thumbnail(path) ?? templateThumbnail(path))
   ipcMain.handle('templates:saveThumb', (_e, path: string, png: Uint8Array) => saveTemplateThumbnail(path, png))
   ipcMain.handle('templates:add', (_e, path: string) => addToLibrary(path))
   ipcMain.handle('templates:remove', (_e, path: string) => removeFromLibrary(path))
   ipcMain.handle('templates:library', () => libraryFolder())
+  ipcMain.handle('acc:list', () => listAccLibrary())
+  ipcMain.handle('acc:importTemplate', (_e, modelType: number, path: string) => importAccTemplate(modelType, path))
+  ipcMain.handle('acc:importModel', (_e, modelType: number, path: string) => importAccModel(modelType, path))
+  ipcMain.handle('acc:remove', (_e, modelType: number, what: 'template' | 'model') => removeAccItem(modelType, what))
+  ipcMain.handle('acc:folder', () => accRoot())
 
   ipcMain.handle('iracing:paintFolder', () => {
     const s = getSettings()
     if (s.iracingPaintFolder && existsSync(s.iracingPaintFolder)) return s.iracingPaintFolder
-    const guess = join(app.getPath('documents'), 'iRacing', 'paint')
-    return existsSync(guess) ? guess : null
+    return findPaintFolder(paintFolderCandidates(app.getPath('documents'), app.getPath('home'), process.env))
   })
+  ipcMain.handle('iracing:writeLive', (_e, folder: string, files: LiveFile[]) => livePaintWriter.write(folder, files))
+  ipcMain.handle('iracing:tradingPaints', () => tradingPaintsRunning())
+  ipcMain.handle('iracing:liveChanged', (_e, folder: string, names: string[]) => livePaintWriter.changedSince(folder, names))
+  ipcMain.handle('iracing:restoreLive', (_e, folder: string, names: string[]) => livePaintWriter.restore(folder, names))
   ipcMain.handle('app:documents', () => app.getPath('documents'))
+  ipcMain.handle('fonts:list', () => listImportedFonts())
+  ipcMain.handle('fonts:import', () => importFonts(mainWindow))
+  ipcMain.handle('fonts:showFolder', () => showFontsFolder())
 
+  ipcMain.handle('logos:list', () => listLogos())
+  ipcMain.handle('logos:import', async (_e, company: string) => addLogos(company, await pickLogoFiles(mainWindow)))
+  ipcMain.handle('logos:add', (_e, company: string, paths: string[]) => addLogos(company, paths))
+  ipcMain.handle('logos:save', (_e, company: string, variant: string, ext: string, data: Uint8Array) => saveLogo(company, variant, ext, data))
+  ipcMain.handle('logos:move', (_e, path: string, company: string, variant: string) => moveLogo(path, company, variant))
+  ipcMain.handle('logos:remove', (_e, path: string) => removeLogo(path))
+  ipcMain.handle('logos:renameCompany', (_e, from: string, to: string) => renameCompany(from, to))
+  ipcMain.handle('logos:importPack', async (_e, folder: boolean) => {
+    const p = await pickLogoPack(mainWindow, folder)
+    return p ? importLogoPack(p) : null
+  })
+  ipcMain.handle('logos:folder', () => logosFolder())
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
 
@@ -729,7 +845,7 @@ function registerIpc(): void {
     const src = app.isPackaged
       ? join(process.resourcesPath, 'photoshop-plugin')
       : join(__dirname, '../../resources/photoshop-plugin')
-    const dest = join(app.getPath('documents'), 'LMU Paint Booth', 'Photoshop Plugin')
+    const dest = join(app.getPath('documents'), 'Apex Livery Studio', 'Photoshop Plugin')
     await fsp.mkdir(dest, { recursive: true })
     await copyDir(src, dest)
     shell.openPath(dest)
@@ -747,6 +863,51 @@ async function copyDir(src: string, dest: string): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- Claude link (MCP)
+
+const LINK_PORT = 39798
+const linkCalls = new Map<number, { resolve: (r: McpToolResult) => void; timer: NodeJS.Timeout }>()
+let linkCallId = 0
+
+/** Asks the app window to run a link tool and waits for the answer. */
+function runLinkTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
+  const win = mainWindow
+  if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Apex Livery Studio window is closed.' }], isError: true })
+  const id = ++linkCallId
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      linkCalls.delete(id)
+      resolve({ content: [{ type: 'text', text: 'Apex Livery Studio took too long to answer.' }], isError: true })
+    }, 180_000)
+    linkCalls.set(id, { resolve, timer })
+    win.webContents.send('link:call', id, name, args)
+  })
+}
+
+function linkInfo(): ReturnType<typeof mcpLinkInfo> {
+  const s = getSettings()
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE
+  return mcpLinkInfo(app.getPath('userData'), s.aiLinkPort ?? LINK_PORT, !!(s.aiEnabled && s.aiLinkEnabled), process.execPath, portable)
+}
+
+/** Starts or stops the link to match the settings. */
+function syncLink(): void {
+  const s = getSettings()
+  if (s.aiEnabled && s.aiLinkEnabled)
+    startMcp({
+      userData: app.getPath('userData'),
+      port: s.aiLinkPort ?? LINK_PORT,
+      appVersion: app.getVersion(),
+      run: runLinkTool,
+      planFormat: async () => {
+        const r = await runLinkTool('_plan_format', {})
+        return r.content[0]?.type === 'text' ? r.content[0].text : ''
+      },
+      onStatus: () => mainWindow?.webContents.send('link:status', linkInfo())
+    })
+  else stopMcp()
+}
+
 function startLiveLink(): void {
   const port = getSettings().liveLinkPort
   liveLink = new LiveLinkServer(port, {
@@ -756,6 +917,7 @@ function startLiveLink(): void {
   liveLink.start()
 }
 
+migrateLegacyUserData()
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -776,13 +938,18 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
+    migrateLegacyDocuments()
     loadSettings(app.getPath('userData'))
+    loadAiKeys(app.getPath('userData'))
     const argFile = process.argv.slice(1).find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))
     if (argFile) pendingOpenPath = argFile
+    allowLocalFonts()
     registerIpc()
     buildMenu()
     createWindow()
+    syncLink()
     startLiveLink()
+    initUpdater({ window: () => mainWindow, checkOnStart: () => getSettings().checkForUpdates !== false })
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
@@ -791,6 +958,9 @@ if (!gotLock) {
   app.on('window-all-closed', () => {
     watcher.stop()
     liveLink?.stop()
-    if (!isMac) app.quit()
+    if (!isMac) {
+      stopUpdater()
+      app.quit()
+    }
   })
 }

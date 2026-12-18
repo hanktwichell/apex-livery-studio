@@ -1,7 +1,7 @@
 import type { AdjustmentLayer as PsdAdjustment, LevelsAdjustmentChannel } from 'ag-psd'
 
 // Adjustment layers are applied with SVG filters through ctx.filter, which the GPU runs.
-// Each adjustment becomes per-channel lookup tables (feComponentTransfer) or a colour matrix.
+// Each adjustment becomes per-channel lookup tables (feComponentTransfer) or a color matrix.
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 let svgRoot: SVGSVGElement | null = null

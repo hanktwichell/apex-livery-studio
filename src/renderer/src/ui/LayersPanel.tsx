@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
+import { BRANDS } from '../editor/brandColors'
 import { layerRev } from '../doc/document'
 import type { AdjustmentLayer, Layer, LayerSource, PixelLayer, TextData, TextOutline } from '../doc/types'
 import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
-import { FONTS } from '../editor/text'
+import { MAX_ARC, clampArc } from '../editor/textArc'
+import { FontSelect } from './FontSelect'
 import { finishName, finishOptions, sameRgb } from '../editor/finish'
 import { numberToken } from '../editor/numbers'
 import { NumField } from './Toolbars'
@@ -151,7 +153,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
         )}
       </div>
       {fx && <span className="fx">fx</span>}
-      {layer.finish && editor.doc && editor.doc.game !== 'image' && (
+      {layer.finish && editor.doc && editor.doc.game !== 'image' && editor.doc.game !== 'acc' && (
         <span className="finish-chip" style={{ background: toHex(...layer.finish) }} title={`Finish: ${finishName(editor.doc.game, layer.finish, editor.regionFinishes)}`} />
       )}
       {layer.locked && <span style={{ width: 14, color: 'var(--text3)' }}>{Icons.lock}</span>}
@@ -241,13 +243,13 @@ function LayerProperties() {
     const hex = toHex(a.color.r, a.color.g, a.color.b)
     return (
       <div className="layer-props">
-        <span className="muted">Fill colour</span>
+        <span className="muted">Fill color</span>
         <input
           type="color"
           value={hex}
           onChange={(e) => {
             const [r, g, b] = parseColor(e.target.value)
-            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Colour')
+            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Color')
           }}
         />
         <input
@@ -258,10 +260,10 @@ function LayerProperties() {
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             const [r, g, b] = parseColor((e.target as HTMLInputElement).value)
-            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Colour')
+            editor.setProps(a, { color: { r, g, b } } as Partial<Layer>, 'Fill Color')
           }}
         />
-        <button className="ghost" onClick={() => editor.setColor('fg', hex)} title="Use as foreground colour">
+        <button className="ghost" onClick={() => editor.setColor('fg', hex)} title="Use as foreground color">
           Pick
         </button>
       </div>
@@ -283,9 +285,14 @@ function LayerProperties() {
             Replace
           </button>
         )}
+        {src.placed && (
+          <button className="ghost" onClick={() => void saveToLibrary()} title="Save this logo to the Logo and Palette Library, under its company">
+            Save
+          </button>
+        )}
         {src.kind === 'svg' && (
-          <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colours">
-            Colours
+          <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colors">
+            Colors
           </button>
         )}
         <button className="ghost" onClick={() => editor.resetLogoTransform()} title="Back to 100%, unturned">
@@ -293,7 +300,7 @@ function LayerProperties() {
         </button>
         {editor.viewer?.modelObject && (
           <>
-            <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its centre"}>
+            <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its center"}>
               {src.decal ? 'Flatten' : 'Wrap to car'}
             </button>
             <button className="ghost" onClick={() => editor.mirrorLogo(a)} title="A copy on the other side of the car, reading the right way round">
@@ -314,11 +321,7 @@ function LayerProperties() {
       <div className="layer-props text-edit" style={{ display: 'block' }}>
         <textarea defaultValue={t.text} key={a.id} onChange={(e) => editor.setText(a, { text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
         <div className="row">
-          <select value={t.font} onChange={(e) => editor.setText(a, { font: e.target.value })}>
-            {[...new Set([t.font, ...FONTS])].map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
+          <FontSelect value={t.font} onChange={(f) => editor.setText(a, { font: f })} />
           <input type="number" value={t.size} min={4} max={2000} onChange={(e) => editor.setText(a, { size: Math.max(4, +e.target.value) })} />
           <input type="color" value={t.color} onChange={(e) => editor.setText(a, { color: e.target.value })} />
         </div>
@@ -344,6 +347,23 @@ function LayerProperties() {
           <input type="number" min={0} value={t.strokeWidth ?? 0} onChange={(e) => editor.setText(a, { strokeWidth: Math.max(0, +e.target.value), strokeColor: t.strokeColor ?? '#000000' })} style={{ width: 50 }} />
           <input type="color" value={t.strokeColor ?? '#000000'} onChange={(e) => editor.setText(a, { strokeColor: e.target.value })} />
         </div>
+        <div className="row">
+          <span className="muted" title="Sets the type on a curve. Above 0 bends it up, below 0 bends it down. The number is how much of a circle the longest line covers.">
+            Arc
+          </span>
+          <input
+            type="range"
+            className="arc-range"
+            min={-MAX_ARC}
+            max={MAX_ARC}
+            step={1}
+            value={t.arc ?? 0}
+            onChange={(e) => editor.setText(a, { arc: clampArc(+e.target.value) })}
+            onDoubleClick={() => editor.setText(a, { arc: 0 })}
+            title="Double-click for straight type"
+          />
+          <NumField label="" value={t.arc ?? 0} unit="°" width={44} onSet={(v) => editor.setText(a, { arc: clampArc(v) })} />
+        </div>
       </div>
     )
   }
@@ -366,11 +386,7 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
         </button>
       </div>
       <div className="row">
-        <select value={t.font} onChange={(e) => set({ font: e.target.value })}>
-          {[...new Set([t.font, ...FONTS])].map((f) => (
-            <option key={f}>{f}</option>
-          ))}
-        </select>
+        <FontSelect value={t.font} onChange={(f) => set({ font: f })} />
         <input type="number" value={t.size} min={4} max={4000} title="Size (px)" onChange={(e) => set({ size: Math.max(4, +e.target.value) })} />
         <input type="color" value={t.color} title="Fill" onChange={(e) => set({ color: e.target.value })} />
       </div>
@@ -411,7 +427,7 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
         </label>
         {t.shadow && (
           <>
-            <input type="color" value={t.shadow.color} title="Shadow colour" onChange={(e) => set({ shadow: { ...t.shadow!, color: e.target.value } })} />
+            <input type="color" value={t.shadow.color} title="Shadow color" onChange={(e) => set({ shadow: { ...t.shadow!, color: e.target.value } })} />
             <NumField label="X" value={t.shadow.x} unit="px" width={36} onSet={(v) => set({ shadow: { ...t.shadow!, x: v } })} />
             <NumField label="Y" value={t.shadow.y} unit="px" width={36} onSet={(v) => set({ shadow: { ...t.shadow!, y: v } })} />
           </>
@@ -425,7 +441,8 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
 function FinishRow() {
   const doc = editor.doc
   const a = editor.activeLayer
-  if (!doc || doc.game === 'image') return null
+  // ACC sets one finish per file (decals.json), not per layer.
+  if (!doc || doc.game === 'image' || doc.game === 'acc') return null
   const can = !!a && !a.role && a.kind !== 'adjustment' && !doc.isInRegion(a)
   const options = finishOptions(doc.game, editor.regionFinishes)
   const cur = can ? a!.finish : undefined
@@ -452,7 +469,7 @@ function FinishRow() {
             {o.label}
           </option>
         ))}
-        {doc.game === 'iracing' && <option value="fg">Foreground Colour</option>}
+        {doc.game === 'iracing' && <option value="fg">Foreground Color</option>}
         {key === 'custom' && cur && <option value="custom">{finishName(doc.game, cur, editor.regionFinishes)}</option>}
       </select>
       {cur && <span className="finish-chip" style={{ background: toHex(...cur) }} />}
@@ -525,7 +542,7 @@ export default function LayersPanel() {
         <button className="ghost" disabled={!a} onClick={() => editor.addMask()} title="Add layer mask (from the selection if there is one)">
           {Icons.mask}
         </button>
-        <button className="ghost" disabled={!doc} onClick={() => editor.newFillLayer()} title="New colour fill layer with the foreground colour">
+        <button className="ghost" disabled={!doc} onClick={() => editor.newFillLayer()} title="New color fill layer with the foreground color">
           {Icons.adjust}
         </button>
         <button className="ghost" disabled={!doc} onClick={() => editor.newGroup()} title="New group">
@@ -550,4 +567,25 @@ function logoKind(s: LayerSource): string | null {
   if (s.kind === 'svg') return 'SVG'
   if (s.kind === 'pdf') return /\.ai$/i.test(s.fileName ?? '') ? 'AI' : 'PDF'
   return null
+}
+
+/** Saves the active logo layer to the library under a company the user names. */
+async function saveToLibrary(): Promise<void> {
+  const l = editor.activeLayer
+  if (!l) return
+  const guess = editor.libraryCompany ?? companyGuess(l.name)
+  const company = await editor.prompt('Save Logo to Library', 'Company', guess)
+  if (company?.trim()) await editor.saveLayerLogo(company.trim())
+}
+
+/** A brand whose name starts the layer's name ("Mobil 1 White.svg" is Mobil 1), else the layer's name. */
+function companyGuess(name: string): string {
+  const n = name.replace(/\.(svg|png|pdf|ai|jpe?g|webp|gif|bmp|psd)$/i, '').trim()
+  const low = n.toLowerCase()
+  let best = ''
+  for (const b of BRANDS) {
+    const k = b.name.toLowerCase()
+    if ((low === k || low.startsWith(k + ' ') || low.startsWith(k + '_') || low.startsWith(k + '-')) && k.length > best.length) best = b.name
+  }
+  return best || n
 }

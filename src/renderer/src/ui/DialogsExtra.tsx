@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
+import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
-import type { IracingExportSettings, IracingPaintKind, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
 import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
+import { cleanShareName } from '../editor/sharePackage'
 import type { CameraView } from '../three/Viewer'
 import { FILE_KEYS, ID_KEYS, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowValues } from '../editor/roster'
 import { joinPath } from '../io/files'
@@ -14,6 +16,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
+import { LogoLibraryDialog } from './LogoLibraryDialog'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
@@ -163,7 +166,7 @@ function useDownloads(): ReadonlyMap<string, TemplateProgress> {
 
 const megabytes = (n: number): string => `${n < 10e6 ? (n / 1e6).toFixed(1) : Math.round(n / 1e6)} MB`
 
-/** Downloads a template from the template list; false when it failed or was cancelled. */
+/** Downloads a template from the template list; false when it failed or was canceled. */
 async function fetchTemplate(entry: TemplateEntry): Promise<boolean> {
   setDownload(entry.name, { name: entry.name, got: 0, total: entry.remote?.download ?? 0 })
   try {
@@ -171,7 +174,7 @@ async function fetchTemplate(entry: TemplateEntry): Promise<boolean> {
     return true
   } catch (err) {
     const why = String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
-    if (why !== 'cancelled') editor.toast(`Could not download "${entry.path.split(/[\\/]/).pop()}" because ${why}.`, 'error', 8000)
+    if (why !== 'canceled') editor.toast(`Could not download "${entry.path.split(/[\\/]/).pop()}" because ${why}.`, 'error', 8000)
     return false
   } finally {
     setDownload(entry.name, null)
@@ -260,7 +263,7 @@ function TemplateCard({ entry, onChanged, progress }: { entry: TemplateEntry; on
   )
 }
 
-type GalleryTab = 'all' | TemplateSource
+type GalleryTab = 'all' | TemplateSource | 'stock'
 
 /** Every template the app knows about, with thumbnails: click one to start a livery from it. */
 export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
@@ -278,6 +281,10 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
     void window.api.templateFeed().then(setFeed)
   }
   useEffect(reload, [])
+  const [stockCount, setStockCount] = useState<number | null>(null)
+  useEffect(() => void window.api.stockLiveries().then((l) => setStockCount(l.length)), [])
+  const [accCount, setAccCount] = useState<number | null>(null)
+  useEffect(() => void window.api.accLibrary().then((l) => setAccCount(l.filter((c) => c.template).length)), [tab])
   const a = editor.app
   // The templates on disk, and the ones in the template list that are not.
   const list = useMemo(() => {
@@ -343,18 +350,25 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
     ['all', 'All'],
     ['lmu', 'Le Mans Ultimate'],
     ['iracing', 'iRacing'],
-    ['library', 'My library']
+    ['library', 'My library'],
+    ['stock', 'Stock liveries'],
+    ['acc', 'ACC']
   ]
+  const tabBar = (
+    <div className="seg">
+      {tabs.map(([t, label]) => (
+        <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+          {label} <span className="muted small">{t === 'stock' ? (stockCount ?? '') : t === 'acc' ? (accCount ?? '') : (counts[t] ?? 0)}</span>
+        </button>
+      ))}
+    </div>
+  )
+  if (tab === 'stock') return <StockGallery limitHeight={limitHeight} tabBar={tabBar} />
+  if (tab === 'acc') return <AccGallery limitHeight={limitHeight} tabBar={tabBar} />
   return (
     <div className="gallery">
       <div className="gallery-head">
-        <div className="seg">
-          {tabs.map(([t, label]) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-              {label} <span className="muted small">{counts[t] ?? 0}</span>
-            </button>
-          ))}
-        </div>
+        {tabBar}
         {classes.length > 1 && (
           <select value={cls} onChange={(e) => setCls(e.target.value)} title="Car class">
             <option value="all">All classes</option>
@@ -416,6 +430,319 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
               </a>
             </>
           )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Assetto Corsa Competizione: every ACC car, with the template and 3D model the user imported for
+ * it. The app ships neither; Kunos has not published ACC's templates or models for reuse.
+ */
+function AccGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: ReactNode }) {
+  const [list, setList] = useState<AccLibraryCar[] | null>(null)
+  const [cls, setCls] = useState('all')
+  const [only, setOnly] = useState(false)
+  const [q, setQ] = useState('')
+  const reload = (): void => void window.api.accLibrary().then(setList)
+  useEffect(reload, [])
+  const classes = useMemo(() => [...new Set((list ?? []).map((c) => c.cls))], [list])
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return (list ?? []).filter((c) => {
+      if (cls !== 'all' && c.cls !== cls) return false
+      if (only && !c.template && !c.model) return false
+      const hay = `${c.name} ${c.year} ${c.cls} ${c.modelType}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+    }).sort((x, y) => Number(!x.template && !x.model) - Number(!y.template && !y.model))
+  }, [list, cls, only, q])
+  const imported = (list ?? []).filter((c) => c.template).length
+  return (
+    <div className="gallery">
+      <div className="gallery-head">
+        {tabBar}
+        {classes.length > 1 && (
+          <select value={cls} onChange={(e) => setCls(e.target.value)} title="Car class">
+            <option value="all">All classes</option>
+            {classes.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
+        <label className="small" title="Only cars with a template or model imported">
+          <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Imported
+        </label>
+        <input type="search" className="grow" placeholder="Search ACC cars" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button title="Show the ACC library folder" onClick={async () => void window.api.openPath(await window.api.accFolder())}>
+          {Icons.folder}
+        </button>
+      </div>
+      {list !== null && !imported && (
+        <p className="muted small" style={{ margin: '0 0 8px' }}>
+          ACC templates and 3D models don't come with the app. Import the ones you have for each car: a .psd template, and a .glb, .gltf, .obj or .fbx model
+          whose UVs match it. The app keeps a copy of each in its ACC folder.
+        </p>
+      )}
+      <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
+        {list === null && <div className="muted small">Loading ACC cars...</div>}
+        {shown.map((c) => (
+          <AccCard key={c.modelType} car={c} onChanged={reload} />
+        ))}
+        {list !== null && !shown.length && <div className="gallery-empty muted">{q ? `Nothing matches "${q}".` : 'No cars to show.'}</div>}
+      </div>
+      {list !== null && (
+        <div className="muted small" style={{ marginTop: 6 }}>
+          A template opens as a new, untitled file. Export PNG for ACC saves it for Customs\Liveries (decals.png or sponsors.png).
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AccCard({ car, onChanged }: { car: AccLibraryCar; onChanged: () => void }) {
+  const entry: TemplateEntry | null = car.template ? { path: car.template.path, name: car.template.name, source: 'acc', folder: car.folder, size: car.template.size, mtime: car.template.mtime } : null
+  const [missing, setMissing] = useState(false)
+  const open = async (): Promise<void> => {
+    if (entry) return void editor.openTemplate(entry, missing)
+    if (await editor.accImportTemplate(car)) onChanged()
+  }
+  const status = [car.cls, String(car.year), car.template ? 'Template' : 'No template', car.model ? 'Model' : 'No model'].join(' · ')
+  return (
+    <div className="tpl-card acc-card" title={entry ? entry.path : 'Import a template for this car'}>
+      <button className="tpl-open" onClick={() => void open()}>
+        {entry ? (
+          <Thumb entry={entry} onMissing={setMissing} />
+        ) : (
+          <div className="tpl-thumb">
+            <span className="ph">{car.cls}</span>
+          </div>
+        )}
+        <div className="tpl-meta">
+          <b>{car.name}</b>
+          <span className="muted small">{status}</span>
+        </div>
+      </button>
+      <div className="acc-actions">
+        <button className="small" title={car.template ? 'Replace this car\'s template with another .psd' : 'Import this car\'s .psd template'} onClick={async () => (await editor.accImportTemplate(car)) && onChanged()}>
+          Template...
+        </button>
+        <button className="small" title={car.model ? 'Replace this car\'s 3D model' : 'Import a 3D model of this car (.glb, .gltf, .obj or .fbx)'} onClick={async () => (await editor.accImportModel(car)) && onChanged()}>
+          Model...
+        </button>
+      </div>
+    </div>
+  )
+}
+
+const gigabytes = (n: number): string => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : megabytes(n))
+
+let packProgress: StockPackProgress | null = null
+const packSubs = new Set<() => void>()
+let packHooked = false
+
+function usePackProgress(): StockPackProgress | null {
+  const [, bump] = useState(0)
+  useEffect(() => {
+    if (!packHooked) {
+      packHooked = true
+      window.api.onStockPackProgress((p) => {
+        packProgress = p
+        packSubs.forEach((f) => f())
+      })
+      void window.api.stockPackState().then((p) => {
+        if (p) {
+          packProgress = p
+          packSubs.forEach((f) => f())
+        }
+      })
+    }
+    const f = (): void => bump((n) => n + 1)
+    packSubs.add(f)
+    return () => void packSubs.delete(f)
+  }, [])
+  return packProgress
+}
+
+function StockThumb({ livery, progress }: { livery: StockLivery; progress?: TemplateProgress }) {
+  const key = `stock:${livery.id}`
+  const [url, setUrl] = useState<string | null | undefined>(thumbCache.has(key) ? thumbCache.get(key) : undefined)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (url !== undefined) return
+    const el = ref.current
+    if (!el) return
+    let live = true
+    const io = new IntersectionObserver((items) => {
+      if (!items.some((i) => i.isIntersecting)) return
+      io.disconnect()
+      void window.api.stockThumb(livery.id).then((u) => {
+        thumbCache.set(key, u)
+        if (live) setUrl(u)
+      })
+    })
+    io.observe(el)
+    return () => {
+      live = false
+      io.disconnect()
+    }
+  }, [key, url, livery.id])
+  return (
+    <div className="tpl-thumb" ref={ref}>
+      {url ? <img src={url} alt="" draggable={false} /> : <span className="ph">PSD</span>}
+      {!livery.installed && <span className="tpl-badge">{Icons.download}</span>}
+      {progress && (
+        <div className="tpl-progress">
+          <i style={{ width: `${progress.total ? Math.min(100, (100 * progress.got) / progress.total) : 0}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StockCard({ livery, onChanged, progress }: { livery: StockLivery; onChanged: () => void; progress?: TemplateProgress }) {
+  const key = `stock:${livery.id}`
+  const open = async (): Promise<void> => {
+    if (progress) return void window.api.cancelStockLivery(livery.id)
+    let path = livery.path
+    if (!livery.installed) {
+      setDownload(key, { name: key, got: 0, total: livery.bytes })
+      try {
+        path = await window.api.stockLivery(livery.id)
+      } catch (err) {
+        const why = String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '')
+        if (why !== 'cancelled') editor.toast(`Could not download "${livery.id.split('/').pop()}" because ${why}.`, 'error', 8000)
+        return
+      } finally {
+        setDownload(key, null)
+      }
+      onChanged()
+    }
+    await editor.openStockLivery(livery, path)
+  }
+  const title = livery.descriptions[0] ?? livery.id.split('/').pop() ?? livery.id
+  const size = progress ? `${Math.floor(progress.total ? (100 * progress.got) / progress.total : 0)}%` : livery.installed ? null : megabytes(livery.bytes)
+  return (
+    <div className="tpl-card" title={[...livery.descriptions, livery.id].join('\n')}>
+      <button className="tpl-open" onClick={() => void open()}>
+        <StockThumb livery={livery} progress={progress} />
+        <div className="tpl-meta">
+          <b>{title}</b>
+          <span className="muted small">{[livery.displayName, livery.kind === 'custom' ? 'Custom team' : null, size].filter(Boolean).join(' · ')}</span>
+        </div>
+      </button>
+    </div>
+  )
+}
+
+/** The game's own liveries for every car, from the stock livery pack. Opening one makes an untitled copy. */
+function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: ReactNode }) {
+  const [list, setList] = useState<StockLivery[] | null>(null)
+  const [car, setCar] = useState('all')
+  const [kind, setKind] = useState('all')
+  const [q, setQ] = useState('')
+  const dls = useDownloads()
+  const pack = usePackProgress()
+  const reload = (): void => void window.api.stockLiveries().then(setList)
+  useEffect(reload, [])
+  const running = !!pack?.running
+  useEffect(() => {
+    if (pack && !pack.running) reload()
+  }, [pack?.running, pack?.done])
+  const cars = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const l of list ?? []) m.set(l.vehicleFolder, l.displayName)
+    return [...m].sort((x, y) => x[1].localeCompare(y[1]) || x[0].localeCompare(y[0]))
+  }, [list])
+  const missing = useMemo(() => (list ?? []).filter((l) => !l.installed), [list])
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return (list ?? []).filter((l) => {
+      if (car !== 'all' && l.vehicleFolder !== car) return false
+      if (kind !== 'all' && l.kind !== kind) return false
+      const hay = `${l.id} ${l.displayName} ${l.vehicleFolder} ${l.descriptions.join(' ')}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+    }).sort((x, y) => x.displayName.localeCompare(y.displayName) || x.vehicleFolder.localeCompare(y.vehicleFolder) || (x.kind === y.kind ? 0 : x.kind === 'custom' ? -1 : 1) || x.id.localeCompare(y.id, undefined, { numeric: true }))
+  }, [list, car, kind, q])
+  const install = async (): Promise<void> => {
+    if (running) return void window.api.stopStockPack()
+    try {
+      const r = await window.api.installStockPack()
+      if (r.error) editor.toast(`The stock livery pack stopped at ${r.error}. Install Pack again to carry on.`, 'error', 9000)
+      else if (r.done === r.total) editor.toast(`All ${r.total} stock liveries are installed and open without a connection.`, 'info', 6000)
+    } catch (err) {
+      editor.toast(`Could not install the stock livery pack: ${String((err as Error)?.message ?? err)}`, 'error', 8000)
+    }
+    reload()
+  }
+  const fromFolder = async (): Promise<void> => {
+    const f = await window.api.pickFolder('Folder with the stock liveries (the stock-liveries folder or a copy of the pack)')
+    if (!f) return
+    const r = await window.api.importStockFolder(f)
+    editor.toast(
+      r.added ? `Added ${r.added} stock ${r.added === 1 ? 'livery' : 'liveries'}.${r.skipped ? ` ${r.skipped} did not match the list and were left out.` : ''}` : 'No stock liveries in that folder match the list.',
+      r.added ? 'info' : 'error',
+      7000
+    )
+    reload()
+  }
+  const missingBytes = missing.reduce((n, l) => n + l.bytes, 0)
+  return (
+    <div className="gallery">
+      <div className="gallery-head">
+        {tabBar}
+        {cars.length > 1 && (
+          <select value={car} onChange={(e) => setCar(e.target.value)} title="Car" style={{ maxWidth: 220 }}>
+            <option value="all">All cars</option>
+            {cars.map(([folder, name]) => (
+              <option key={folder} value={folder}>
+                {name} ({folder})
+              </option>
+            ))}
+          </select>
+        )}
+        <select value={kind} onChange={(e) => setKind(e.target.value)} title="Kind">
+          <option value="all">Teams and custom</option>
+          <option value="team">Teams</option>
+          <option value="custom">Custom team</option>
+        </select>
+        <input type="search" className="grow" placeholder="Search stock liveries" value={q} onChange={(e) => setQ(e.target.value)} />
+        {(missing.length > 0 || running) && (
+          <button title={running ? 'Stop installing' : `Download the ${missing.length} stock liveries not on this computer (${gigabytes(missingBytes)}) once, to use them offline`} onClick={() => void install()}>
+            {running ? 'Stop' : 'Install Pack'}
+          </button>
+        )}
+        {missing.length > 0 && !running && (
+          <button title="Copy stock liveries from a folder on this computer" onClick={() => void fromFolder()}>
+            From Folder...
+          </button>
+        )}
+        <button title="Show the stock livery folder" onClick={async () => void window.api.openPath(await window.api.stockFolder())}>
+          {Icons.folder}
+        </button>
+      </div>
+      {running && pack && (
+        <div className="muted small" style={{ margin: '4px 0' }}>
+          Installing stock liveries: {pack.done} of {pack.total}, {gigabytes(pack.got)} of {gigabytes(pack.bytes)}.
+          <div className="tpl-progress" style={{ position: 'relative', left: 0, right: 0, bottom: 0, marginTop: 4 }}>
+            <i style={{ width: `${pack.bytes ? Math.min(100, (100 * pack.got) / pack.bytes) : 0}%` }} />
+          </div>
+        </div>
+      )}
+      <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
+        {list === null && <div className="muted small">Reading the stock livery list...</div>}
+        {list !== null && shown.map((l) => <StockCard key={l.id} livery={l} onChanged={reload} progress={dls.get(`stock:${l.id}`)} />)}
+        {list !== null && !shown.length && (
+          <div className="gallery-empty">
+            {list.length ? <p className="muted">Nothing matches.</p> : <p>The stock livery list could not be read. It comes with the app, or from the web on first use.</p>}
+          </div>
+        )}
+      </div>
+      {list !== null && list.length > 0 && (
+        <div className="muted small" style={{ marginTop: 6 }}>
+          A stock livery opens as a new, untitled file. {missing.length ? `${list.length - missing.length} of ${list.length} installed; Install Pack downloads the rest (${gigabytes(missingBytes)}) once.` : `All ${list.length} are installed.`}
         </div>
       )}
     </div>
@@ -658,7 +985,7 @@ function ApprovalSheetDialog() {
   const [texture, setTexture] = useState(last?.texture ?? true)
   const [height, setHeight] = useState<1080 | 2160>(last?.height ?? 2160)
   const has3D = !!editor.viewer?.modelObject
-  const game = doc?.game === 'iracing' ? 'iRacing' : doc?.game === 'lmu' ? 'Le Mans Ultimate' : ''
+  const game = doc?.game === 'iracing' ? 'iRacing' : doc?.game === 'lmu' ? 'Le Mans Ultimate' : doc?.game === 'acc' ? 'Assetto Corsa Competizione' : ''
   const car = editor.model ? editor.model.name.replace(/\.[^.]+$/, '') : doc?.name ?? ''
   const subtitle = [car, game].filter(Boolean).join('  |  ')
   const ordered = SHEET_VIEWS.filter((v) => views.includes(v.id)).map((v) => v.id)
@@ -726,6 +1053,87 @@ function ApprovalSheetDialog() {
           <option value={1080}>1920 x 1080</option>
         </select>
       </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- share package
+
+function SharePackageDialog() {
+  const last = editor.app?.sharePackage
+  const doc = editor.doc
+  const iracing = doc?.game === 'iracing'
+  const sizes = iracing ? [2048, 1024] : [4096, 2048]
+  const [name, setName] = useState(editor.app?.lastExportName || editor.lmuDefaultName())
+  const [designer, setDesigner] = useState(last?.designer ?? editor.app?.approvalSheet?.designer ?? '')
+  const [notes, setNotes] = useState('')
+  const [size, setSize] = useState<number>(iracing ? (editor.app?.lastIracingExport?.size ?? 2048) : (editor.app?.exportSize ?? 4096))
+  const [psd, setPsd] = useState(last?.psd ?? false)
+  const [flat, setFlat] = useState(last?.flat ?? true)
+  const [renders, setRenders] = useState(last?.renders ?? true)
+  const has3D = !!editor.viewer?.modelObject
+  const files = iracing ? `${cleanShareName(name)}.tga and ${cleanShareName(name)}_spec.tga` : `${cleanShareName(name)}.tga and ${cleanShareName(name)}_region.tga`
+  const go = async (): Promise<void> => {
+    const ok = await editor.exportSharePackage({ name, designer, notes, size, psd, flat, renders: renders && has3D })
+    if (ok) closeDialog()
+  }
+  return (
+    <Modal
+      title="Share Package"
+      width={560}
+      onClose={closeDialog}
+      foot={
+        <>
+          <button onClick={closeDialog}>Cancel</button>
+          <button className="primary" onClick={() => void go()}>
+            Save Zip...
+          </button>
+        </>
+      }
+    >
+      <p>
+        One .zip to send to your team owner or post for download: {files}, {has3D ? 'pictures of the car' : 'a picture of the flat livery'}, and a README.txt that says where the files go{iracing ? ' and how to rename them' : ' and how to race the livery online'}.
+      </p>
+      <div className="row">
+        <span className="lbl">Name</span>
+        <input className="grow" type="text" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="row">
+        <span className="lbl">Designer</span>
+        <input className="grow" type="text" value={designer} onChange={(e) => setDesigner(e.target.value)} placeholder="Optional" />
+      </div>
+      <div className="row">
+        <span className="lbl">Notes</span>
+        <input className="grow" type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional, goes in the README" />
+      </div>
+      <div className="row">
+        <span className="lbl">Size</span>
+        <select value={size} onChange={(e) => setSize(+e.target.value)}>
+          {sizes.map((s) => (
+            <option key={s} value={s}>
+              {s} x {s}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <span className="lbl">Include</span>
+        <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <label style={{ opacity: has3D ? 1 : 0.5 }}>
+            <input type="checkbox" disabled={!has3D} checked={renders && has3D} onChange={(e) => setRenders(e.target.checked)} />
+            Car from 4 sides (PNG)
+          </label>
+          <label>
+            <input type="checkbox" checked={flat} onChange={(e) => setFlat(e.target.checked)} />
+            Flat livery (PNG)
+          </label>
+          <label>
+            <input type="checkbox" checked={psd} onChange={(e) => setPsd(e.target.checked)} />
+            Layered .psd, for someone who will edit it
+          </label>
+        </div>
+      </div>
+      {!has3D && <div className="row small muted" style={{ marginLeft: 84 }}>Open the 3D view with a car model to add pictures of the car.</div>}
     </Modal>
   )
 }
@@ -817,9 +1225,9 @@ function PromptDialog() {
   )
 }
 
-// ---------------------------------------------------------------- brand colours
+// ---------------------------------------------------------------- brand colors
 
-/** The built-in brand colours: pick brands to add as swatch groups; a colour chip sets the foreground. */
+/** The built-in brand colors: pick brands to add as swatch groups; a color chip sets the foreground. */
 function BrandColorsDialog() {
   useEditor()
   const [query, setQuery] = useState('')
@@ -848,7 +1256,7 @@ function BrandColorsDialog() {
   }
   return (
     <Modal
-      title="Brand Colours"
+      title="Brand Colors"
       width={640}
       onClose={closeDialog}
       foot={
@@ -1178,7 +1586,7 @@ function RosterDialog() {
         {target === 'lmu' && (
           <label style={{ marginLeft: 12 }}>
             <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
-            Snap region colours
+            Snap region colors
           </label>
         )}
         {target === 'iracing' && kind !== 'car_num' && (
@@ -1316,7 +1724,7 @@ function ColorRangeDialog() {
   const [mode, setMode] = useState<'replace' | 'add' | 'subtract'>('replace')
   return (
     <Modal
-      title="Select Colour Range"
+      title="Select Color Range"
       width={460}
       onClose={closeDialog}
       foot={
@@ -1334,9 +1742,9 @@ function ColorRangeDialog() {
         </>
       }
     >
-      <p className="small">Selects every pixel of the image close to a colour, anywhere on the template (GIMP's Select by Colour). Use the eyedropper first to pick a colour from the image.</p>
+      <p className="small">Selects every pixel of the image close to a color, anywhere on the template (GIMP's Select by Color). Use the eyedropper first to pick a color from the image.</p>
       <div className="row">
-        <span className="lbl">Colour</span>
+        <span className="lbl">Color</span>
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
         <button onClick={() => setColor(editor.fg)}>Foreground</button>
         <button onClick={() => setColor(editor.bg)}>Background</button>
@@ -1380,7 +1788,10 @@ function PatternDialog() {
   const [fg, setFg] = useState(editor.fg)
   const [bg, setBg] = useState(editor.bg)
   const [transparent, setTransparent] = useState(false)
-  const o = useMemo<PatternOptions>(() => ({ id, scale, angle, fg, bg: transparent ? null : bg }), [id, scale, angle, fg, bg, transparent])
+  // Redraws the preview once LMU's carbon texture has loaded.
+  const [carbonReady, setCarbonReady] = useState(() => !!lmuCarbonImage())
+  useEffect(() => whenLmuCarbonReady(() => setCarbonReady(true)), [])
+  const o = useMemo<PatternOptions>(() => ({ id, scale, angle, fg, bg: transparent ? null : bg }), [id, scale, angle, fg, bg, transparent, carbonReady])
   const def = PATTERNS.find((p) => p.id === id)!
   return (
     <Modal
@@ -1416,9 +1827,9 @@ function PatternDialog() {
       <Range label="Scale" value={scale} min={2} max={512} unit="px" onChange={setScale} />
       <Range label="Angle" value={angle} min={-180} max={180} unit="°" onChange={setAngle} />
       <div className="row">
-        <span className="lbl">Colours</span>
-        <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} title="Pattern colour" />
-        <input type="color" value={bg} disabled={transparent} onChange={(e) => setBg(e.target.value)} title="Background colour" />
+        <span className="lbl">Colors</span>
+        <input type="color" value={fg} onChange={(e) => setFg(e.target.value)} title="Pattern color" />
+        <input type="color" value={bg} disabled={transparent} onChange={(e) => setBg(e.target.value)} title="Background color" />
         <label>
           <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} /> Transparent background
         </label>
@@ -1500,6 +1911,8 @@ export function ExtraDialogs() {
       return <GridDialog />
     case 'approval-sheet':
       return <ApprovalSheetDialog />
+    case 'share-package':
+      return <SharePackageDialog />
     case 'save-version':
       return <SaveVersionDialog />
     case 'compare':
@@ -1512,6 +1925,8 @@ export function ExtraDialogs() {
       return <PromptDialog />
     case 'brand-colors':
       return <BrandColorsDialog />
+    case 'logo-library':
+      return <LogoLibraryDialog />
     default:
       return null
   }

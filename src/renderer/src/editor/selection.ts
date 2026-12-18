@@ -2,7 +2,7 @@ import { createCanvas, ctx2d } from '../doc/document'
 import type { Rect } from '../doc/types'
 
 // Selections. Marquee and lasso shapes stay as vector paths while they are only added
-// together; anything else (magic wand, colour range, UV islands, subtract, intersect,
+// together; anything else (magic wand, color range, UV islands, subtract, intersect,
 // feather, grow, shrink) turns the selection into a pixel mask, as GIMP and Krita keep it.
 // The mask's alpha is the selection (255 selected, between for feathered edges).
 

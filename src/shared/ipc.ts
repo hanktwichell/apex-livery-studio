@@ -35,6 +35,11 @@ export interface AppSettings {
   carParts?: Record<string, CarPartsEdits>
   fg: string
   bg: string
+  /**
+   * 3D models the user has loaded that are cars in the model catalog, by catalog id
+   * (CatalogCar.id): opening that car's template loads its model.
+   */
+  carModels?: Record<string, string>
   /** Model used last, kept loaded when a template has no linked model. */
   lastModelPath: string | null
   /** Game a new document is for when the file doesn't say. */
@@ -55,24 +60,200 @@ export interface AppSettings {
   autoSelect: 'off' | 'layer' | 'group'
   /** Move tool: the active layer's box and handles, without Ctrl+T. */
   showTransformControls: boolean
-  /** Moving and scaling snap to the canvas, the selection and other layers' edges and centres. */
+  /** Moving and scaling snap to the canvas, the selection and other layers' edges and centers. */
   smartGuides: boolean
   /** Lines between pixels when zoomed in to 800% and more. */
   pixelGrid: boolean
   /** The approval sheet's last settings. */
   approvalSheet?: ApprovalSheetSettings
+  /** The share package's last settings. */
+  sharePackage?: SharePackageSettings
   /** Zones per template (by zoneKey: template name and size). */
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
   showZones?: boolean
+  /** Checks for a new version on start and every few hours (Help menu). Missing means on. */
+  checkForUpdates?: boolean
   /** Swatch groups shown in every file. */
   swatchLibrary?: SwatchGroupData[]
+  /** Minutes between autosave copies of a changed file; 0 turns autosave off. Unset: 1. */
+  autosaveMinutes?: number
+  /** The Livery Assistant (text to layers with an AI model). Off by default; off means no network use. */
+  aiEnabled?: boolean
+  aiProvider?: AiProviderId
+  /** Model per provider, when the user picked another than the default. */
+  aiModels?: Partial<Record<AiProviderId, string>>
+  /** Server address per provider, when the user changed it (local servers, the custom service). */
+  aiBaseUrls?: Partial<Record<AiProviderId, string>>
+  /** The Claude link: a local MCP server for Claude Desktop, Claude Code and other MCP clients. Off by default. */
+  aiLinkEnabled?: boolean
+  aiLinkPort?: number
+}
+
+export interface McpLinkInfo {
+  enabled: boolean
+  listening: boolean
+  error: string | null
+  port: number
+  url: string
+  token: string
+  /** The Windows portable build, whose program path changes each run. */
+  portable: boolean
+  claudeDesktopConfig: string
+  claudeCodeCommand: string
+  genericHttpConfig: string
+  stdioCommand: string
+  stdioEnv: string
+}
+
+export type AiProviderId = 'ollama' | 'lmstudio' | 'gemini' | 'groq' | 'openrouter' | 'openai' | 'anthropic' | 'custom'
+
+export interface AiProviderInfo {
+  id: AiProviderId
+  label: string
+  /** Where it runs and what it costs, shown in Settings. */
+  note: string
+  baseUrl: string
+  model: string
+  needsKey: boolean
+  /** Asks for JSON output (OpenAI's response_format). */
+  jsonMode: boolean
+  /** Where the user gets a key or the program. */
+  link: string
+}
+
+/** The services the Livery Assistant can use. All but Anthropic speak OpenAI's chat API. */
+export const AI_PROVIDERS: AiProviderInfo[] = [
+  {
+    id: 'ollama',
+    label: 'Ollama (on this computer)',
+    note: 'Free. Runs on this computer, so nothing leaves it and it works offline. Needs Ollama installed and a model pulled; 16 GB of memory or more works best.',
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'qwen3:8b',
+    needsKey: false,
+    jsonMode: true,
+    link: 'https://ollama.com/download'
+  },
+  {
+    id: 'lmstudio',
+    label: 'LM Studio (on this computer)',
+    note: 'Free. Runs on this computer. Start the local server in LM Studio and load a model.',
+    baseUrl: 'http://localhost:1234/v1',
+    model: '',
+    needsKey: false,
+    jsonMode: false,
+    link: 'https://lmstudio.ai'
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    note: 'Free tier with a daily limit, no card needed. Google may use free-tier requests to improve its models.',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model: 'gemini-2.5-flash',
+    needsKey: true,
+    jsonMode: true,
+    link: 'https://aistudio.google.com/apikey'
+  },
+  {
+    id: 'groq',
+    label: 'Groq',
+    note: 'Free tier with a daily limit, no card needed. Open models, fast answers.',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
+    needsKey: true,
+    jsonMode: true,
+    link: 'https://console.groq.com/keys'
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    note: 'One key for many models. Models ending in :free cost nothing, with a daily limit.',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'meta-llama/llama-3.3-70b-instruct:free',
+    needsKey: true,
+    jsonMode: false,
+    link: 'https://openrouter.ai/keys'
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    note: 'Paid, billed by OpenAI to your account.',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4.1-mini',
+    needsKey: true,
+    jsonMode: true,
+    link: 'https://platform.openai.com/api-keys'
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic Claude',
+    note: 'Paid, billed by Anthropic to your account.',
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: 'claude-sonnet-5-5',
+    needsKey: true,
+    jsonMode: false,
+    link: 'https://console.anthropic.com/settings/keys'
+  },
+  {
+    id: 'custom',
+    label: 'Other (OpenAI-compatible)',
+    note: 'Any service with an OpenAI-compatible chat API: give its address, your key and a model.',
+    baseUrl: '',
+    model: '',
+    needsKey: false,
+    jsonMode: false,
+    link: ''
+  }
+]
+
+export function aiProvider(id: AiProviderId | undefined): AiProviderInfo {
+  return AI_PROVIDERS.find((p) => p.id === id) ?? AI_PROVIDERS[0]
+}
+
+export interface AiChatRequest {
+  system: string
+  user: string
+}
+
+export type AiChatResult = { ok: true; text: string; model?: string } | { ok: false; error: string }
+
+export interface AiKeyStatus {
+  has: Partial<Record<AiProviderId, boolean>>
+  /** Keys are encrypted with the system keychain. */
+  encrypted: boolean
 }
 
 export interface SwatchGroupData {
   id: string
   name: string
   colors: { hex: string; name?: string }[]
+  /** The company the palette belongs to, for the logo and palette library. */
+  company?: string
+}
+
+/** A saved logo: a variant of a company's logo, in the user's library or built in. */
+export interface LibraryLogo {
+  company: string
+  variant: string
+  path: string
+  /** File extension, lower case. */
+  ext: string
+  builtIn: boolean
+  size: number
+  mtime: number
+  /** Where a built-in logo came from, and its license, when the pack names them. */
+  source?: string
+  license?: string
+}
+
+export interface LogoPackResult {
+  /** Logos copied in. */
+  logos: number
+  /** Logos already in the library. */
+  skipped: number
+  companies: string[]
+  /** Palette files (.ase, .aco, .gpl) for the app to read. */
+  palettes: { company: string; name: string; file: string; data: Uint8Array }[]
 }
 
 /** An item of a menu shown at the pointer. */
@@ -120,8 +301,15 @@ export interface ApprovalSheetSettings {
   height: 1080 | 2160
 }
 
-/** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
-export type Game = 'lmu' | 'iracing' | 'image'
+export interface SharePackageSettings {
+  designer: string
+  psd: boolean
+  flat: boolean
+  renders: boolean
+}
+
+/** What a document is for: an LMU livery, an iRacing paint, an ACC livery, or a plain image (standalone editing). */
+export type Game = 'lmu' | 'iracing' | 'acc' | 'image'
 
 export type IracingPaintKind = 'car' | 'car_num' | 'team' | 'helmet' | 'suit'
 
@@ -132,7 +320,7 @@ export interface IracingExportSettings {
   spec: boolean
 }
 
-export type TemplateSource = 'lmu' | 'iracing' | 'library'
+export type TemplateSource = 'lmu' | 'iracing' | 'acc' | 'library'
 
 export interface TemplateEntry {
   path: string
@@ -145,11 +333,52 @@ export interface TemplateEntry {
   remote?: { download: number }
 }
 
+/** An ACC car in the app's ACC library, with what the user imported for it. */
+export interface AccLibraryCar {
+  modelType: number
+  name: string
+  year: number
+  cls: string
+  folder: string
+  template: { path: string; name: string; size: number; mtime: number } | null
+  model: string | null
+}
+
 /** A download in progress: bytes received of the total. */
 export interface TemplateProgress {
   name: string
   got: number
   total: number
+}
+
+/** A stock livery from the stock livery pack (stock-liveries/catalog.json). */
+export interface StockLivery {
+  /** "<vehicle folder>/<file name without .psd>", unique across cars. */
+  id: string
+  vehicleFolder: string
+  /** The car, e.g. "ORECA 07 WEC / Le Mans". */
+  displayName: string
+  /** "custom" for a Custom Team sheet, "team" for a team or event livery. */
+  kind: string
+  /** The game's names for the cars that use it, e.g. "Prema Racing #63:MZ". */
+  descriptions: string[]
+  /** Model files (.glb) for this car folder, and the ones whose configuration matches exactly. */
+  models: string[]
+  exactModels: string[]
+  bytes: number
+  /** Where the .psd is, or goes once installed. */
+  path: string
+  installed: boolean
+}
+
+/** Progress of installing the stock livery pack. */
+export interface StockPackProgress {
+  done: number
+  total: number
+  got: number
+  bytes: number
+  running: boolean
+  error?: string
 }
 
 /** How a 3D model maps onto a livery template. Stored per model in settings. */
@@ -203,6 +432,7 @@ export type MenuCommand =
   | 'new-image'
   | 'open'
   | 'open-template'
+  | 'close'
   | 'save'
   | 'save-as'
   | 'export-lmu'
@@ -212,6 +442,7 @@ export type MenuCommand =
   | 'follow-file'
   | 'stop-follow'
   | 'import-image'
+  | 'logo-library'
   | 'import-model'
   | 'undo'
   | 'redo'
@@ -235,9 +466,11 @@ export type MenuCommand =
   | 'merge-down'
   | 'screenshot-3d'
   | 'approval-sheet'
+  | 'share-package'
   | 'roster'
   | 'save-version'
   | 'compare-versions'
+  | 'open-autosave'
   | 'update-template'
   | 'cut'
   | 'copy'
@@ -266,6 +499,8 @@ export type MenuCommand =
   | 'new-iracing'
   | 'export-iracing'
   | 'export-iracing-quick'
+  | 'iracing-live'
+  | 'iracing-restore'
   | 'select-color-range'
   | 'select-layer-alpha'
   | 'select-feather'
@@ -297,6 +532,7 @@ export type MenuCommand =
   | 'toggle-grid'
   | 'toggle-zones'
   | 'fill-number-zones'
+  | 'livery-assistant'
   | 'toggle-snap'
   | 'grid-settings'
   | 'view-flip'

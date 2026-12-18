@@ -3,7 +3,7 @@ import { createCanvas, ctx2d } from '../doc/document'
 import type { Decal, XForm } from '../doc/types'
 import { decompose, naturalSize } from '../editor/layerSource'
 
-// Logos placed on the car in 3D. A decal is projected along the surface normal at its centre
+// Logos placed on the car in 3D. A decal is projected along the surface normal at its center
 // onto every livery triangle it reaches, and rendered into texture space on the GPU: each
 // triangle is drawn at its UV position, and each texel looks up the logo at its own 3D point.
 // The result is a pixel layer of the 2D file, so the two views always show the same thing.
@@ -424,7 +424,7 @@ export function frameOf(d: Decal): Frame {
 }
 
 /**
- * The 2D placement that best matches a decal around its centre: the box the logo would fill
+ * The 2D placement that best matches a decal around its center: the box the logo would fill
  * in the texture if the surface were flat there. Shown by Free Transform and the panels.
  */
 export function descriptorXf(surf: Surface, hit: SurfaceHit, f: Frame, sw: number, sh: number): XForm {
@@ -445,7 +445,7 @@ export function uvOrientation(surf: Surface, tri: number, f: Frame): number {
   return a[0] * b[1] - a[1] * b[0] < 0 ? 1 : -1
 }
 
-/** A frame for a logo placed flat in 2D, read off the surface under its centre. */
+/** A frame for a logo placed flat in 2D, read off the surface under its center. */
 export function frameFromXf(surf: Surface, hit: SurfaceHit, sw: number, sh: number, m: DOMMatrix): { width: number; height: number; up: THREE.Vector3; flip: boolean } {
   const r3 = surf.fromUv(hit.tri, m.a * sw, m.b * sw)
   const d3 = surf.fromUv(hit.tri, m.c * sh, m.d * sh)
@@ -673,7 +673,7 @@ export interface BakeSource {
 
 /**
  * Projects a logo onto the livery and returns it in texture space, cut to the area it covers.
- * Texels just outside the UV islands get the colour of their neighbour inside, so the car
+ * Texels just outside the UV islands get the color of their neighbor inside, so the car
  * shows no seam at the island's edge. Returns an empty 1 x 1 canvas when nothing is reached.
  */
 export function bakeDecal(gl: THREE.WebGLRenderer, surf: Surface, f: Frame, src: BakeSource, wantPx: number): BakeResult {
@@ -859,11 +859,11 @@ export function bakeDecal(gl: THREE.WebGLRenderer, surf: Surface, f: Frame, src:
 }
 
 /**
- * The frame mirrored across the car's centre line (the plane across its width). The logo is
+ * The frame mirrored across the car's center line (the plane across its width). The logo is
  * not mirrored: it reads the right way round on the other side too.
  */
 export function mirrorFrame(surf: Surface, f: Frame, modelMatrix: THREE.Matrix4): { frame: Frame; hit: SurfaceHit } | null {
-  // In the car's space the width runs along z; find the centre line from the livery's extent.
+  // In the car's space the width runs along z; find the center line from the livery's extent.
   let z0 = Infinity
   let z1 = -Infinity
   const e = modelMatrix.elements
@@ -886,7 +886,7 @@ export function mirrorFrame(surf: Surface, f: Frame, modelMatrix: THREE.Matrix4)
   return { frame: { ...f, origin: hit.point, normal: hit.normal, up, right }, hit }
 }
 
-/** Unit of the model in centimetres, judged from the car's length, or null if unclear. */
+/** Unit of the model in centimeters, judged from the car's length, or null if unclear. */
 export function cmPerUnit(surf: Surface): number | null {
   const s = surf.bounds.getSize(new THREE.Vector3())
   const len = Math.max(s.x, s.y, s.z)

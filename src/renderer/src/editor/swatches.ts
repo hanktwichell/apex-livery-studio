@@ -1,8 +1,8 @@
 import type { PixelLayer } from '../doc/types'
 import { svgColors } from './layerSource'
 
-// Brand swatches: named groups of colours, kept in the file (saved in the .psd) or in the app's
-// library (in every file). A logo's colours can start a group.
+// Brand swatches: named groups of colors, kept in the file (saved in the .psd) or in the app's
+// library (in every file). A logo's colors can start a group.
 
 export interface Swatch {
   /** #rrggbb, lower case. */
@@ -14,6 +14,8 @@ export interface SwatchGroup {
   id: string
   name: string
   colors: Swatch[]
+  /** The company the group is a palette of, in the logo and palette library. */
+  company?: string
 }
 
 /** Where a group is kept: the open file or the app's library. */
@@ -30,7 +32,7 @@ export function normHex(c: string): string | null {
   return '#' + (m[1].length === 3 ? m[1].split('').map((ch) => ch + ch).join('') : m[1])
 }
 
-/** A group's colours plus new ones it doesn't have yet. */
+/** A group's colors plus new ones it doesn't have yet. */
 export function withColors(g: SwatchGroup, add: Swatch[]): SwatchGroup {
   const have = new Set(g.colors.map((c) => c.hex))
   const fresh: Swatch[] = []
@@ -58,9 +60,9 @@ const lab = (r: number, g: number, b: number): [number, number, number] => {
 }
 
 /**
- * The colours a raster logo is made of: solid pixels counted in small colour bins, then each
+ * The colors a raster logo is made of: solid pixels counted in small color bins, then each
  * bin's mean, most used first. Bins under about 1% of the logo (edges, shading) are left out,
- * as are colours close to one already taken (ΔE under 8).
+ * as are colors close to one already taken (ΔE under 8).
  */
 export function imageColors(c: HTMLCanvasElement, max = 12): string[] {
   const d = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
@@ -91,7 +93,7 @@ export function imageColors(c: HTMLCanvasElement, max = 12): string[] {
   return taken.map((t) => '#' + t.rgb.map((v) => v.toString(16).padStart(2, '0')).join(''))
 }
 
-/** A layer's colours: an SVG logo's own values, exactly; other layers from their pixels. */
+/** A layer's colors: an SVG logo's own values, exactly; other layers from their pixels. */
 export function layerColors(l: PixelLayer): string[] {
   if (l.source?.kind === 'svg' && l.source.svg) {
     const cs = svgColors(l.source.svg)
@@ -112,7 +114,9 @@ export function cleanGroups(v: unknown): SwatchGroup[] {
       if (!hex) continue
       colors.push(typeof c.name === 'string' && c.name ? { hex, name: c.name.slice(0, 60) } : { hex })
     }
-    out.push({ id: typeof g.id === 'string' && g.id ? g.id : newSwatchId(), name: typeof g.name === 'string' && g.name ? g.name.slice(0, 60) : 'Swatches', colors })
+    const group: SwatchGroup = { id: typeof g.id === 'string' && g.id ? g.id : newSwatchId(), name: typeof g.name === 'string' && g.name ? g.name.slice(0, 60) : 'Swatches', colors }
+    if (typeof g.company === 'string' && g.company.trim()) group.company = g.company.trim().slice(0, 80)
+    out.push(group)
   }
   return out
 }

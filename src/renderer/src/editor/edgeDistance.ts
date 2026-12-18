@@ -10,7 +10,7 @@ const SQRT2 = Math.SQRT2
 const FAR = 1e6
 const INF = 1e20
 
-/** Distance from a pixel's centre to the edge inside it, given the edge's normal and the coverage. */
+/** Distance from a pixel's center to the edge inside it, given the edge's normal and the coverage. */
 function edgeDf(gx: number, gy: number, a: number): number {
   if (gx === 0 || gy === 0) return 0.5 - a
   const gl = Math.sqrt(gx * gx + gy * gy)
@@ -41,7 +41,7 @@ interface Field {
   w: number
 }
 
-/** Tries the way to the edge through neighbour c for pixel i, which is (ox, oy) from c. */
+/** Tries the way to the edge through neighbor c for pixel i, which is (ox, oy) from c. */
 function test(f: Field, i: number, c: number, ox: number, oy: number): void {
   const w = f.w
   const cx = f.dx[c]
@@ -56,7 +56,7 @@ function test(f: Field, i: number, c: number, ox: number, oy: number): void {
   const ny = cy + oy
   const di = Math.sqrt(nx * nx + ny * ny)
   const old = f.dist[i]
-  // The edge is within a pixel's half-diagonal of e's centre.
+  // The edge is within a pixel's half-diagonal of e's center.
   if (di - 0.75 >= old) return
   const d = di + edgeDf(nx, ny, v)
   if (d >= old - 1e-3) return
@@ -124,7 +124,7 @@ function up(f: Field, y: number): void {
 }
 
 /**
- * The covered pixel (index) nearest each pixel's centre, or -1 when nothing is covered
+ * The covered pixel (index) nearest each pixel's center, or -1 when nothing is covered
  * (Felzenszwalb and Huttenlocher: the nearest covered row in each column, then along each row the
  * lower envelope of the columns' parabolas).
  */
@@ -180,7 +180,7 @@ function nearestCovered(a: Float32Array, w: number, h: number): Int32Array {
 }
 
 /**
- * For coverage `a` (0..1, w x h), the distance in px from each pixel's centre to the shape's
+ * For coverage `a` (0..1, w x h), the distance in px from each pixel's center to the shape's
  * edge outside it; 0 inside. Distances past `limit` are not needed and come out as more than it.
  */
 export function edgeDistance(a: Float32Array, w: number, h: number, limit = Infinity): Float32Array {

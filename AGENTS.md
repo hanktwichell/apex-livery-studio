@@ -1,4 +1,4 @@
-# LMU Paint Booth
+# Apex Livery Studio
 
 A desktop livery editor for Le Mans Ultimate, with an iRacing side, that also works as a standalone photo editor. It
 is built like Photoshop, with a live 3D view of the car next to the 2D file being edited.
@@ -15,15 +15,33 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
+- Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by
+  `tools/gen_car_catalog.py`) and loads that car's 3D model. A file whose name says nothing is matched by its
+  wireframe layer (`three/templatePrints.ts`, made by `tools/gen_template_prints.mjs` from the 62 templates).
 - Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
+- Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
-- Has a built-in list of brand colours (`brandColorData.ts`), each colour with a named source; add brands and colours only with a source link, through `tools/brand_colours/` (its README).
-- Makes iRacing liveries: paint, spec map and the file names iRacing reads.
+- Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
+  file per variant in Documents/Apex Livery Studio/Logos (`src/main/logoLibrary.ts`), built-in logos in
+  `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
+  to a company (library swatch groups with `company`) next to the company's built-in brand colors.
+- Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
+- Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
+  `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
+- Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
+  (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
+  Documents/Apex Livery Studio/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
+  download ACC templates or models: Kunos has not published them for reuse and the ACC EULA bars extracting them.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
+- Has a Livery Assistant (Layer menu, off by default in Settings): a livery described in words becomes normal layers
+  (vector shapes, type, numbers, masks cut to car parts) in one group. The AI is the user's choice: a model on this
+  computer (Ollama, LM Studio), a service with their own key (Gemini, Groq, OpenRouter, OpenAI, Anthropic, any
+  OpenAI-compatible one), or Claude Desktop / Claude Code through the Claude link, a local MCP server on 127.0.0.1
+  with a token. While it is off nothing calls the network. Never ship an API key; keys are kept with safeStorage.
 - Runs on Windows and macOS.
 
 ## Rules from the owner
@@ -48,9 +66,9 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 - `src/renderer/src/ui/`: the React interface.
 - `resources/photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
 
-`npm run dev` runs the app, `npm run typecheck` checks types, `npm run build` builds it. A push to `main` or a
-`claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
+`npm run dev` runs the app, `npm run typecheck` checks types, `npm test` runs the tests in `tests/`, `npm run build` builds it. A push to `main` or a
+`claude/**` branch builds the Windows and macOS installers and publishes them as a `<stage>-<n>` pre-release, where `<stage>` comes from `src/shared/releaseStage.ts` (now `alpha`; the About box reads it too) and `<n>` is the workflow run number. Older releases are tagged `beta-<n>` and are left as they are. The README doesn't name the stage, so it needs no edit when the stage changes. Each build's version is `0.1.<n>` (set by the workflow, package.json stays 0.1.0). Builds from `main` also go into the `update-feed-<stage>` release that the in-app updater reads (`src/main/updater.ts`, `src/main/updateFeed.ts`): the Windows installer updates itself, macOS (not code signed) and the portable exe get a prompt that opens the download page.
 
 ## Private beta assets
 
-Keep the GLBs and blank LMU templates bundled in private beta builds so a Mac with no LMU installation can use the editor offline. Stock liveries are outside this bundle. The electron-builder afterPack hook in scripts/private-beta.cjs copies the 58 GLBs and verifies 62 blank PSDs from the pinned template feed before signing. Keep the hook when updating the beta. Before sharing with friends or building for the public, set LMU_NO_PRIVATE_ASSETS=1 and verify that fleet and blank-templates are absent from the packaged resources. Keep private assets and history out of the separate public repo.
+Keep the GLBs and blank LMU templates bundled in private beta builds so a Mac with no LMU installation can use the editor offline. The stock livery PSDs (653 files, 4.9 GB) are outside this bundle because GitHub release files are limited to 2 GB; the hook bundles only their list and pictures (resources/stock-liveries, checked against scripts/stock-previews.sha256), and the app's Stock liveries tab installs the PSDs once from the pinned commit in src/main/stockLiveries.ts, after which they open offline. To move to a new stock archive commit, change it in both files and regenerate stock-previews.sha256. The electron-builder afterPack hook in scripts/private-beta.cjs copies the 58 GLBs and verifies 62 blank PSDs from the pinned template feed before signing. Keep the hook when updating the beta. Before sharing with friends or building for the public, set LMU_NO_PRIVATE_ASSETS=1 and verify that fleet and blank-templates are absent from the packaged resources. Keep private assets and history out of the separate public repo.

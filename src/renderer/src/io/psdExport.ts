@@ -13,7 +13,7 @@ import type { Decal } from '../doc/types'
 const DROP_WHEN_EDITED = ['text', 'placedLayer', 'vectorMask', 'vectorOrigination', 'vectorStroke', 'vectorFill', 'realMask']
 const KEEP_RESOURCES = ['resolutionInfo', 'iccProfile', 'iccUntaggedProfile', 'pixelAspectRatio', 'gridAndGuidesInformation', 'globalAngle', 'globalAltitude', 'printScale', 'printFlags', 'backgroundColor', 'xmpMetadata', 'versionInfo']
 
-/** Photoshop masks are greyscale images: copy the alpha into opaque grey. */
+/** Photoshop masks are grayscale images: copy the alpha into opaque gray. */
 function maskToGrey(m: LayerMask): HTMLCanvasElement {
   const c = createCanvas(m.canvas.width, m.canvas.height)
   const g = ctx2d(c, true)
@@ -146,7 +146,7 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
       }
       break
     case 'fill': {
-      // Photoshop draws fill layers from their colour, but other programs read the
+      // Photoshop draws fill layers from their color, but other programs read the
       // pixels, so write both. A solid pixel layer read as a fill goes back as pixels.
       const c = createCanvas(doc.width, doc.height)
       const g = ctx2d(c)
@@ -206,7 +206,7 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     template: doc.templateMarks,
     texts,
     roster: doc.roster,
-    templateInfo: doc.templateName ? { name: doc.templateName } : undefined,
+    templateInfo: doc.templateName ? { name: doc.templateName, ...(doc.game === 'acc' ? { game: 'acc' } : {}) } : doc.game === 'acc' ? { name: doc.name, game: 'acc' } : undefined,
     finishes,
     zones: doc.zones,
     swatches: doc.swatches

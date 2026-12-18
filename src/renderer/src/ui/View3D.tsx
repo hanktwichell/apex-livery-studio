@@ -4,6 +4,8 @@ import { Viewer, type CameraView } from '../three/Viewer'
 import { publishCursor, type CursorInfo } from './CanvasView'
 import { NumField } from './Toolbars'
 import { useEditor } from './useEditor'
+import { TraceBar, TraceLayer, useTrace } from './TraceOverlay'
+import { trace } from './photoTrace'
 import type { PixelLayer } from '../doc/types'
 
 // The live 3D preview. With the brush, eraser, bucket, eyedropper or magic wand selected, the
@@ -28,6 +30,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [turntable, setTurntable] = useState(false)
   useEditor()
+  const tr = useTrace()
 
   useEffect(() => {
     const host = hostRef.current!
@@ -235,6 +238,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
 
   const v = editor.viewer
   const m = editor.model
+  const choices = m ? [] : editor.modelChoices()
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} onContextMenu={(e) => e.preventDefault()} />
@@ -250,6 +254,15 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
         <div className="no-model">
           <div className="box">
             <b>{editor.doc ? 'No Car Model' : '3D Preview'}</b>
+            {choices.length > 0 && (
+              <select aria-label="Car model" value="" onChange={(e) => void editor.pickCarModel(e.target.value)} style={{ display: 'block', margin: '10px auto', maxWidth: '100%' }}
+                title="Loads the car, and with a file open, opens it with this file's template from now on">
+                <option value="" disabled>Choose a car...</option>
+                {choices.map((c) => (
+                  <option key={c.path} value={c.path}>{c.label}</option>
+                ))}
+              </select>
+            )}
             <button onClick={() => void editor.loadModelDialog()} title="A car whose UVs match the template. Link to Template in the Car panel opens it with the template from then on">
               Load Car Model...
             </button>
@@ -257,6 +270,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
         </div>
       ) : (
         <>
+          <TraceLayer />
           <div className="pane-tag">
             <span className="chip">{m.name}</span>
             {editor.regionView3D && <span className="chip warn">Region map</span>}
@@ -264,6 +278,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             {editor.liveDocName && <span className="chip live">Photoshop live</span>}
             {editor.settings.symmetry === 'car' && <span className="chip">Mirror</span>}
             {editor.place3D && editor.placePending && <span className="chip live">Placing {editor.placePending.name}</span>}
+            {tr.photo && !tr.hidden && <span className="chip">Photo: {tr.photo.name}</span>}
           </div>
           <div className="toolbar3d">
             {VIEWS.map(([id, label]) => (
@@ -314,6 +329,13 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             >
               Turntable
             </button>
+            <button
+              className={tr.open ? 'on' : ''}
+              onClick={() => trace.set({ open: !tr.open, adjusting: tr.open ? false : tr.adjusting })}
+              title="Line a photo of the real car up with the model, to copy its livery"
+            >
+              Photo
+            </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
             <span className="sep" />
             {popped ? (
@@ -336,6 +358,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             )}
           </div>
           {editor.place3D && <PlaceBar />}
+          {tr.open && <TraceBar raised={editor.place3D} />}
         </>
       )}
     </div>
@@ -358,7 +381,7 @@ function PlaceBar() {
       <button onClick={() => void editor.armLogoFile()} title="Choose an SVG or image, then click the car (Shift + click places another)">
         Logo file...
       </button>
-      <button onClick={() => void editor.armShape('rect')} title="A rectangle in the foreground colour">
+      <button onClick={() => void editor.armShape('rect')} title="A rectangle in the foreground color">
         Rectangle
       </button>
       <button onClick={() => void editor.armShape('ellipse')}>Ellipse</button>

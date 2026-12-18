@@ -12,3 +12,5 @@ models/
 *.glb
 *.gltf
 docs/preview/
+# Staged by scripts/private-beta.cjs at build time
+resources/stock-liveries/

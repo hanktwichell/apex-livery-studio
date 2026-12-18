@@ -28,7 +28,7 @@ function px(v: { value: number } | undefined, fallback = 0): number {
   return v ? v.value : fallback
 }
 
-/** Silhouette of `src` filled with one colour. */
+/** Silhouette of `src` filled with one color. */
 function silhouette(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
   const c = createCanvas(src.width, src.height)
   const g = ctx2d(c)
@@ -120,7 +120,7 @@ function overlay(content: Placed, paint: (g: CanvasRenderingContext2D, w: number
 
 /**
  * Applies the layer effects Photoshop templates use (Color Overlay, Pattern Overlay, Gradient Overlay
- * as a two-colour ramp, Stroke, Drop Shadow). Returns a new canvas; `content` is not modified.
+ * as a two-color ramp, Stroke, Drop Shadow). Returns a new canvas; `content` is not modified.
  */
 export function applyEffects(content: Placed, fx: LayerEffectsInfo, patterns: Map<string, HTMLCanvasElement>): Placed {
   const copy = createCanvas(content.canvas.width, content.canvas.height)

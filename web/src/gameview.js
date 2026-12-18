@@ -1,5 +1,5 @@
 // Game window pane: draws the captured LMU window into a canvas, cropped to a
-// box the user drags around the car. The crop is stored normalised to the
+// box the user drags around the car. The crop is stored normalized to the
 // captured frame, so it survives pane resizes and window size changes.
 const CROP_KEY = 'paint-booth.game-crop';
 const FULL = { x: 0, y: 0, w: 1, h: 1 };

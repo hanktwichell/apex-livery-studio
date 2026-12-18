@@ -1,4 +1,4 @@
-"""Merge researched brand colours into the app's brand data.
+"""Merge researched brand colors into the app's brand data.
 
     python3 tools/brand_colours/apply_research.py [research/*.json ...] [--dry-run]
 
@@ -9,8 +9,8 @@ Each research file is a JSON list of entries:
      "category": "Manufacturers", "series": ["MotoGP"]}
 
 `category` is needed only for a brand not in the data yet; `series` tags are added to the
-brand's. A colour near one the brand already has (brand_data.NEAR) is left out, unless its
-source is of a better kind, when its value replaces the other. Every colour keeps its source.
+brand's. A color near one the brand already has (brand_data.NEAR) is left out, unless its
+source is of a better kind, when its value replaces the other. Every color keeps its source.
 With no files given, every file in research/ is applied, in name order.
 """
 from __future__ import annotations
@@ -67,7 +67,7 @@ def main(argv: list[str]) -> int:
         return 1
     if not dry:
         d.dump(brands)
-    print(f'{len(brands)} brands, {sum(len(b["colors"]) <= 2 for b in brands)} with one or two colours')
+    print(f'{len(brands)} brands, {sum(len(b["colors"]) <= 2 for b in brands)} with one or two colors')
     return 0
 
 

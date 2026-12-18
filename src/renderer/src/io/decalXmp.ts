@@ -24,8 +24,8 @@ export interface AppXmp {
   texts?: Record<string, SavedText>
   roster?: Roster
   /** The template file the livery was made on, or last updated to. */
-  templateInfo?: { name: string }
-  /** Layer finishes (region or spec map colour) by layer id. */
+  templateInfo?: { name: string; game?: string }
+  /** Layer finishes (region or spec map color) by layer id. */
   finishes?: Record<string, [number, number, number]>
   /** Number, sponsor and keep-clear zones. */
   zones?: Zone[]
@@ -33,6 +33,8 @@ export interface AppXmp {
   swatches?: SwatchGroup[]
 }
 
+// XMP namespace stored inside saved files. It keeps the old repo name so files saved by
+// earlier versions still load; it is an identifier, not a link.
 const NS = 'https://github.com/hanktwichell/le-mans-ultimate-paint-booth/ns/1.0/'
 const BLOCK = /<rdf:Description[^>]*xmlns:lmupb="[^"]*"[^>]*>[\s\S]*?<\/rdf:Description>\s*/g
 
@@ -85,7 +87,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     template: readField<TemplateMarks>(xmp, 'template'),
     texts: readField<Record<string, SavedText>>(xmp, 'texts'),
     roster: readField<Roster>(xmp, 'roster'),
-    templateInfo: readField<{ name: string }>(xmp, 'templateinfo'),
+    templateInfo: readField<{ name: string; game?: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
     zones: readField<Zone[]>(xmp, 'zones'),
     swatches: readField<SwatchGroup[]>(xmp, 'swatches')

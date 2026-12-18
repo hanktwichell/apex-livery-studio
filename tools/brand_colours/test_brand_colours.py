@@ -1,4 +1,4 @@
-"""Tests of the brand colour data and scripts: python3 -m unittest tools/brand_colours/test_brand_colours.py"""
+"""Tests of the brand color data and scripts: python3 -m unittest tools/brand_colours/test_brand_colours.py"""
 import copy
 import json
 import sys

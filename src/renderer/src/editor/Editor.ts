@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, AppSettings, LibraryLogo, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -11,6 +11,7 @@ import { Selection, type SelShape, type SelMode, featherMask, growMask, borderMa
 import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, type FilterValues } from './filters'
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
+import { LiveScheduler, liveTarget } from '../iracing/livePreview'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
@@ -18,7 +19,7 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { cleanGroups, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
+import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
@@ -29,13 +30,20 @@ import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
+import { runLinkTool } from './aiLivery'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
-import { sourceFromFile } from '../io/sourceFile'
+import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
+import { sourceFileData, sourceFromFile } from '../io/sourceFile'
+import { extForType } from './logoLibrary'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
+import { writeZip, type ZipEntry } from '../io/zip'
+import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
+import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
+import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
@@ -73,7 +81,7 @@ export interface VersionImages {
   region: HTMLCanvasElement | null
 }
 
-/** An image centred in a w x h canvas of the given colour, as large as it fits. */
+/** An image centered in a w x h canvas of the given color, as large as it fits. */
 function fitInto(img: HTMLCanvasElement, w: number, h: number, bg: string): HTMLCanvasElement {
   const c = createCanvas(w, h)
   const g = ctx2d(c)
@@ -104,15 +112,20 @@ export type DialogId =
   | 'image-size'
   | 'canvas-size'
   | 'approval-sheet'
+  | 'share-package'
   | 'roster'
   | 'save-version'
   | 'compare'
   | 'update-template'
   | 'prompt'
   | 'brand-colors'
+  | 'logo-library'
+  | 'livery-assistant'
+  | 'assistant-link'
+  | 'autosave'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
-/** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
+/** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
 export type Symmetry = 'off' | 'x' | 'y' | 'xy' | 'car'
 
 export interface ToolSettings {
@@ -240,6 +253,10 @@ export class Editor {
   /** The name prompt that is open (Swatch Name, Group Name). */
   promptState: { title: string; label: string; value: string; resolve: (v: string | null) => void } | null = null
   private libraryCache: { src: unknown; groups: SwatchGroup[] } | null = null
+  /** Saved logos (see openLogoLibrary); null until first read. */
+  logoLibrary: LibraryLogo[] | null = null
+  /** The company open in the logo and palette library. */
+  libraryCompany: string | null = null
   /** Clone stamp: where Alt+click set the source, and the offset once painting starts. */
   cloneSource: { x: number; y: number } | null = null
   cloneOffset: { dx: number; dy: number } | null = null
@@ -260,10 +277,17 @@ export class Editor {
   transform: TransformSession | null = null
   history = new History()
   dialog: DialogId = null
+  /** Copies of open files in the app's Autosave folder (File > Open Autosaved File). */
+  readonly autosave = new Autosaver()
+  /** Files the last session lost in a crash, offered back when the app starts. */
+  autosaveLost: AutosaveEntry[] | null = null
+  private pointerHeld = false
   /** The kind of file the New dialog starts on, when something other than the open document's asks for it. */
   newDialogGame: Game | null = null
   busy: string | null = null
   toasts: Toast[] = []
+  /** Templates whose "load its model once" hint was shown this run. */
+  private carHintShown = new Set<string>()
   followPath: string | null = null
   liveStatus: LiveLinkStatus | null = null
   liveDocName: string | null = null
@@ -298,6 +322,18 @@ export class Editor {
   private filterTimer: number | null = null
   private toastId = 0
   private followReloading = false
+  /** Live preview in iRacing: the paint is written to iRacing's paint folder as it changes. */
+  iracingLive = false
+  iracingLiveStatus: { time: string | null; where: string; error?: string; putBack?: number } | null = null
+  private liveGuardTimer: number | null = null
+  private liveGuardBusy = false
+  private liveScheduler = new LiveScheduler(
+    () => this.writeIracingLive(),
+    () => {
+      const d = this.doc
+      return d ? `${d.version}:${d.regionVersion}:${d.finishVersion}` : ''
+    }
+  )
 
   constructor() {
     this.texLivery = createCanvas(2048, 2048)
@@ -400,14 +436,93 @@ export class Editor {
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
     window.api.onOpenPath((p) => void this.openPath(p))
     window.api.onLiveLinkFrame((h, px) => this.onLiveFrame(h, px))
+    window.api.onLinkCall((id, name, args) => {
+      void runLinkTool(this, name, args)
+        .catch((e) => ({ content: [{ type: 'text' as const, text: String((e as Error)?.message ?? e) }], isError: true }))
+        .then((r) => window.api.linkResult(id, r))
+    })
     window.api.onLiveLinkStatus((s) => {
       this.liveStatus = s
       this.emit()
     })
     this.liveStatus = (await window.api.liveLinkStatus()) ?? null
     this.emit()
+    await this.startAutosave()
     const pending = await window.api.takePendingOpen()
     if (pending) await this.openPath(pending)
+  }
+
+  // ---------------------------------------------------------------- autosave
+
+  private async startAutosave(): Promise<void> {
+    window.addEventListener('pointerdown', () => (this.pointerHeld = true), true)
+    window.addEventListener('pointerup', () => (this.pointerHeld = false), true)
+    window.addEventListener('pointercancel', () => (this.pointerHeld = false), true)
+    window.addEventListener('blur', () => (this.pointerHeld = false))
+    let lost: AutosaveEntry[] = []
+    try {
+      lost = await this.autosave.start()
+    } catch (err) {
+      console.error('Autosave could not start', err)
+      return
+    }
+    setInterval(() => void this.autosaveTick(), 2000)
+    if (lost.length) {
+      this.autosaveLost = lost
+      this.dialog = 'autosave'
+      this.emit()
+    }
+  }
+
+  get autosaveMinutes(): number {
+    const m = this.app?.autosaveMinutes
+    return typeof m === 'number' && m >= 0 ? m : DEFAULT_AUTOSAVE_MINUTES
+  }
+
+  private async autosaveTick(): Promise<void> {
+    const doc = this.doc
+    const busy = !!this.busy || !!this.dialog || !!this.transform || this.pointerHeld
+    await this.autosave.tick(doc, this.autosaveMinutes, busy, () => exportPsd(doc!, this.viewComposite()))
+  }
+
+  openAutosaveList(): void {
+    this.autosaveLost = null
+    this.dialog = 'autosave'
+    this.emit()
+  }
+
+  /** Opens a copy from the Autosave folder, with its changes not yet saved. */
+  async restoreAutosave(entry: AutosaveEntry): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    if (this.dialog === 'autosave') this.dialog = null
+    this.autosaveLost = null
+    await this.run(`Opening ${entry.name}...`, async () => {
+      const data = await this.autosave.read(entry)
+      const doc = await openDocument(`${entry.name}.psd`, data)
+      doc.name = entry.name
+      doc.path = entry.path && /\.psd$/i.test(entry.path) ? entry.path : null
+      if (entry.game === 'lmu' || entry.game === 'iracing' || entry.game === 'acc' || entry.game === 'image') doc.game = entry.game
+      doc.dirty = true
+      this.autosave.adopt(doc, entry.key)
+      this.setDocument(doc)
+      await this.autoModelFor(doc)
+      this.toast(`Opened the autosaved copy of ${entry.name}. Save it to keep it.`, 'info', 6000)
+    })
+  }
+
+  /** The user said no to restoring after a crash: the copies stay in File > Open Autosaved File. */
+  async dismissAutosaveLost(): Promise<void> {
+    const lost = this.autosaveLost
+    this.autosaveLost = null
+    if (this.dialog === 'autosave') this.dialog = null
+    this.emit()
+    if (lost) await this.autosave.dismiss(lost)
+  }
+
+  async deleteAutosave(entry: AutosaveEntry): Promise<void> {
+    await this.autosave.remove(entry)
+    if (this.autosaveLost) this.autosaveLost = this.autosaveLost.filter((e) => e.key !== entry.key)
+    this.emit()
   }
 
   async saveAppSettings(patch: Partial<AppSettings>): Promise<void> {
@@ -421,6 +536,10 @@ export class Editor {
     this.cancelTransform()
     this.recolor = null
     this.unsubDoc?.()
+    // The file being closed was saved or its changes thrown away: not a lost change any more.
+    if (this.doc && this.doc !== doc) void this.autosave.settle(this.doc)
+    // Live preview writes to one car's files: another file must not land there unasked.
+    if (this.doc !== doc && this.iracingLive) this.stopIracingLive('Live preview in iRacing is off: another file was opened.')
     this.doc = doc
     this.attachSize(doc)
     this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
@@ -464,6 +583,43 @@ export class Editor {
     this.emit()
   }
 
+  /**
+   * Closes the open file and goes back to the start screen, where the user picks another car's template.
+   * Unsaved changes are offered for saving first. Answers false when the user canceled.
+   */
+  async closeDocument(): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return true
+    if (this.busy) return false
+    if (!(await this.confirmDiscard())) return false
+    if (this.followPath) await this.stopFollow()
+    this.cancelTransform()
+    this.cancelFilter()
+    this.recolor = null
+    this.unsubDoc?.()
+    this.unsubDoc = null
+    // Saved or thrown away on purpose: not a lost change after a crash.
+    void this.autosave.settle(doc)
+    this.doc = null
+    this.history.clear()
+    this.selection = null
+    this.cropRect = null
+    this.editMask = false
+    this.activeId = null
+    this.activeZoneId = null
+    this.templateOrigin = null
+    this.place3D = false
+    // The start screen shows a clean 3D pane; picking a template loads its car again.
+    this.viewer?.releaseModel()
+    this.pendingModel = null
+    this.model = null
+    this.updateTitle()
+    void window.api.setDirty(false)
+    void this.loadVersions()
+    this.emit()
+    return true
+  }
+
   /** Everything sized to the document: the composite buffers, the selection, symmetry axes, the 3D link. */
   private attachSize(doc: LiveryDocument): void {
     this.compositor = new Compositor(doc)
@@ -486,6 +642,7 @@ export class Editor {
 
   private onDocChanged(kind: ChangeKind): void {
     this.requestComposite()
+    this.autosave.noteChange()
     if (this.doc?.dirty) void window.api.setDirty(true)
     if (kind === 'pixels') {
       const now = performance.now()
@@ -498,7 +655,7 @@ export class Editor {
 
   private updateTitle(): void {
     const d = this.doc
-    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - LMU Paint Booth` : 'LMU Paint Booth')
+    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - Apex Livery Studio` : 'Apex Livery Studio')
   }
 
   requestComposite(): void {
@@ -533,6 +690,7 @@ export class Editor {
     } else if (finishDue) this.finishTimer = window.setTimeout(() => this.compositeNow(), 300)
     for (const fn of this.compositeListeners) fn()
     if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
+    if (this.iracingLive && (liveryChanged || regionChanged)) this.liveScheduler.poke()
     if (liveryChanged) this.sharpenVectors()
     this.updateTitle()
   }
@@ -1000,6 +1158,44 @@ export class Editor {
     return n
   }
 
+  /** Adds layers (bottom first) in a new group above the active layer, as one undo step. */
+  addLayerGroup(name: string, layers: Layer[]): GroupLayer | null {
+    const doc = this.doc
+    if (!doc || !layers.length) return null
+    const g = makeGroup(name, layers)
+    // Above the active layer, unless that is in the template's own parts (stickers, carbon,
+    // region map, guides): then above the topmost paint layer at the top level, so the
+    // template's parts stay on top of the design.
+    const fixed = (l: Layer): boolean => !!l.role || this.isTemplatePart(l)
+    let top: Layer | null = this.activeLayer
+    while (top && doc.parentOf(top) && doc.parentOf(top) !== doc.root) top = doc.parentOf(top)!
+    this.structural(name, () => {
+      const ref = this.insertionPoint()
+      if (ref && top && !fixed(top)) {
+        if (ref.kind === 'group' && !ref.open) {
+          const parent = doc.parentOf(ref) ?? doc.root
+          parent.children.splice(parent.children.indexOf(ref) + 1, 0, g)
+        } else doc.insertAbove(g, ref)
+      } else {
+        const list = doc.root.children
+        let i = -1
+        for (let k = list.length - 1; k >= 0; k--)
+          if (!fixed(list[k])) {
+            i = k
+            break
+          }
+        if (i < 0) i = list.findIndex(fixed) - 1
+        list.splice(Math.max(0, i + 1), 0, g)
+      }
+      this.activeId = g.id
+      this.editMask = false
+    })
+    for (const l of layers) doc.changed('pixels', l)
+    doc.changed('structure', g)
+    this.emit()
+    return g
+  }
+
   newGroup(): void {
     const doc = this.doc
     if (!doc) return
@@ -1214,7 +1410,7 @@ export class Editor {
     if (this.editMask && a.mask) return { layer: a, which: 'mask' }
     if (a.kind === 'pixel' && a.source?.placed) return fail(`"${a.name}" is a logo. Rasterize it to paint on it, or add a mask.`)
     if (a.kind === 'pixel') return { layer: a, which: 'pixels' }
-    // A pixel layer of one colour, kept as a fill while it stays that way: pixels again when painted on.
+    // A pixel layer of one color, kept as a fill while it stays that way: pixels again when painted on.
     if (a.kind === 'fill' && a.psdExtra?.__wasPixelLayer) {
       if (silent) return { layer: a, which: 'pixels' }
       this.rasterize()
@@ -1222,7 +1418,7 @@ export class Editor {
       return px?.kind === 'pixel' ? { layer: px, which: 'pixels' } : null
     }
     if (a.mask) return { layer: a, which: 'mask' }
-    if (a.kind === 'fill') return fail(`"${a.name}" is a colour fill. Add a mask to paint where it shows, or rasterize it.`)
+    if (a.kind === 'fill') return fail(`"${a.name}" is a color fill. Add a mask to paint where it shows, or rasterize it.`)
     if (a.kind === 'group') return fail('Select a layer inside the group to paint on.')
     return fail('Adjustment layers can only be painted through a mask.')
   }
@@ -1533,7 +1729,7 @@ export class Editor {
 
   /**
    * A number in the Number tool's style for a click at (x, y): the roster's number when there is a
-   * roster. Inside a number zone it is sized to fill the zone and centred in it.
+   * roster. Inside a number zone it is sized to fill the zone and centered in it.
    */
   private numberAt(x: number, y: number): { t: TextData; c: HTMLCanvasElement; x: number; y: number; name: string } {
     const doc = this.doc!
@@ -1572,7 +1768,7 @@ export class Editor {
     return best || '00'
   }
 
-  /** A racing number centred on (x, y), or fitted to the number zone there. */
+  /** A racing number centered on (x, y), or fitted to the number zone there. */
   addNumber(x: number, y: number): PixelLayer | null {
     if (!this.doc) return null
     const n = this.numberAt(x, y)
@@ -1785,7 +1981,7 @@ export class Editor {
     if (!doc || !this.zones.length) return
     const path = await window.api.saveDialog(`${baseName(doc.templateName ?? doc.name).replace(/\.[^.]+$/, '')} zones.json`, [{ name: 'Zones', extensions: ['json'] }])
     if (!path) return
-    const data = { app: 'LMU Paint Booth', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
+    const data = { app: 'Apex Livery Studio', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
     const ok = await window.api.writeFile(path, new TextEncoder().encode(JSON.stringify(data, null, 2)))
     this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
   }
@@ -1834,9 +2030,11 @@ export class Editor {
 
   // ---------------------------------------------------------------- prompt
 
-  /** Asks for a name in a small dialog; null when it is cancelled. */
+  /** Asks for a name in a small dialog; null when it is canceled. */
   prompt(title: string, label: string, value: string): Promise<string | null> {
     this.promptState?.resolve(null)
+    // The dialog the prompt was opened from comes back after it.
+    const back = this.dialog === 'prompt' ? null : this.dialog
     return new Promise((resolve) => {
       this.promptState = {
         title,
@@ -1844,7 +2042,7 @@ export class Editor {
         value,
         resolve: (v) => {
           this.promptState = null
-          if (this.dialog === 'prompt') this.dialog = null
+          if (this.dialog === 'prompt') this.dialog = back
           this.emit()
           resolve(v)
         }
@@ -1957,7 +2155,7 @@ export class Editor {
     this.toast(to === 'library' ? `${g.name} added to the library.` : `${g.name} added to the file.`, 'ok', 2000)
   }
 
-  /** The active layer's colours into a group, or into a new group named after the layer. */
+  /** The active layer's colors into a group, or into a new group named after the layer. */
   addLayerColors(place: SwatchPlace, id?: string): number {
     const l = this.activeLayer
     if (!l || l.kind !== 'pixel') {
@@ -1966,19 +2164,19 @@ export class Editor {
     }
     const colors = layerColors(l).map((hex) => ({ hex }))
     if (!colors.length) {
-      this.toast(`No solid colours in "${l.name}".`, 'info', 2000)
+      this.toast(`No solid colors in "${l.name}".`, 'info', 2000)
       return 0
     }
     if (id) {
       const before = this.swatchGroups(place).find((g) => g.id === id)?.colors.length ?? 0
-      this.editGroup(place, id, 'Add Layer Colours', (g) => withColors(g, colors))
+      this.editGroup(place, id, 'Add Layer Colors', (g) => withColors(g, colors))
       return (this.swatchGroups(place).find((g) => g.id === id)?.colors.length ?? 0) - before
     }
     this.newSwatchGroup(place, l.name.replace(/\.(svg|png|pdf|ai|jpe?g)$/i, ''), withColors({ id: '', name: '', colors: [] }, colors).colors)
     return colors.length
   }
 
-  /** Brands from the built-in list as swatch groups, one step to undo; a brand already there gains any missing colours. */
+  /** Brands from the built-in list as swatch groups, one step to undo; a brand already there gains any missing colors. */
   addBrandGroups(names: string[], place: SwatchPlace = this.doc ? 'file' : 'library'): number {
     if (place === 'file' && !this.doc) place = 'library'
     const groups = this.swatchGroups(place).map((g) => ({ ...g }))
@@ -1989,7 +2187,7 @@ export class Editor {
       if (!b) continue
       const colors = brandSwatches(b)
       const i = groups.findIndex((g) => g.name === b.name)
-      if (i < 0) groups.push({ id: newSwatchId(), name: b.name, colors })
+      if (i < 0) groups.push({ id: newSwatchId(), name: b.name, colors, company: b.name })
       else {
         const g = withColors(groups[i], colors)
         if (g.colors.length === groups[i].colors.length) {
@@ -2005,7 +2203,7 @@ export class Editor {
       if (there.length) this.toast(there.length === 1 ? `${there[0]} is already in ${where}.` : `${there.length} brands are already in ${where}.`, 'info', 2000)
       return 0
     }
-    this.setSwatchGroups(place, groups, 'Add Brand Colours')
+    this.setSwatchGroups(place, groups, 'Add Brand Colors')
     this.toast(`${added.length === 1 ? added[0] : `${added.length} brands`} added to ${where}.`, 'ok', 2000)
     return added.length
   }
@@ -2025,12 +2223,12 @@ export class Editor {
       return 0
     }
     if (!groups.length) {
-      this.toast(`${baseName(name)} has no colours.`, 'info')
+      this.toast(`${baseName(name)} has no colors.`, 'info')
       return 0
     }
     this.setSwatchGroups(place, [...this.swatchGroups(place), ...groups], 'Import Swatches')
     const n = groups.reduce((s, g) => s + g.colors.length, 0)
-    this.toast(`${n} colour${n > 1 ? 's' : ''} from ${baseName(name)}.`, 'ok', 2500)
+    this.toast(`${n} color${n > 1 ? 's' : ''} from ${baseName(name)}.`, 'ok', 2500)
     return groups.length
   }
 
@@ -2052,6 +2250,224 @@ export class Editor {
     if (!path) return
     const ok = await window.api.writeFile(path, swatchBytes(path, g))
     this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
+  }
+
+  // ---------------------------------------------------------------- logo and palette library
+
+  async openLogoLibrary(company?: string): Promise<void> {
+    if (company) this.libraryCompany = company
+    this.dialog = 'logo-library'
+    this.emit()
+    await this.refreshLogos()
+  }
+
+  async refreshLogos(): Promise<LibraryLogo[]> {
+    try {
+      this.logoLibrary = await window.api.listLogos()
+    } catch {
+      this.logoLibrary = this.logoLibrary ?? []
+    }
+    this.emit()
+    return this.logoLibrary
+  }
+
+  /** Places a saved logo in the open file, named after its company and variant. */
+  async placeLibraryLogo(logo: LibraryLogo): Promise<void> {
+    if (!this.doc) {
+      this.toast('Open a file to place a logo in.', 'info', 2500)
+      return
+    }
+    const name = logo.variant && logo.variant !== logo.company ? `${logo.company} ${logo.variant}` : logo.company
+    await this.run(`Placing ${name}...`, async () => {
+      const f = await window.api.readFile(logo.path)
+      const src = await sourceFromFile(`${logo.variant}.${logo.ext}`, f.data, { pdf: { long: (w, h) => Math.ceil(this.placeScale(w, h, 'pdf') * Math.max(w, h) * 1.25) } })
+      if (this.dialog === 'logo-library') this.dialog = null
+      this.placeSource(src, name)
+    })
+  }
+
+  /** Asks for logo files and copies them into a company's folder. */
+  async importLibraryLogos(company: string): Promise<number> {
+    const added = await window.api.importLogos(company)
+    if (added.length) {
+      this.libraryCompany = added[0].company
+      await this.refreshLogos()
+      this.toast(`${added.length} logo${added.length > 1 ? 's' : ''} added to ${added[0].company}.`, 'ok', 2500)
+    }
+    return added.length
+  }
+
+  /** The active logo layer's original file (or its pixels as PNG) saved as a variant of a company. */
+  async saveLayerLogo(company: string, variant?: string): Promise<LibraryLogo | null> {
+    const l = this.activeLayer
+    if (!l || l.kind !== 'pixel') {
+      this.toast('Select a logo layer to save.', 'info', 2500)
+      return null
+    }
+    let data: Uint8Array
+    let ext: string
+    if (l.source) {
+      const f = sourceFileData(l.source)
+      data = f.data
+      ext = extForType(f.type, l.source.fileName)
+    } else {
+      // The layer's own pixels, cut to what shows.
+      const b = alphaBounds(l.canvas, 1)
+      if (!b || b.w < 1 || b.h < 1) {
+        this.toast(`"${l.name}" is empty.`, 'info', 2500)
+        return null
+      }
+      const c = createCanvas(b.w, b.h)
+      c.getContext('2d')!.drawImage(l.canvas, -b.x, -b.y)
+      data = await encodeCanvas(c, 'png')
+      ext = 'png'
+    }
+    const name = (variant ?? l.name.replace(/\.(svg|png|pdf|ai|jpe?g|webp|gif|bmp|psd)$/i, '')).trim() || 'Logo'
+    try {
+      const saved = await window.api.saveLogo(company, name, ext, data)
+      this.libraryCompany = saved.company
+      await this.refreshLogos()
+      this.toast(`Saved ${saved.variant} to ${saved.company}.`, 'ok', 2500)
+      return saved
+    } catch (err) {
+      this.toast(`Could not save the logo: ${(err as Error).message}`, 'error')
+      return null
+    }
+  }
+
+  async renameLibraryLogo(logo: LibraryLogo, company: string, variant: string): Promise<void> {
+    const moved = await window.api.moveLogo(logo.path, company, variant)
+    if (!moved) {
+      this.toast('Could not move the logo.', 'error')
+      return
+    }
+    this.libraryCompany = moved.company
+    await this.refreshLogos()
+  }
+
+  async removeLibraryLogo(logo: LibraryLogo): Promise<void> {
+    if (await window.api.removeLogo(logo.path)) {
+      await this.refreshLogos()
+      this.toast(`${logo.variant} moved to the trash.`, 'ok', 2500)
+    }
+  }
+
+  /** Renames a company: its logo folder and the palettes tied to it. */
+  async renameLibraryCompany(from: string, to: string): Promise<void> {
+    const name = to.trim().slice(0, 80)
+    if (!name || name === from) return
+    await window.api.renameLogoCompany(from, name)
+    const groups = this.swatchLibrary
+    if (groups.some((g) => g.company === from)) this.setSwatchGroups('library', groups.map((g) => (g.company === from ? { ...g, company: name } : g)), 'Rename Company')
+    this.libraryCompany = name
+    await this.refreshLogos()
+  }
+
+  /** A logo pack (.zip or folder): its logos copied into the library, its palette files added as palettes. */
+  async importLogoPack(folder = false): Promise<void> {
+    const res = await window.api.importLogoPack(folder)
+    if (!res) return
+    let palettes = 0
+    const add: SwatchGroup[] = []
+    for (const p of res.palettes) {
+      try {
+        const groups = cleanGroups(readSwatchFile(p.file, p.data)).filter((g) => g.colors.length)
+        for (const g of groups) {
+          const name = groups.length === 1 ? p.name : g.name
+          if (this.swatchLibrary.some((h) => h.company === p.company && h.name === name)) continue
+          add.push({ ...g, name, company: p.company })
+          palettes++
+        }
+      } catch {
+        /* not a palette */
+      }
+    }
+    if (add.length) this.setSwatchGroups('library', [...this.swatchLibrary, ...add], 'Import Logo Pack')
+    if (res.companies.length === 1) this.libraryCompany = res.companies[0]
+    await this.refreshLogos()
+    const parts = [`${res.logos} logo${res.logos === 1 ? '' : 's'}`]
+    if (palettes) parts.push(`${palettes} palette${palettes === 1 ? '' : 's'}`)
+    const tail = res.skipped ? ` ${res.skipped} already in the library.` : ''
+    if (!res.logos && !palettes && !res.skipped) this.toast('No logos or palettes found. A pack has a folder per company with the logo files in it.', 'info', 5000)
+    else if (!res.logos && !palettes) this.toast(`Nothing new: the ${res.skipped} logo${res.skipped === 1 ? ' is' : 's are'} already in the library.`, 'info', 3000)
+    else this.toast(`Added ${parts.join(' and ')} for ${res.companies.length} compan${res.companies.length === 1 ? 'y' : 'ies'}.${tail}`, 'ok', 4000)
+  }
+
+  /** Swatch files (.ase, .aco, .gpl) as palettes of a company, in the library. */
+  async importCompanyPalette(company: string): Promise<void> {
+    const f = await window.api.openFile('swatches')
+    if (!f) return
+    let groups: SwatchGroup[]
+    try {
+      groups = cleanGroups(readSwatchFile(f.name, f.data)).filter((g) => g.colors.length)
+    } catch {
+      this.toast(`Could not open "${baseName(f.name)}" because it is not a swatch file.`, 'error')
+      return
+    }
+    if (!groups.length) {
+      this.toast(`${baseName(f.name)} has no colors.`, 'info')
+      return
+    }
+    const stem = baseName(f.name).replace(/\.[^.]+$/, '')
+    this.setSwatchGroups('library', [...this.swatchLibrary, ...groups.map((g) => ({ ...g, name: groups.length === 1 ? stem : g.name, company }))], 'Import Palette')
+    this.toast(`Palette added to ${company}.`, 'ok', 2500)
+  }
+
+  /** A new palette for a company, in the library; returns its id. */
+  saveCompanyPalette(company: string, colors: Swatch[], name?: string): string | null {
+    if (!colors.length) return null
+    const taken = this.swatchLibrary.filter((g) => g.company === company).map((g) => g.name)
+    let n = name?.trim().slice(0, 60) || company
+    for (let i = 2; taken.includes(n); i++) n = `${name?.trim() || company} ${i}`
+    const g: SwatchGroup = { id: newSwatchId(), name: n, colors, company }
+    this.setSwatchGroups('library', [...this.swatchLibrary, g], 'Save Palette')
+    this.toast(`Saved the palette ${n}.`, 'ok', 2000)
+    return g.id
+  }
+
+  /** The palette's company, or none. */
+  setPaletteCompany(id: string, company: string | null): void {
+    this.editGroup('library', id, 'Set Palette Company', (g) => {
+      const { company: _old, ...rest } = g
+      return company ? { ...rest, company } : rest
+    })
+  }
+
+  /** The colors of a saved logo: an SVG's own values, other files from their pixels. */
+  async libraryLogoColors(logo: LibraryLogo): Promise<string[]> {
+    const f = await window.api.readFile(logo.path)
+    const src = await sourceFromFile(`${logo.variant}.${logo.ext}`, f.data, { pdf: { long: () => 1024 } })
+    if (src.kind === 'svg' && src.svg) {
+      const cs = svgColors(src.svg)
+      if (cs.length) return cs.slice(0, 24)
+    }
+    let c = src.image as HTMLCanvasElement
+    if (!(c instanceof HTMLCanvasElement)) {
+      c = createCanvas(src.image.width, src.image.height)
+      c.getContext('2d')!.drawImage(src.image, 0, 0)
+    }
+    return imageColors(c)
+  }
+
+  /** A saved logo's colors as a new palette of its company. */
+  async paletteFromLibraryLogo(logo: LibraryLogo): Promise<void> {
+    try {
+      const colors = (await this.libraryLogoColors(logo)).map((hex) => ({ hex }))
+      if (!colors.length) {
+        this.toast(`No solid colors in ${logo.variant}.`, 'info', 2500)
+        return
+      }
+      this.saveCompanyPalette(logo.company, colors, `${logo.company} ${logo.variant}`)
+    } catch (err) {
+      this.toast(`Could not read ${logo.variant}: ${(err as Error).message}`, 'error')
+    }
+  }
+
+  /** A library palette copied into the open file. */
+  addPaletteToFile(g: SwatchGroup): void {
+    if (!this.doc) return
+    this.setSwatchGroups('file', [...this.swatchGroups('file'), { ...g, id: newSwatchId() }], 'Add Group to File')
+    this.toast(`${g.name} added to the file.`, 'ok', 2000)
   }
 
   /** The paint under a layer: everything below it in the stack, without it or anything above. */
@@ -2353,7 +2769,7 @@ export class Editor {
     this.emit()
   }
 
-  /** Swaps a logo's file for another, fitted into the same box (same centre, turn and skew). */
+  /** Swaps a logo's file for another, fitted into the same box (same center, turn and skew). */
   async replaceLogoContents(): Promise<void> {
     const l = this.activeLayer
     if (!this.doc || l?.kind !== 'pixel') return this.toast('Select a logo or pixel layer to replace.', 'error')
@@ -2386,7 +2802,7 @@ export class Editor {
     })
   }
 
-  /** Back to the logo's own size, unturned and unskewed, about its centre. */
+  /** Back to the logo's own size, unturned and unskewed, about its center. */
   resetLogoTransform(): void {
     const l = this.activeLayer
     if (l?.kind !== 'pixel' || !l.source) return
@@ -2398,16 +2814,16 @@ export class Editor {
 
   private recolor: { layer: PixelLayer; before: LayerSnap; source: LayerSource; seq: number; colors: string[] } | null = null
 
-  /** The colours of the logo whose colours are being edited. */
+  /** The colors of the logo whose colors are being edited. */
   get recolorColors(): string[] {
     return this.recolor?.colors ?? []
   }
 
-  /** Opens the SVG colour editor for the active logo; returns its colours, most used first. */
+  /** Opens the SVG color editor for the active logo; returns its colors, most used first. */
   beginRecolor(): string[] | null {
     const l = this.activeLayer
     if (l?.kind !== 'pixel' || l.source?.kind !== 'svg' || !l.source.svg) {
-      this.toast('Select an SVG logo to change its colours.', 'error')
+      this.toast('Select an SVG logo to change its colors.', 'error')
       return null
     }
     this.commitTransform()
@@ -2416,7 +2832,7 @@ export class Editor {
     return colors
   }
 
-  /** Shows the logo with colours swapped (old #rrggbb to new). */
+  /** Shows the logo with colors swapped (old #rrggbb to new). */
   async previewRecolor(map: Record<string, string>): Promise<void> {
     const r = this.recolor
     const doc = this.doc
@@ -2435,7 +2851,7 @@ export class Editor {
     const r = this.recolor
     this.recolor = null
     if (!r) return
-    if (apply && r.layer.source !== r.source) this.pushSnapEntry(r.layer, r.before, 'Logo Colours')
+    if (apply && r.layer.source !== r.source) this.pushSnapEntry(r.layer, r.before, 'Logo Colors')
     else {
       applySnap(r.layer, r.before)
       this.doc?.changed('pixels', r.layer)
@@ -2512,7 +2928,7 @@ export class Editor {
     this.emit()
   }
 
-  /** Flips the layer about its centre; inside Free Transform it flips the box and stays open. */
+  /** Flips the layer about its center; inside Free Transform it flips the box and stays open. */
   flip(axis: 'h' | 'v'): void {
     const open = !!this.transform
     if (!this.beginTransform()) return
@@ -2632,7 +3048,7 @@ export class Editor {
     this.selectMask(growMask(floodMask(sample, x, y, 0, true), 1), mode, 'Island')
   }
 
-  /** Select > Colour Range: every pixel near a colour, across the image (GIMP's By Colour). */
+  /** Select > Color Range: every pixel near a color, across the image (GIMP's By Color). */
   selectColorRange(color: string, tolerance: number, mode: SelMode): void {
     const doc = this.doc
     if (!doc) return
@@ -2651,7 +3067,7 @@ export class Editor {
     }
     const c = createCanvas(doc.width, doc.height)
     ctx2d(c).putImageData(out, 0, 0)
-    this.selectMask(c, mode, 'Colour range')
+    this.selectMask(c, mode, 'Color range')
   }
 
   /** The active layer's opaque pixels as the selection (GIMP's Alpha to Selection). */
@@ -2892,18 +3308,19 @@ export class Editor {
       if (ext !== 'psd' && ext !== 'psb') doc.path = null
       this.setDocument(doc)
       await window.api.addRecent(path)
-      if (ext === 'psd' || ext === 'psb') {
-        if (this.app && !this.app.templatesFolder) void this.saveAppSettings({ templatesFolder: dirName(path) })
-      }
-      await this.autoModelFor(doc)
+      await this.autoModelFor(doc, path)
       if (doc.game === 'lmu' && !doc.regionRoot() && (ext === 'psd' || ext === 'psb')) this.toast('This file has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
     })
     this.app = await window.api.getSettings()
     this.emit()
   }
 
-  /** Loads the model linked to this template, if one is. */
-  private async autoModelFor(doc: LiveryDocument): Promise<void> {
+  /**
+   * Loads the model linked to this template, if one is. Otherwise works out which car the
+   * template is for (by its name, the template it was made from, or for a renamed copy of an LMU
+   * template, its checksum) and loads that car's model if the user has loaded it before.
+   */
+  private async autoModelFor(doc: LiveryDocument, path?: string): Promise<void> {
     const profiles = this.app?.carProfiles ?? {}
     const key = templateKey(doc.name)
     const p = Object.values(profiles).find((pr) => pr.templates.some((t) => templateKey(t) === key))
@@ -2911,21 +3328,148 @@ export class Editor {
       if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
       return
     }
-    const matches = this.fleet.filter(car => car.template && templateKey(car.template) === key)
-    if (matches.length) {
-      if (!matches.some(car => car.path === this.model?.path)) await this.loadModelPath(matches[0].path)
-    } else if (this.fleet.some(car => car.path === this.model?.path)) {
-      this.viewer?.releaseModel()
-      this.pendingModel = null
-      this.model = null
-      this.emit()
+    if (doc.game === 'acc' && (await this.accModelFor(doc, path))) return
+    const cars = doc.game === 'lmu' ? await this.carsForDocument(doc, path) : []
+    if (!cars.length) {
+      // A bundled car stays only with a template it fits.
+      if (this.fleet.some((car) => car.path === this.model?.path)) {
+        this.viewer?.releaseModel()
+        this.pendingModel = null
+        this.model = null
+        this.emit()
+      }
+      if (doc.game === 'lmu' && !this.model && this.modelChoices().length) this.toast("Couldn't tell which car this file is for. Pick its car in the 3D view.", 'info', 7000)
+      return
+    }
+    // The model already loaded, if it is one of them.
+    const known = this.app?.carModels ?? {}
+    const loaded = this.model?.path ? carForModel(this.model.path) : null
+    if (loaded && cars.some((c) => c.id === loaded.id)) return
+    if (this.model?.path && cars.some((c) => known[c.id] === this.model?.path)) return
+    // Else the user's own copy, newest configuration first, then the copy bundled in a private beta.
+    for (const c of cars) {
+      const mp = known[c.id]
+      if (mp && (await window.api.exists(mp))) {
+        await this.loadModelPath(mp, undefined, `Loaded the ${carLabel(c)} model for this template.`)
+        return
+      }
+    }
+    for (const c of cars) {
+      const fc = this.fleet.find((car) => carForModel(car.path)?.id === c.id)
+      if (fc) {
+        await this.loadModelPath(fc.path, undefined, `Loaded the ${carLabel(c)} model for this template.`)
+        return
+      }
+    }
+    // Only for someone who has loaded catalog models before: they have the model pack.
+    const car = cars[0]
+    if (Object.keys(known).length && !this.carHintShown.has(car.template ?? car.id)) {
+      this.carHintShown.add(car.template ?? car.id)
+      this.toast(`This template is for the ${car.name}. Load its 3D model once and it loads with this template from then on.`, 'info', 7000)
     }
   }
 
-  async loadFleetCar(path: string): Promise<void> {
-    if (this.fleet.some(car => car.path === path)) {
-      await this.loadModelPath(path)
+  /**
+   * ACC: loads the model the user imported for the car this file is for, found by the folder of
+   * the template it was opened from, or by its template's name in the ACC library.
+   */
+  private async accModelFor(doc: LiveryDocument, path?: string): Promise<boolean> {
+    const lib = await window.api.accLibrary()
+    const key = templateKey(doc.templateName ?? doc.name)
+    const car =
+      lib.find((c) => path && c.template && c.template.path === path) ??
+      lib.find((c) => c.template && templateKey(c.template.name) === key) ??
+      lib.find((c) => path && path.startsWith(c.folder))
+    if (!car) return false
+    if (!car.model) {
+      this.toast(`No 3D model imported for the ${car.name} yet. Import one in the template gallery's ACC tab.`, 'info', 7000)
+      return true
     }
+    if (this.model?.path !== car.model) await this.loadModelPath(car.model, undefined, `Loaded your ${car.name} model.`)
+    return true
+  }
+
+  /** Loads a car bundled with a private beta, picked in the Car panel. */
+  async loadFleetCar(path: string): Promise<void> {
+    if (this.fleet.some((car) => car.path === path)) await this.loadModelPath(path)
+  }
+
+  /** The cars the user can pick: the ones bundled with the app and the ones they have loaded. */
+  modelChoices(): { path: string; label: string }[] {
+    const out = new Map<string, { path: string; label: string }>()
+    for (const c of this.fleet) out.set(c.path, { path: c.path, label: c.label })
+    const bundled = new Set(this.fleet.map((c) => carForModel(c.path)?.id).filter(Boolean))
+    for (const [id, path] of Object.entries(this.app?.carModels ?? {})) {
+      const car = carById(id)
+      if (car && !out.has(path)) out.set(path, { path, label: bundled.has(id) ? `${carLabel(car)} (your copy)` : carLabel(car) })
+    }
+    return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+  }
+
+  /** Loads a picked car and, with a file open, opens it with this file's template from now on. */
+  async pickCarModel(path: string): Promise<void> {
+    if (!this.modelChoices().some((c) => c.path === path)) return
+    await this.loadModelPath(path)
+    if (this.doc && this.model?.path === path) await this.linkModelToTemplate()
+  }
+
+  /** The catalog cars a document's template is for, newest first. */
+  private async carsForDocument(doc: LiveryDocument, path?: string): Promise<CatalogCar[]> {
+    for (const name of [doc.templateName, doc.name, path ? baseName(path) : undefined]) {
+      if (!name) continue
+      const cars = carsForTemplate(name)
+      if (cars.length) return cars
+    }
+    // A livery whose name says nothing: its wireframe layer shows the car's UV layout.
+    for (const l of doc.root.children) {
+      if (l.role !== 'guide' || l.kind !== 'pixel' || l.canvas.width < 64 || l.canvas.height < 64) continue
+      const img = ctx2d(l.canvas).getImageData(0, 0, l.canvas.width, l.canvas.height)
+      const names = await templatesForPrint(wirePrint(img.data, img.width, img.height, l.x, l.y, doc.width, doc.height))
+      const seen = new Set<string>()
+      const cars = names.flatMap((n) => carsForTemplate(n)).filter((c) => !seen.has(c.id) && !!seen.add(c.id))
+      if (cars.length) return cars.sort((a, b) => b.year - a.year)
+    }
+    // A renamed copy of a template from the template list: known by its checksum.
+    if (path && /\.psd$/i.test(path)) {
+      const sha = await window.api.fileSha256(path)
+      const name = sha ? await window.api.templateNameForHash(sha) : null
+      if (name) return carsForTemplate(name)
+    }
+    return []
+  }
+
+  /**
+   * Remembers a loaded model for its car in the catalog (by file name or checksum), and the
+   * other cars of the model pack in the same folder, so their templates load them.
+   */
+  private async rememberCarModel(path: string): Promise<void> {
+    if (!/\.(glb|gltf)$/i.test(path)) return
+    if (this.fleet.some((car) => car.path === path)) return
+    const app = this.app ?? (await window.api.getSettings())
+    const known = { ...(app.carModels ?? {}) }
+    let changed = false
+    let car = carForModel(path)
+    if (!car) {
+      const sha = await window.api.fileSha256(path)
+      car = carForModel(path, sha)
+    }
+    if (car && known[car.id] !== path) {
+      known[car.id] = path
+      changed = true
+    }
+    const folder = dirName(path)
+    if (folder) {
+      for (const f of await window.api.listFiles(folder, ['glb'])) {
+        const c = carForModel(f.path)
+        if (!c || c.id === car?.id) continue
+        if (known[c.id] && known[c.id] !== f.path && (await window.api.exists(known[c.id]))) continue
+        if (known[c.id] !== f.path) {
+          known[c.id] = f.path
+          changed = true
+        }
+      }
+    }
+    if (changed) await this.saveAppSettings({ carModels: known })
   }
 
   async placeImageDialog(): Promise<void> {
@@ -3038,10 +3582,10 @@ export class Editor {
   }
 
   newBlank(w: number, h: number, color: string, game: Game = 'lmu'): void {
-    const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : 'Untitled')
+    const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : game === 'acc' ? 'Untitled ACC livery' : 'Untitled')
     doc.game = game
     if (game === 'image') {
-      // A plain image: a Background layer of the colour (none when transparent) and an empty layer.
+      // A plain image: a Background layer of the color (none when transparent) and an empty layer.
       const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
       doc.root.children = [layer]
       if (color !== 'transparent') {
@@ -3058,7 +3602,16 @@ export class Editor {
       return
     }
     const [r, g, b] = parseColor(color)
-    const base = makeFill('Base colour', r, g, b)
+    const base = makeFill('Base color', r, g, b)
+    if (game === 'acc') {
+      // ACC sets the finish in decals.json and sponsors.json, so there is no material group.
+      const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
+      doc.root.children = [base, layer]
+      this.setDocument(doc)
+      this.activeId = layer.id
+      this.emit()
+      return
+    }
     let material: GroupLayer
     if (game === 'iracing') {
       const [sr, sg, sb] = DEFAULT_SPEC
@@ -3117,6 +3670,7 @@ export class Editor {
       this.templateOrigin = null
       doc.dirty = false
       void window.api.setDirty(false)
+      void this.autosave.settle(doc)
       void window.api.addRecent(target)
       this.updateTitle()
       if (this.versionsFolder !== versionsFolder(target)) await this.loadVersions()
@@ -3293,6 +3847,68 @@ export class Editor {
       await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- share package
+
+  /** The car's name for the package: the model's, or the template's. */
+  shareCarName(): string {
+    if (this.model) return this.model.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ')
+    return this.templateOrigin ? baseName(this.templateOrigin.path) : ''
+  }
+
+  /** Saves one .zip with the sim's files, pictures of the car and install steps. */
+  async exportSharePackage(o: ShareOptions): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const name = cleanShareName(o.name)
+    const path = await window.api.saveDialog(`${name}.zip`, [{ name: 'Zip', extensions: ['zip'] }], this.app?.exportFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run('Making the share package...', async () => {
+      this.commitTransform()
+      this.compositeNow()
+      this.flush3D()
+      const game: Game = doc.game === 'iracing' ? 'iracing' : 'lmu'
+      const entries: ZipEntry[] = []
+      let hasRegion = false
+      let hasSpec = false
+      if (game === 'iracing') {
+        const b = this.iracingBytes(o.size, true)
+        entries.push({ name: `${name}.tga`, data: b.paint })
+        if (b.spec) {
+          entries.push({ name: `${name}_spec.tga`, data: b.spec })
+          hasSpec = true
+        }
+      } else {
+        const b = this.lmuBytes(o.size, true)
+        entries.push({ name: `${name}.tga`, data: b.livery })
+        if (b.region) {
+          entries.push({ name: `${name}_region.tga`, data: b.region })
+          hasRegion = true
+        }
+      }
+      const v = this.viewer
+      if (o.renders && v?.modelObject) {
+        const views: { id: CameraView; file: string }[] = [
+          { id: 'front34', file: 'front' },
+          { id: 'rear34', file: 'rear' },
+          { id: 'left', file: 'left' },
+          { id: 'right', file: 'right' }
+        ]
+        const renders = v.renderViews(views.map((x) => x.id), 1920, 1080)
+        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+      }
+      if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
+      if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
+      const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
+      entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
+      await window.api.writeFile(path, await writeZip(entries))
+      await this.saveAppSettings({ sharePackage: { designer: o.designer, psd: o.psd, flat: o.flat, renders: o.renders } })
+      this.toast(`Saved ${baseName(path)}.zip with ${entries.length} files`, 'ok')
       ok = true
     })
     return ok
@@ -3824,15 +4440,16 @@ export class Editor {
     if (f) await this.loadModelPath(f)
   }
 
-  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }): Promise<void> {
+  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }, message = 'Model loaded.'): Promise<void> {
     await this.run(`Loading ${baseName(path)}...`, async () => {
       const m = await loadModel(path)
       const flipY = profile?.flipV ? !m.flipY : m.flipY
       if (profile?.rotation) m.object.rotation.set(...profile.rotation)
       this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
       for (const w of m.warnings) this.toast(w, 'error', 6000)
-      void this.saveAppSettings({ lastModelPath: path })
-      if (!profile) this.toast('Model loaded.', 'info', 3000)
+      await this.saveAppSettings({ lastModelPath: path })
+      await this.rememberCarModel(path)
+      if (!profile) this.toast(message, 'info', 3000)
     })
   }
 
@@ -4170,13 +4787,13 @@ export class Editor {
     const movesKey = JSON.stringify(moves)
     let c = this.partsCache
     if (!c || c.surf !== surf || c.key !== key) {
-      let tyres = v.meshesWithRole('tyre')
-      if (tyres.length < 2) tyres = v.meshesWithRole('rim')
+      let tires = v.meshesWithRole('tyre')
+      if (tires.length < 2) tires = v.meshesWithRole('rim')
       const base = analyseCar({
         surf,
         modelMatrix: mm,
         meshRanges: meshRanges(v.liveryMeshes(), m.uvChannel, (mesh) => `${mesh.name} ${v.originalMaterialName(mesh)}`.trim()),
-        wheels: carBoxes(root, mm, tyres),
+        wheels: carBoxes(root, mm, tires),
         name: [m.path ?? '', this.doc?.templateName ?? ''].join(' '),
         style: edits?.style
       })
@@ -4468,7 +5085,7 @@ export class Editor {
     return Math.max(s.x, s.y, s.z) || 1
   }
 
-  /** Centimetres per model unit, when the model's scale is clear. */
+  /** Centimeters per model unit, when the model's scale is clear. */
   carUnit(): number | null {
     const surf = this.decalSurface()
     return surf ? cmPerUnit(surf) : null
@@ -4581,7 +5198,7 @@ export class Editor {
     this.emit()
   }
 
-  /** Scales a logo about its centre and/or turns it, flat or wrapped. */
+  /** Scales a logo about its center and/or turns it, flat or wrapped. */
   adjustLogo(layer: PixelLayer, change: { scale?: number; rotate?: number; angle?: number }, label = 'Adjust Logo'): void {
     const s = layer.source
     if (!s || !this.doc) return
@@ -4593,7 +5210,7 @@ export class Editor {
     this.logoStep(layer, label, () => renderInto(layer, { ...s, xf }, this.doc!))
   }
 
-  /** Width of a logo on the car: centimetres (or model units) when wrapped, pixels when flat. */
+  /** Width of a logo on the car: centimeters (or model units) when wrapped, pixels when flat. */
   logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
     const s = layer.source
     if (!s) return null
@@ -4652,7 +5269,7 @@ export class Editor {
     const surf = this.decalSurface()
     if (!surf) return this.toast('Load the car model to wrap logos to it.', 'error')
     const fh = this.frameOfLayer(surf, { ...s, decal: undefined })
-    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    if (!fh) return this.toast('The logo\'s center is not on the car\'s livery area.', 'error')
     // Wrapped, it is a logo (a smart object in the PSD), so its original is kept on save.
     this.setLayerSource(layer, { ...s, placed: true, decal: this.newDecal(fh.frame, surf.key, s.xf) }, 'Wrap to Car')
   }
@@ -4668,7 +5285,7 @@ export class Editor {
     const surf = this.decalSurface()
     if (!surf) return this.toast('Load the car model to mirror logos across it.', 'error')
     const fh = this.frameOfLayer(surf, s)
-    if (!fh) return this.toast('The logo\'s centre is not on the car\'s livery area.', 'error')
+    if (!fh) return this.toast('The logo\'s center is not on the car\'s livery area.', 'error')
     const m = mirrorFrame(surf, fh.frame, v.modelMatrix())
     if (!m) return this.toast('No livery surface on the other side.', 'error')
     const { frame: mf, hit } = m
@@ -4681,7 +5298,7 @@ export class Editor {
     this.insertLogoLayer(copy, 'Mirror to Other Side')
   }
 
-  /** A filled shape in the foreground colour, as an SVG logo. */
+  /** A filled shape in the foreground color, as an SVG logo. */
   async shapeSource(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<{ source: LayerSource; name: string }> {
     const c = this.fg
     const shapes = {
@@ -4782,7 +5399,7 @@ export class Editor {
     const base = edit.base
     let out = edit.which === 'mask' ? filterMaskCanvas(base, def, values) : def.apply(base, values)
     if (edit.which === 'pixels' && edit.layer.lockAlpha) {
-      // Alpha lock: the filter changes colour only.
+      // Alpha lock: the filter changes color only.
       const keep = cloneCanvas(base)
       const kg = ctx2d(keep)
       kg.globalCompositeOperation = 'source-in'
@@ -5101,6 +5718,7 @@ export class Editor {
     if (!doc || doc.game === game) return
     const was = doc.game
     doc.game = game
+    if (game !== 'iracing' && this.iracingLive) this.stopIracingLive('Live preview in iRacing is off.')
     doc.regionVersion++
     this.lastRegion = -1
     this.lastFinish = -1
@@ -5108,7 +5726,7 @@ export class Editor {
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
-    this.toast(game === 'image' ? 'Image mode' : game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
+    this.toast(game === 'image' ? 'Image mode' : game === 'iracing' ? 'iRacing mode' : game === 'acc' ? 'ACC mode' : 'Le Mans Ultimate mode', 'info', 2000)
     this.emit()
   }
 
@@ -5155,22 +5773,29 @@ export class Editor {
   /** Writes the paint and spec map from the current composite; returns the file names. */
   private async writeIracingFiles(folder: string, s: IracingExportSettings, id: string): Promise<string[]> {
     const names = iracingFileNames(s.kind, id)
-    const paint = scaledCanvas(this.liveryCanvas, s.size, s.size)
-    await window.api.writeFile(joinPath(folder, names.paint), writeTga(canvasRgba(paint), { bits: 24 }))
+    const bytes = this.iracingBytes(s.size, !!(s.spec && names.spec))
+    await window.api.writeFile(joinPath(folder, names.paint), bytes.paint)
     const written = [names.paint]
-    if (s.spec && names.spec) {
-      const spec = createCanvas(s.size, s.size)
-      const g = ctx2d(spec)
-      g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
-      g.fillRect(0, 0, s.size, s.size)
-      if (this.hasRegion) {
-        g.imageSmoothingQuality = 'high'
-        g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
-      }
-      await window.api.writeFile(joinPath(folder, names.spec), writeTga(canvasRgba(spec), { bits: 24 }))
+    if (bytes.spec && names.spec) {
+      await window.api.writeFile(joinPath(folder, names.spec), bytes.spec)
       written.push(names.spec)
     }
     return written
+  }
+
+  /** The paint and spec map as iRacing reads them (24-bit TGAs), from the current composite. */
+  private iracingBytes(size: number, withSpec: boolean): { paint: Uint8Array; spec: Uint8Array | null } {
+    const paint = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 24 })
+    if (!withSpec) return { paint, spec: null }
+    const spec = createCanvas(size, size)
+    const g = ctx2d(spec)
+    g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
+    g.fillRect(0, 0, size, size)
+    if (this.hasRegion) {
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(this.regionCanvas, 0, 0, size, size)
+    }
+    return { paint, spec: writeTga(canvasRgba(spec), { bits: 24 }) }
   }
 
   /** Writes the paint (and spec map) where iRacing reads custom paints. */
@@ -5200,6 +5825,119 @@ export class Editor {
     })
   }
 
+  /** Turns live preview in iRacing on or off. */
+  async toggleIracingLive(): Promise<void> {
+    if (this.iracingLive) return this.stopIracingLive('Live preview in iRacing is off.')
+    const doc = this.doc
+    const a = this.app
+    if (!doc) return
+    if (doc.game !== 'iracing') return this.toast('Live preview works on iRacing paints. Switch this file to iRacing first.', 'error', 6000)
+    const s = this.iracingDefaults()
+    const folder = a?.iracingPaintFolder ?? (await window.api.iracingPaintFolder())
+    const t = liveTarget(s, { customer: a?.iracingCustomerId ?? '', team: a?.iracingTeamId ?? '' }, folder, iracingFileNames)
+    if (!t.ok || !a?.lastIracingExport) {
+      this.toast(`${t.ok ? 'Export to iRacing once first.' : t.reason} Then turn on live preview.`, 'info', 7000)
+      this.dialog = 'export-iracing'
+      this.emit()
+      return
+    }
+    this.commitTransform()
+    this.iracingLive = true
+    this.iracingLiveStatus = { time: null, where: t.where }
+    this.emit()
+    this.liveGuardTimer = window.setInterval(() => void this.liveGuardTick(), 3000)
+    await this.liveScheduler.flush(true)
+    if (!this.iracingLive) return
+    const st = this.iracingLiveStatus
+    if (st?.error) return
+    let msg = `Live preview in iRacing is on: ${t.paint}${t.spec ? ` and ${t.spec}` : ''} in ${t.where} update about a second after each change. iRacing's car viewer (Cars, 3D view) shows each new file. In a session, press Ctrl+R in the sim to reload paints.`
+    if (await window.api.tradingPaintsRunning()) {
+      msg += ' Trading Paints is running and can replace these files with your Trading Paints paint. Pause it or close it while you preview.'
+      this.toast(msg, 'error', 14000)
+    } else this.toast(msg, 'ok', 10000)
+  }
+
+  stopIracingLive(message?: string): void {
+    if (!this.iracingLive) return
+    this.iracingLive = false
+    this.liveScheduler.stop()
+    if (this.liveGuardTimer !== null) window.clearInterval(this.liveGuardTimer)
+    this.liveGuardTimer = null
+    this.iracingLiveStatus = null
+    if (message) this.toast(message, 'info', 4000)
+    this.emit()
+  }
+
+  /** The files live preview writes to now, or null. */
+  private liveFiles(): { folder: string; names: string[]; where: string } | null {
+    const a = this.app
+    const t = liveTarget(this.iracingDefaults(), { customer: a?.iracingCustomerId ?? '', team: a?.iracingTeamId ?? '' }, a?.iracingPaintFolder ?? null, iracingFileNames)
+    if (!t.ok) return null
+    return { folder: t.folder, names: t.spec ? [t.paint, t.spec] : [t.paint], where: t.where }
+  }
+
+  /**
+   * While live preview is on, the files are the app's: the Trading Paints downloader can put its
+   * paint back over them, and then the app writes the livery again.
+   */
+  private async liveGuardTick(): Promise<void> {
+    if (!this.iracingLive || this.liveGuardBusy || this.liveScheduler.busy) return
+    const f = this.liveFiles()
+    if (!f) return
+    this.liveGuardBusy = true
+    try {
+      const changed = await window.api.iracingLiveChanged(f.folder, f.names)
+      if (!changed.length || !this.iracingLive) return
+      await this.liveScheduler.flush(true)
+      const st = this.iracingLiveStatus
+      if (!st || st.error) return
+      st.putBack = (st.putBack ?? 0) + 1
+      if (st.putBack === 1) this.toast(`Something replaced ${changed.join(' and ')} in ${f.where} (usually the Trading Paints downloader). Put your livery back. Pause Trading Paints while you preview.`, 'info', 9000)
+      this.emit()
+    } finally {
+      this.liveGuardBusy = false
+    }
+  }
+
+  /** Puts back the paint that was in iRacing's folder before live preview replaced it. */
+  async restoreIracingPaint(): Promise<void> {
+    if (!this.doc || this.doc.game !== 'iracing') return this.toast('Open the iRacing paint whose files you want to restore.', 'info', 5000)
+    const f = this.liveFiles()
+    if (!f) return this.toast('Set up Export to iRacing first, so the app knows which files to restore.', 'info', 6000)
+    this.stopIracingLive()
+    const r = await window.api.iracingRestoreLive(f.folder, f.names)
+    if (r.error) return this.toast(`Couldn't restore: ${r.error}`, 'error', 8000)
+    if (!r.written.length) return this.toast(`No backup in ${f.where}\\Apex Livery Studio backup for these files.`, 'info', 6000)
+    this.toast(`Put back ${r.written.join(' and ')} in ${f.where}. Live preview is off.`, 'ok', 7000)
+  }
+
+  /** One live preview write: the current paint and spec map into the car's paint folder. */
+  private async writeIracingLive(): Promise<void> {
+    const doc = this.doc
+    const a = this.app
+    if (!doc || !this.iracingLive) return
+    const s = this.iracingDefaults()
+    const t = liveTarget(s, { customer: a?.iracingCustomerId ?? '', team: a?.iracingTeamId ?? '' }, a?.iracingPaintFolder ?? null, iracingFileNames)
+    if (!t.ok) {
+      this.stopIracingLive(`Live preview in iRacing stopped. ${t.reason}`)
+      return
+    }
+    this.compositeNow()
+    const bytes = this.iracingBytes(s.size, !!t.spec)
+    const files = [{ name: t.paint, data: bytes.paint }]
+    if (bytes.spec && t.spec) files.push({ name: t.spec, data: bytes.spec })
+    const r = await window.api.iracingWriteLive(t.folder, files)
+    if (!this.iracingLive) return
+    if (r.error) {
+      this.iracingLiveStatus = { time: null, where: t.where, error: r.error }
+      this.toast(`Live preview couldn't write to ${t.where}: ${r.error}`, 'error', 8000)
+    } else {
+      this.iracingLiveStatus = { time: fmtTime(), where: t.where, putBack: this.iracingLiveStatus?.putBack }
+      if (r.backups.length) this.toast(`Kept a copy of the ${r.backups.join(' and ')} that ${r.backups.length === 1 ? 'was' : 'were'} there in ${t.where}\\Apex Livery Studio backup. File > Restore iRacing Paint puts ${r.backups.length === 1 ? 'it' : 'them'} back.`, 'info', 8000)
+    }
+    this.emit()
+  }
+
   async exportIracingQuick(): Promise<void> {
     const doc = this.doc
     const a = this.app
@@ -5218,7 +5956,8 @@ export class Editor {
 
   /** Ctrl+E: export for the game this file is for. */
   async exportQuick(): Promise<void> {
-    if (this.doc?.game === 'image') {
+    // ACC reads a custom livery as PNG files (decals.png, sponsors.png).
+    if (this.doc?.game === 'image' || this.doc?.game === 'acc') {
       this.dialog = 'export-image'
       this.emit()
       return
@@ -5240,16 +5979,89 @@ export class Editor {
       doc.dirty = false
       if (entry.source === 'iracing') doc.game = 'iracing'
       else if (entry.source === 'lmu') doc.game = 'lmu'
+      else if (entry.source === 'acc') {
+        doc.game = 'acc'
+        doc.templateName ??= baseName(path).replace(/\.[^.]+$/, '')
+      }
       this.dialog = null
       this.setDocument(doc)
       this.templateOrigin = { path, source: entry.source }
-      await this.autoModelFor(doc)
+      await this.autoModelFor(doc, path)
       if (makeThumb) await this.saveThumbnail(path)
       if (doc.game === 'lmu' && !doc.regionRoot()) this.toast('This template has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
       if (doc.game === 'iracing' && !doc.specRoot()) this.toast('No spec map in this template. Layer > Create Spec Map Group (iRacing) adds one.', 'info', 7000)
     })
     this.app = await window.api.getSettings()
     this.emit()
+  }
+
+  /**
+   * Opens a stock livery from the stock livery pack as a new, untitled LMU file. The pack's copy
+   * is left as it is. The car comes from the livery's entry in the list, not from its file name.
+   */
+  async openStockLivery(livery: StockLivery, path: string): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    await this.run(`Opening ${baseName(path)}...`, async () => {
+      const f = await window.api.readFile(path)
+      const doc = await openDocument(path, f.data)
+      doc.path = null
+      doc.dirty = false
+      doc.game = 'lmu'
+      this.dialog = null
+      this.setDocument(doc)
+      this.templateOrigin = null
+    })
+    await this.stockModelFor(livery)
+    this.app = await window.api.getSettings()
+    this.emit()
+  }
+
+  /** Loads the 3D model for a stock livery: the user's choice for that car, else the exact configuration, else the first one. */
+  private async stockModelFor(livery: StockLivery): Promise<void> {
+    const order = [...livery.exactModels, ...livery.models.filter((m) => !livery.exactModels.includes(m))]
+    const releaseBundled = (): void => {
+      if (this.fleet.some((car) => car.path === this.model?.path)) {
+        this.viewer?.releaseModel()
+        this.pendingModel = null
+        this.model = null
+        this.emit()
+      }
+    }
+    if (!order.length) {
+      releaseBundled()
+      this.toast(`There is no 3D model of the ${livery.displayName}. The livery opens in 2D only.`, 'info', 6000)
+      return
+    }
+    const file = (p: string): string => baseName(p).toLowerCase()
+    const known = this.app?.carModels ?? {}
+    // The model already loaded, if it is one for this car.
+    if (this.model?.path && order.some((m) => m.toLowerCase() === file(this.model?.path ?? '') || known[m.replace(/\.glb$/i, '')] === this.model?.path)) return
+    const pick = async (): Promise<{ path: string; car: CatalogCar | null } | null> => {
+      for (const m of order) {
+        const car = carForModel(m)
+        const own = car ? known[car.id] : undefined
+        if (own && (await window.api.exists(own))) return { path: own, car }
+      }
+      for (const m of order) {
+        const fc = this.fleet.find((c) => file(c.path) === m.toLowerCase())
+        if (fc) return { path: fc.path, car: carForModel(m) }
+      }
+      return null
+    }
+    const found = await pick()
+    if (!found) {
+      releaseBundled()
+      const car = carForModel(order[0])
+      this.toast(`This livery is for the ${car ? carLabel(car) : livery.displayName}. Load its 3D model in the Car panel to see it in 3D.`, 'info', 7000)
+      return
+    }
+    const label = found.car ? carLabel(found.car) : livery.displayName
+    const sure = livery.exactModels.length === 1 || order.length === 1
+    await this.loadModelPath(
+      found.path,
+      undefined,
+      sure ? `Loaded the ${label} model for this livery.` : `Loaded the ${label} model. This car has ${order.length} models; pick another in the Car panel if the livery does not line up.`
+    )
   }
 
   /** Stores a thumbnail of the open document for a template's gallery card. */
@@ -5292,6 +6104,32 @@ export class Editor {
     return out ?? []
   }
 
+  /** ACC: copies a template the user has into the car's folder in the ACC library. */
+  async accImportTemplate(car: AccLibraryCar): Promise<boolean> {
+    const f = await window.api.pickPath('psd')
+    if (!f) return false
+    const dest = await this.run(`Importing ${baseName(f)}...`, () => window.api.accImportTemplate(car.modelType, f))
+    if (!dest) return false
+    this.toast(`Imported the ${car.name} template. Click its card to start a livery.`, 'ok', 4000)
+    return true
+  }
+
+  /**
+   * ACC: copies a model the user has (with the files a .gltf or .obj refers to) into the car's
+   * folder. It loads with that car's template from then on.
+   */
+  async accImportModel(car: AccLibraryCar): Promise<boolean> {
+    const f = await window.api.pickPath('model')
+    if (!f) return false
+    const r = await this.run(`Importing ${baseName(f)}...`, () => window.api.accImportModel(car.modelType, f))
+    if (!r) return false
+    if (r.missing.length) this.toast(`Imported the ${car.name} model, but these files it uses were not next to it: ${r.missing.join(', ')}.`, 'error', 9000)
+    else this.toast(`Imported the ${car.name} model. It loads with this car's template from now on.`, 'ok', 4000)
+    // The open file is for this car: show the new model now.
+    if (this.doc?.game === 'acc' && car.template && templateKey(this.doc.templateName ?? this.doc.name) === templateKey(car.template.name)) await this.loadModelPath(r.path)
+    return true
+  }
+
   /** Undo history panel: jump to a step. */
   historyGoto(count: number): void {
     if (this.stroke || this.gradientEdit) return
@@ -5316,6 +6154,11 @@ export class Editor {
         return this.openDialog('livery')
       case 'open-template':
         return this.openDialog('template')
+      case 'open-autosave':
+        return this.openAutosaveList()
+      case 'close':
+        await this.closeDocument()
+        return
       case 'save':
         await this.save(false)
         return
@@ -5334,6 +6177,10 @@ export class Editor {
         return this.emit()
       case 'export-iracing-quick':
         return this.exportIracingQuick()
+      case 'iracing-live':
+        return this.toggleIracingLive()
+      case 'iracing-restore':
+        return this.restoreIracingPaint()
       case 'new-from-template':
         this.dialog = 'templates'
         return this.emit()
@@ -5346,7 +6193,7 @@ export class Editor {
       case 'create-spec-map':
         return this.createSpecMapGroup()
       case 'toggle-game': {
-        const order: Game[] = ['lmu', 'iracing', 'image']
+        const order: Game[] = ['lmu', 'iracing', 'acc', 'image']
         const g = this.doc?.game ?? 'lmu'
         return this.setGame(order[(order.indexOf(g) + 1) % order.length])
       }
@@ -5420,6 +6267,8 @@ export class Editor {
         return this.stopFollow()
       case 'import-image':
         return this.placeImageDialog()
+      case 'logo-library':
+        return this.openLogoLibrary()
       case 'import-model':
         return this.loadModelDialog()
       case 'undo':
@@ -5445,6 +6294,9 @@ export class Editor {
         return this.setView('front34')
       case 'settings':
         this.dialog = 'settings'
+        return this.emit()
+      case 'livery-assistant':
+        this.dialog = 'livery-assistant'
         return this.emit()
       case 'about':
         this.dialog = 'about'
@@ -5571,6 +6423,7 @@ export class Editor {
       case 'compare-versions':
         return this.openCompare()
       case 'approval-sheet':
+      case 'share-package':
       case 'roster':
         if (!this.doc) return
         this.commitTransform()
@@ -5629,7 +6482,7 @@ export function templateKey(name: string): string {
 
 export const editor = new Editor()
 
-/** How far to move a box so one of its edges, or its centre, lines up with a target's. */
+/** How far to move a box so one of its edges, or its center, lines up with a target's. */
 function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom', b: { x: number; y: number; w: number; h: number }, r: { x: number; y: number; w: number; h: number }): [number, number] {
   switch (edge) {
     case 'left':

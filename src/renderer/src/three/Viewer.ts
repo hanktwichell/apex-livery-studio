@@ -1,7 +1,11 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
 import { Lighting } from './lighting'
+import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
+import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../editor/lmuCarbon'
+import { dollyDistance } from '../ui/photoTrace'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
@@ -42,6 +46,24 @@ export function partKey(mesh: THREE.Mesh, index: number): string {
   return `${index}:${mesh.name || 'mesh'}:${mat?.name || ''}`
 }
 
+/**
+ * Gives a car part a bounding volume tree, so a pick under the pointer tests a few dozen
+ * triangles instead of all of them (a car has about 400,000; each plain pick took 7 to 10 ms
+ * and a fast brush stroke makes dozens per pointer move). The tree is "indirect": the
+ * geometry's own triangle order is left alone for the code that walks it. Kept on the
+ * geometry, so a model moving to the popped out view keeps its tree.
+ */
+function accelerate(mesh: THREE.Mesh): void {
+  const g = mesh.geometry as THREE.BufferGeometry & { boundsTree?: MeshBVH }
+  if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || Object.keys(g.morphAttributes).length || !g.getAttribute('position')) return
+  try {
+    g.boundsTree ??= new MeshBVH(g, { indirect: true })
+    mesh.raycast = acceleratedRaycast
+  } catch {
+    /* plain raycast */
+  }
+}
+
 export class Viewer {
   readonly renderer: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
@@ -51,7 +73,7 @@ export class Viewer {
   readonly regionTexture: THREE.CanvasTexture
   readonly liveryMaterial: THREE.MeshPhysicalMaterial
   private readonly glass: THREE.MeshPhysicalMaterial
-  private readonly tyre: THREE.MeshStandardMaterial
+  private readonly tire: THREE.MeshStandardMaterial
   private readonly rim: THREE.MeshStandardMaterial
   private readonly black: THREE.MeshStandardMaterial
   private readonly modelRoot = new THREE.Group()
@@ -60,7 +82,8 @@ export class Viewer {
   private parts: { mesh: THREE.Mesh; key: string; original: THREE.Material | THREE.Material[]; role: PartRole }[] = []
   private needsRender = true
   private disposed = false
-  private raycaster = new THREE.Raycaster()
+  /** Only the nearest hit is used (parts with role 'hidden' are not tested). */
+  private raycaster = Object.assign(new THREE.Raycaster(), { firstHitOnly: true })
   private resizeObserver: ResizeObserver
   private flipY = true
   private radius = 3
@@ -109,9 +132,20 @@ export class Viewer {
     this.regionTexture.minFilter = THREE.LinearFilter
     this.regionTexture.generateMipmaps = false
     this.liveryMaterial = createLiveryMaterial(this.liveryTexture, this.regionTexture)
+    whenLmuCarbonReady(() => {
+      const carbon = new THREE.Texture(lmuCarbonImage()!)
+      carbon.colorSpace = THREE.SRGBColorSpace
+      carbon.wrapS = carbon.wrapT = THREE.RepeatWrapping
+      carbon.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+      carbon.needsUpdate = true
+      const u = liveryUniforms(this.liveryMaterial)
+      u.carbonMap.value = carbon
+      u.carbonOn.value = 1
+      this.requestRender()
+    })
 
     this.glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide })
-    this.tyre = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.9, metalness: 0 })
+    this.tire = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.9, metalness: 0 })
     this.rim = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.35, metalness: 0.85 })
     this.black = new THREE.MeshStandardMaterial({ color: 0x0e0e0f, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide })
 
@@ -246,7 +280,7 @@ export class Viewer {
     this.requestRender()
   }
 
-  /** Studio backdrop colour. */
+  /** Studio backdrop color. */
   setBackground(color: string): void {
     this.lighting.setBackground(color)
     this.requestRender()
@@ -308,9 +342,14 @@ export class Viewer {
       if (!opts.roles?.[key] && !anyLivery && mesh.geometry.getAttribute('uv')) role = 'livery'
       mesh.castShadow = true
       mesh.receiveShadow = true
+      accelerate(mesh)
       this.parts.push({ mesh, key, original: mesh.material, role })
       this.applyRole(this.parts[this.parts.length - 1])
     }
+
+    // Carbon at the same real size on every car.
+    const livery = this.parts.filter((p) => p.role === 'livery').map((p) => p.mesh)
+    liveryUniforms(this.liveryMaterial).carbonRepeat.value = carbonRepeatFor(liveryMetersPerUv(livery, opts.uvChannel), CARBON_TILE_METERS)
 
     this.fitModel(object)
     this.modelRoot.add(object)
@@ -358,7 +397,28 @@ export class Viewer {
     this.requestRender()
   }
 
-  /** Stands the model on the ground, centred, and sizes lights and camera limits to it. */
+  /**
+   * Sets the vertical field of view in degrees, moving the camera back or in so the car keeps
+   * its size on screen. Used to match the lens of a reference photo.
+   */
+  setLens(fov: number): void {
+    const next = Math.min(60, Math.max(4, fov))
+    const old = this.camera.fov
+    if (Math.abs(next - old) < 1e-6) return
+    const target = this.controls.target
+    const dir = this.camera.position.clone().sub(target)
+    const d = dir.length()
+    const nd = dollyDistance(d, old, next)
+    this.camera.fov = next
+    this.camera.updateProjectionMatrix()
+    // Room for the longest lens.
+    this.controls.maxDistance = Math.max(this.controls.maxDistance, nd * 1.5)
+    this.camera.position.copy(target).addScaledVector(dir.normalize(), nd)
+    this.controls.update()
+    this.requestRender()
+  }
+
+  /** Stands the model on the ground, centered, and sizes lights and camera limits to it. */
   private fitModel(object: THREE.Object3D): void {
     object.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(object)
@@ -432,7 +492,7 @@ export class Viewer {
         p.mesh.castShadow = false
         break
       case 'tyre':
-        p.mesh.material = this.tyre
+        p.mesh.material = this.tire
         break
       case 'rim':
         p.mesh.material = this.rim

@@ -1,15 +1,17 @@
 import { createCanvas, ctx2d } from '../doc/document'
 import type { Rect } from '../doc/types'
 import { parseColor } from './pixels'
+import { lmuCarbonImage } from './lmuCarbon'
 
 // Built-in patterns for New Pattern Layer: tiles drawn in the foreground and background
-// colours at any scale (GIMP's and Krita's pattern fills), plus a halftone fade drawn across
-// the area. Livery staples: carbon weave, honeycomb, checks, stripes, camo.
+// colors at any scale (GIMP's and Krita's pattern fills), plus a halftone fade drawn across
+// the area. Livery staples: carbon weave, honeycomb, checks, stripes, camo. The first carbon is
+// LMU's own texture in its own colors; the second is drawn in the chosen colors.
 
 export interface PatternDef {
   id: string
   label: string
-  /** Draws one tile of `s` pixels (the scale) with colours a (foreground) and b (background). */
+  /** Draws one tile of `s` pixels (the scale) with colors a (foreground) and b (background). */
   tile?: (s: number, a: string, b: string) => HTMLCanvasElement
   /** Patterns drawn across the whole area instead of tiled. */
   area?: (g: CanvasRenderingContext2D, r: Rect, s: number, a: string, b: string, angle: number) => void
@@ -40,26 +42,48 @@ function seeded(seed: number): () => number {
   }
 }
 
+function twill(s: number, a: string, b: string): HTMLCanvasElement {
+  const n = 4
+  const cell = Math.max(2, s / n)
+  return tile(cell * n, cell * n, b, (g) => {
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const vertical = (x + y) % 4 < 2
+        const grad = vertical ? g.createLinearGradient(x * cell, 0, (x + 1) * cell, 0) : g.createLinearGradient(0, y * cell, 0, (y + 1) * cell)
+        grad.addColorStop(0, mix(a, b, 0.75))
+        grad.addColorStop(0.5, a)
+        grad.addColorStop(1, mix(a, b, 0.75))
+        g.fillStyle = grad
+        g.fillRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1)
+      }
+  })
+}
+
+// Start loading LMU's carbon so it is ready when the dialog opens.
+lmuCarbonImage()
+
 export const PATTERNS: PatternDef[] = [
   {
     id: 'carbon',
-    label: 'Carbon fibre (2x2 twill)',
+    label: "Carbon fiber (LMU's texture)",
+    // The texture holds 3 twill repeats a side; the scale is one repeat, as for the twill below.
     tile: (s, a, b) => {
-      const n = 4
-      const cell = Math.max(2, s / n)
-      return tile(cell * n, cell * n, b, (g) => {
-        for (let y = 0; y < n; y++)
-          for (let x = 0; x < n; x++) {
-            const vertical = (x + y) % 4 < 2
-            const grad = vertical ? g.createLinearGradient(x * cell, 0, (x + 1) * cell, 0) : g.createLinearGradient(0, y * cell, 0, (y + 1) * cell)
-            grad.addColorStop(0, mix(a, b, 0.75))
-            grad.addColorStop(0.5, a)
-            grad.addColorStop(1, mix(a, b, 0.75))
-            g.fillStyle = grad
-            g.fillRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1)
-          }
+      const img = lmuCarbonImage()
+      if (!img) return twill(s, a, b)
+      const size = Math.max(6, Math.round(s * 3))
+      return tile(size, size, null, (g) => {
+        g.imageSmoothingQuality = 'high'
+        g.drawImage(img, 0, 0, size, size)
+        // Darkened as LMU's carbon shader does (the 3D view's 0.35 in linear light).
+        g.fillStyle = 'rgba(0,0,0,0.38)'
+        g.fillRect(0, 0, size, size)
       })
     }
+  },
+  {
+    id: 'carbon-twill',
+    label: 'Carbon fiber (2x2 twill, your colors)',
+    tile: (s, a, b) => twill(s, a, b)
   },
   {
     id: 'hex',

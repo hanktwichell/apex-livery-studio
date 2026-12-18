@@ -1,5 +1,5 @@
 // TGA writer for the game files. LMU reads UserData\Liveries\customskin.tga and
-// customskin_region.tga as TGA 1.0: type 2 (uncompressed true colour), 24 bits
+// customskin_region.tga as TGA 1.0: type 2 (uncompressed true color), 24 bits
 // BGR, rows bottom to top, no footer.
 
 export const TGA_HEADER_BYTES = 18;

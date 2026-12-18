@@ -434,12 +434,12 @@ export class Compositor {
   }
 
   /**
-   * Layer finishes: each layer with one is drawn in its finish colour where it shows, in stack
+   * Layer finishes: each layer with one is drawn in its finish color where it shows, in stack
    * order. A normal layer over it without a finish takes the finish away where it covers it, and
    * layers in a group with a finish take the group's. Null when no layer has a finish.
    */
   renderFinishes(): HTMLCanvasElement | null {
-    if (this.doc.game === 'image' || !this.doc.hasFinishes()) return null
+    if (this.doc.game === 'image' || this.doc.game === 'acc' || !this.doc.hasFinishes()) return null
     const out = this.pool.acquire(this.doc.width, this.doc.height)
     const st = { any: false }
     this.finishChildren(this.doc.root.children, out, undefined, [], 1, st)
@@ -503,7 +503,7 @@ export class Compositor {
     return { canvas: c, x: p.x, y: p.y }
   }
 
-  /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no colour). */
+  /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no color). */
   private stamp(out: HTMLCanvasElement, shape: HTMLCanvasElement, rgb: Rgb | undefined, alpha: number, x = 0, y = 0): void {
     if (rgb) {
       const sg = ctx2d(shape)

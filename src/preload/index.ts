@@ -1,7 +1,15 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type {
+  LibraryLogo,
+  LogoPackResult,
+  AccLibraryCar,
+  AiChatRequest,
+  AiChatResult,
+  AiKeyStatus,
+  AiProviderId,
   AppSettings,
   FileFilter,
+  McpLinkInfo,
   LiveLinkFrameHeader,
   LiveLinkStatus,
   LmuExportRequest,
@@ -9,6 +17,8 @@ import type {
   MenuCommand,
   OpenFileResult,
   PopupItem,
+  StockLivery,
+  StockPackProgress,
   TemplateEntry,
   TemplateProgress
 } from '../shared/ipc'
@@ -22,6 +32,19 @@ function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () 
 const api = {
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),
+  /** Livery Assistant: which providers have a key (never the key), storing one, and a request. */
+  aiKeyStatus: (): Promise<AiKeyStatus> => ipcRenderer.invoke('ai:keyStatus'),
+  aiSetKey: (id: AiProviderId, key: string): Promise<AiKeyStatus> => ipcRenderer.invoke('ai:setKey', id, key),
+  aiChat: (req: AiChatRequest): Promise<AiChatResult> => ipcRenderer.invoke('ai:chat', req),
+  aiModels: (o: { provider: AiProviderId; baseUrl?: string; key?: string }): Promise<AiChatResult & { models?: string[] }> =>
+    ipcRenderer.invoke('ai:models', o),
+  /** Claude link: setup details, a new token, and tool calls from MCP clients. */
+  linkInfo: (): Promise<McpLinkInfo> => ipcRenderer.invoke('link:info'),
+  linkResetToken: (): Promise<McpLinkInfo> => ipcRenderer.invoke('link:resetToken'),
+  linkResult: (id: number, result: unknown): void => ipcRenderer.send('link:result', id, result),
+  onLinkCall: (cb: (id: number, name: string, args: Record<string, unknown>) => void) =>
+    on<[number, string, Record<string, unknown>]>('link:call', cb),
+  onLinkStatus: (cb: (info: McpLinkInfo) => void) => on<[McpLinkInfo]>('link:status', cb),
   openFile: (kind: string, defaultPath?: string): Promise<OpenFileResult | null> =>
     ipcRenderer.invoke('dialog:open', kind, defaultPath),
   pickPath: (kind: string, defaultPath?: string): Promise<string | null> =>
@@ -49,6 +72,8 @@ const api = {
   > => ipcRenderer.invoke('clipboard:read'),
   exists: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:exists', path),
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
+  /** Deletes a copy (by file name) in the app's Autosave folder. */
+  removeAutosave: (name: string): Promise<boolean> => ipcRenderer.invoke('autosave:remove', name),
   /** Moves a file to the Recycle Bin or Trash. */
   trashFile: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:trash', path),
   /** Keeps the 3D view's own window above other windows, or not. */
@@ -63,12 +88,55 @@ const api = {
   addTemplate: (path: string): Promise<string> => ipcRenderer.invoke('templates:add', path),
   removeTemplate: (path: string): Promise<boolean> => ipcRenderer.invoke('templates:remove', path),
   libraryFolder: (): Promise<string> => ipcRenderer.invoke('templates:library'),
+  /** ACC: the cars, and the templates and models the user imported for them. */
+  accLibrary: (): Promise<AccLibraryCar[]> => ipcRenderer.invoke('acc:list'),
+  accImportTemplate: (modelType: number, path: string): Promise<string> => ipcRenderer.invoke('acc:importTemplate', modelType, path),
+  accImportModel: (modelType: number, path: string): Promise<{ path: string; missing: string[] }> =>
+    ipcRenderer.invoke('acc:importModel', modelType, path),
+  accRemove: (modelType: number, what: 'template' | 'model'): Promise<void> => ipcRenderer.invoke('acc:remove', modelType, what),
+  accFolder: (): Promise<string> => ipcRenderer.invoke('acc:folder'),
+  /** The stock livery pack: the list, pictures, one livery, the whole pack, or a copy from a folder. */
+  stockLiveries: (): Promise<StockLivery[]> => ipcRenderer.invoke('stock:list'),
+  stockThumb: (id: string): Promise<string | null> => ipcRenderer.invoke('stock:thumb', id),
+  stockLivery: (id: string): Promise<string> => ipcRenderer.invoke('stock:get', id),
+  cancelStockLivery: (id: string): Promise<void> => ipcRenderer.invoke('stock:cancel', id),
+  installStockPack: (): Promise<StockPackProgress> => ipcRenderer.invoke('stock:installPack'),
+  stockPackState: (): Promise<StockPackProgress | null> => ipcRenderer.invoke('stock:packState'),
+  stopStockPack: (): Promise<void> => ipcRenderer.invoke('stock:stopPack'),
+  importStockFolder: (folder: string): Promise<{ added: number; skipped: number }> => ipcRenderer.invoke('stock:import', folder),
+  stockFolder: (): Promise<string> => ipcRenderer.invoke('stock:folder'),
   templateFeed: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:feed'),
   downloadTemplate: (name: string): Promise<string> => ipcRenderer.invoke('templates:download', name),
   cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
+  /** The template list's name for a .psd with this SHA-256, if it is one of them. */
+  templateNameForHash: (sha256: string): Promise<string | null> => ipcRenderer.invoke('templates:nameForHash', sha256),
+  fileSha256: (path: string): Promise<string | null> => ipcRenderer.invoke('fs:sha256', path),
   feedThumb: (name: string): Promise<string | null> => ipcRenderer.invoke('templates:feedThumb', name),
   iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
+  iracingWriteLive: (folder: string, files: { name: string; data: Uint8Array }[]): Promise<{ written: string[]; backups: string[]; error?: string }> =>
+    ipcRenderer.invoke('iracing:writeLive', folder, files),
+  tradingPaintsRunning: (): Promise<boolean> => ipcRenderer.invoke('iracing:tradingPaints'),
+  iracingLiveChanged: (folder: string, names: string[]): Promise<string[]> => ipcRenderer.invoke('iracing:liveChanged', folder, names),
+  iracingRestoreLive: (folder: string, names: string[]): Promise<{ written: string[]; backups: string[]; error?: string }> =>
+    ipcRenderer.invoke('iracing:restoreLive', folder, names),
   documentsFolder: (): Promise<string> => ipcRenderer.invoke('app:documents'),
+  /** Fonts the user imported into the app (kept in the app's own fonts folder). */
+  importedFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:list'),
+  /** Asks for TTF or OTF files and copies them into the app's fonts folder. */
+  importFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:import'),
+  showFontsFolder: (): Promise<string> => ipcRenderer.invoke('fonts:showFolder'),
+  /** The logo library: the user's saved logos (Documents/Apex Livery Studio/Logos) and the built-in ones. */
+  listLogos: (): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:list'),
+  /** Asks for logo files and copies them into a company's folder. */
+  importLogos: (company: string): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:import', company),
+  addLogos: (company: string, paths: string[]): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:add', company, paths),
+  saveLogo: (company: string, variant: string, ext: string, data: Uint8Array): Promise<LibraryLogo> => ipcRenderer.invoke('logos:save', company, variant, ext, data),
+  moveLogo: (path: string, company: string, variant: string): Promise<LibraryLogo | null> => ipcRenderer.invoke('logos:move', path, company, variant),
+  removeLogo: (path: string): Promise<boolean> => ipcRenderer.invoke('logos:remove', path),
+  renameLogoCompany: (from: string, to: string): Promise<number> => ipcRenderer.invoke('logos:renameCompany', from, to),
+  /** Asks for a logo pack (a .zip, or a folder with `folder`) and copies its logos in. Null when cancelled. */
+  importLogoPack: (folder: boolean): Promise<LogoPackResult | null> => ipcRenderer.invoke('logos:importPack', folder),
+  logosFolder: (): Promise<string> => ipcRenderer.invoke('logos:folder'),
   showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
   openPath: (path: string): Promise<string> => ipcRenderer.invoke('shell:openPath', path),
   addRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:add', path),
@@ -98,7 +166,8 @@ const api = {
   onLiveLinkFrame: (cb: (header: LiveLinkFrameHeader, pixels: Uint8Array) => void) =>
     on<[LiveLinkFrameHeader, Uint8Array]>('livelink:frame', cb),
   onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb),
-  onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb)
+  onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb),
+  onStockPackProgress: (cb: (p: StockPackProgress) => void) => on<[StockPackProgress]>('stock:packProgress', cb)
 }
 
 export type PaintBoothApi = typeof api

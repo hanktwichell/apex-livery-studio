@@ -42,6 +42,11 @@ export interface TextData {
   shadow?: TextShadow
   /** A racing number, edited with the number controls. */
   number?: boolean
+  /**
+   * Bend in degrees: how much of a circle the widest line spans. Positive bends the type up
+   * like a bridge, negative bends it down like a smile. 0 or missing is straight type.
+   */
+  arc?: number
 }
 
 export interface TextOutline {
@@ -70,7 +75,7 @@ interface LayerBase {
   effects?: LayerEffectsInfo
   role?: LayerRole
   /**
-   * The finish this layer gives the car where it shows: the colour written into LMU's region
+   * The finish this layer gives the car where it shows: the color written into LMU's region
    * map or iRacing's spec map over the material group. Normal layers above without one take it away.
    */
   finish?: [number, number, number]
@@ -78,7 +83,7 @@ interface LayerBase {
   psdExtra?: Record<string, unknown>
 }
 
-/** Where a layer's original sits: centre in document pixels, scale, rotation and skew in degrees. */
+/** Where a layer's original sits: center in document pixels, scale, rotation and skew in degrees. */
 export interface XForm {
   tx: number
   ty: number
@@ -90,7 +95,7 @@ export interface XForm {
 
 /**
  * A logo wrapped onto the car in 3D. The layer's pixels are the logo projected along the
- * surface normal at its centre. Positions and directions are in the model's own space.
+ * surface normal at its center. Positions and directions are in the model's own space.
  */
 export interface Decal {
   origin: [number, number, number]
@@ -128,7 +133,7 @@ export interface LayerSource {
   width: number
   height: number
   xf: XForm
-  /** The SVG markup, for re-colouring and saving. */
+  /** The SVG markup, for re-coloring and saving. */
   svg?: string
   /** The file as imported (PNG, JPEG, SVG...), written into a PSD as the smart object's contents. */
   data?: Uint8Array
