@@ -12,11 +12,13 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { hostname, userInfo } from 'os'
 import { join } from 'path'
 import { STORE, type LicenseResult, type LicenseView } from '../shared/license'
+import { RELEASE_STAGE } from '../shared/releaseStage'
 import {
   PolarLicenseClient,
   afterValidate,
   friendlyError,
   licenseView,
+  paywallForStage,
   recheckDue,
   recordFromActivation,
   signRecord,
@@ -35,11 +37,13 @@ let timer: NodeJS.Timeout | null = null
 let checking: Promise<LicenseResult> | null = null
 
 /**
- * The store settings. A test server and the paywall switch can be set from the environment only
- * when running from source (npm run dev, tests), never in a packaged build.
+ * The store settings. Alpha and beta builds never have the paywall on, whatever STORE says
+ * (Hank, Dec 18: the paywall only comes on with the full release). A test server and the paywall
+ * switch can be set from the environment only when running from source (npm run dev, tests),
+ * never in a packaged build.
  */
 export function storeConfig(): StoreConfig {
-  const cfg: StoreConfig = { ...STORE }
+  const cfg: StoreConfig = { ...STORE, paywallEnabled: paywallForStage(RELEASE_STAGE, STORE.paywallEnabled) }
   if (!app.isPackaged) {
     const env = process.env
     if (env.LIVERYHAUS_LICENSE_API) cfg.licenseApi = env.LIVERYHAUS_LICENSE_API

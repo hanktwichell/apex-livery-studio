@@ -7,6 +7,7 @@ import {
   friendlyError,
   keyHint,
   licenseView,
+  paywallForStage,
   recheckDue,
   recordFromActivation,
   signRecord,
@@ -27,6 +28,13 @@ test('the shipped config keeps the paywall off and has no secret in it', () => {
   assert.equal(STORE.activationLimit, 2)
   assert.ok(!JSON.stringify(STORE).match(/polar_oat|polar_pat|eyJ|sk_|api_key|secret|token/i))
   assert.ok(!Object.values(PRO_FEATURES).some((f) => /export/i.test(f)), 'exporting is never a Pro feature')
+})
+
+test('alpha and beta builds never paywall; only the full release follows the switch', () => {
+  assert.equal(paywallForStage('alpha', true), false)
+  assert.equal(paywallForStage('beta', true), false)
+  assert.equal(paywallForStage('', true), true)
+  assert.equal(paywallForStage('', false), false)
 })
 
 test('with the paywall off everything works, signed in or not', () => {

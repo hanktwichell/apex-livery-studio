@@ -146,6 +146,14 @@ export type CallResult = { kind: 'ok'; data: PolarResponse } | { kind: 'rejected
 
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{ status: number; text(): Promise<string> }>
 
+/**
+ * Whether the paywall is on for a build of this release stage. Alpha and beta builds never
+ * paywall anything (Hank, Dec 18); the full release ('') follows STORE.paywallEnabled.
+ */
+export function paywallForStage(stage: string, paywallEnabled: boolean): boolean {
+  return stage === '' && paywallEnabled
+}
+
 export class PolarLicenseClient {
   private base: string
   private org: string
