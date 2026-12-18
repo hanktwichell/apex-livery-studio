@@ -22,6 +22,7 @@ import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, typ
 import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
+import { dataUrlCanvas, watermarkPicture, watermarkText, watermarkTexture } from './watermark'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
@@ -5313,7 +5314,7 @@ export class Editor {
 
   /** The livery and region map as LMU reads them, from the current composite. */
   private lmuBytes(size: number, snap: boolean): { livery: Uint8Array; region: Uint8Array | null } {
-    const livery = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 32, opaque: true })
+    const livery = writeTga(canvasRgba(watermarkTexture(scaledCanvas(this.liveryCanvas, size, size))), { bits: 32, opaque: true })
     let region: Uint8Array | null = null
     if (this.hasRegion) {
       const img = canvasRgba(scaledCanvas(this.regionCanvas, size, size))
@@ -5361,8 +5362,8 @@ export class Editor {
       if (which === 'region') {
         src = scaledCanvas(this.regionCanvas, size, size)
       } else if (which === 'view') {
-        src = scaledCanvas(this.viewComposite(), size, Math.round((size * doc.height) / doc.width))
-      } else src = scaledCanvas(this.liveryCanvas, size, Math.round((size * doc.height) / doc.width))
+        src = watermarkTexture(scaledCanvas(this.viewComposite(), size, Math.round((size * doc.height) / doc.width)))
+      } else src = watermarkTexture(scaledCanvas(this.liveryCanvas, size, Math.round((size * doc.height) / doc.width)))
       let bytes: Uint8Array
       if (which === 'region' && format === 'tga') bytes = writeTga(quantizeRegion(canvasRgba(src)), { bits: 32, opaque: true })
       else bytes = await encodeCanvas(src, format, quality)
@@ -5378,7 +5379,8 @@ export class Editor {
     const path = await window.api.saveDialog(`${this.lmuDefaultName()}_3d.png`, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined)
     if (!path) return
     const url = this.viewer.screenshot(3840, 2160)
-    const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
+    let bytes: Uint8Array = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
+    if (watermarkText()) bytes = await encodeCanvas(watermarkPicture(await dataUrlCanvas(url)), 'png')
     await window.api.writeFile(path, bytes)
     this.toast('Saved the 3D view', 'ok')
   }
@@ -5405,7 +5407,7 @@ export class Editor {
       const L = sheetLayout(o)
       const renders = v && o.views.length ? v.renderViews(o.views, L.tileW, L.tileH) : []
       const sheet = composeSheet(o, renders, o.texture ? this.liveryCanvas : null, this.app?.background3D ?? '#2a2c31')
-      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(sheet), 'png'))
       await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
@@ -5452,7 +5454,7 @@ export class Editor {
     let hasRegion = false
     let hasSpec = false
     if (game === 'acc') {
-      entries.push({ name: `${name}/decals.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png') })
+      entries.push({ name: `${name}/decals.png`, data: await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, o.size, o.size)), 'png') })
     } else if (game === 'iracing') {
       const b = this.iracingBytes(o.size, true)
       entries.push({ name: `${name}.tga`, data: b.paint })
@@ -5483,14 +5485,14 @@ export class Editor {
       try {
         const renders = v.renderPhoto(views.map((x) => this.photoShot(ph, x.id)), 1920, 1080)
         renders.forEach(assertDrawn)
-        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(watermarkPicture(renders[i]), 'png') })
         const sheet = this.renderContactSheet({ ...ph, sheetWidth: 3840, caption: true })
-        if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(sheet, 'png') })
+        if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(watermarkPicture(sheet), 'png') })
       } finally {
         if (own) v.endPhoto()
       }
     }
-    if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
+    if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width))), 'png') })
     if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
     const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
     entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
@@ -5608,7 +5610,7 @@ export class Editor {
       this.flush3D()
       const [c] = v.renderPhoto([this.photoShot(s)], w, h)
       assertDrawn(c)
-      await window.api.writeFile(path, await encodeCanvas(c, 'png'))
+      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(c), 'png'))
       await this.saveAppSettings({ photoMode: s })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
@@ -5627,7 +5629,7 @@ export class Editor {
       this.compositeNow()
       const sheet = this.renderContactSheet(s)
       if (!sheet) return
-      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(sheet), 'png'))
       await this.saveAppSettings({ photoMode: s })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
@@ -5939,7 +5941,7 @@ export class Editor {
         else for (const c of changes) lines.push(`${c.path}:  ${changeText(c)}`)
         drawTextTile(sheet, o, 3, 'Changes', lines)
       }
-      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(sheet), 'png'))
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
     })
@@ -6063,7 +6065,7 @@ export class Editor {
           this.compositeNow()
           if (o.target === 'acc') {
             const dir = joinPath(folder, j.name)
-            await window.api.writeFile(joinPath(dir, 'decals.png'), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            await window.api.writeFile(joinPath(dir, 'decals.png'), await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, o.size, o.size)), 'png'))
             written.push(`${j.name}/decals.png`)
           } else if (o.target === 'lmu') {
             const b = this.lmuBytes(o.size, o.snap)
@@ -6072,7 +6074,7 @@ export class Editor {
           } else if (o.target === 'iracing') {
             written.push(...(await this.writeIracingFiles(folder, o.iracing!, j.name)))
           } else {
-            await window.api.writeFile(joinPath(folder, `${j.name}.png`), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            await window.api.writeFile(joinPath(folder, `${j.name}.png`), await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, o.size, o.size)), 'png'))
             written.push(`${j.name}.png`)
           }
           if (sheetPath && v) {
@@ -6099,7 +6101,7 @@ export class Editor {
       this.flush3D()
       if (sheetPath && tiles.length) {
         const sheet = composeSheet(sheetOpts, tiles, null, this.app?.background3D ?? '#2a2c31', labels)
-        await window.api.writeFile(sheetPath, await encodeCanvas(sheet, 'png'))
+        await window.api.writeFile(sheetPath, await encodeCanvas(watermarkPicture(sheet), 'png'))
       }
       if (o.target === 'lmu') await this.saveAppSettings({ exportFolder: o.folder, exportSize: o.size as 4096 | 2048, snapRegionColors: o.snap })
       if (o.target === 'iracing') await this.saveAppSettings({ iracingPaintFolder: o.folder, lastIracingExport: o.iracing! })
@@ -8697,7 +8699,7 @@ export class Editor {
 
   /** The paint and spec map as iRacing reads them (24-bit TGAs), from the current composite. */
   private iracingBytes(size: number, withSpec: boolean): { paint: Uint8Array; spec: Uint8Array | null } {
-    const paint = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 24 })
+    const paint = writeTga(canvasRgba(watermarkTexture(scaledCanvas(this.liveryCanvas, size, size))), { bits: 24 })
     if (!withSpec) return { paint, spec: null }
     const spec = createCanvas(size, size)
     const g = ctx2d(spec)

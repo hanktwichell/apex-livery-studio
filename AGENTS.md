@@ -109,6 +109,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   off (`STORE.paywallEnabled = false`) until the owner says to turn it on. Test with `tools/license-mock/server.mjs`
   and the LIVERYHAUS_LICENSE_API / LIVERYHAUS_ORG_ID / LIVERYHAUS_BENEFIT_ID / LIVERYHAUS_PAYWALL env vars, which only
   work when running from source.
+- Watermarks exports from alpha and beta builds (`editor/watermark.ts`, `watermarkCore.ts`, keyed on `RELEASE_STAGE`):
+  livery textures written for a game or as an image get "LIVERYHAUS ALPHA" (or BETA) tiled across them, and pictures
+  (Photo Mode, 3D screenshot, approval, contact and compare sheets, share package renders) get one corner label. The
+  full release exports clean files. Never watermark saves (.psd, autosave, versions), region maps or spec maps, and
+  always stamp a copy, never `liveryCanvas` (`scaledCanvas` returns its input when the size already matches).
 - Runs on Windows and macOS.
 
 ## Rules from the owner
