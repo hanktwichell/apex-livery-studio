@@ -2127,6 +2127,7 @@ input.team-cell-color {
 }
 .swatch-actions {
   margin-top: 8px;
+  flex-wrap: wrap;
 }
 
 /* Brand Colors dialog */
@@ -2183,6 +2184,31 @@ input.team-cell-color {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+}
+.paint-list {
+  height: 300px;
+  margin-top: 4px;
+}
+.paint-count {
+  margin-top: 6px;
+}
+.paint-row {
+  grid-template-columns: 26px 1fr auto;
+}
+.paint-picked {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+  min-height: 48px;
+}
+.paint-big {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 1px solid #111;
+  outline: 1px solid #555;
+  border-radius: 3px;
 }
 .brand-src {
   text-decoration: none;

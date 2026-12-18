@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
-import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
+import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById, type Finish } from './liveryMaterial'
 import { Lighting } from './lighting'
 import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
 import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../editor/lmuCarbon'
@@ -274,7 +274,12 @@ export class Viewer {
   }
 
   setRegionFinishes(ids: string[]): void {
-    setRegionFinishes(this.liveryMaterial, ids.map(finishById))
+    this.setFinishes(ids.map(finishById))
+  }
+
+  /** The five region finishes as values (ACC's file material goes in the first). */
+  setFinishes(finishes: Finish[]): void {
+    setRegionFinishes(this.liveryMaterial, finishes)
     this.requestRender()
   }
 

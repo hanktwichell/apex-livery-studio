@@ -43,6 +43,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
   another everywhere at once, or recolors the livery from a palette (file, library or brand colors), previewed in
   2D and 3D, as one undo step. Shading and antialiased edges move with their colors. Locked layers keep theirs.
+- Has Factory Paint Colors (Image menu, Car Paints... in Swatches, `editor/carPaints.ts`, `ui/CarPaintsDialog.tsx`): real
+  factory paints by make with paint codes and a source page each, made by `tools/car_paints` (its README). Painting one
+  sets the finish its type needs: iRacing's spec map preset, LMU's region (only black can be metallic; matte and
+  satin go in blue, chrome in green) and that region's material in the 3D view, or ACC's file material, written to
+  decals.json or sponsors.json by Export PNG. With a selection the paint goes on a new fill layer masked to it.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
   file per variant in Documents/Liveryhaus/Logos (`src/main/logoLibrary.ts`), built-in logos in

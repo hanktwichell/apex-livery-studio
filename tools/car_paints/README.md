@@ -1,0 +1,17 @@
+# Factory paint colors
+
+`src/renderer/src/editor/carPaintData.ts` (Image > Factory Paint Colors) is made here. Change the data
+through these files, not by hand.
+
+- `fetch_carwhere.py [make ...]` reads CarWhere's public color pages (www.carwhere.com/car-colors/<make>)
+  into `research/carwhere.json`: the paint's name, paint codes, paint type, model years and CarWhere's
+  approximate on-screen swatch, with the page's address. CarWhere's robots.txt allows this
+  (`Content-Signal: ai-input=yes`). It fetches one page a second. CarWhere has color pages for
+  Porsche, BMW, Ferrari, Lamborghini, McLaren and Audi.
+- `build_data.py` writes `carPaintData.ts` from `research/*.json`. The paint type picks the finish in
+  each sim (`editor/carPaints.ts`): solid, metallic, pearl, matte, satin or chrome. A name with Frozen
+  or Matte makes the paint matte, Pearl makes it pearl.
+
+To add another make or source, put its rows in a new `research/<source>.json`, read it in
+`build_data.py`, and keep a link to the page for every paint. Colors are approximate on-screen
+colors: no maker publishes hex values for its paints.

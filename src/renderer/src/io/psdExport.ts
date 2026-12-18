@@ -230,7 +230,8 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     finishExtras,
     stripes,
     zones: doc.zones,
-    swatches: doc.swatches
+    swatches: doc.swatches,
+    accMaterial: doc.game === 'acc' ? doc.accMaterial : undefined
   })
   texts = {}
   finishes = {}

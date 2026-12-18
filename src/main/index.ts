@@ -138,6 +138,7 @@ function buildMenu(): void {
         item('Trim Transparent Edges', 'trim'),
         { type: 'separator' },
         item('Livery Colors...', 'livery-colors', 'CmdOrCtrl+Alt+K'),
+        item('Factory Paint Colors...', 'car-paints'),
         { type: 'separator' },
         {
           label: 'Rotate Canvas',
