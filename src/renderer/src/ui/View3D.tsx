@@ -95,6 +95,10 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
 
     const onDown = (e: PointerEvent): void => {
       if (e.button === 0 && editor.place3D && editor.doc) {
+        if (!editor.license.pro) {
+          editor.requirePro('paint-3d')
+          return
+        }
         if (placeDown(e)) {
           e.stopImmediatePropagation()
           e.preventDefault()
@@ -106,6 +110,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
       if (!hit) return
       e.stopImmediatePropagation()
       e.preventDefault()
+      if (!editor.requirePro('paint-3d')) return
       const tool = editor.tool
       if (tool === 'magic-wand') {
         editor.selectIsland(hit.x, hit.y, editor.selModeFor(e.shiftKey, e.altKey))
@@ -292,6 +297,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             <button
               className={editor.paintOn3D ? 'on' : ''}
               onClick={() => {
+                if (!editor.paintOn3D && !editor.requirePro('paint-3d')) return
                 editor.paintOn3D = !editor.paintOn3D
                 if (editor.paintOn3D) editor.place3D = false
                 editor.emit()
@@ -299,6 +305,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
               title="Brush, Eraser, Paint Bucket, Eyedropper and Magic Wand work on the car. Right drag orbits, middle drag pans."
             >
               Paint on car
+              {!editor.license.pro && <span className="pro-tag">Pro</span>}
             </button>
             <button
               className={editor.settings.symmetry === 'car' ? 'on' : ''}
@@ -310,6 +317,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             <button
               className={editor.place3D ? 'on' : ''}
               onClick={() => {
+                if (!editor.place3D && !editor.requirePro('paint-3d')) return
                 editor.place3D = !editor.place3D
                 if (editor.place3D) editor.paintOn3D = false
                 else editor.placePending = null
@@ -318,6 +326,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
               title="Place logos and shapes on the car (Ctrl + wheel resizes, Shift + wheel rotates)"
             >
               Place on car
+              {!editor.license.pro && <span className="pro-tag">Pro</span>}
             </button>
             {editor.canMirrorToOtherSide(editor.activeLayer) && (
               <button
@@ -346,6 +355,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             </button>
             <button onClick={() => editor.openPhotoMode()} title="Pictures of the car to share: scenes, angles, depth of field, 4K PNG and contact sheet (Ctrl+Alt+P)">
               Photo Mode
+              {!editor.license.pro && <span className="pro-tag">Pro</span>}
             </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
             <span className="sep" />

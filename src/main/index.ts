@@ -18,6 +18,7 @@ import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, fee
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
 import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
 import { checkForUpdates, initUpdater, stopUpdater } from './updater'
+import { activateLicense, checkLicense, deactivateLicense, getLicense, initLicense, isPro, stopLicense } from './license'
 import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
@@ -298,6 +299,10 @@ function buildMenu(): void {
       label: 'Help',
       submenu: [
         item('About Liveryhaus', 'about'),
+        item('License...', 'license'),
+        ...(getLicense().buyMeACoffeeUrl
+          ? [{ label: 'Buy Me a Coffee (optional tip)...', click: () => void shell.openExternal(getLicense().buyMeACoffeeUrl) }]
+          : []),
         { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
         {
           label: 'Check for Updates Automatically',
@@ -552,6 +557,15 @@ function addRecent(path: string): void {
 
 function registerIpc(): void {
   ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('license:get', () => getLicense())
+  ipcMain.handle('license:activate', (_e, key: string) => activateLicense(String(key ?? '')))
+  ipcMain.handle('license:check', () => checkLicense(true))
+  ipcMain.handle('license:deactivate', () => deactivateLicense())
+  ipcMain.handle('license:openLink', (_e, which: 'buy' | 'orders' | 'coffee') => {
+    const v = getLicense()
+    const url = which === 'buy' ? v.checkoutUrl : which === 'orders' ? v.myOrdersUrl : v.buyMeACoffeeUrl
+    if (/^https:\/\//.test(url)) void shell.openExternal(url)
+  })
   ipcMain.handle('ai:keyStatus', () => aiKeyStatus())
   ipcMain.handle('ai:setKey', (_e, id: AiProviderId, key: string) => setAiKey(id, key))
   ipcMain.handle('ai:chat', (_e, req: AiChatRequest) => aiChat(getSettings(), req))
@@ -898,6 +912,8 @@ let linkCallId = 0
 function runLinkTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
   const win = mainWindow
   if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Liveryhaus window is closed.' }], isError: true })
+  if (!name.startsWith('_') && !isPro())
+    return Promise.resolve({ content: [{ type: 'text', text: 'The Claude link needs Liveryhaus Pro. Unlock it in Liveryhaus under Help > License.' }], isError: true })
   const id = ++linkCallId
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -970,6 +986,7 @@ if (!gotLock) {
     if (argFile) pendingOpenPath = argFile
     allowLocalFonts()
     registerIpc()
+    initLicense({ userData: app.getPath('userData'), onChange: (view) => mainWindow?.webContents.send('license:changed', view) })
     buildMenu()
     createWindow()
     syncLink()
@@ -984,6 +1001,7 @@ if (!gotLock) {
     watcher.stop()
     liveLink?.stop()
     if (!isMac) {
+      stopLicense()
       stopUpdater()
       app.quit()
     }

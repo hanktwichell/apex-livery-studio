@@ -66,6 +66,15 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   computer (Ollama, LM Studio), a service with their own key (Gemini, Groq, OpenRouter, OpenAI, Anthropic, any
   OpenAI-compatible one), or Claude Desktop / Claude Code through the Claude link, a local MCP server on 127.0.0.1
   with a token. While it is off nothing calls the network. Never ship an API key; keys are kept with safeStorage.
+- Has Liveryhaus Pro (`src/shared/license.ts`, `src/main/license.ts`, `src/main/licenseCore.ts`, `ui/LicenseDialogs.tsx`):
+  a one-time license sold through Polar (merchant of record). The app activates, checks and signs out keys through
+  Polar's public customer-portal license API (no token; never add a Polar access token anywhere), keeps the result in
+  a signed file in userData, and works offline for 180 days after the last check. `editor.requirePro(feature)` gates
+  3D painting and placing, Photo Mode, Livery Assistant and the Claude link, Update Template, Stripes, Race Numbers,
+  Livery Colors and Copy to Other Side, and opens the Unlock Pro prompt. Exporting is never gated. The paywall is
+  off (`STORE.paywallEnabled = false`) until the owner says to turn it on. Test with `tools/license-mock/server.mjs`
+  and the LIVERYHAUS_LICENSE_API / LIVERYHAUS_ORG_ID / LIVERYHAUS_BENEFIT_ID / LIVERYHAUS_PAYWALL env vars, which only
+  work when running from source.
 - Runs on Windows and macOS.
 
 ## Rules from the owner

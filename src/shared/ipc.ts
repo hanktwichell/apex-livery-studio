@@ -488,6 +488,7 @@ export type MenuCommand =
   | 'reset-3d-view'
   | 'settings'
   | 'about'
+  | 'license'
   | 'install-ps-plugin'
   | 'free-transform'
   | 'duplicate-layer'

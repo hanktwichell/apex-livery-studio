@@ -22,6 +22,7 @@ import type {
   TemplateEntry,
   TemplateProgress
 } from '../shared/ipc'
+import type { LicenseResult, LicenseView } from '../shared/license'
 
 function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, ...args: unknown[]): void => cb(...(args as T))
@@ -30,6 +31,13 @@ function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () 
 }
 
 const api = {
+  /** Liveryhaus Pro: this computer's license (never the full key), signing in and out. */
+  licenseGet: (): Promise<LicenseView> => ipcRenderer.invoke('license:get'),
+  licenseActivate: (key: string): Promise<LicenseResult> => ipcRenderer.invoke('license:activate', key),
+  licenseCheck: (): Promise<LicenseResult> => ipcRenderer.invoke('license:check'),
+  licenseDeactivate: (): Promise<LicenseResult> => ipcRenderer.invoke('license:deactivate'),
+  licenseOpenLink: (which: 'buy' | 'orders' | 'coffee'): Promise<void> => ipcRenderer.invoke('license:openLink', which),
+  onLicenseChanged: (cb: (view: LicenseView) => void) => on<[LicenseView]>('license:changed', cb),
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),
   /** Livery Assistant: which providers have a key (never the key), storing one, and a request. */
