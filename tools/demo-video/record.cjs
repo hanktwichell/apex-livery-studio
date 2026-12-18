@@ -1,4 +1,4 @@
-// Records the Apex Livery Studio product demo from the real app, one video frame at a time.
+// Records the Liveryhaus product demo from the real app, one video frame at a time.
 //
 // The app runs under Electron at 1920 x 1080 CSS pixels and a device scale of 2 (3840 x 2160
 // captures). Every edit in the video is made through the app's own interface with real mouse

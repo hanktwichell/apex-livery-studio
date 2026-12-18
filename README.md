@@ -8,7 +8,7 @@ Built as a proof of concept with Studio 397's permission, for the LMU livery com
 
 ## See it in action
 
-[![Apex Livery Studio demo: a Porsche 963 livery made in 60 seconds](docs/demo/apex-livery-studio-demo-poster.jpg)](docs/demo/apex-livery-studio-demo.mp4)
+[![Liveryhaus demo: a Porsche 963 livery made in 60 seconds](docs/demo/apex-livery-studio-demo-poster.jpg)](docs/demo/apex-livery-studio-demo.mp4)
 
 A 60 second demo recorded from the real app: pick the official Porsche 963 template, paint the base color, draw and turn stripes in 2D, place numbers and logos straight onto the 3D car, change the paint finish and turn the finished car around. Click the picture to play it. The scripts that recorded it are in [`tools/demo-video`](tools/demo-video).
 
