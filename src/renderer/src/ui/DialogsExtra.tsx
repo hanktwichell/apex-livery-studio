@@ -22,6 +22,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
+import { MoveLiveryDialog } from './MoveLiveryDialog'
 import { PhotoModeDialog } from './PhotoMode'
 import { LogoLibraryDialog } from './LogoLibraryDialog'
 import { RaceNumbersDialog } from './RaceNumbersDialog'
@@ -2212,6 +2213,8 @@ export function ExtraDialogs() {
       return <RosterDialog />
     case 'update-template':
       return <TemplateUpdateDialog />
+    case 'move-livery':
+      return <MoveLiveryDialog />
     case 'prompt':
       return <PromptDialog />
     case 'brand-colors':

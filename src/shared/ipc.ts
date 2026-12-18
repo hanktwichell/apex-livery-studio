@@ -542,6 +542,7 @@ export type MenuCommand =
   | 'compare-versions'
   | 'open-autosave'
   | 'update-template'
+  | 'move-livery'
   | 'cut'
   | 'copy'
   | 'copy-merged'

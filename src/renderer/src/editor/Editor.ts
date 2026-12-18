@@ -20,7 +20,7 @@ import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction 
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
-import { PointMapper, alignment, buildTransfer, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
+import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
@@ -37,7 +37,8 @@ import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgS
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
-import { defaultText, renderText, setLayerText } from './text'
+import { defaultText, renderText, setLayerText, updateTextLayer } from './text'
+import { copyLayer, designIndex, designLayers, gameOf, movedName, scaleText, type MoveTarget } from './moveLivery'
 import { runLinkTool } from './aiLivery'
 import { readTga } from '../io/tga'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
@@ -144,6 +145,7 @@ export type DialogId =
   | 'save-version'
   | 'compare'
   | 'update-template'
+  | 'move-livery'
   | 'prompt'
   | 'panel-lines'
   | 'brand-colors'
@@ -242,6 +244,17 @@ export interface CarTransfer {
   newKey?: string
   /** The livery carried to the new layout, full size, for the preview. */
   preview?: HTMLCanvasElement
+}
+
+/** File > Move Livery to Another Car: the template picked and the two cars matched. */
+export interface LiveryMove {
+  targets: MoveTarget[]
+  target: MoveTarget | null
+  /** The picked template, read; null while it loads or before one is picked. */
+  tpl: LiveryDocument | null
+  loading: boolean
+  car: CarTransfer
+  carChoices: { path: string; label: string }[]
 }
 
 export interface ModelState {
@@ -6058,11 +6071,7 @@ export class Editor {
 
   /** The cars to carry paint between: the one this file was painted for and the new template's. */
   private async updateCars(doc: LiveryDocument, tpl: LiveryDocument, tplPath: string): Promise<{ oldPath: string | null; newPath: string | null }> {
-    let oldPath: string | null = null
-    for (const name of [doc.templateName, doc.name, doc.path ? baseName(doc.path) : undefined]) {
-      if (name && (oldPath = await this.modelForTemplate(name, doc.path ?? undefined, doc.game))) break
-    }
-    if (!oldPath && this.model?.path) oldPath = this.model.path
+    const oldPath = await this.carOfFile(doc)
     let newPath: string | null = null
     for (const name of [baseName(tplPath), tpl.templateName, tpl.name]) {
       if (name && (newPath = await this.modelForTemplate(name, tplPath, doc.game))) break
@@ -6070,11 +6079,23 @@ export class Editor {
     return { oldPath, newPath }
   }
 
+  /** The model a file was painted for: the car loaded now, else the one its template names. */
+  private async carOfFile(doc: LiveryDocument, preferLoaded = false): Promise<string | null> {
+    if (preferLoaded && this.model?.path && this.doc === doc) return this.model.path
+    for (const name of [doc.templateName, doc.name, doc.path ? baseName(doc.path) : undefined]) {
+      const p = name ? await this.modelForTemplate(name, doc.path ?? undefined, doc.game) : null
+      if (p) return p
+    }
+    return this.model?.path ?? null
+  }
+
   /** Every model the user could pick for either car. */
   private async updateCarChoices(extra: (string | null)[]): Promise<{ path: string; label: string }[]> {
     const out = new Map(this.modelChoices().map((c) => [c.path, c]))
     const lib = await window.api.accLibrary().catch(() => [] as AccLibraryCar[])
     for (const c of lib) if (c.model && !out.has(c.model)) out.set(c.model, { path: c.model, label: `${c.name} (ACC)` })
+    // Models the user set up as car profiles (an iRacing car they imported, for one).
+    for (const pr of Object.values(this.app?.carProfiles ?? {})) if (pr.modelPath && !out.has(pr.modelPath)) out.set(pr.modelPath, { path: pr.modelPath, label: pr.name || baseName(pr.modelPath) })
     for (const p of [this.model?.path ?? null, ...extra]) if (p && !out.has(p)) out.set(p, { path: p, label: baseName(p) })
     return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
   }
@@ -6282,7 +6303,7 @@ export class Editor {
       const nameBefore = doc.templateName
       const activeBefore = this.activeId
       let moved = { layers: 0, wrapped: 0 }
-      let carried: { layers: number; logos: number; wrapped: number } | null = null
+      let carried: { layers: number; logos: number; wrapped: number; lost: Layer[] } | null = null
       if (moveUv && u.layout?.moved) moved = this.followLayout(doc, u.layout, swapped)
       if (mode === 'car' && u.car.transfer && u.car.mapper) carried = this.followCar(doc, u.car, swapped)
       const added = applyRows(doc, u.tpl, u.rows)
@@ -6347,14 +6368,17 @@ export class Editor {
    * pixel by pixel; logos and text keep their source and are moved, turned and scaled to where
    * they sat on the old car; logos wrapped on the car keep their place in 3D.
    */
-  private followCar(doc: LiveryDocument, car: CarTransfer, skip: Set<Layer>): { layers: number; logos: number; wrapped: number } {
+  private followCar(doc: LiveryDocument, car: CarTransfer, skip: Set<Layer>, roots: Layer[] = doc.root.children, rescaleText = false): { layers: number; logos: number; wrapped: number; lost: Layer[] } {
     const t = car.transfer!
     const mapper = car.mapper!
     const W = doc.width
     const H = doc.height
-    if (!transferBounds(t)) return { layers: 0, logos: 0, wrapped: 0 }
+    const lost: Layer[] = []
+    if (!transferBounds(t)) return { layers: 0, logos: 0, wrapped: 0, lost }
     const toNew = car.align ? car.align.clone().invert() : new THREE.Matrix4()
     const nm = new THREE.Matrix3().getNormalMatrix(toNew)
+    // Logos wrapped on the car keep their size on the car (another game may use other units).
+    const unit = Math.cbrt(Math.abs(toNew.determinant())) || 1
     // A layer's pixels on the new layout, cropped to what is left (a 1 x 1 clear canvas when nothing is).
     const carry = (c: HTMLCanvasElement, x: number, y: number, outside = 0): { canvas: HTMLCanvasElement; x: number; y: number } => {
       const data = c.width && c.height ? ctx2d(c, true).getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0)
@@ -6385,18 +6409,36 @@ export class Editor {
         const xf = s.xf
         const r = Math.max(4, Math.min(64, Math.min(s.width * Math.abs(xf.sx), s.height * Math.abs(xf.sy)) / 4))
         const p = mapper.place(xf.tx, xf.ty, r)
-        if (!p) return
+        if (!p) {
+          // Off the new car: left out rather than left at a spot that means something else there.
+          if (rescaleText) lost.push(l)
+          return
+        }
         const nxf = { ...xf, tx: p.x, ty: p.y, rot: normDeg(xf.rot + p.rot), sx: xf.sx * p.scale, sy: xf.sy * p.scale }
         if (s.decal && car.newKey) {
           // Kept where it was on the car; drawn flat for now and wrapped again once the new car loads.
           const d = s.decal
-          const decal = { ...d, origin: arr(vec(d.origin).applyMatrix4(toNew)), normal: arr(vec(d.normal).applyMatrix3(nm).normalize()), up: arr(vec(d.up).applyMatrix3(nm).normalize()), model: car.newKey, xf: { ...nxf }, stale: true }
+          const decal = { ...d, width: d.width * unit, height: d.height * unit, origin: arr(vec(d.origin).applyMatrix4(toNew)), normal: arr(vec(d.normal).applyMatrix3(nm).normalize()), up: arr(vec(d.up).applyMatrix3(nm).normalize()), model: car.newKey, xf: { ...nxf }, stale: true }
           renderInto(l, { ...s, xf: nxf, decal }, doc)
           wrapped++
         } else {
           renderInto(l, { ...s, xf: nxf }, doc)
           logos++
         }
+        return
+      }
+      if (l.textData && rescaleText) {
+        // Another car: the type is set again at the size it has there, around the same spot.
+        const r = Math.max(4, Math.min(64, Math.min(l.canvas.width, l.canvas.height) / 4))
+        const p = mapper.place(l.x + l.canvas.width / 2, l.y + l.canvas.height / 2, r)
+        if (!p) {
+          lost.push(l)
+          return
+        }
+        if (Math.abs(p.scale - 1) > 0.02) updateTextLayer(l, scaleText(l.textData, p.scale))
+        l.x = Math.round(p.x - l.canvas.width / 2)
+        l.y = Math.round(p.y - l.canvas.height / 2)
+        logos++
         return
       }
       if (l.textData) {
@@ -6414,8 +6456,8 @@ export class Editor {
       l.y = r.y
       layers++
     }
-    doc.root.children.forEach(visit)
-    return { layers, logos, wrapped }
+    roots.forEach(visit)
+    return { layers, logos, wrapped, lost }
   }
 
   /** Moves the design's paint, logos and text with the UV parts that moved. */
@@ -6476,6 +6518,298 @@ export class Editor {
     }
     doc.root.children.forEach(visit)
     return { layers, wrapped }
+  }
+
+  // ---------------------------------------------------------------- moving a livery to another car
+
+  /** File > Move Livery to Another Car, while its dialog is open. */
+  liveryMove: LiveryMove | null = null
+  private moveRun = 0
+  /** The moved livery, built in the picked template once the cars are matched. */
+  private moveResult: { doc: LiveryDocument; inserted: Layer[]; carried: { layers: number; logos: number; wrapped: number }; lost: number } | null = null
+
+  async moveLiveryDialog(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    if (doc.game === 'image') {
+      this.toast('Move Livery works on a livery (Le Mans Ultimate, iRacing or ACC). This file is a plain image.', 'info', 6000)
+      return
+    }
+    this.commitTransform()
+    if (!designLayers(doc).length) {
+      this.toast('Nothing to move: this file has only template layers.', 'info', 5000)
+      return
+    }
+    await this.run('Finding templates...', async () => {
+      const [local, feed, acc] = await Promise.all([
+        window.api.listTemplates().catch(() => [] as TemplateEntry[]),
+        window.api.templateFeed().catch(() => [] as TemplateEntry[]),
+        window.api.accLibrary().catch(() => [] as AccLibraryCar[])
+      ])
+      const out = new Map<string, MoveTarget>()
+      for (const e of local) {
+        const g = gameOf(e.source)
+        if (g && g !== 'image') out.set(e.path, { path: e.path, name: e.name, game: g })
+      }
+      const have = new Set(local.filter((e) => e.source === 'lmu').map((e) => e.name.toLowerCase()))
+      for (const e of feed) if (!have.has(e.name.toLowerCase())) out.set(e.path, { path: e.path, name: e.name, game: 'lmu', remote: true })
+      for (const c of acc) if (c.template && !out.has(c.template.path)) out.set(c.template.path, { path: c.template.path, name: c.name, game: 'acc' })
+      const targets = [...out.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+      const oldPath = await this.carOfFile(doc, true)
+      const carChoices = await this.updateCarChoices([oldPath])
+      this.moveResult = null
+      this.liveryMove = { targets, target: null, tpl: null, loading: false, car: { oldPath, newPath: null, status: 'idle', progress: 0, message: '' }, carChoices }
+      this.dialog = 'move-livery'
+    })
+  }
+
+  /** Picks the template to move the livery to, finds its car and matches the two cars. */
+  async setMoveTarget(path: string): Promise<void> {
+    const m = this.liveryMove
+    const t = m?.targets.find((x) => x.path === path)
+    if (!m || !t) return
+    const run = ++this.moveRun
+    m.target = t
+    m.tpl = null
+    m.loading = true
+    this.moveResult = null
+    this.carRun++
+    Object.assign(m.car, { newPath: null, status: 'idle', progress: 0, message: '', transfer: undefined, mapper: undefined, align: undefined, preview: undefined })
+    this.emit()
+    try {
+      if (t.remote) {
+        t.path = await window.api.downloadTemplate(t.name)
+        t.remote = false
+      }
+      const tpl = await openDocument(t.path, (await window.api.readFile(t.path)).data)
+      if (run !== this.moveRun || this.liveryMove !== m) return
+      tpl.game = t.game
+      tpl.path = null
+      tpl.templateName ??= baseName(t.path).replace(/\.[^.]+$/, '')
+      m.tpl = tpl
+      let np: string | null = null
+      for (const name of [baseName(t.path), tpl.templateName, t.name]) {
+        if (name && (np = await this.modelForTemplate(name, t.path, t.game))) break
+      }
+      if (!np && t.game === 'lmu') {
+        // A template the catalog doesn't name (a year's variant, a renamed copy): found by its wire.
+        const known = this.app?.carModels ?? {}
+        for (const c of await this.carsForDocument(tpl, t.path)) {
+          const mp = known[c.id]
+          if (mp && (await window.api.exists(mp))) np = mp
+          else np = this.fleet.find((car) => carForModel(car.path)?.id === c.id)?.path ?? null
+          if (np) break
+        }
+      }
+      if (run !== this.moveRun || this.liveryMove !== m) return
+      if (np && !m.carChoices.some((c) => c.path === np)) m.carChoices = [...m.carChoices, { path: np, label: baseName(np) }]
+      m.car.newPath = np
+      m.loading = false
+      this.emit()
+      await this.matchMoveCars()
+    } catch (err) {
+      if (run !== this.moveRun) return
+      m.loading = false
+      m.car.status = 'error'
+      m.car.message = `Could not open ${t.name}: ${(err as Error).message}`
+      this.emit()
+    }
+  }
+
+  /** Picks the car the livery is on now ('old') or the one it moves to ('new'); null browses for a model file. */
+  async setMoveCar(which: 'old' | 'new', path: string | null): Promise<void> {
+    const m = this.liveryMove
+    if (!m) return
+    const p = path ?? (await window.api.pickPath('model'))
+    if (!p || this.liveryMove !== m) return
+    if (!m.carChoices.some((c) => c.path === p)) m.carChoices = [...m.carChoices, { path: p, label: baseName(p) }]
+    if (which === 'old') m.car.oldPath = p
+    else m.car.newPath = p
+    this.emit()
+    await this.matchMoveCars()
+  }
+
+  /** Lines the two cars up and works out where each pixel of the new template takes its paint from. */
+  async matchMoveCars(): Promise<void> {
+    const m = this.liveryMove
+    const doc = this.doc
+    const tpl = m?.tpl
+    if (!m || !doc || !tpl) return
+    const car = m.car
+    const run = ++this.carRun
+    car.transfer = car.mapper = car.align = car.preview = undefined
+    this.dropMoveResult()
+    car.message = ''
+    if (!car.oldPath || !car.newPath) {
+      car.status = 'idle'
+      if (!car.newPath && m.target) car.message = `No 3D model found for ${m.target.name}. Pick its car above.`
+      else if (!car.oldPath) car.message = 'Pick the 3D car this livery was painted on.'
+      this.emit()
+      return
+    }
+    car.status = 'working'
+    car.progress = 0
+    this.emit()
+    try {
+      const a = await this.updateSurface(car.oldPath, doc.width, doc.height)
+      const b = await this.updateSurface(car.newPath, tpl.width, tpl.height)
+      if (run !== this.carRun) return
+      const tree = surfaceTree(a.surface)
+      // The same car in the same place (another version of it) is used as it is; another car, or
+      // a model from another game, is turned and stretched over the old one.
+      let al = alignment(a.surface, b.surface, tree)
+      let other = false
+      if (al.error > 0.003) {
+        const f = fitCars(a.surface, b.surface, tree)
+        if (f.error < al.error) {
+          al = f
+          other = true
+        }
+      }
+      const nb = al.matrix.equals(new THREE.Matrix4()) ? b.surface : transformSurface(b.surface, al.matrix)
+      // Between different cars every part of the new car takes paint from the nearest part of the old one.
+      const reach = other || al.error > 0.003 ? 0.25 : undefined
+      let last = 0
+      const transfer = await buildTransfer(
+        a.surface,
+        nb,
+        tpl.width,
+        tpl.height,
+        {
+          srcW: doc.width,
+          srcH: doc.height,
+          clearRest: true,
+          reach,
+          onProgress: (k) => {
+            car.progress = k
+            const now = performance.now()
+            if (now - last > 150) {
+              last = now
+              this.emit()
+            }
+          },
+          pause: () => new Promise((r) => setTimeout(r, 0))
+        },
+        tree
+      )
+      if (run !== this.carRun || this.liveryMove !== m) return
+      car.transfer = transfer
+      car.mapper = new PointMapper(a.surface, nb, doc.width, doc.height, undefined, { reach, baseScale: texelRatio(a.surface, nb) })
+      car.align = al.matrix
+      car.newKey = b.key
+      this.buildMoveResult()
+      car.status = 'ready'
+      const notes: string[] = []
+      if (car.oldPath === car.newPath) notes.push('Both cars are the same model. Pick the car the new template is for.')
+      else if (other && al.error > 0.02) notes.push('These cars have quite different shapes. Check the sides and nose on the 3D car after moving.')
+      const { pixels, unmatched } = transfer.stats
+      if (pixels && unmatched / pixels > 0.01) notes.push(`${Math.round((unmatched / pixels) * 100)}% of the new car has no matching surface on the old car and is left unpainted.`)
+      const r = this.moveResult as { lost: number } | null
+      if (r?.lost) notes.push(`${r.lost} logo or text layer${r.lost === 1 ? ' sits' : 's sit'} where the new car has no surface and ${r.lost === 1 ? 'is' : 'are'} left out.`)
+      const finished = (l: Layer): boolean => !!l.finish || !!l.finishTexture || (l.kind === 'group' && l.children.some(finished))
+      if (tpl.game !== doc.game && designLayers(doc).some(finished)) notes.push('Finishes (region or spec colors) are left off: the two games read them differently.')
+      car.message = notes.join(' ')
+    } catch (err) {
+      if (run !== this.carRun) return
+      car.status = 'error'
+      car.message = `Could not match the cars: ${(err as Error).message}`
+    }
+    this.emit()
+  }
+
+  /** Takes the design out of the picked template again, so it can be carried afresh. */
+  private dropMoveResult(): void {
+    const r = this.moveResult
+    if (!r) return
+    r.doc.root.children = r.doc.root.children.filter((l) => !r.inserted.includes(l))
+    this.moveResult = null
+  }
+
+  /** Copies the design into the picked template and carries it onto the new car. */
+  private buildMoveResult(): void {
+    const m = this.liveryMove
+    const doc = this.doc
+    const tpl = m?.tpl
+    if (!m || !doc || !tpl || !m.car.transfer || !m.car.mapper) return
+    this.dropMoveResult()
+    const copies = designLayers(doc).map((l) => copyLayer(l, doc.game === tpl.game))
+    const c = this.followCar(tpl, m.car, new Set(), copies, true)
+    const lost = new Set(c.lost)
+    const prune = (list: Layer[]): Layer[] =>
+      list.filter((l) => {
+        if (lost.has(l)) return false
+        if (l.kind === 'group') l.children = prune(l.children)
+        return true
+      })
+    const kept = prune(copies)
+    tpl.root.children.splice(designIndex(tpl), 0, ...kept)
+    this.moveResult = { doc: tpl, inserted: kept, carried: c, lost: c.lost.length }
+  }
+
+  /** The livery as it is now, and as it will be on the other car, each under its template's wire. */
+  moveLiveryImages(max: number): { before: HTMLCanvasElement; after: HTMLCanvasElement | null } | null {
+    const m = this.liveryMove
+    const doc = this.doc
+    if (!m || !doc) return null
+    const draw = (d: LiveryDocument): HTMLCanvasElement => {
+      const full = createCanvas(d.width, d.height)
+      const comp = new Compositor(d)
+      comp.renderLivery(full)
+      const hidden = d.root.children.filter((l) => l.role === 'guide' && !l.visible)
+      for (const l of hidden) l.visible = true
+      comp.renderOverlays(full, ['guide'])
+      for (const l of hidden) l.visible = false
+      const k = Math.min(1, max / Math.max(d.width, d.height))
+      const out = createCanvas(Math.round(d.width * k), Math.round(d.height * k))
+      const g = ctx2d(out)
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(full, 0, 0, out.width, out.height)
+      return out
+    }
+    const r = this.moveResult
+    return { before: draw(doc), after: r && m.car.status !== 'working' ? draw(r.doc) : null }
+  }
+
+  closeMoveLivery(): void {
+    this.liveryMove = null
+    this.moveResult = null
+    this.moveRun++
+    this.carRun++
+    this.updateModels.clear()
+    if (this.dialog === 'move-livery') this.dialog = null
+    this.emit()
+  }
+
+  /** Opens the moved livery as a new, untitled file on the other car. The original file is not changed. */
+  async applyMoveLivery(): Promise<void> {
+    const m = this.liveryMove
+    const doc = this.doc
+    const r = this.moveResult
+    if (!m || !doc || !r || !m.target || m.car.status !== 'ready') return
+    if (!(await this.confirmDiscard())) return
+    const target = m.target
+    const np = m.car.newPath
+    this.liveryMove = null
+    this.moveResult = null
+    this.carRun++
+    this.updateModels.clear()
+    this.dialog = null
+    const moved = r.doc
+    moved.name = movedName(doc.name, target.name)
+    moved.path = null
+    moved.dirty = true
+    this.setDocument(moved)
+    this.templateOrigin = { path: target.path, source: target.game }
+    if (np && this.model?.path !== np) {
+      const prof = Object.values(this.app?.carProfiles ?? {}).find((p) => p.modelPath === np)
+      await this.loadModelPath(np, prof, `Loaded the model for ${target.name}.`)
+    }
+    this.refreshDecals()
+    const c = r.carried
+    const n = c.layers + c.logos + c.wrapped
+    const parts = [`${n} layer${n === 1 ? '' : 's'} carried`]
+    if (r.lost) parts.push(`${r.lost} left out (no surface there on this car)`)
+    this.toast(`Moved the livery to ${target.name}: ${parts.join(', ')}.`, 'ok', 6000)
   }
 
   // ---------------------------------------------------------------- logos on the car
@@ -8827,6 +9161,8 @@ export class Editor {
         return
       case 'update-template':
         return this.updateTemplateDialog()
+      case 'move-livery':
+        return this.moveLiveryDialog()
       case 'compare-versions':
         return this.openCompare()
       case 'photo-mode':

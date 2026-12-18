@@ -191,6 +191,16 @@ If the two models are in different units, turned or moved, they are lined up fir
 
 The update is one step to undo. The new template's parts become the reference for the export check, and the .psd remembers which template it is on.
 
+## Move a livery to another car
+
+**File > Move Livery to Another Car...** puts the open livery on a different car, in the same game or another one: an LMU BMW M4 GT3 livery on the Porsche 911 GT3 R, or a Trading Paints paint for an iRacing car (car_<id>.tga) on the matching LMU car.
+
+1. Pick the car under **Move To**. Every LMU, iRacing and ACC template the app has is listed.
+2. Check the two 3D cars. **Painted on** is the car loaded now; **Move to** is found from the template. For an iRacing or ACC car, pick the model you imported, or **Other model file...** (GLB, glTF, OBJ or FBX).
+3. The right pane shows the livery on the new template. **Move Livery** opens it as a new file and loads the new car.
+
+The two cars are lined up, turned and stretched over each other, whatever axis, units or direction each model uses, and every pixel of the new template takes the paint from the same spot on the old car. Logos and text stay editable and keep their size on the car. Logos wrapped on the car are wrapped again. The new template's carbon, stickers, number plates and wire stay on top. Finishes are left off when the game changes, because LMU's region map and iRacing's spec map mean different things.
+
 ## Approval sheet
 
 **File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.

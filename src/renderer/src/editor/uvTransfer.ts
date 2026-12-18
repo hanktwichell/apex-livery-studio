@@ -39,6 +39,9 @@ export const PixelKind = {
 export interface Transfer {
   w: number
   h: number
+  /** Size of the old layout the packed places point into (the same as w x h for a template update). */
+  sw: number
+  sh: number
   /** Fraction bits of the packed coordinates. */
   frac: number
   /** Per new pixel: x | y << 16 in 1/2^frac pixels, KEEP or CLEAR. */
@@ -55,6 +58,11 @@ export interface TransferOptions {
   onProgress?: (done: number) => void
   /** Called now and then so a long run can hand the thread back. */
   pause?: () => Promise<void>
+  /** Size of the old layout, when it differs from the new one (another car or sim). */
+  srcW?: number
+  srcH?: number
+  /** Nothing of the old layout stays where it was: every pixel off the new car is cleared (another car). */
+  clearRest?: boolean
 }
 
 const BLEED = 8
@@ -305,6 +313,105 @@ export function alignment(oldS: TriSurface, newS: TriSurface, tree?: SurfaceTree
   return best
 }
 
+/** The 24 turns that take axes to axes without mirroring. */
+function axisTurns(): THREE.Matrix4[] {
+  const out: THREE.Matrix4[] = []
+  const axes = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
+  for (let a = 0; a < 3; a++)
+    for (const sa of [1, -1])
+      for (let b = 0; b < 3; b++) {
+        if (b === a) continue
+        for (const sb of [1, -1]) {
+          const x = axes[a].clone().multiplyScalar(sa)
+          const y = axes[b].clone().multiplyScalar(sb)
+          const z = new THREE.Vector3().crossVectors(x, y)
+          out.push(new THREE.Matrix4().makeBasis(x, y, z))
+        }
+      }
+  return out
+}
+
+/**
+ * Where another car sits over the old one: turned so its length, width and height lie along the
+ * old car's (any of the 24 turns, for models from other games that stand on another axis or face
+ * the other way), then stretched along each axis to the old car's size. A mirror is never used, so
+ * the left side stays the left side and lettering keeps reading the right way. The fit is the median
+ * distance from the new surface to the old one, as a share of the old car's size.
+ */
+export function fitCars(oldS: TriSurface, newS: TriSurface, tree?: SurfaceTreeHandle): { matrix: THREE.Matrix4; error: number } {
+  const t = (tree as SurfaceTree | undefined) ?? new SurfaceTree(oldS)
+  const ob = boundsOf(oldS)
+  const nb = boundsOf(newS)
+  const osz = ob.getSize(new THREE.Vector3())
+  const od = osz.length() || 1
+  const oc = ob.getCenter(new THREE.Vector3())
+  const nc = nb.getCenter(new THREE.Vector3())
+  const nsz = nb.getSize(new THREE.Vector3())
+  const samples: { p: THREE.Vector3; n: THREE.Vector3 }[] = []
+  const step = Math.max(1, Math.floor(newS.count / 800))
+  const fn = new THREE.Vector3()
+  for (let i = 0; i < newS.count; i += step) {
+    const k = i * 9
+    faceNormal(newS, i, fn)
+    if (fn.lengthSq() === 0) continue
+    samples.push({ p: new THREE.Vector3((newS.pos[k] + newS.pos[k + 3] + newS.pos[k + 6]) / 3, (newS.pos[k + 1] + newS.pos[k + 4] + newS.pos[k + 7]) / 3, (newS.pos[k + 2] + newS.pos[k + 5] + newS.pos[k + 8]) / 3), n: fn.clone() })
+  }
+  const hit = { tri: -1, point: new THREE.Vector3(), d: 0 }
+  const score = (m: THREE.Matrix4): number => {
+    const nm = new THREE.Matrix3().getNormalMatrix(m)
+    const p = new THREE.Vector3()
+    const n = new THREE.Vector3()
+    const ds: number[] = []
+    for (const s of samples) {
+      p.copy(s.p).applyMatrix4(m)
+      n.copy(s.n).applyMatrix3(nm).normalize()
+      // A face meets a face turned the same way: a car facing backwards puts its sides' outsides on the old car's insides.
+      ds.push(t.nearest(p, n, od, -1, hit) ? hit.d : od)
+    }
+    ds.sort((a, b) => a - b)
+    return ds[Math.floor(ds.length / 2)] / od
+  }
+  let best = { matrix: new THREE.Matrix4(), error: Infinity }
+  for (const r of axisTurns()) {
+    // The new car's size along each of the old car's axes once turned.
+    const turned = nsz.clone().applyMatrix4(new THREE.Matrix4().extractRotation(r))
+    const sx = osz.x / Math.max(1e-9, Math.abs(turned.x))
+    const sy = osz.y / Math.max(1e-9, Math.abs(turned.y))
+    const sz = osz.z / Math.max(1e-9, Math.abs(turned.z))
+    // Skip turns that would stretch the car out of shape (height onto length and so on).
+    const ks = [sx, sy, sz].sort((a, b) => a - b)
+    if (ks[2] / ks[0] > 2.5) continue
+    const m = new THREE.Matrix4().makeTranslation(-nc.x, -nc.y, -nc.z)
+    m.premultiply(r)
+    m.premultiply(new THREE.Matrix4().makeScale(sx, sy, sz))
+    m.premultiply(new THREE.Matrix4().makeTranslation(oc.x, oc.y, oc.z))
+    const e = score(m)
+    if (e < best.error) best = { matrix: m, error: e }
+  }
+  return best
+}
+
+/** How many layout pixels a unit of car surface covers, the new car's over the old car's. */
+export function texelRatio(oldS: TriSurface, newS: TriSurface): number {
+  const density = (s: TriSurface): number => {
+    let a3 = 0
+    let a2 = 0
+    const e1 = new THREE.Vector3()
+    const e2 = new THREE.Vector3()
+    for (let t = 0; t < s.count; t++) {
+      const k = t * 9
+      const o = t * 6
+      e1.set(s.pos[k + 3] - s.pos[k], s.pos[k + 4] - s.pos[k + 1], s.pos[k + 5] - s.pos[k + 2])
+      e2.set(s.pos[k + 6] - s.pos[k], s.pos[k + 7] - s.pos[k + 1], s.pos[k + 8] - s.pos[k + 2])
+      a3 += e1.cross(e2).length() / 2
+      a2 += Math.abs((s.uv[o + 2] - s.uv[o]) * (s.uv[o + 5] - s.uv[o + 1]) - (s.uv[o + 4] - s.uv[o]) * (s.uv[o + 3] - s.uv[o + 1])) / 2
+    }
+    return a3 > 0 ? Math.sqrt(a2 / a3) : 1
+  }
+  const r = density(newS) / density(oldS)
+  return Number.isFinite(r) && r > 0 ? r : 1
+}
+
 /** An opaque handle to a prepared surface, so one tree serves several calls. */
 export type SurfaceTreeHandle = object
 
@@ -328,10 +435,12 @@ export async function buildTransfer(oldS: TriSurface, newS: TriSurface, w: numbe
   const q = length * 2e-5
   const shared = triangleIndex(oldS, q)
 
-  const frac = Math.max(0, Math.min(8, 16 - Math.ceil(Math.log2(Math.max(w, h, 2)))))
+  const sw = opts.srcW ?? w
+  const sh = opts.srcH ?? h
+  const frac = Math.max(0, Math.min(8, 16 - Math.ceil(Math.log2(Math.max(w, h, sw, sh, 2)))))
   const F = 1 << frac
-  const maxX = (w - 1) * F
-  const maxY = (h - 1) * F
+  const maxX = (sw - 1) * F
+  const maxY = (sh - 1) * F
   const pack = (x: number, y: number): number => {
     const px = Math.max(0, Math.min(maxX, Math.round((x - 0.5) * F)))
     const py = Math.max(0, Math.min(maxY, Math.round((y - 0.5) * F)))
@@ -434,6 +543,10 @@ export async function buildTransfer(oldS: TriSurface, newS: TriSurface, w: numbe
     },
     bleed
   )
+  if (opts.clearRest) {
+    for (let i = 0; i < src.length; i++) if (kind[i] === PixelKind.None) src[i] = CLEAR
+    return { w, h, sw, sh, frac, src, kind, stats }
+  }
   // Old paint where the new layout has no part is left behind on nothing: cleared.
   const old = new Uint8Array(w * h)
   for (let t = 0; t < oldS.count; t++) {
@@ -442,7 +555,7 @@ export async function buildTransfer(oldS: TriSurface, newS: TriSurface, w: numbe
   }
   grow(w, h, (i) => old[i] === 1, (i) => (old[i] = 1), bleed)
   for (let i = 0; i < src.length; i++) if (kind[i] === PixelKind.None && old[i]) src[i] = CLEAR
-  return { w, h, frac, src, kind, stats }
+  return { w, h, sw, sh, frac, src, kind, stats }
 }
 
 /** Pixels of a layer: RGBA (not premultiplied), lw x lh, placed at (lx, ly) in the document. */
@@ -519,8 +632,8 @@ export function transferLayer(t: Transfer, p: LayerPixels, outside = 0): LayerPi
       const sy0 = Math.floor(fy)
       const ax = fx - sx0
       const ay = fy - sy0
-      const sx1 = Math.min(w - 1, sx0 + 1)
-      const sy1 = Math.min(h - 1, sy0 + 1)
+      const sx1 = Math.min((t.sw ?? w) - 1, sx0 + 1)
+      const sy1 = Math.min((t.sh ?? h) - 1, sy0 + 1)
       let r = 0
       let g = 0
       let b = 0
@@ -549,10 +662,10 @@ export function transferLayer(t: Transfer, p: LayerPixels, outside = 0): LayerPi
   return { data: out, x: x0, y: y0, w: ow, h: oh }
 }
 
-/** A full-size layer's pixels moved to the new layout, still full size. */
+/** A full-size layer's pixels (old layout size) moved to the new layout, full size. */
 export function transferPixels(t: Transfer, data: Uint8ClampedArray): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(t.w * t.h * 4)
-  const r = transferLayer(t, { data, x: 0, y: 0, w: t.w, h: t.h })
+  const r = transferLayer(t, { data, x: 0, y: 0, w: t.sw ?? t.w, h: t.sh ?? t.h })
   if (!r) return out
   for (let y = 0; y < r.h; y++) out.set(r.data.subarray(y * r.w * 4, (y + 1) * r.w * 4), ((r.y + y) * t.w + r.x) * 4)
   return out
@@ -681,12 +794,17 @@ export class PointMapper {
   private readonly tri = new THREE.Triangle()
   readonly newS: TriSurface
 
-  constructor(oldS: TriSurface, newS: TriSurface, w: number, h: number, newTree?: SurfaceTreeHandle) {
+  /** The scale given to a shape where the part is mirrored or cut apart (the layouts' texel ratio). */
+  private readonly baseScale: number
+
+  /** w x h is the old layout's size. `reach` is a share of the car's length (see TransferOptions). */
+  constructor(oldS: TriSurface, newS: TriSurface, w: number, h: number, newTree?: SurfaceTreeHandle, opts: { reach?: number; baseScale?: number } = {}) {
     this.newS = newS
     this.lookup = new UvLookup(oldS, w, h)
     this.tree = (newTree as SurfaceTree | undefined) ?? new SurfaceTree(newS)
     const size = boundsOf(newS).getSize(new THREE.Vector3())
-    this.reach = Math.max(size.x, size.y, size.z) * REACH
+    this.reach = Math.max(size.x, size.y, size.z) * (opts.reach ?? REACH)
+    this.baseScale = opts.baseScale ?? 1
   }
 
   /** The 3D point under an old-layout pixel (old car's space). */
@@ -712,7 +830,8 @@ export class PointMapper {
     if (!c) return null
     const a = this.map(x + r, y)
     const b = this.map(x, y + r)
-    if (!a || !b) return { x: c[0], y: c[1], rot: 0, scale: 1 }
+    const k = this.baseScale
+    if (!a || !b) return { x: c[0], y: c[1], rot: 0, scale: k }
     const j00 = (a[0] - c[0]) / r
     const j10 = (a[1] - c[1]) / r
     const j01 = (b[0] - c[0]) / r
@@ -720,7 +839,7 @@ export class PointMapper {
     const det = j00 * j11 - j01 * j10
     const sa = Math.hypot(j00, j10)
     const sb = Math.hypot(j01, j11)
-    if (det <= 0 || sa < 0.25 || sb < 0.25 || sa > 4 || sb > 4 || Math.max(sa, sb) / Math.min(sa, sb) > 1.6) return { x: c[0], y: c[1], rot: 0, scale: 1 }
+    if (det <= 0 || sa < 0.25 * k || sb < 0.25 * k || sa > 4 * k || sb > 4 * k || Math.max(sa, sb) / Math.min(sa, sb) > 1.6) return { x: c[0], y: c[1], rot: 0, scale: k }
     const rot = (Math.atan2(j10 - j01, j00 + j11) * 180) / Math.PI
     return { x: c[0], y: c[1], rot, scale: Math.sqrt(det) }
   }
