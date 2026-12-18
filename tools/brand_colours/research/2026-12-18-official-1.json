@@ -1,0 +1,154 @@
+[
+ {
+  "brand": "Aramco",
+  "source": "https://brand.aramco.com/-/media/brandportal/guidelines/sponsership/aramco-sponsorship-brand-book_2025oct14-compressed.pdf",
+  "kind": "official",
+  "colors": [
+   {
+    "name": "Aramco Blue",
+    "hex": "#1480DB",
+    "pantone": "Process Blue C"
+   },
+   {
+    "name": "Aramco Green",
+    "hex": "#00AD4A",
+    "pantone": "355 C"
+   },
+   {
+    "name": "Dark Grey",
+    "hex": "#323232",
+    "pantone": "Cool Gray 11 C"
+   },
+   {
+    "name": "Medium Grey 2",
+    "hex": "#75787B",
+    "pantone": "Cool Gray 9 C"
+   },
+   {
+    "name": "Medium Grey 1",
+    "hex": "#A2AAAD",
+    "pantone": "429 C"
+   },
+   {
+    "name": "Light Grey",
+    "hex": "#D9D9D6",
+    "pantone": "427 C"
+   },
+   {
+    "name": "White",
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Scania",
+  "source": "https://mediaportal.scania.com/group/en/home/our-brand/brand-assets/colours.html",
+  "kind": "official",
+  "colors": [
+   {
+    "name": "Scania Blue",
+    "hex": "#041E42",
+    "pantone": "282 C"
+   },
+   {
+    "name": "Scania White",
+    "hex": "#FAFAFA",
+    "pantone": "White C"
+   },
+   {
+    "name": "Scania Light Grey",
+    "hex": "#C8C9C7",
+    "pantone": "Cool Gray 3 C"
+   },
+   {
+    "name": "Scania Medium Grey",
+    "hex": "#97999B",
+    "pantone": "Cool Gray 7 C"
+   },
+   {
+    "name": "Scania Dark Grey",
+    "hex": "#53565A",
+    "pantone": "Cool Gray 11 C"
+   },
+   {
+    "name": "Scania Black",
+    "hex": "#000000",
+    "pantone": "Black C"
+   },
+   {
+    "name": "Scania Beige",
+    "hex": "#CEB888",
+    "pantone": "7502 C"
+   },
+   {
+    "name": "Scania Green",
+    "hex": "#2C5234",
+    "pantone": "350 C"
+   },
+   {
+    "name": "Scania Pale Green",
+    "hex": "#94A596",
+    "pantone": "5635 C"
+   },
+   {
+    "name": "Scania Orange",
+    "hex": "#E35205",
+    "pantone": "166 C"
+   },
+   {
+    "name": "Scania Red",
+    "hex": "#D6001C",
+    "pantone": "2035 C"
+   }
+  ]
+ },
+ {
+  "brand": "Hyundai",
+  "source": "https://www.hyundai.com/kr/ko/info/ci/ci-color",
+  "kind": "official",
+  "colors": [
+   {
+    "name": "Hyundai Blue",
+    "hex": "#002C5F",
+    "pantone": "654 C"
+   },
+   {
+    "name": "Hyundai Sand",
+    "hex": "#E4DCD3",
+    "pantone": "Warm Gray 1 C"
+   },
+   {
+    "name": "Hyundai Light Sand",
+    "hex": "#F6F3F2"
+   },
+   {
+    "name": "Hyundai Gold",
+    "hex": "#A36B4F",
+    "pantone": "876 C"
+   },
+   {
+    "name": "White",
+    "hex": "#FFFFFF"
+   },
+   {
+    "name": "Black",
+    "hex": "#000000"
+   },
+   {
+    "name": "Active Blue",
+    "hex": "#00AAD2",
+    "pantone": "312 C"
+   },
+   {
+    "name": "Sky Blue",
+    "hex": "#AACAE6",
+    "pantone": "277 C"
+   },
+   {
+    "name": "Active Red",
+    "hex": "#E63312",
+    "pantone": "2347 C"
+   }
+  ]
+ }
+]
