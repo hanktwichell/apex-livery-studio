@@ -229,6 +229,33 @@ export interface SwatchGroupData {
   id: string
   name: string
   colors: { hex: string; name?: string }[]
+  /** The company the palette belongs to, for the logo and palette library. */
+  company?: string
+}
+
+/** A saved logo: a variant of a company's logo, in the user's library or built in. */
+export interface LibraryLogo {
+  company: string
+  variant: string
+  path: string
+  /** File extension, lower case. */
+  ext: string
+  builtIn: boolean
+  size: number
+  mtime: number
+  /** Where a built-in logo came from, and its license, when the pack names them. */
+  source?: string
+  license?: string
+}
+
+export interface LogoPackResult {
+  /** Logos copied in. */
+  logos: number
+  /** Logos already in the library. */
+  skipped: number
+  companies: string[]
+  /** Palette files (.ase, .aco, .gpl) for the app to read. */
+  palettes: { company: string; name: string; file: string; data: Uint8Array }[]
 }
 
 /** An item of a menu shown at the pointer. */
@@ -446,6 +473,7 @@ export type MenuCommand =
   | 'follow-file'
   | 'stop-follow'
   | 'import-image'
+  | 'logo-library'
   | 'import-model'
   | 'undo'
   | 'redo'

@@ -66,6 +66,14 @@
         "to": "photoshop-plugin"
       },
       {
+        "from": "resources/brand-logos",
+        "to": "brand-logos",
+        "filter": [
+          "**/*",
+          "!README.md"
+        ]
+      },
+      {
         "from": "resources/icon.png",
         "to": "icon.png"
       },

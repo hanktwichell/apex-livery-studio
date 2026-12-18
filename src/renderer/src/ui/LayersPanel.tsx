@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
+import { BRANDS } from '../editor/brandColors'
 import { layerRev } from '../doc/document'
 import type { AdjustmentLayer, Layer, LayerSource, PixelLayer, TextData, TextOutline } from '../doc/types'
 import { BLEND_MODES, blendLabel } from '../doc/blend'
@@ -284,6 +285,11 @@ function LayerProperties() {
             Replace
           </button>
         )}
+        {src.placed && (
+          <button className="ghost" onClick={() => void saveToLibrary()} title="Save this logo to the Logo and Palette Library, under its company">
+            Save
+          </button>
+        )}
         {src.kind === 'svg' && (
           <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colors">
             Colors
@@ -561,4 +567,25 @@ function logoKind(s: LayerSource): string | null {
   if (s.kind === 'svg') return 'SVG'
   if (s.kind === 'pdf') return /\.ai$/i.test(s.fileName ?? '') ? 'AI' : 'PDF'
   return null
+}
+
+/** Saves the active logo layer to the library under a company the user names. */
+async function saveToLibrary(): Promise<void> {
+  const l = editor.activeLayer
+  if (!l) return
+  const guess = editor.libraryCompany ?? companyGuess(l.name)
+  const company = await editor.prompt('Save Logo to Library', 'Company', guess)
+  if (company?.trim()) await editor.saveLayerLogo(company.trim())
+}
+
+/** A brand whose name starts the layer's name ("Mobil 1 White.svg" is Mobil 1), else the layer's name. */
+function companyGuess(name: string): string {
+  const n = name.replace(/\.(svg|png|pdf|ai|jpe?g|webp|gif|bmp|psd)$/i, '').trim()
+  const low = n.toLowerCase()
+  let best = ''
+  for (const b of BRANDS) {
+    const k = b.name.toLowerCase()
+    if ((low === k || low.startsWith(k + ' ') || low.startsWith(k + '_') || low.startsWith(k + '-')) && k.length > best.length) best = b.name
+  }
+  return best || n
 }

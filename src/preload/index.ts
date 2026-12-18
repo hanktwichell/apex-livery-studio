@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type {
+  LibraryLogo,
+  LogoPackResult,
   AccLibraryCar,
   AiChatRequest,
   AiChatResult,
@@ -123,6 +125,18 @@ const api = {
   /** Asks for TTF or OTF files and copies them into the app's fonts folder. */
   importFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:import'),
   showFontsFolder: (): Promise<string> => ipcRenderer.invoke('fonts:showFolder'),
+  /** The logo library: the user's saved logos (Documents/Apex Livery Studio/Logos) and the built-in ones. */
+  listLogos: (): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:list'),
+  /** Asks for logo files and copies them into a company's folder. */
+  importLogos: (company: string): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:import', company),
+  addLogos: (company: string, paths: string[]): Promise<LibraryLogo[]> => ipcRenderer.invoke('logos:add', company, paths),
+  saveLogo: (company: string, variant: string, ext: string, data: Uint8Array): Promise<LibraryLogo> => ipcRenderer.invoke('logos:save', company, variant, ext, data),
+  moveLogo: (path: string, company: string, variant: string): Promise<LibraryLogo | null> => ipcRenderer.invoke('logos:move', path, company, variant),
+  removeLogo: (path: string): Promise<boolean> => ipcRenderer.invoke('logos:remove', path),
+  renameLogoCompany: (from: string, to: string): Promise<number> => ipcRenderer.invoke('logos:renameCompany', from, to),
+  /** Asks for a logo pack (a .zip, or a folder with `folder`) and copies its logos in. Null when cancelled. */
+  importLogoPack: (folder: boolean): Promise<LogoPackResult | null> => ipcRenderer.invoke('logos:importPack', folder),
+  logosFolder: (): Promise<string> => ipcRenderer.invoke('logos:folder'),
   showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
   openPath: (path: string): Promise<string> => ipcRenderer.invoke('shell:openPath', path),
   addRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:add', path),

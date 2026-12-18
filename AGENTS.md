@@ -26,6 +26,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
+- Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
+  file per variant in Documents/Apex Livery Studio/Logos (`src/main/logoLibrary.ts`), built-in logos in
+  `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
+  to a company (library swatch groups with `company`) next to the company's built-in brand colors.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.

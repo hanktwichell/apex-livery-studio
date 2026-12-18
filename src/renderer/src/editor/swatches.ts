@@ -14,6 +14,8 @@ export interface SwatchGroup {
   id: string
   name: string
   colors: Swatch[]
+  /** The company the group is a palette of, in the logo and palette library. */
+  company?: string
 }
 
 /** Where a group is kept: the open file or the app's library. */
@@ -112,7 +114,9 @@ export function cleanGroups(v: unknown): SwatchGroup[] {
       if (!hex) continue
       colors.push(typeof c.name === 'string' && c.name ? { hex, name: c.name.slice(0, 60) } : { hex })
     }
-    out.push({ id: typeof g.id === 'string' && g.id ? g.id : newSwatchId(), name: typeof g.name === 'string' && g.name ? g.name.slice(0, 60) : 'Swatches', colors })
+    const group: SwatchGroup = { id: typeof g.id === 'string' && g.id ? g.id : newSwatchId(), name: typeof g.name === 'string' && g.name ? g.name.slice(0, 60) : 'Swatches', colors }
+    if (typeof g.company === 'string' && g.company.trim()) group.company = g.company.trim().slice(0, 80)
+    out.push(group)
   }
   return out
 }

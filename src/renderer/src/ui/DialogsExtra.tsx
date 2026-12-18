@@ -17,6 +17,7 @@ import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
 import { PhotoModeDialog } from './PhotoMode'
+import { LogoLibraryDialog } from './LogoLibraryDialog'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
@@ -1927,6 +1928,8 @@ export function ExtraDialogs() {
       return <PromptDialog />
     case 'brand-colors':
       return <BrandColorsDialog />
+    case 'logo-library':
+      return <LogoLibraryDialog />
     default:
       return null
   }
