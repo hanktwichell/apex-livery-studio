@@ -9,7 +9,8 @@ import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
-import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, templateFeed } from './templateFeed'
+import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
+import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
 import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
@@ -653,7 +654,10 @@ function registerIpc(): void {
     ]
     // One card per LMU template: the game's copy over a downloaded one.
     const lmu = new Set<string>()
-    const all = await listTemplates(folders)
+    // Only Studio 397's official templates count as LMU; other files in those folders
+    // (whatever else is in a folder the user pointed at) are left out.
+    const official = officialTemplateSet(bundled.entries.map((e) => e.name), await knownFeedNames())
+    const all = onlyOfficialLmu(await listTemplates(folders), official)
     for (const e of all) if (e.source === 'lmu' && e.folder !== downloadsFolder()) lmu.add(e.name.toLowerCase())
     const local = all.filter((e) => e.source !== 'lmu' || e.folder !== downloadsFolder() || !lmu.has(e.name.toLowerCase()))
     const have = new Set(local.filter(e => e.source === 'lmu').map(e => e.name.toLowerCase()))
