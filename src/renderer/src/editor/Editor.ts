@@ -40,6 +40,7 @@ import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText, updateTextLayer } from './text'
 import { copyLayer, designIndex, designLayers, gameOf, movedName, scaleText, type MoveTarget } from './moveLivery'
 import { runLinkTool } from './aiLivery'
+import { PRO_FEATURES, STORE, type LicenseView, type ProFeature } from '../../../shared/license'
 import { readTga } from '../io/tga'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
@@ -122,6 +123,8 @@ export type DialogId =
   | 'export-image'
   | 'settings'
   | 'about'
+  | 'license'
+  | 'unlock-pro'
   | 'new'
   | 'livelink'
   | 'templates'
@@ -373,6 +376,17 @@ export class Editor {
   transform: TransformSession | null = null
   history = new History()
   dialog: DialogId = null
+  /** Liveryhaus Pro on this computer. Until the main process answers, everything is unlocked. */
+  license: LicenseView = {
+    pro: true,
+    paywall: false,
+    state: 'none',
+    checkoutUrl: STORE.checkoutUrl || STORE.storeUrl,
+    myOrdersUrl: STORE.myOrdersUrl,
+    buyMeACoffeeUrl: STORE.buyMeACoffeeUrl
+  }
+  /** The Pro feature the Unlock Pro prompt was opened for. */
+  unlockFeature: ProFeature | null = null
   /** Copies of open files in the app's Autosave folder (File > Open Autosaved File). */
   readonly autosave = new Autosaver()
   /** Files the last session lost in a crash, offered back when the app starts. */
@@ -533,6 +547,8 @@ export class Editor {
     this.showZones = a.showZones ?? true
     this.setTexSize(a.textureResolution3D ?? 2048)
     window.api.onMenuCommand((cmd) => void this.command(cmd))
+    void window.api.licenseGet().then((v) => this.setLicense(v))
+    window.api.onLicenseChanged((v) => this.setLicense(v))
     window.api.onAssetPackProgress((p) => {
       this.packProgress = p.running ? p : null
       this.emit()
@@ -5243,8 +5259,36 @@ export class Editor {
     return cleanPhotoSettings(this.app?.photoMode)
   }
 
+  /** Liveryhaus Pro changed (signed in or out, a check, or the paywall switch). */
+  setLicense(v: LicenseView): void {
+    this.license = v
+    if (!v.pro) {
+      // Close what Pro opened, so nothing stays usable after signing out. Without Pro a left
+      // drag on the car orbits; the Paint on car button offers Pro.
+      this.paintOn3D = false
+      this.place3D = false
+      this.placePending = null
+    }
+    this.emit()
+  }
+
+  /** True when Pro features work; otherwise opens the Unlock Pro prompt for this feature. */
+  requirePro(feature: ProFeature): boolean {
+    if (this.license.pro) return true
+    this.unlockFeature = feature
+    this.dialog = 'unlock-pro'
+    this.emit()
+    return false
+  }
+
+  /** The name of a Pro feature, for prompts. */
+  proFeatureName(feature: ProFeature): string {
+    return PRO_FEATURES[feature]
+  }
+
   openPhotoMode(): void {
     if (!this.doc) return
+    if (!this.requirePro('photo-mode')) return
     if (!this.viewer?.modelObject) {
       this.toast('Open the 3D view (2D + 3D or 3D) with a car model to take pictures of it.', 'error', 6000)
       return
@@ -7909,6 +7953,7 @@ export class Editor {
 
   /** Arms a shape: the next click on the car places it. */
   async armShape(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<void> {
+    if (!this.requirePro('paint-3d')) return
     this.placePending = await this.shapeSource(kind)
     this.place3D = true
     this.paintOn3D = false
@@ -7917,6 +7962,7 @@ export class Editor {
 
   /** Asks for a logo file; the next click on the car places it. */
   async armLogoFile(): Promise<void> {
+    if (!this.requirePro('paint-3d')) return
     const f = await window.api.openFile('image')
     if (!f) return
     const fileName = f.path.split(/[\\/]/).pop() || f.path
@@ -9019,10 +9065,15 @@ export class Editor {
         this.dialog = 'settings'
         return this.emit()
       case 'livery-assistant':
+        if (!this.requirePro('livery-assistant')) return
         this.dialog = 'livery-assistant'
         return this.emit()
       case 'about':
         this.dialog = 'about'
+        return this.emit()
+      case 'license':
+        this.unlockFeature = null
+        this.dialog = 'license'
         return this.emit()
       case 'install-ps-plugin':
         this.dialog = 'livelink'

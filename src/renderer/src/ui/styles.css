@@ -2318,6 +2318,8 @@ textarea.roster-text {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   margin-bottom: 6px;
+}
+
 /* Logo and Palette Library */
 .lib-cols {
   display: grid;
@@ -2523,6 +2525,46 @@ textarea.roster-text {
   border: 1px solid var(--bg4);
   border-radius: 3px;
 }
+
+/* Liveryhaus Pro: License screen, Unlock Pro prompt, and the Pro tag on locked buttons. */
+.pro-tag {
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  background: #d9a441;
+  color: #16181c;
+  vertical-align: 1px;
+}
+.license-key {
+  flex: 1;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.license-error {
+  color: #ff8a80;
+}
+.license-ok {
+  color: #7fd38b;
+}
+.license-table td {
+  padding: 3px 12px 3px 0;
+  vertical-align: top;
+}
+.license-table td:first-child {
+  color: #9aa0aa;
+  white-space: nowrap;
+}
+.license-features {
+  margin: 4px 0 10px 18px;
+  padding: 0;
+}
+.modal .body a {
+  color: #7fb2ff;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 /* Move Livery to Another Car */
 .cmp-pane.mv-empty {
   display: flex;
