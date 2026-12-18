@@ -34,6 +34,8 @@ import { exportPsd } from '../io/psdExport'
 import { sourceFromFile } from '../io/sourceFile'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
+import { writeZip, type ZipEntry } from '../io/zip'
+import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
@@ -104,6 +106,7 @@ export type DialogId =
   | 'image-size'
   | 'canvas-size'
   | 'approval-sheet'
+  | 'share-package'
   | 'roster'
   | 'save-version'
   | 'compare'
@@ -3298,6 +3301,68 @@ export class Editor {
     return ok
   }
 
+  // ---------------------------------------------------------------- share package
+
+  /** The car's name for the package: the model's, or the template's. */
+  shareCarName(): string {
+    if (this.model) return this.model.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ')
+    return this.templateOrigin ? baseName(this.templateOrigin.path) : ''
+  }
+
+  /** Saves one .zip with the sim's files, pictures of the car and install steps. */
+  async exportSharePackage(o: ShareOptions): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const name = cleanShareName(o.name)
+    const path = await window.api.saveDialog(`${name}.zip`, [{ name: 'Zip', extensions: ['zip'] }], this.app?.exportFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run('Making the share package...', async () => {
+      this.commitTransform()
+      this.compositeNow()
+      this.flush3D()
+      const game: Game = doc.game === 'iracing' ? 'iracing' : 'lmu'
+      const entries: ZipEntry[] = []
+      let hasRegion = false
+      let hasSpec = false
+      if (game === 'iracing') {
+        const b = this.iracingBytes(o.size, true)
+        entries.push({ name: `${name}.tga`, data: b.paint })
+        if (b.spec) {
+          entries.push({ name: `${name}_spec.tga`, data: b.spec })
+          hasSpec = true
+        }
+      } else {
+        const b = this.lmuBytes(o.size, true)
+        entries.push({ name: `${name}.tga`, data: b.livery })
+        if (b.region) {
+          entries.push({ name: `${name}_region.tga`, data: b.region })
+          hasRegion = true
+        }
+      }
+      const v = this.viewer
+      if (o.renders && v?.modelObject) {
+        const views: { id: CameraView; file: string }[] = [
+          { id: 'front34', file: 'front' },
+          { id: 'rear34', file: 'rear' },
+          { id: 'left', file: 'left' },
+          { id: 'right', file: 'right' }
+        ]
+        const renders = v.renderViews(views.map((x) => x.id), 1920, 1080)
+        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+      }
+      if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
+      if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
+      const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
+      entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
+      await window.api.writeFile(path, await writeZip(entries))
+      await this.saveAppSettings({ sharePackage: { designer: o.designer, psd: o.psd, flat: o.flat, renders: o.renders } })
+      this.toast(`Saved ${baseName(path)}.zip with ${entries.length} files`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
   // ---------------------------------------------------------------- named versions
 
   /** Named versions of the open file, oldest first. */
@@ -5155,22 +5220,29 @@ export class Editor {
   /** Writes the paint and spec map from the current composite; returns the file names. */
   private async writeIracingFiles(folder: string, s: IracingExportSettings, id: string): Promise<string[]> {
     const names = iracingFileNames(s.kind, id)
-    const paint = scaledCanvas(this.liveryCanvas, s.size, s.size)
-    await window.api.writeFile(joinPath(folder, names.paint), writeTga(canvasRgba(paint), { bits: 24 }))
+    const bytes = this.iracingBytes(s.size, !!(s.spec && names.spec))
+    await window.api.writeFile(joinPath(folder, names.paint), bytes.paint)
     const written = [names.paint]
-    if (s.spec && names.spec) {
-      const spec = createCanvas(s.size, s.size)
-      const g = ctx2d(spec)
-      g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
-      g.fillRect(0, 0, s.size, s.size)
-      if (this.hasRegion) {
-        g.imageSmoothingQuality = 'high'
-        g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
-      }
-      await window.api.writeFile(joinPath(folder, names.spec), writeTga(canvasRgba(spec), { bits: 24 }))
+    if (bytes.spec && names.spec) {
+      await window.api.writeFile(joinPath(folder, names.spec), bytes.spec)
       written.push(names.spec)
     }
     return written
+  }
+
+  /** The paint and spec map as iRacing reads them (24-bit TGAs), from the current composite. */
+  private iracingBytes(size: number, withSpec: boolean): { paint: Uint8Array; spec: Uint8Array | null } {
+    const paint = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 24 })
+    if (!withSpec) return { paint, spec: null }
+    const spec = createCanvas(size, size)
+    const g = ctx2d(spec)
+    g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
+    g.fillRect(0, 0, size, size)
+    if (this.hasRegion) {
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(this.regionCanvas, 0, 0, size, size)
+    }
+    return { paint, spec: writeTga(canvasRgba(spec), { bits: 24 }) }
   }
 
   /** Writes the paint (and spec map) where iRacing reads custom paints. */
@@ -5571,6 +5643,7 @@ export class Editor {
       case 'compare-versions':
         return this.openCompare()
       case 'approval-sheet':
+      case 'share-package':
       case 'roster':
         if (!this.doc) return
         this.commitTransform()

@@ -163,6 +163,15 @@ The update is one step to undo. The new template's parts become the reference fo
 
 **File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
 
+## Share package
+
+**File > Export Share Package (.zip)** puts everything someone else needs in one zip: for a team owner who uploads the team's livery to LMU, or for posting a livery for download.
+
+- The livery and region map as LMU reads them (for iRacing, the paint and spec map, with the steps to rename them to a customer or team ID).
+- Pictures of the car from the front, rear and both sides (with a car model in the 3D view), and the flat livery as a PNG.
+- Optionally the layered .psd, for someone who will edit the livery.
+- A README.txt with the car, designer, date and notes, where the files go, and what racing the livery online needs (the team owner uploads it with RaceControl Pro or Pro+, assigns it to a lineup, and it shows only in sessions registered for before the server started).
+
 ## Versions
 
 **File > Save Version** (Ctrl+Alt+S, Cmd+Option+S on a Mac) saves the file and keeps a copy of it under a name: v1, v2, "Gulf colours", "sent to the team". The copies go in a folder named after the file, beside it (`Porsche 911 versions` next to `Porsche 911.psd`), each one as a PSD you can open anywhere, with its flat livery and material map as PNGs.
