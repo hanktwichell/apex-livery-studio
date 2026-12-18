@@ -39,8 +39,7 @@ and license recorded for each logo file is in `resources/brand-logos/index.json`
 
 ## Le Mans Ultimate livery templates
 
-The Le Mans Ultimate livery templates that Liveryhaus opens, or that come with test builds,
-are made freely available, unencrypted, by Studio 397 for painters to use. They remain the
+The Le Mans Ultimate livery templates that Liveryhaus opens are made freely available, unencrypted, by Studio 397 for painters to use. They remain the
 property of Studio 397 and their other owners, and are not covered by the Liveryhaus license.
 Le Mans Ultimate is a trademark of its owners.
 

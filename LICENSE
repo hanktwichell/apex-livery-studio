@@ -16,6 +16,9 @@ property of Hank Twichell. It is not open source.
      of it, in source or compiled form;
    - use the Software or any part of it in another product or service;
    - remove or alter any copyright, trademark or license notice in the Software;
+   - use the Software to decrypt, extract, share or distribute 3D car models or other
+     protected game files. Liveryhaus does not condone the decryption or sharing of
+     proprietary 3D car files: use only files you are entitled to use;
    - get around, share, or generate license keys, or any other access control in the
      Software.
 
@@ -46,8 +49,8 @@ property of Hank Twichell. It is not open source.
 
    Car names, brand names and logos that appear in or with the Software are trademarks
    of their respective owners. Car models, livery templates and other game files that
-   the Software reads, or that come with test builds, belong to their respective owners
-   and are not licensed to you by this license. The Le Mans Ultimate livery templates
+   the Software reads belong to their respective owners and are not licensed to you by
+   this license. The Le Mans Ultimate livery templates
    are made freely available, unencrypted, by Studio 397 for painters to use, and remain
    the property of Studio 397 and their other owners. Liveryhaus is an independent tool and
    is not affiliated with, endorsed by or sponsored by any racing simulator, its
