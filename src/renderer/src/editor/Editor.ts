@@ -6215,7 +6215,8 @@ export class Editor {
       if (pixels && unmatched / pixels > 0.01) notes.push(`${Math.round((unmatched / pixels) * 100)}% of the new car has no matching surface on the old car and is left unpainted.`)
       const r = this.moveResult as { lost: number } | null
       if (r?.lost) notes.push(`${r.lost} logo or text layer${r.lost === 1 ? ' sits' : 's sit'} where the new car has no surface and ${r.lost === 1 ? 'is' : 'are'} left out.`)
-      if (tpl.game !== doc.game) notes.push('Finishes (region or spec colors) are left off: the two games read them differently.')
+      const finished = (l: Layer): boolean => !!l.finish || !!l.finishTexture || (l.kind === 'group' && l.children.some(finished))
+      if (tpl.game !== doc.game && designLayers(doc).some(finished)) notes.push('Finishes (region or spec colors) are left off: the two games read them differently.')
       car.message = notes.join(' ')
     } catch (err) {
       if (run !== this.carRun) return
@@ -6317,7 +6318,7 @@ export class Editor {
     const n = c.layers + c.logos + c.wrapped
     const parts = [`${n} layer${n === 1 ? '' : 's'} carried`]
     if (r.lost) parts.push(`${r.lost} left out (no surface there on this car)`)
-    this.toast(`Moved the livery to ${target.name}: ${parts.join(', ')}. The original file is unchanged. Save this one to keep it.`, 'ok', 7000)
+    this.toast(`Moved the livery to ${target.name}: ${parts.join(', ')}.`, 'ok', 6000)
   }
 
   // ---------------------------------------------------------------- logos on the car

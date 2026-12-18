@@ -26,6 +26,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout. When the
   layout was redrawn, the paint is carried through the old and new 3D cars (`editor/uvTransfer.ts`: old UV to 3D point
   to new UV), for any game's models.
+- Moves a livery to another car or another game (File > Move Livery to Another Car, `editor/moveLivery.ts`,
+  `ui/MoveLiveryDialog.tsx`): the design layers go into the other car's template, carried through the two 3D cars.
+  `fitCars` in `uvTransfer.ts` turns (any of 24 axis turns, never a mirror) and stretches the new car over the old one,
+  so models from other games (Z up, centimeters, facing the other way) line up. Works for a flat iRacing paint (TGA).
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.

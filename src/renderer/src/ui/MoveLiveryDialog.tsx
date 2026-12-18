@@ -93,7 +93,7 @@ export function MoveLiveryDialog() {
                 </optgroup>
               ))}
             </select>
-            {!groups.length && <div className="small muted">No templates found. Add templates for LMU, iRacing or ACC in the template gallery first.</div>}
+            {!groups.length && <div className="small muted">No templates found.</div>}
             <div className="section-title" style={{ marginTop: 14 }}>
               3D Cars
             </div>
@@ -106,7 +106,7 @@ export function MoveLiveryDialog() {
               {car.message && <div className={car.status === 'error' ? 'tu-error' : 'tu-warn'}>{car.message}</div>}
             </div>
             <div className="small muted" style={{ marginTop: 10 }}>
-              Paint, logos and text are carried through the two 3D cars to the same spots on the new car. Logos and text stay editable. Your file is not changed: the moved livery opens as a new file.
+              Opens as a new file. This file stays as it is.
             </div>
           </div>
         </div>
