@@ -51,7 +51,9 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   the editor shows one driver at a time (`Editor.showTeamProfile`, an undo step): the field layers are filled in place
   and, when left, a move goes to every driver unless the layer is unlinked for that driver (`PixelLayer.teamPlacement`,
   saved by layer id). Saving always writes the fields (`withBaseDesign`). Autoset (`Editor.autosetTeamNames`,
-  `RAIL_SPOTS`) puts flags and names on the roof rail (door top on prototypes); race numbers, door name boards and the
+  `RAIL_SPOTS`, `Editor.placeRailNames`) puts one name per driver along a GT's roof rail (`target` in `findSpot`)
+  and a one-per-line stack on a prototype door (`STACK_SPOTS`). Numbers never go on GT or prototype doors by default
+  (Hank: side numbers are for stock cars only); race numbers, door name boards and the
   windshield team name are placed on the 3D car too (`NAME_SPOTS`, `Editor.placeTeamText`). Flags are drawn by plain
   type from flag markers (`editor/flags.ts`, flag-icons SVGs). Exports each driver or car for LMU, iRacing, ACC
   (`<name>/decals.png`) or PNG, with a .zip per car and a per-car accent color through a Livery Colors session.

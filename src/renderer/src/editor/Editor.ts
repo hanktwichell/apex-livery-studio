@@ -25,7 +25,7 @@ import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { NAME_SPOTS, NUMBER_SPOTS, RAIL_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NameSpotId, type NumberSpotDef, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
+import { NAME_SPOTS, NUMBER_SPOTS, RAIL_SPOTS, STACK_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NameSpotId, type NumberSpotDef, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
 import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
@@ -2462,6 +2462,88 @@ export class Editor {
     return best || fallback
   }
 
+  /**
+   * A GT's drivers along its roof rail: one layer per driver ({flag 1} {driver 1}, then 2, 3...),
+   * each found on the rail at its own place from front to back, so the row follows the rail's
+   * curve. Driver 1 is at the front. All are the size of the longest name.
+   */
+  private placeRailNames(o: TeamTextOptions, surf: Surface, parts: CarParts, mm: THREE.Matrix4, covered: (p: THREE.Vector3, n: THREE.Vector3) => boolean, size: number): PixelLayer[] {
+    const doc = this.doc!
+    const r = doc.roster
+    const flagCols = (n: number): string => (o.flags ? `{flag ${n}} {driver ${n}}` : `{driver ${n}}`)
+    // As many places as the biggest lineup (or one when each driver has a car).
+    const team = doc.team
+    const slots = Math.max(1, team ? Math.max(1, ...(team.mode === 'lineups' ? team.lineups.map((l) => l.drivers.length) : [1])) : r ? r.columns.filter((c) => /^driver_\d+$/.test(fieldKeyOf(c))).length : 3)
+    const texts = Array.from({ length: slots }, (_, i) => flagCols(i + 1))
+    const fallback = o.flags ? `${flagMarker('fr')} C. DRIVER` : 'C. DRIVER'
+    let sampleText = ''
+    for (const t of texts) {
+      const v = this.sampleTeamText(t, fallback)
+      if (v.length > sampleText.length) sampleText = v
+    }
+    const base: TextData = { text: '', font: o.font, size, bold: false, italic: false, color: o.color, align: 'center', letterSpacing: Math.round(size * 0.04) }
+    if (o.board) base.panel = { shape: 'rect', color: o.board, pad: 0.35 }
+    const sample = renderText({ ...base, text: sampleText })
+    const ink = alphaBounds(sample) ?? { x: 0, y: 0, w: sample.width, h: sample.height }
+    const aspect = sample.width / sample.height
+    const defs = (['rail:left', 'rail:right'] as const).map((id) => RAIL_SPOTS.find((d) => d.id === id)!)
+    // The rail's middle on each side, and the size every name gets.
+    const centers = defs.map((d) => findSpot(surf, parts, mm, d, 'left', aspect * slots, false, undefined, covered))
+    if (!centers[0] && !centers[1]) return []
+    const fwd = new THREE.Vector3(...parts.axes.fwd).applyMatrix3(new THREE.Matrix3().setFromMatrix4(mm).invert()).normalize()
+    const c0 = (centers[0] ?? centers[1])!
+    const k = Math.min((c0.room.w * 0.55) / (ink.w * slots), (this.carLength(surf) * 0.0095) / ink.h, (c0.room.h * 0.9) / ink.h)
+    const pitch = sample.width * k * 1.2
+    const layers: PixelLayer[] = []
+    // Each driver's name on the left and right is one linked pair.
+    const links = texts.map(() => newLinkId())
+    defs.forEach((def, side) => {
+      const c = centers[side] ?? centers[1 - side]!
+      // Lay the row out from the rail's middle; if an end runs off the rail, slide the row back on.
+      let mid = c.hit.point.dot(fwd)
+      let found: (SpotAnchor | null)[] = []
+      for (let tries = 0; tries < 3; tries++) {
+        found = []
+        let worst = 0
+        for (let i = 0; i < slots; i++) {
+          const along = mid + ((slots - 1) / 2 - i) * pitch
+          const a = slots === 1 ? c : findSpot(surf, parts, mm, { ...def, target: { along, slack: pitch * 0.25 } }, 'left', aspect, false, undefined, covered)
+          found.push(a)
+          const dev = a ? a.hit.point.dot(fwd) - along : 0
+          if (Math.abs(dev) > Math.abs(worst)) worst = dev
+        }
+        if (Math.abs(worst) <= pitch * 0.15) break
+        mid += worst
+      }
+      for (let i = 0; i < slots; i++) {
+        const a = found[i]
+        if (!a) continue
+        const t: TextData = { ...base, text: texts[i], link: links[i] }
+        const img = renderText(t)
+        const width = img.width * k
+        const height = img.height * k
+        const normal = a.hit.normal.clone().normalize()
+        const up = tangentUp(a.up, normal)
+        const right = new THREE.Vector3().crossVectors(up, normal).normalize()
+        const fr: Frame = { origin: a.hit.point.clone(), normal, up, right, width, height, depth: 0.5 * Math.max(width, height), maxAngle: 80, flip: false }
+        const xf = descriptorXf(surf, a.hit, fr, img.width, img.height)
+        const src: LayerSource = { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(fr, surf.key, xf) } : {}) }
+        const layer = makePixelLayer(`Driver ${i + 1} ${spotLabel(def, parts.style)}`, createCanvas(1, 1))
+        layer.textData = { ...t }
+        renderInto(layer, src, doc)
+        if (doc.game === 'lmu') layer.finish = [255, 255, 255]
+        layers.push(layer)
+      }
+    })
+    if (!layers.length) return []
+    const at = this.activeLayer
+    const open = at?.kind === 'group' ? at.open : null
+    if (at?.kind === 'group') at.open = false
+    this.addLayerGroup(RAIL_GROUPS[0], layers)
+    if (at?.kind === 'group' && open !== null) at.open = open
+    return layers
+  }
+
   /** The spots Team Set can put names on, on the loaded car. */
   teamTextSpots(): { names: boolean; banner: boolean } | null {
     const parts = this.carParts()
@@ -2500,18 +2582,25 @@ export class Editor {
     const size = Math.max(32, Math.round(Math.min(doc.width, doc.height) * 0.03))
     const made: PixelLayer[] = []
     const missed: string[] = []
-    const jobs: { ids: NameSpotId[]; text: string; sample: string; label: string; fill: number }[] = []
+    const jobs: { ids: NameSpotId[]; text: string; sample: string; label: string; fill: number; stack?: boolean }[] = []
     const sampleNames = o.flags ? `${flagMarker('fr')} A. DRIVER\n${flagMarker('fr')} B. DRIVER\n${flagMarker('fr')} C. DRIVER` : 'A. DRIVER\nB. DRIVER\nC. DRIVER'
     if (o.names) jobs.push({ ids: ['name:left', 'name:right'], text: f.names, sample: this.sampleTeamText(f.names, sampleNames), label: 'Driver Names', fill: 0.5 })
     if (o.banner) jobs.push({ ids: ['banner'], text: f.team, sample: this.sampleTeamText(f.team, 'TEAM NAME RACING'), label: 'Team Name', fill: 0.8 })
     if (o.rail) {
       const sampleRail = o.flags ? `${flagMarker('fr')} A. DRIVER   ${flagMarker('fr')} B. DRIVER   ${flagMarker('fr')} C. DRIVER` : 'A. DRIVER   B. DRIVER   C. DRIVER'
-      jobs.push({ ids: ['rail:left', 'rail:right'], text: f.rail, sample: this.sampleTeamText(f.rail, sampleRail), label: parts.style === 'prototype' ? RAIL_GROUPS[1] : RAIL_GROUPS[0], fill: 0.9 })
+      // A GT has its drivers in a row along the roof rail; a prototype stacks them, one per line, above the door window.
+      if (parts.style === 'prototype') jobs.push({ ids: ['stack:left', 'stack:right'], text: f.names, sample: this.sampleTeamText(f.names, sampleNames), label: RAIL_GROUPS[1], fill: 0.9, stack: true })
+      else {
+        const rail = this.placeRailNames(o, surf, parts, mm, covered, size)
+        if (rail.length) made.push(...rail)
+        else missed.push('roof rail')
+        void sampleRail
+      }
     }
-    const spotDef = (id: string): NumberSpotDef => [...NAME_SPOTS, ...RAIL_SPOTS].find((d) => d.id === id)!
+    const spotDef = (id: string): NumberSpotDef => [...NAME_SPOTS, ...RAIL_SPOTS, ...STACK_SPOTS].find((d) => d.id === id)!
     for (const job of jobs) {
       const link = newLinkId()
-      const t: TextData = { text: job.text, font: o.font, size, bold: false, italic: false, color: o.color, align: 'center', letterSpacing: Math.round(size * 0.04), link }
+      const t: TextData = { text: job.text, font: o.font, size, bold: false, italic: false, color: o.color, align: job.stack ? 'left' : 'center', letterSpacing: Math.round(size * 0.04), link }
       if (o.board && job.ids[0] !== 'banner') t.panel = { shape: 'rect', color: o.board, pad: 0.35 }
       const img = renderText(t)
       // Sized on the longest names in the table, so every car's names fit the spot.
@@ -2539,7 +2628,14 @@ export class Editor {
         // A roof rail is a thin strip: names there are as tall as racing cars have them (about 5 cm
         // on a 4.6 m car), as long as the rail allows. Elsewhere they stay a band, not a block: at
         // most a third of the part's height.
-        if (job.ids[0].startsWith('rail')) k = Math.min(k, (a.room.w * 0.5) / ink.w, (this.carLength(surf) * 0.0115) / ink.h)
+        if (job.stack) {
+          // Lines as tall as rail names, kept to the body above the window.
+          const lines = job.sample.split('\n').length
+          k = Math.min(k, (a.room.w * 0.3) / ink.w, (this.carLength(surf) * 0.0115 * lines * 1.15) / ink.h, (a.flat * 1.3) / sample.height)
+        } else if (job.ids[0].startsWith('rail')) {
+          const lines = job.sample.split('\n').length
+          k = Math.min(k, (a.room.w * 0.5) / ink.w, (this.carLength(surf) * 0.0115 * Math.max(1, lines)) / ink.h)
+        }
         else k = Math.min(k, sz.width / sample.width, (a.room.h * 0.34) / ink.h)
       }
       const layers: PixelLayer[] = []

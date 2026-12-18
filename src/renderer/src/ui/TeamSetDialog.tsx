@@ -225,7 +225,7 @@ export function TeamSetDialog() {
       skew: 0,
       panel: 'none',
       panelColor: '#ffffff',
-      spots: ['side:left', 'side:right', 'nose', 'roof'],
+      spots: ['nose', 'roof', 'fin:left', 'fin:right'],
       noseFrom: 'front',
       roofFrom: 'left',
       scale: 1,
