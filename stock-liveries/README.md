@@ -1,0 +1,17 @@
+# Stock LMU liveries for Apex Livery Studio
+
+This archive contains 653 named PSDs from 37 vehicle folders. The source has 689 vehicle definitions. The 65 Custom Team sheets and 588 team or event sheets include three identical pairs under different filenames. Keep all names for lookup. The PSDs represent 650 distinct paint and region combinations.
+
+## Handoff to Opus
+
+1. Add **Stock liveries** as a separate gallery. Keep official blank templates in their existing tab. Read [catalog.json](catalog.json) and show the JPEG at each record's `preview` path. Both `preview` and `psd` are relative to this directory. Search `displayName`, `vehicleFolder` and every vehicle description. Key cards by `id`, since different cars can share DDS names.
+2. Keep the PSDs out of the installer. Resolve the archive ref to one commit, then use that commit for the catalog, thumbnails and files. For the public repository, the URL pattern is `https://raw.githubusercontent.com/hanktwichell/apex-livery-studio/<commit>/stock-liveries/<path>`. Encode individual path segments. Validate paths against traversal and limit downloads to the expected repository. Fetch only the selected file. Use a temporary file, check `bytes` and `sha256`, then rename into the app cache. Cache by digest and allow offline reopening. The PSDs are already Photoshop files. Do not gunzip them.
+3. In the main process expose cached paths via IPC. Use the editor's `openTemplate` flow with the cached path and LMU document settings to create an unsaved copy. Keep the original read-only. A stock file has no blank template filename, so pass its catalog entry to the model selection code instead of inferring the car from its name.
+4. Join `vehicleFolder` to `models/catalog.json`. The `models` array lists candidates in that folder. For the chosen vehicle, `genStringMatches` filters those candidates by exact GenString. Respect saved user assignments. Offer a choice when ambiguous. A matching GenString is a configuration hint, not proof of UV alignment. Check the selected model and season against the corresponding blank template. Use `loadFleetCar` with a resolved fleet path. For the four Camaro entries, clear any prior model and use 2D only. There is no Camaro GLB in this fleet.
+5. Keep **Body** visible. The hidden **Region** group contains **Material map**. Preserve its role for region export. Keep optional grayscale alpha layers hidden. Material names in `selectedMaterial` come from the corresponding game JSON where available. Map only supported finishes. Avoid silently replacing user settings.
+
+## Provenance and checks
+
+Each entry records its vehicle archive, original vehicle definitions, body and region DDS names, native dimensions and source SHA-256 values. Each 4096 × 4096 RGB Body is decoded from the DDS named by DefaultLivery. The source contains flattened artwork. Sponsors, numbers and stripes cannot be edited separately. The 588 smaller region maps were expanded from 2048 × 2048 using nearest-neighbour sampling. The 65 full-size maps retain their original dimensions. No UVs were generated or changed. The gallery images use source mipmaps.
+
+Use `gitBlob` for Git tree checks and `sha256` for downloaded PSDs. Use `sameArtworkAs` to link identical source pairs without losing filenames. Verify a sample in the editor by opening a Custom Team sheet, a team sheet with alpha layers and a Camaro. Check Save As, Region export and offline cache reuse. Keep the 62 blank templates and 58 models independent of this archive.
