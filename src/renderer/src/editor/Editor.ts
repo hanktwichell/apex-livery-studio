@@ -31,6 +31,8 @@ import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
 import { applyRosterRow } from './rosterApply'
+import { flagMarker, isFlagField } from './roster'
+import { loadFlags } from './flags'
 import { fieldKey as fieldKeyOf, fillText, fillTokens, rowAccent, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
@@ -181,6 +183,8 @@ export interface TeamTextOptions {
   color: string
   /** The board's color behind the names, or '' for none. */
   board: string
+  /** Each driver's flag (the table's flag column) before their name. */
+  flags?: boolean
   /** Wrapped to the car's shape, or laid flat on the texture. */
   wrap: boolean
 }
@@ -2032,14 +2036,28 @@ export class Editor {
   // ---------------------------------------------------------------- team set
 
   /** The text a Team Set name board or banner gets: the table's driver or team columns as fields. */
-  teamTextFields(r: Roster | undefined): { names: string; team: string } {
+  teamTextFields(r: Roster | undefined, flags = false): { names: string; team: string } {
     const cols = r?.columns ?? []
     const drivers = cols.filter((c) => /^driver/.test(fieldKeyOf(c)))
     const team = cols.find((c) => /^team(_name)?$/.test(fieldKeyOf(c)))
+    // Each driver's flag column: flag 1 for driver 1, flag for driver.
+    const flagOf = (d: string): string => {
+      const n = fieldKeyOf(d).match(/_(\d+)$/)?.[1]
+      const want = n ? `flag_${n}` : 'flag'
+      return cols.find((c) => fieldKeyOf(c) === want) ?? (n ? `flag ${n}` : 'flag')
+    }
+    const list = drivers.length ? drivers : ['driver 1', 'driver 2', 'driver 3']
     return {
-      names: (drivers.length ? drivers : ['driver 1', 'driver 2', 'driver 3']).map((c) => `{${c}}`).join('\n'),
+      names: list.map((c) => (flags ? `{${flagOf(c)}} {${c}}` : `{${c}}`)).join('\n'),
       team: `{${team ?? 'team'}}`
     }
+  }
+
+  /** Loads the flags a table names, so the type can draw them. */
+  async loadTeamFlags(r: Roster | null | undefined): Promise<void> {
+    if (!r) return
+    const idx = r.columns.map((c, i) => (isFlagField(fieldKeyOf(c)) ? i : -1)).filter((i) => i >= 0)
+    if (idx.length) await loadFlags(r.rows.flatMap((row) => idx.map((i) => row[i] ?? '')))
   }
 
   /** The longest text the table makes from `text` (most lines, then most letters), for sizing. */
@@ -2081,7 +2099,7 @@ export class Editor {
       return []
     }
     this.commitTransform()
-    const f = this.teamTextFields(doc.roster)
+    const f = this.teamTextFields(doc.roster, !!o.flags)
     const mm = v.modelMatrix()
     const lift = Math.max(0.05, this.carLength(surf) * 0.03)
     const covered = (p: THREE.Vector3, n: THREE.Vector3): boolean => v.coveredAt(p, n, lift)
@@ -2089,7 +2107,8 @@ export class Editor {
     const made: PixelLayer[] = []
     const missed: string[] = []
     const jobs: { ids: ('name:left' | 'name:right' | 'banner')[]; text: string; sample: string; label: string; fill: number }[] = []
-    if (o.names) jobs.push({ ids: ['name:left', 'name:right'], text: f.names, sample: this.sampleTeamText(f.names, 'A. DRIVER\nB. DRIVER\nC. DRIVER'), label: 'Driver Names', fill: 0.5 })
+    const sampleNames = o.flags ? `${flagMarker('fr')} A. DRIVER\n${flagMarker('fr')} B. DRIVER\n${flagMarker('fr')} C. DRIVER` : 'A. DRIVER\nB. DRIVER\nC. DRIVER'
+    if (o.names) jobs.push({ ids: ['name:left', 'name:right'], text: f.names, sample: this.sampleTeamText(f.names, sampleNames), label: 'Driver Names', fill: 0.5 })
     if (o.banner) jobs.push({ ids: ['banner'], text: f.team, sample: this.sampleTeamText(f.team, 'TEAM NAME RACING'), label: 'Team Name', fill: 0.8 })
     for (const job of jobs) {
       const link = newLinkId()
@@ -2206,6 +2225,7 @@ export class Editor {
     if (!doc) return
     const seq = ++this.teamSeq
     this.previewRosterRow(null, null)
+    await this.loadTeamFlags(r)
     if (this.liveryColors) {
       const dirty = doc.dirty
       await this.previewLiveryColors(this.accentTargets(r, i), ACCENT_TOLERANCE)
@@ -5481,6 +5501,7 @@ export class Editor {
     const packages: string[] = []
     let done = false
     // Each car's accent color, swapped in through a Livery Colors session (the Team Set window's, or one just for this).
+    await this.loadTeamFlags(r)
     const ownColors = !!r.accent && !this.liveryColors && !!this.beginLiveryColors()
     const dirty = doc.dirty
     await this.run(label, async () => {

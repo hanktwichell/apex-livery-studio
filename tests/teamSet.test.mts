@@ -47,3 +47,27 @@ test('an ACC share package says where decals.png goes', () => {
   assert.match(t, /customSkinName/)
   assert.doesNotMatch(t, /UserData\\Liveries/)
 })
+
+import { flagCode, flagSegments, stripFlags } from '../src/renderer/src/editor/roster.ts'
+
+const CODES = ['fr', 'gb', 'gb-eng', 'de', 'nl', 'dk', 'us', 'jp', 'ch', 'mc']
+
+test('a flag is found from a code, a three letter code or a country name', () => {
+  assert.equal(flagCode('FR', CODES), 'fr')
+  assert.equal(flagCode('fra', CODES), 'fr')
+  assert.equal(flagCode('GER', CODES), 'de')
+  assert.equal(flagCode('NED', CODES), 'nl')
+  assert.equal(flagCode('Denmark', CODES), 'dk')
+  assert.equal(flagCode('England', CODES), 'gb-eng')
+  assert.equal(flagCode('UK', CODES), 'gb')
+  assert.equal(flagCode('Atlantis', CODES), '')
+  assert.equal(flagCode('', CODES), '')
+})
+
+test('flag fields fill as markers the type draws, and lines with nothing are left out', () => {
+  const board = '{flag 1} {driver 1}\n{flag 2} {driver 2}\n{flag 3} {driver 3}'
+  const text = fillText(board, { flag_1: 'AUS', driver_1: 'M. CAMPBELL', flag_2: 'DEN', driver_2: 'M. CHRISTENSEN', flag_3: '', driver_3: '' })
+  assert.equal(stripFlags(text), 'M. CAMPBELL\nM. CHRISTENSEN')
+  const segs = flagSegments(text.split('\n')[0])
+  assert.deepEqual(segs.map((s) => s.flag ?? s.text), ['AUS', ' M. CAMPBELL'])
+})

@@ -31,6 +31,8 @@ export interface NumberSpotDef {
   at?: number
   /** Degrees a face may turn from the spot's before it counts as a crease (62 when unset). */
   crease?: number
+  /** Use the first part on the list that has a spot, even when a later one has more room. */
+  firstFound?: boolean
 }
 
 export const NUMBER_SPOTS: NumberSpotDef[] = [
@@ -47,8 +49,8 @@ export const NUMBER_SPOTS: NumberSpotDef[] = [
  * team name goes on the windshield banner, read from the front.
  */
 export const NAME_SPOTS: NumberSpotDef[] = [
-  { id: 'name:left', label: 'Left Name Board', face: 'left', parts: () => ['door:left', 'window-trim:left', 'side:left', 'rear-quarter:left'], at: 0.8 },
-  { id: 'name:right', label: 'Right Name Board', face: 'right', parts: () => ['door:right', 'window-trim:right', 'side:right', 'rear-quarter:right'], at: 0.8 },
+  { id: 'name:left', label: 'Left Name Board', face: 'left', parts: () => ['door:left', 'window-trim:left', 'side:left', 'rear-quarter:left'], at: 0.8, firstFound: true },
+  { id: 'name:right', label: 'Right Name Board', face: 'right', parts: () => ['door:right', 'window-trim:right', 'side:right', 'rear-quarter:right'], at: 0.8, firstFound: true },
   // A banner strip curves round the top of the windshield: names follow it, as a sticker would.
   { id: 'banner', label: 'Windshield Banner', face: 'front', parts: () => ['banner'], crease: 80 }
 ]
@@ -110,6 +112,7 @@ export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matr
   // as big again (a strongly curved door, with a flat sidepod below it).
   const found: { a: SpotAnchor; size: number }[] = []
   for (const part of only ? [only] : spot.parts(parts.style)) {
+    if (spot.firstFound && found.length) break
     const tris: number[] = []
     const areas: number[] = []
     for (const sf of parts.surfaces) {

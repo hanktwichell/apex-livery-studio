@@ -36,7 +36,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has Team Set (File menu, `ui/TeamSetDialog.tsx`, `editor/roster.ts`): one design made into every car of a team from a
   table (number, drivers, team, accent color, file name or iRacing ID). Race numbers, driver name boards and the
   windshield team name are placed on the 3D car as linked field layers (`NAME_SPOTS` in `editor/raceNumbers.ts`,
-  `Editor.placeTeamText`); a row's accent swaps one design color through a Livery Colors session. Exports each car for
+  `Editor.placeTeamText`), with each driver's flag drawn by plain type from a flag field (`editor/flags.ts`, flag-icons SVGs); a row's accent swaps one design color through a Livery Colors session. Exports each car for
   LMU, iRacing, ACC (`<name>/decals.png`) or PNG, with a share package per car if asked.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has Livery Colors (Image menu, Ctrl+Alt+K, `editor/liveryColors.ts`): lists the colors of every shown, unlocked

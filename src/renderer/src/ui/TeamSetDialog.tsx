@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { editor, type TeamTextOptions } from '../editor/Editor'
 import { ACCENT_KEYS, FILE_KEYS, ID_KEYS, cellColor, columnOf, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowAccent, rowValues, type Roster } from '../editor/roster'
 import { NUMBER_KEYS, numberToken } from '../editor/numbers'
+import { flagCode, isFlagField } from '../editor/roster'
+import { FLAG_CODES } from '../editor/flags'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { IracingPaintKind } from '../../../shared/ipc'
 import { joinPath } from '../io/files'
@@ -23,7 +25,7 @@ const TARGETS: { id: Target; label: string; hint: string }[] = [
   { id: 'png', label: 'PNG files', hint: 'One PNG per car.' }
 ]
 
-const NAME_DEFAULTS: TeamTextOptions = { names: true, banner: true, font: 'Saira Condensed Black', color: '#ffffff', board: '#111111', wrap: true }
+const NAME_DEFAULTS: TeamTextOptions = { names: true, banner: true, font: 'Saira Condensed Black', color: '#ffffff', board: '#111111', wrap: true, flags: true }
 let lastNames: TeamTextOptions | null = null
 
 /** Adds the columns not in the table yet, each row getting '' (or `fill(row)`) under them. */
@@ -80,7 +82,7 @@ export function TeamSetDialog() {
   const [share, setShare] = useState(false)
   const [shareFolder, setShareFolder] = useState('')
   const [designer, setDesigner] = useState(a?.sharePackage?.designer || a?.approvalSheet?.designer || '')
-  const [names, setNames] = useState<TeamTextOptions>(() => lastNames ?? NAME_DEFAULTS)
+  const [names, setNames] = useState<TeamTextOptions>(() => ({ ...NAME_DEFAULTS, ...lastNames }))
   const spots = useMemo(() => (has3D ? editor.teamTextSpots() : null), [has3D])
   useEffect(() => {
     editor.beginTeamSet()
@@ -166,7 +168,7 @@ export function TeamSetDialog() {
     lastNames = names
     setRow(null)
     await editor.previewTeamRow(null, null)
-    const f = editor.teamTextFields(roster.columns.length ? roster : undefined)
+    const f = editor.teamTextFields(roster.columns.length ? roster : undefined, !!names.flags)
     // The table gets the columns the names use.
     const want = [...(names.names ? [...f.names.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]) : []), ...(names.banner ? [f.team.slice(1, -1)] : [])]
     const t = withColumns(text, want)
@@ -268,6 +270,10 @@ export function TeamSetDialog() {
           <span className="muted">Names in</span>
           <FontSelect value={names.font} onChange={(font) => setNames({ ...names, font })} />
           <input type="color" title="Name color" value={names.color} onChange={(e) => setNames({ ...names, color: e.target.value })} />
+          <label title="Each driver's flag before their name, from the flag columns (FR, FRA or France)">
+            <input type="checkbox" checked={!!names.flags} onChange={(e) => setNames({ ...names, flags: e.target.checked })} />
+            Flags
+          </label>
           <label title="A board behind the names">
             <input type="checkbox" checked={!!names.board} onChange={(e) => setNames({ ...names, board: e.target.checked ? '#111111' : '' })} />
             Board
@@ -359,6 +365,10 @@ export function TeamSetDialog() {
                           }}
                         />{' '}
                         <span className={c && !cellColor(c) ? 'warn-text' : 'muted'}>{c || (accent ? 'design color' : '')}</span>
+                      </td>
+                    ) : isFlagField(keys[j]) ? (
+                      <td key={j} className={c && !flagCode(c, FLAG_CODES) ? 'warn-text' : ''} title={c && !flagCode(c, FLAG_CODES) ? 'No flag for this. Use a country code (FR, FRA) or name.' : undefined}>
+                        {c}
                       </td>
                     ) : (
                       <td key={j}>{c}</td>
