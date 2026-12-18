@@ -4,22 +4,26 @@ import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
+import { LivePaintWriter, findPaintFolder, paintFolderCandidates, tradingPaintsRunning, type LiveFile } from './iracingLive'
 import { promises as fsp, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
+import { listAccLibrary, importAccTemplate, importAccModel, removeAccItem, accRoot } from './acc'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
 import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
 import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
+import { checkForUpdates, initUpdater, stopUpdater } from './updater'
 import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
+const livePaintWriter = new LivePaintWriter()
 let mainWindow: BrowserWindow | null = null
 /** The 3D view's own window, while it is out of the main window. */
 let view3DWindow: BrowserWindow | null = null
@@ -66,6 +70,8 @@ function buildMenu(): void {
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
+        item('Live Preview in iRacing (on/off)', 'iracing-live'),
+        item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
@@ -265,6 +271,13 @@ function buildMenu(): void {
       label: 'Help',
       submenu: [
         item('About Apex Livery Studio', 'about'),
+        { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
+        {
+          label: 'Check for Updates Automatically',
+          type: 'checkbox',
+          checked: getSettings().checkForUpdates !== false,
+          click: (mi) => saveSettings({ ...getSettings(), checkForUpdates: mi.checked })
+        },
         {
           label: 'Project Page',
           click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
@@ -731,13 +744,21 @@ function registerIpc(): void {
   ipcMain.handle('templates:add', (_e, path: string) => addToLibrary(path))
   ipcMain.handle('templates:remove', (_e, path: string) => removeFromLibrary(path))
   ipcMain.handle('templates:library', () => libraryFolder())
+  ipcMain.handle('acc:list', () => listAccLibrary())
+  ipcMain.handle('acc:importTemplate', (_e, modelType: number, path: string) => importAccTemplate(modelType, path))
+  ipcMain.handle('acc:importModel', (_e, modelType: number, path: string) => importAccModel(modelType, path))
+  ipcMain.handle('acc:remove', (_e, modelType: number, what: 'template' | 'model') => removeAccItem(modelType, what))
+  ipcMain.handle('acc:folder', () => accRoot())
 
   ipcMain.handle('iracing:paintFolder', () => {
     const s = getSettings()
     if (s.iracingPaintFolder && existsSync(s.iracingPaintFolder)) return s.iracingPaintFolder
-    const guess = join(app.getPath('documents'), 'iRacing', 'paint')
-    return existsSync(guess) ? guess : null
+    return findPaintFolder(paintFolderCandidates(app.getPath('documents'), app.getPath('home'), process.env))
   })
+  ipcMain.handle('iracing:writeLive', (_e, folder: string, files: LiveFile[]) => livePaintWriter.write(folder, files))
+  ipcMain.handle('iracing:tradingPaints', () => tradingPaintsRunning())
+  ipcMain.handle('iracing:liveChanged', (_e, folder: string, names: string[]) => livePaintWriter.changedSince(folder, names))
+  ipcMain.handle('iracing:restoreLive', (_e, folder: string, names: string[]) => livePaintWriter.restore(folder, names))
   ipcMain.handle('app:documents', () => app.getPath('documents'))
   ipcMain.handle('fonts:list', () => listImportedFonts())
   ipcMain.handle('fonts:import', () => importFonts(mainWindow))
@@ -913,6 +934,7 @@ if (!gotLock) {
     createWindow()
     syncLink()
     startLiveLink()
+    initUpdater({ window: () => mainWindow, checkOnStart: () => getSettings().checkForUpdates !== false })
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
@@ -921,6 +943,9 @@ if (!gotLock) {
   app.on('window-all-closed', () => {
     watcher.stop()
     liveLink?.stop()
-    if (!isMac) app.quit()
+    if (!isMac) {
+      stopUpdater()
+      app.quit()
+    }
   })
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
 import { Lighting } from './lighting'
 import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
@@ -45,6 +46,24 @@ export function partKey(mesh: THREE.Mesh, index: number): string {
   return `${index}:${mesh.name || 'mesh'}:${mat?.name || ''}`
 }
 
+/**
+ * Gives a car part a bounding volume tree, so a pick under the pointer tests a few dozen
+ * triangles instead of all of them (a car has about 400,000; each plain pick took 7 to 10 ms
+ * and a fast brush stroke makes dozens per pointer move). The tree is "indirect": the
+ * geometry's own triangle order is left alone for the code that walks it. Kept on the
+ * geometry, so a model moving to the popped out view keeps its tree.
+ */
+function accelerate(mesh: THREE.Mesh): void {
+  const g = mesh.geometry as THREE.BufferGeometry & { boundsTree?: MeshBVH }
+  if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || Object.keys(g.morphAttributes).length || !g.getAttribute('position')) return
+  try {
+    g.boundsTree ??= new MeshBVH(g, { indirect: true })
+    mesh.raycast = acceleratedRaycast
+  } catch {
+    /* plain raycast */
+  }
+}
+
 export class Viewer {
   readonly renderer: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
@@ -63,7 +82,8 @@ export class Viewer {
   private parts: { mesh: THREE.Mesh; key: string; original: THREE.Material | THREE.Material[]; role: PartRole }[] = []
   private needsRender = true
   private disposed = false
-  private raycaster = new THREE.Raycaster()
+  /** Only the nearest hit is used (parts with role 'hidden' are not tested). */
+  private raycaster = Object.assign(new THREE.Raycaster(), { firstHitOnly: true })
   private resizeObserver: ResizeObserver
   private flipY = true
   private radius = 3
@@ -322,6 +342,7 @@ export class Viewer {
       if (!opts.roles?.[key] && !anyLivery && mesh.geometry.getAttribute('uv')) role = 'livery'
       mesh.castShadow = true
       mesh.receiveShadow = true
+      accelerate(mesh)
       this.parts.push({ mesh, key, original: mesh.material, role })
       this.applyRole(this.parts[this.parts.length - 1])
     }

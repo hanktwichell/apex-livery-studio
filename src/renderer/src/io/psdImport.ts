@@ -264,7 +264,8 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     )
   }
   await Promise.all(jobs)
-  doc.game = guessGame(doc)
+  // A file saved here as an ACC livery says so; others are guessed from their layers and size.
+  doc.game = app.templateInfo?.game === 'acc' ? 'acc' : guessGame(doc)
   doc.dirty = false
   return doc
 }

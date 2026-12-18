@@ -5,7 +5,7 @@ import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
-import type { IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
 import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
 import { cleanShareName } from '../editor/sharePackage'
@@ -282,6 +282,8 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
   useEffect(reload, [])
   const [stockCount, setStockCount] = useState<number | null>(null)
   useEffect(() => void window.api.stockLiveries().then((l) => setStockCount(l.length)), [])
+  const [accCount, setAccCount] = useState<number | null>(null)
+  useEffect(() => void window.api.accLibrary().then((l) => setAccCount(l.filter((c) => c.template).length)), [tab])
   const a = editor.app
   // The templates on disk, and the ones in the template list that are not.
   const list = useMemo(() => {
@@ -348,18 +350,20 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
     ['lmu', 'Le Mans Ultimate'],
     ['iracing', 'iRacing'],
     ['library', 'My library'],
-    ['stock', 'Stock liveries']
+    ['stock', 'Stock liveries'],
+    ['acc', 'ACC']
   ]
   const tabBar = (
     <div className="seg">
       {tabs.map(([t, label]) => (
         <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-          {label} <span className="muted small">{t === 'stock' ? (stockCount ?? '') : (counts[t] ?? 0)}</span>
+          {label} <span className="muted small">{t === 'stock' ? (stockCount ?? '') : t === 'acc' ? (accCount ?? '') : (counts[t] ?? 0)}</span>
         </button>
       ))}
     </div>
   )
   if (tab === 'stock') return <StockGallery limitHeight={limitHeight} tabBar={tabBar} />
+  if (tab === 'acc') return <AccGallery limitHeight={limitHeight} tabBar={tabBar} />
   return (
     <div className="gallery">
       <div className="gallery-head">
@@ -427,6 +431,107 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Assetto Corsa Competizione: every ACC car, with the template and 3D model the user imported for
+ * it. The app ships neither; Kunos has not published ACC's templates or models for reuse.
+ */
+function AccGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: ReactNode }) {
+  const [list, setList] = useState<AccLibraryCar[] | null>(null)
+  const [cls, setCls] = useState('all')
+  const [only, setOnly] = useState(false)
+  const [q, setQ] = useState('')
+  const reload = (): void => void window.api.accLibrary().then(setList)
+  useEffect(reload, [])
+  const classes = useMemo(() => [...new Set((list ?? []).map((c) => c.cls))], [list])
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    return (list ?? []).filter((c) => {
+      if (cls !== 'all' && c.cls !== cls) return false
+      if (only && !c.template && !c.model) return false
+      const hay = `${c.name} ${c.year} ${c.cls} ${c.modelType}`.toLowerCase()
+      return words.every((w) => hay.includes(w))
+    }).sort((x, y) => Number(!x.template && !x.model) - Number(!y.template && !y.model))
+  }, [list, cls, only, q])
+  const imported = (list ?? []).filter((c) => c.template).length
+  return (
+    <div className="gallery">
+      <div className="gallery-head">
+        {tabBar}
+        {classes.length > 1 && (
+          <select value={cls} onChange={(e) => setCls(e.target.value)} title="Car class">
+            <option value="all">All classes</option>
+            {classes.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
+        <label className="small" title="Only cars with a template or model imported">
+          <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Imported
+        </label>
+        <input type="search" className="grow" placeholder="Search ACC cars" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button title="Show the ACC library folder" onClick={async () => void window.api.openPath(await window.api.accFolder())}>
+          {Icons.folder}
+        </button>
+      </div>
+      {list !== null && !imported && (
+        <p className="muted small" style={{ margin: '0 0 8px' }}>
+          ACC templates and 3D models don't come with the app. Import the ones you have for each car: a .psd template, and a .glb, .gltf, .obj or .fbx model
+          whose UVs match it. The app keeps a copy of each in its ACC folder.
+        </p>
+      )}
+      <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
+        {list === null && <div className="muted small">Loading ACC cars...</div>}
+        {shown.map((c) => (
+          <AccCard key={c.modelType} car={c} onChanged={reload} />
+        ))}
+        {list !== null && !shown.length && <div className="gallery-empty muted">{q ? `Nothing matches "${q}".` : 'No cars to show.'}</div>}
+      </div>
+      {list !== null && (
+        <div className="muted small" style={{ marginTop: 6 }}>
+          A template opens as a new, untitled file. Export PNG for ACC saves it for Customs\Liveries (decals.png or sponsors.png).
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AccCard({ car, onChanged }: { car: AccLibraryCar; onChanged: () => void }) {
+  const entry: TemplateEntry | null = car.template ? { path: car.template.path, name: car.template.name, source: 'acc', folder: car.folder, size: car.template.size, mtime: car.template.mtime } : null
+  const [missing, setMissing] = useState(false)
+  const open = async (): Promise<void> => {
+    if (entry) return void editor.openTemplate(entry, missing)
+    if (await editor.accImportTemplate(car)) onChanged()
+  }
+  const status = [car.cls, String(car.year), car.template ? 'Template' : 'No template', car.model ? 'Model' : 'No model'].join(' · ')
+  return (
+    <div className="tpl-card acc-card" title={entry ? entry.path : 'Import a template for this car'}>
+      <button className="tpl-open" onClick={() => void open()}>
+        {entry ? (
+          <Thumb entry={entry} onMissing={setMissing} />
+        ) : (
+          <div className="tpl-thumb">
+            <span className="ph">{car.cls}</span>
+          </div>
+        )}
+        <div className="tpl-meta">
+          <b>{car.name}</b>
+          <span className="muted small">{status}</span>
+        </div>
+      </button>
+      <div className="acc-actions">
+        <button className="small" title={car.template ? 'Replace this car\'s template with another .psd' : 'Import this car\'s .psd template'} onClick={async () => (await editor.accImportTemplate(car)) && onChanged()}>
+          Template...
+        </button>
+        <button className="small" title={car.model ? 'Replace this car\'s 3D model' : 'Import a 3D model of this car (.glb, .gltf, .obj or .fbx)'} onClick={async () => (await editor.accImportModel(car)) && onChanged()}>
+          Model...
+        </button>
+      </div>
     </div>
   )
 }
@@ -879,7 +984,7 @@ function ApprovalSheetDialog() {
   const [texture, setTexture] = useState(last?.texture ?? true)
   const [height, setHeight] = useState<1080 | 2160>(last?.height ?? 2160)
   const has3D = !!editor.viewer?.modelObject
-  const game = doc?.game === 'iracing' ? 'iRacing' : doc?.game === 'lmu' ? 'Le Mans Ultimate' : ''
+  const game = doc?.game === 'iracing' ? 'iRacing' : doc?.game === 'lmu' ? 'Le Mans Ultimate' : doc?.game === 'acc' ? 'Assetto Corsa Competizione' : ''
   const car = editor.model ? editor.model.name.replace(/\.[^.]+$/, '') : doc?.name ?? ''
   const subtitle = [car, game].filter(Boolean).join('  |  ')
   const ordered = SHEET_VIEWS.filter((v) => views.includes(v.id)).map((v) => v.id)

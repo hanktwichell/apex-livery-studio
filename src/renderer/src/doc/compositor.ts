@@ -439,7 +439,7 @@ export class Compositor {
    * layers in a group with a finish take the group's. Null when no layer has a finish.
    */
   renderFinishes(): HTMLCanvasElement | null {
-    if (this.doc.game === 'image' || !this.doc.hasFinishes()) return null
+    if (this.doc.game === 'image' || this.doc.game === 'acc' || !this.doc.hasFinishes()) return null
     const out = this.pool.acquire(this.doc.width, this.doc.height)
     const st = { any: false }
     this.finishChildren(this.doc.root.children, out, undefined, [], 1, st)

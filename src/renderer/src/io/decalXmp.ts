@@ -24,7 +24,7 @@ export interface AppXmp {
   texts?: Record<string, SavedText>
   roster?: Roster
   /** The template file the livery was made on, or last updated to. */
-  templateInfo?: { name: string }
+  templateInfo?: { name: string; game?: string }
   /** Layer finishes (region or spec map color) by layer id. */
   finishes?: Record<string, [number, number, number]>
   /** Number, sponsor and keep-clear zones. */
@@ -87,7 +87,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     template: readField<TemplateMarks>(xmp, 'template'),
     texts: readField<Record<string, SavedText>>(xmp, 'texts'),
     roster: readField<Roster>(xmp, 'roster'),
-    templateInfo: readField<{ name: string }>(xmp, 'templateinfo'),
+    templateInfo: readField<{ name: string; game?: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
     zones: readField<Zone[]>(xmp, 'zones'),
     swatches: readField<SwatchGroup[]>(xmp, 'swatches')
