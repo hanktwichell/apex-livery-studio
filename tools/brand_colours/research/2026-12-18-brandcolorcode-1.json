@@ -1,0 +1,10 @@
+[
+ {"brand": "KTM", "source": "https://www.brandcolorcode.com/ktm", "colors": [{"name": "Orange", "hex": "#FF6600"}, {"name": "Black", "hex": "#000000"}]},
+ {"brand": "Ducati", "source": "https://www.brandcolorcode.com/ducati", "colors": [{"name": "Red", "hex": "#CB1517"}, {"name": "White", "hex": "#FFFFFF"}]},
+ {"brand": "Cadillac", "source": "https://www.designpieces.com/palette/cadillac-color-palette-hex-and-rgb/", "colors": [{"name": "Black", "hex": "#000000"}, {"name": "Silver", "hex": "#B0B0B0"}, {"name": "White", "hex": "#FFFFFF"}]},
+ {"brand": "Lexus", "source": "https://www.brandcolorcode.com/lexus", "colors": [{"name": "Lexus Grey", "hex": "#99877D"}, {"name": "Lexus Black", "hex": "#231F20"}, {"name": "Lexus Gold", "hex": "#917351"}]},
+ {"brand": "Peugeot", "source": "https://www.brandcolorcode.com/peugeot", "colors": [{"name": "Black", "hex": "#000000"}, {"name": "White", "hex": "#FFFFFF"}]},
+ {"brand": "Yamaha Motor", "source": "https://www.brandcolorcode.com/yamaha", "colors": [{"name": "Yamaha Red", "hex": "#FF0000"}, {"name": "Grey", "hex": "#B5B7B6"}]},
+ {"brand": "Subaru", "source": "https://www.brandcolorcode.com/subaru", "colors": [{"name": "Blue", "hex": "#14478A"}, {"name": "Dark Blue", "hex": "#051840"}, {"name": "Silver", "hex": "#F8F5F7"}, {"name": "Grey", "hex": "#B3B5B5"}, {"name": "Dark Grey", "hex": "#393937"}]},
+ {"brand": "Mazda", "source": "https://www.brandcolorcode.com/mazda", "colors": [{"name": "Blue", "hex": "#0081C7"}, {"name": "Silver", "hex": "#E5E5E6"}, {"name": "Grey", "hex": "#808080"}, {"name": "Black", "hex": "#000000"}]}
+]
