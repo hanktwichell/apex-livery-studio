@@ -133,7 +133,7 @@ def main() -> int:
 
     def add(company: str, variant: str, data: bytes, source: str, license_: str) -> None:
         c = companies.get(company)
-        folder = c['folder'] if c else company
+        folder = safe(c['folder'] if c else company)  # Windows refuses a folder name ending in a dot
         if company in excl['companies'] or any(x in source for x in excl['files']):
             return
         kind = sniff(data)
@@ -169,6 +169,7 @@ def main() -> int:
                 break
 
     by_folder_name = {c['folder']: name for name, c in companies.items()}
+    by_folder_name.update({safe(c['folder']): name for name, c in companies.items()})
     for off in map(Path, a.official):
         srcs = json.loads((off / 'sources.json').read_text(encoding='utf-8')) if (off / 'sources.json').exists() else {}
         for folder, vs in srcs.items():
@@ -197,7 +198,7 @@ def main() -> int:
                                     encoding='utf-8')
 
     research = []
-    by_folder = {c['folder']: c for c in companies.values()}
+    by_folder = {safe(c['folder']): c for c in companies.values()}
     for folder, fs in sorted(files.items()):
         fs = sorted(fs, key=lambda t: t[0].stem != 'Primary')
         hexes: list[str] = []

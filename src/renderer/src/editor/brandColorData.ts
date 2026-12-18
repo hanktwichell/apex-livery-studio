@@ -978,7 +978,7 @@ export const BRANDS: Brand[] = [
   {"name": "Go Bowling", "category": "Other Sponsors", "colors": [{"name": "Red", "hex": "#D02028"}], "source": "https://gobowling.com", "kind": "site-icon", "series": ["NASCAR"]},
   {"name": "Good Ranchers", "category": "Other Sponsors", "colors": [{"name": "Red", "hex": "#C13730"}], "source": "https://www.goodranchers.com/", "kind": "logo-file"},
   {"name": "Good Sam", "category": "Other Sponsors", "colors": [{"name": "Dark Green", "hex": "#23410A"}], "source": "https://en.wikipedia.org/wiki/File:Good_Sam_logo.svg", "kind": "logo-file"},
-  {"name": "H. Moser & Cie.", "category": "Other Sponsors", "colors": [{"name": "White", "hex": "#FFFFFF"}], "source": "https://h-moser.com/en", "kind": "logo-file"},
+  {"name": "H. Moser & Cie", "category": "Other Sponsors", "colors": [{"name": "White", "hex": "#FFFFFF"}], "source": "https://h-moser.com/en", "kind": "logo-file"},
   {"name": "Hard Rock Casino Tejon", "category": "Other Sponsors", "colors": [{"name": "White", "hex": "#FFFFFF"}], "source": "https://casino.hardrock.com/tejon", "kind": "logo-file"},
   {"name": "Homes For Our Troops", "category": "Other Sponsors", "colors": [{"name": "Dark Gray", "hex": "#231F20"}, {"name": "White", "hex": "#FFFFFF"}, {"name": "Red", "hex": "#D11349"}], "source": "https://hfotusa.org", "kind": "site-icon", "series": ["IndyCar"]},
   {"name": "HRC", "category": "Other Sponsors", "colors": [{"name": "Black", "hex": "#000000"}, {"name": "Dark Blue", "hex": "#212C56"}, {"name": "Red", "hex": "#CC1517"}, {"name": "White", "hex": "#FFFFFF"}], "source": "https://commons.wikimedia.org/wiki/File:Honda_Racing_logo_%282022%29.svg", "kind": "logo-file"},
