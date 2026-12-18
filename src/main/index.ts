@@ -7,7 +7,7 @@ import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
-import { cancelDownload, downloadsFolder, downloadTemplate, feedThumbnail, templateFeed } from './templateFeed'
+import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, templateFeed } from './templateFeed'
 import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
@@ -640,6 +640,8 @@ function registerIpc(): void {
     })
   )
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
+  ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
+  ipcMain.handle('fs:sha256', (_e, path: string) => fileSha256(path))
   ipcMain.handle('templates:feedThumb', (_e, name: string) => feedThumbnail(name))
   ipcMain.handle('templates:thumb', (_e, path: string) => templateThumbnail(path))
   ipcMain.handle('templates:saveThumb', (_e, path: string, png: Uint8Array) => saveTemplateThumbnail(path, png))

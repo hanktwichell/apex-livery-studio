@@ -36,6 +36,8 @@ import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
+import { carForModel, carLabel, carsForTemplate } from '../three/carMatch'
+import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
@@ -264,6 +266,8 @@ export class Editor {
   newDialogGame: Game | null = null
   busy: string | null = null
   toasts: Toast[] = []
+  /** Templates whose "load its model once" hint was shown this run. */
+  private carHintShown = new Set<string>()
   followPath: string | null = null
   liveStatus: LiveLinkStatus | null = null
   liveDocName: string | null = null
@@ -2893,21 +2897,96 @@ export class Editor {
       if (ext === 'psd' || ext === 'psb') {
         if (this.app && !this.app.templatesFolder) void this.saveAppSettings({ templatesFolder: dirName(path) })
       }
-      await this.autoModelFor(doc)
+      await this.autoModelFor(doc, path)
       if (doc.game === 'lmu' && !doc.regionRoot() && (ext === 'psd' || ext === 'psb')) this.toast('This file has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
     })
     this.app = await window.api.getSettings()
     this.emit()
   }
 
-  /** Loads the model linked to this template, if one is. */
-  private async autoModelFor(doc: LiveryDocument): Promise<void> {
+  /**
+   * Loads the model linked to this template, if one is. Otherwise works out which car the
+   * template is for (by its name, the template it was made from, or for a renamed copy of an LMU
+   * template, its checksum) and loads that car's model if the user has loaded it before.
+   */
+  private async autoModelFor(doc: LiveryDocument, path?: string): Promise<void> {
     const profiles = this.app?.carProfiles ?? {}
     const key = templateKey(doc.name)
     const p = Object.values(profiles).find((pr) => pr.templates.some((t) => templateKey(t) === key))
     if (p?.modelPath && (await window.api.exists(p.modelPath))) {
       if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
+      return
     }
+    if (doc.game !== 'lmu') return
+    const cars = await this.carsForDocument(doc, path)
+    if (!cars.length) return
+    // The model already loaded, if it is one of them; else the newest one the user has.
+    const known = this.app?.carModels ?? {}
+    const loaded = this.model?.path ? carForModel(this.model.path) : null
+    if (loaded && cars.some((c) => c.id === loaded.id)) return
+    if (this.model?.path && cars.some((c) => known[c.id] === this.model?.path)) return
+    for (const c of cars) {
+      const mp = known[c.id]
+      if (mp && (await window.api.exists(mp))) {
+        await this.loadModelPath(mp, undefined, `Loaded the ${carLabel(c)} model for this template.`)
+        return
+      }
+    }
+    // Only for someone who has loaded catalog models before: they have the model pack.
+    const car = cars[0]
+    if (Object.keys(known).length && !this.carHintShown.has(car.template ?? car.id)) {
+      this.carHintShown.add(car.template ?? car.id)
+      this.toast(`This template is for the ${car.name}. Load its 3D model once and it loads with this template from then on.`, 'info', 7000)
+    }
+  }
+
+  /** The catalog cars a document's template is for, newest first. */
+  private async carsForDocument(doc: LiveryDocument, path?: string): Promise<CatalogCar[]> {
+    for (const name of [doc.templateName, doc.name, path ? baseName(path) : undefined]) {
+      if (!name) continue
+      const cars = carsForTemplate(name)
+      if (cars.length) return cars
+    }
+    // A renamed copy of a template from the template list: known by its checksum.
+    if (path && /\.psd$/i.test(path)) {
+      const sha = await window.api.fileSha256(path)
+      const name = sha ? await window.api.templateNameForHash(sha) : null
+      if (name) return carsForTemplate(name)
+    }
+    return []
+  }
+
+  /**
+   * Remembers a loaded model for its car in the catalog (by file name or checksum), and the
+   * other cars of the model pack in the same folder, so their templates load them.
+   */
+  private async rememberCarModel(path: string): Promise<void> {
+    if (!/\.(glb|gltf)$/i.test(path)) return
+    const app = this.app ?? (await window.api.getSettings())
+    const known = { ...(app.carModels ?? {}) }
+    let changed = false
+    let car = carForModel(path)
+    if (!car) {
+      const sha = await window.api.fileSha256(path)
+      car = carForModel(path, sha)
+    }
+    if (car && known[car.id] !== path) {
+      known[car.id] = path
+      changed = true
+    }
+    const folder = dirName(path)
+    if (folder) {
+      for (const f of await window.api.listFiles(folder, ['glb'])) {
+        const c = carForModel(f.path)
+        if (!c || c.id === car?.id) continue
+        if (known[c.id] && known[c.id] !== f.path && (await window.api.exists(known[c.id]))) continue
+        if (known[c.id] !== f.path) {
+          known[c.id] = f.path
+          changed = true
+        }
+      }
+    }
+    if (changed) await this.saveAppSettings({ carModels: known })
   }
 
   async placeImageDialog(): Promise<void> {
@@ -3806,15 +3885,16 @@ export class Editor {
     if (f) await this.loadModelPath(f)
   }
 
-  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }): Promise<void> {
+  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }, message = 'Model loaded.'): Promise<void> {
     await this.run(`Loading ${baseName(path)}...`, async () => {
       const m = await loadModel(path)
       const flipY = profile?.flipV ? !m.flipY : m.flipY
       if (profile?.rotation) m.object.rotation.set(...profile.rotation)
       this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
       for (const w of m.warnings) this.toast(w, 'error', 6000)
-      void this.saveAppSettings({ lastModelPath: path })
-      if (!profile) this.toast('Model loaded.', 'info', 3000)
+      await this.saveAppSettings({ lastModelPath: path })
+      await this.rememberCarModel(path)
+      if (!profile) this.toast(message, 'info', 3000)
     })
   }
 
@@ -5225,7 +5305,7 @@ export class Editor {
       this.dialog = null
       this.setDocument(doc)
       this.templateOrigin = { path, source: entry.source }
-      await this.autoModelFor(doc)
+      await this.autoModelFor(doc, path)
       if (makeThumb) await this.saveThumbnail(path)
       if (doc.game === 'lmu' && !doc.regionRoot()) this.toast('This template has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
       if (doc.game === 'iracing' && !doc.specRoot()) this.toast('No spec map in this template. Layer > Create Spec Map Group (iRacing) adds one.', 'info', 7000)
