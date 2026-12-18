@@ -12,6 +12,8 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Places shapes and logos directly on the 3D car, either wrapped to the car's contours or flat. Whatever is placed in
   3D appears in the 2D file. You can design in 2D, in 3D, or both at once, and everything stays in sync.
 - Takes SVG, PDF, Illustrator and PNG logos, with precise tools for moving, scaling and turning them.
+- Has a Photo Mode (`three/photo.ts`, `ui/PhotoMode.tsx`, `Viewer.renderPhoto`): scenes, camera angles, lens, depth of field,
+  PNG up to 4K and a four angle contact sheet. The share package's pictures use its settings.
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
