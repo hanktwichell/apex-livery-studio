@@ -3066,9 +3066,6 @@ export class Editor {
       if (ext !== 'psd' && ext !== 'psb') doc.path = null
       this.setDocument(doc)
       await window.api.addRecent(path)
-      if (ext === 'psd' || ext === 'psb') {
-        if (this.app && !this.app.templatesFolder) void this.saveAppSettings({ templatesFolder: dirName(path) })
-      }
       await this.autoModelFor(doc, path)
       if (doc.game === 'lmu' && !doc.regionRoot() && (ext === 'psd' || ext === 'psb')) this.toast('This file has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
     })

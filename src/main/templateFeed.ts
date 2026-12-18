@@ -94,6 +94,18 @@ export async function templateFeed(): Promise<FeedTemplate[]> {
   return list
 }
 
+/** Names in the template list already fetched (this run or the last one), without going online. */
+export async function knownFeedNames(): Promise<string[]> {
+  if (fetched) return fetched.list.map((t) => t.name)
+  try {
+    const c = JSON.parse(await fsp.readFile(cachePath(), 'utf8')) as { data?: { templates?: unknown[] } }
+    const raw = c.data?.templates
+    return Array.isArray(raw) ? raw.filter(valid).map((t) => t.name) : []
+  } catch {
+    return []
+  }
+}
+
 /** The template in the list whose .psd has this SHA-256 (a renamed copy of it), if any. */
 export async function feedNameForHash(sha256: string): Promise<string | null> {
   const h = sha256.toLowerCase()
