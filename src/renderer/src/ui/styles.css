@@ -2497,3 +2497,29 @@ textarea.roster-text {
   border: 1px solid var(--bg4);
   border-radius: 3px;
 }
+/* Move Livery to Another Car */
+.mv-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.mv-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+}
+.mv-search,
+.mv-target {
+  width: 100%;
+  box-sizing: border-box;
+}
+.mv-target {
+  margin-top: 6px;
+  min-height: 220px;
+}
+.tu-cars.mv-cars {
+  margin-left: 0;
+}
