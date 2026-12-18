@@ -103,6 +103,9 @@ const api = {
   fileSha256: (path: string): Promise<string | null> => ipcRenderer.invoke('fs:sha256', path),
   feedThumb: (name: string): Promise<string | null> => ipcRenderer.invoke('templates:feedThumb', name),
   iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
+  iracingWriteLive: (folder: string, files: { name: string; data: Uint8Array }[]): Promise<{ written: string[]; backups: string[]; error?: string }> =>
+    ipcRenderer.invoke('iracing:writeLive', folder, files),
+  tradingPaintsRunning: (): Promise<boolean> => ipcRenderer.invoke('iracing:tradingPaints'),
   documentsFolder: (): Promise<string> => ipcRenderer.invoke('app:documents'),
   /** Fonts the user imported into the app (kept in the app's own fonts folder). */
   importedFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:list'),

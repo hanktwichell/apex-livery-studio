@@ -4,6 +4,7 @@ import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
+import { LivePaintWriter, findPaintFolder, paintFolderCandidates, tradingPaintsRunning, type LiveFile } from './iracingLive'
 import { promises as fsp, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
@@ -20,6 +21,7 @@ import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportReq
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
+const livePaintWriter = new LivePaintWriter()
 let mainWindow: BrowserWindow | null = null
 /** The 3D view's own window, while it is out of the main window. */
 let view3DWindow: BrowserWindow | null = null
@@ -66,6 +68,7 @@ function buildMenu(): void {
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
+        item('Live Preview in iRacing (on/off)', 'iracing-live'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
@@ -735,9 +738,10 @@ function registerIpc(): void {
   ipcMain.handle('iracing:paintFolder', () => {
     const s = getSettings()
     if (s.iracingPaintFolder && existsSync(s.iracingPaintFolder)) return s.iracingPaintFolder
-    const guess = join(app.getPath('documents'), 'iRacing', 'paint')
-    return existsSync(guess) ? guess : null
+    return findPaintFolder(paintFolderCandidates(app.getPath('documents'), app.getPath('home'), process.env))
   })
+  ipcMain.handle('iracing:writeLive', (_e, folder: string, files: LiveFile[]) => livePaintWriter.write(folder, files))
+  ipcMain.handle('iracing:tradingPaints', () => tradingPaintsRunning())
   ipcMain.handle('app:documents', () => app.getPath('documents'))
   ipcMain.handle('fonts:list', () => listImportedFonts())
   ipcMain.handle('fonts:import', () => importFonts(mainWindow))

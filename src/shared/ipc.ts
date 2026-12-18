@@ -458,6 +458,7 @@ export type MenuCommand =
   | 'new-iracing'
   | 'export-iracing'
   | 'export-iracing-quick'
+  | 'iracing-live'
   | 'select-color-range'
   | 'select-layer-alpha'
   | 'select-feather'
