@@ -155,7 +155,8 @@ export default function App() {
   // With the 3D view in its own window, the 2D view has the main window.
   const popped = editor.view3DWindow
   const poppedRoot = popped && !popped.closed ? popped.document.getElementById('view3d-root') : null
-  const show2d = layout !== '3d' || !!poppedRoot
+  // With no file open the start screen always shows, whatever the layout.
+  const show2d = layout !== '3d' || !!poppedRoot || !editor.doc
   const show3d = layout !== '2d' && !poppedRoot
 
   const startSplit = (e: React.PointerEvent): void => {

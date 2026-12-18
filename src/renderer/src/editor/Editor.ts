@@ -29,6 +29,7 @@ import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
+import { runLinkTool } from './aiLivery'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
@@ -116,6 +117,8 @@ export type DialogId =
   | 'update-template'
   | 'prompt'
   | 'brand-colors'
+  | 'livery-assistant'
+  | 'assistant-link'
   | 'autosave'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
@@ -414,6 +417,11 @@ export class Editor {
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
     window.api.onOpenPath((p) => void this.openPath(p))
     window.api.onLiveLinkFrame((h, px) => this.onLiveFrame(h, px))
+    window.api.onLinkCall((id, name, args) => {
+      void runLinkTool(this, name, args)
+        .catch((e) => ({ content: [{ type: 'text' as const, text: String((e as Error)?.message ?? e) }], isError: true }))
+        .then((r) => window.api.linkResult(id, r))
+    })
     window.api.onLiveLinkStatus((s) => {
       this.liveStatus = s
       this.emit()
@@ -552,6 +560,43 @@ export class Editor {
     void this.loadVersions()
     if (!keepView) setTimeout(() => this.viewCommand('fit'), 0)
     this.emit()
+  }
+
+  /**
+   * Closes the open file and goes back to the start screen, where the user picks another car's template.
+   * Unsaved changes are offered for saving first. Answers false when the user cancelled.
+   */
+  async closeDocument(): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return true
+    if (this.busy) return false
+    if (!(await this.confirmDiscard())) return false
+    if (this.followPath) await this.stopFollow()
+    this.cancelTransform()
+    this.cancelFilter()
+    this.recolor = null
+    this.unsubDoc?.()
+    this.unsubDoc = null
+    // Saved or thrown away on purpose: not a lost change after a crash.
+    void this.autosave.settle(doc)
+    this.doc = null
+    this.history.clear()
+    this.selection = null
+    this.cropRect = null
+    this.editMask = false
+    this.activeId = null
+    this.activeZoneId = null
+    this.templateOrigin = null
+    this.place3D = false
+    // The start screen shows a clean 3D pane; picking a template loads its car again.
+    this.viewer?.releaseModel()
+    this.pendingModel = null
+    this.model = null
+    this.updateTitle()
+    void window.api.setDirty(false)
+    void this.loadVersions()
+    this.emit()
+    return true
   }
 
   /** Everything sized to the document: the composite buffers, the selection, symmetry axes, the 3D link. */
@@ -1089,6 +1134,44 @@ export class Editor {
     let n = 0
     if (this.doc) for (const { layer } of this.doc.walk()) if (layer.kind === 'pixel') n++
     return n
+  }
+
+  /** Adds layers (bottom first) in a new group above the active layer, as one undo step. */
+  addLayerGroup(name: string, layers: Layer[]): GroupLayer | null {
+    const doc = this.doc
+    if (!doc || !layers.length) return null
+    const g = makeGroup(name, layers)
+    // Above the active layer, unless that is in the template's own parts (stickers, carbon,
+    // region map, guides): then above the topmost paint layer at the top level, so the
+    // template's parts stay on top of the design.
+    const fixed = (l: Layer): boolean => !!l.role || this.isTemplatePart(l)
+    let top: Layer | null = this.activeLayer
+    while (top && doc.parentOf(top) && doc.parentOf(top) !== doc.root) top = doc.parentOf(top)!
+    this.structural(name, () => {
+      const ref = this.insertionPoint()
+      if (ref && top && !fixed(top)) {
+        if (ref.kind === 'group' && !ref.open) {
+          const parent = doc.parentOf(ref) ?? doc.root
+          parent.children.splice(parent.children.indexOf(ref) + 1, 0, g)
+        } else doc.insertAbove(g, ref)
+      } else {
+        const list = doc.root.children
+        let i = -1
+        for (let k = list.length - 1; k >= 0; k--)
+          if (!fixed(list[k])) {
+            i = k
+            break
+          }
+        if (i < 0) i = list.findIndex(fixed) - 1
+        list.splice(Math.max(0, i + 1), 0, g)
+      }
+      this.activeId = g.id
+      this.editMask = false
+    })
+    for (const l of layers) doc.changed('pixels', l)
+    doc.changed('structure', g)
+    this.emit()
+    return g
   }
 
   newGroup(): void {
@@ -5558,6 +5641,9 @@ export class Editor {
         return this.openDialog('template')
       case 'open-autosave':
         return this.openAutosaveList()
+      case 'close':
+        await this.closeDocument()
+        return
       case 'save':
         await this.save(false)
         return
@@ -5687,6 +5773,9 @@ export class Editor {
         return this.setView('front34')
       case 'settings':
         this.dialog = 'settings'
+        return this.emit()
+      case 'livery-assistant':
+        this.dialog = 'livery-assistant'
         return this.emit()
       case 'about':
         this.dialog = 'about'

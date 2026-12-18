@@ -1,0 +1,7 @@
+Racer Pro (RacerPro-Regular.woff2, RacerPro-Italic.woff2)
+Copyright (c) fgstudios, 2023. All Rights Reserved. https://www.fgstudios.net/racer-pro-font/
+
+This is a commercial font, not open source. It is included here under a license
+purchased from fgstudios by the owner of this project, which covers web embedding and
+redistribution with this app. That license does not pass on to you: to use Racer Pro in
+your own work, buy a license from fgstudios.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { editor, type Symmetry, type ToolId } from '../editor/Editor'
 import type { SelMode } from '../editor/selection'
 import { NUMBER_STYLES, type NumberStyleId } from '../editor/numbers'
-import { FONTS } from '../editor/text'
+import { FontSelect } from './FontSelect'
 import { Icons } from './icons'
 import { useEditor } from './useEditor'
 import type { CursorInfo } from './CanvasView'
@@ -428,6 +428,12 @@ export function OptionsBar() {
   const target = editor.editTarget(true)
   return (
     <div className="options">
+      {editor.doc && (
+        <button className="back-to-cars" onClick={() => void editor.closeDocument()} title="Close this file and pick another car or template (Ctrl+W). Asks to save changes first.">
+          {Icons.back}
+          Cars
+        </button>
+      )}
       <span className="tool-name">{TOOL_NAMES[t]}</span>
       <div className="opts-tool">
         {editor.transform ? (
@@ -514,11 +520,7 @@ export function OptionsBar() {
                 </label>
                 <label>
                   Font
-                  <select value={s.numberFont} onChange={(e) => set({ numberFont: e.target.value })}>
-                    {FONTS.map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </select>
+                  <FontSelect value={s.numberFont} onChange={(f) => set({ numberFont: f })} />
                 </label>
               </>
             )}

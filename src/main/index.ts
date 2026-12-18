@@ -1,4 +1,5 @@
 import { bundledAssets } from './bundled'
+import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
@@ -11,7 +12,9 @@ import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
 import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
-import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
+import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
+import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
+import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
@@ -49,6 +52,7 @@ function buildMenu(): void {
         item('Open...', 'open', 'CmdOrCtrl+O'),
         item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),
         item('Update Template...', 'update-template'),
+        item('Back to Car Selection', 'close', 'CmdOrCtrl+W'),
         { type: 'separator' },
         item('Save PSD', 'save', 'CmdOrCtrl+S'),
         item('Save PSD As...', 'save-as', 'CmdOrCtrl+Shift+S'),
@@ -197,6 +201,7 @@ function buildMenu(): void {
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
         item('Fill Number Zones', 'fill-number-zones'),
+        item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
@@ -505,10 +510,28 @@ function addRecent(path: string): void {
 
 function registerIpc(): void {
   ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('ai:keyStatus', () => aiKeyStatus())
+  ipcMain.handle('ai:setKey', (_e, id: AiProviderId, key: string) => setAiKey(id, key))
+  ipcMain.handle('ai:chat', (_e, req: AiChatRequest) => aiChat(getSettings(), req))
+  ipcMain.handle('ai:models', (_e, o: { provider: AiProviderId; baseUrl?: string; key?: string }) => aiListModels(getSettings(), o))
   ipcMain.handle('settings:set', (_e, patch: Partial<AppSettings>) => {
-    const s = { ...getSettings(), ...patch }
+    const before = getSettings()
+    const s = { ...before, ...patch }
     saveSettings(s)
+    if (!!before.aiEnabled !== !!s.aiEnabled || !!before.aiLinkEnabled !== !!s.aiLinkEnabled || before.aiLinkPort !== s.aiLinkPort) syncLink()
     return s
+  })
+  ipcMain.handle('link:info', () => linkInfo())
+  ipcMain.handle('link:resetToken', () => {
+    resetMcpToken()
+    return linkInfo()
+  })
+  ipcMain.on('link:result', (_e, id: number, result: McpToolResult) => {
+    const p = linkCalls.get(id)
+    if (!p) return
+    linkCalls.delete(id)
+    clearTimeout(p.timer)
+    p.resolve(result)
   })
 
   ipcMain.handle('dialog:open', async (_e, kind: string, defaultPath?: string) => {
@@ -697,6 +720,9 @@ function registerIpc(): void {
     return existsSync(guess) ? guess : null
   })
   ipcMain.handle('app:documents', () => app.getPath('documents'))
+  ipcMain.handle('fonts:list', () => listImportedFonts())
+  ipcMain.handle('fonts:import', () => importFonts(mainWindow))
+  ipcMain.handle('fonts:showFolder', () => showFontsFolder())
 
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
@@ -782,6 +808,51 @@ async function copyDir(src: string, dest: string): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- Claude link (MCP)
+
+const LINK_PORT = 39798
+const linkCalls = new Map<number, { resolve: (r: McpToolResult) => void; timer: NodeJS.Timeout }>()
+let linkCallId = 0
+
+/** Asks the app window to run a link tool and waits for the answer. */
+function runLinkTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
+  const win = mainWindow
+  if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Apex Livery Studio window is closed.' }], isError: true })
+  const id = ++linkCallId
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      linkCalls.delete(id)
+      resolve({ content: [{ type: 'text', text: 'Apex Livery Studio took too long to answer.' }], isError: true })
+    }, 180_000)
+    linkCalls.set(id, { resolve, timer })
+    win.webContents.send('link:call', id, name, args)
+  })
+}
+
+function linkInfo(): ReturnType<typeof mcpLinkInfo> {
+  const s = getSettings()
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE
+  return mcpLinkInfo(app.getPath('userData'), s.aiLinkPort ?? LINK_PORT, !!(s.aiEnabled && s.aiLinkEnabled), process.execPath, portable)
+}
+
+/** Starts or stops the link to match the settings. */
+function syncLink(): void {
+  const s = getSettings()
+  if (s.aiEnabled && s.aiLinkEnabled)
+    startMcp({
+      userData: app.getPath('userData'),
+      port: s.aiLinkPort ?? LINK_PORT,
+      appVersion: app.getVersion(),
+      run: runLinkTool,
+      planFormat: async () => {
+        const r = await runLinkTool('_plan_format', {})
+        return r.content[0]?.type === 'text' ? r.content[0].text : ''
+      },
+      onStatus: () => mainWindow?.webContents.send('link:status', linkInfo())
+    })
+  else stopMcp()
+}
+
 function startLiveLink(): void {
   const port = getSettings().liveLinkPort
   liveLink = new LiveLinkServer(port, {
@@ -814,11 +885,14 @@ if (!gotLock) {
   app.whenReady().then(() => {
     migrateLegacyDocuments()
     loadSettings(app.getPath('userData'))
+    loadAiKeys(app.getPath('userData'))
     const argFile = process.argv.slice(1).find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))
     if (argFile) pendingOpenPath = argFile
+    allowLocalFonts()
     registerIpc()
     buildMenu()
     createWindow()
+    syncLink()
     startLiveLink()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
