@@ -22,6 +22,7 @@ import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
 import { PhotoModeDialog } from './PhotoMode'
 import { LogoLibraryDialog } from './LogoLibraryDialog'
+import { RaceNumbersDialog } from './RaceNumbersDialog'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
@@ -2185,6 +2186,8 @@ export function ExtraDialogs() {
       return <BrandColorsDialog />
     case 'logo-library':
       return <LogoLibraryDialog />
+    case 'race-numbers':
+      return <RaceNumbersDialog />
     default:
       return null
   }

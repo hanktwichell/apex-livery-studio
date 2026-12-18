@@ -657,6 +657,31 @@ export class Viewer {
     return this.model.matrix.clone()
   }
 
+  /**
+   * True when, looking down `normal` from `lift` above a point (model space), the first thing seen
+   * is not the livery surface: another part of the model over it (a light panel, a mirror, glass),
+   * or nothing within twice `lift` (the point is off the edge of the body or over an opening).
+   */
+  coveredAt(point: THREE.Vector3, normal: THREE.Vector3, lift: number): boolean {
+    if (!this.model) return false
+    this.model.updateMatrixWorld(true)
+    const m = this.model.matrixWorld
+    const p = point.clone().applyMatrix4(m)
+    const n = normal.clone().transformDirection(m)
+    const scale = new THREE.Vector3().setFromMatrixScale(m).x || 1
+    const from = p.clone().addScaledVector(n, lift * scale)
+    this.raycaster.set(from, n.clone().negate())
+    this.raycaster.far = lift * scale * 2
+    const targets = this.parts.filter((q) => q.role !== 'hidden').map((q) => q.mesh)
+    const hits = this.raycaster.intersectObjects(targets, false)
+    this.raycaster.far = Infinity
+    for (const h of hits) {
+      const part = this.parts.find((q) => q.mesh === h.object)
+      if (part) return part.role !== 'livery'
+    }
+    return true
+  }
+
   /** Livery-mapped surface under a client point, in document pixels. */
   pick(clientX: number, clientY: number): PickResult | null {
     const rect = this.renderer.domElement.getBoundingClientRect()

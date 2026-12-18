@@ -576,6 +576,7 @@ export type MenuCommand =
   | 'lock-alpha'
   | 'toggle-grid'
   | 'toggle-zones'
+  | 'race-numbers'
   | 'fill-number-zones'
   | 'zones-from-template'
   | 'fit-logo-zone'

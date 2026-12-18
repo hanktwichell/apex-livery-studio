@@ -272,7 +272,7 @@ function LayerProperties() {
   }
   if (a.kind === 'pixel' && a.source) {
     const src = a.source
-    return (
+    const logo = (
       <div className="layer-props logo-props">
         <span className="muted" title={src.fileName}>
           {src.placed ? (logoKind(src) ? `${logoKind(src)} logo` : 'Logo') : 'Transformed'}
@@ -314,7 +314,21 @@ function LayerProperties() {
         </button>
       </div>
     )
+    // Moved, turned or wrapped type keeps its type settings below the placement.
+    if (!a.textData || src.placed) return logo
+    return (
+      <>
+        {logo}
+        <TypeProps layer={a} />
+      </>
+    )
   }
+  if (a.kind === 'pixel' && a.textData) return <TypeProps layer={a} />
+  return null
+}
+
+/** A type layer's settings: a race number's, or plain text's. */
+function TypeProps({ layer: a }: { layer: PixelLayer }) {
   if (a.kind === 'pixel' && a.textData?.number) return <NumberProps layer={a} t={a.textData} />
   if (a.kind === 'pixel' && a.textData) {
     const t = a.textData
@@ -378,6 +392,7 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
   const outlines = t.outlines ?? []
   const setOutline = (i: number, patch: Partial<TextOutline>): void => set({ outlines: outlines.map((o, j) => (j === i ? { ...o, ...patch } : o)) })
   const step = Math.max(1, Math.round(t.size * 0.01))
+  const linked = editor.linkedNumbers(layer).length
   return (
     <div className="layer-props text-edit number-edit" style={{ display: 'block' }}>
       <div className="row">
@@ -434,6 +449,43 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
           </>
         )}
       </div>
+      <div className="row">
+        <span className="muted">Panel</span>
+        <select
+          value={t.panel?.shape ?? 'none'}
+          title="A plate or roundel behind the number"
+          onChange={(e) => {
+            const v = e.target.value
+            set({ panel: v === 'none' ? undefined : { color: '#ffffff', ...t.panel, shape: v as 'rect' | 'roundel' } })
+          }}
+        >
+          <option value="none">None</option>
+          <option value="rect">Plate</option>
+          <option value="roundel">Roundel</option>
+        </select>
+        {t.panel && (
+          <>
+            <input type="color" value={t.panel.color} title="Panel color" onChange={(e) => set({ panel: { ...t.panel!, color: e.target.value } })} />
+            <input
+              type="checkbox"
+              title="Border round the panel"
+              checked={!!t.panel.border}
+              onChange={(e) => set({ panel: { ...t.panel!, border: e.target.checked ? { color: '#000000', width: Math.max(1, Math.round(t.size * 0.04)) } : undefined } })}
+            />
+            {t.panel.border && <input type="color" value={t.panel.border.color} title="Border color" onChange={(e) => set({ panel: { ...t.panel!, border: { ...t.panel!.border!, color: e.target.value } } })} />}
+          </>
+        )}
+      </div>
+      {linked > 1 && (
+        <div className="row">
+          <span className="muted" title="Changes to the number, font, colors, outlines and panel go to all of them">
+            Linked with {linked - 1} other number{linked === 2 ? '' : 's'}
+          </span>
+          <button className="ghost" title="Changes to this number stay with it" onClick={() => editor.unlinkNumber(layer)}>
+            Unlink
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -116,6 +116,8 @@ export interface CarParts {
   autoStyle: BodyStyle
   surfaces: CarSurface[]
   frame: CarFrame
+  /** The car's directions in its own space (the model matrix applied): front, up, and its right side. */
+  axes: { fwd: [number, number, number]; up: [number, number, number]; right: [number, number, number] }
 }
 
 export interface CarPartsInput {
@@ -733,7 +735,8 @@ export function analyseCar(input: CarPartsInput): CarParts {
     const m = moves[sf.key]
     if (m && valid.has(m)) sf.part = m
   }
-  return { style, autoStyle, surfaces: out, frame }
+  const axes = { fwd: [fwd.x, fwd.y, fwd.z] as [number, number, number], up: [0, 1, 0] as [number, number, number], right: [right.x, right.y, right.z] as [number, number, number] }
+  return { style, autoStyle, surfaces: out, frame, axes }
 }
 
 /**

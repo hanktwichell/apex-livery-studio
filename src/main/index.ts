@@ -217,6 +217,7 @@ function buildMenu(): void {
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
+        item('Race Numbers on Car...', 'race-numbers', 'CmdOrCtrl+Alt+R'),
         item('Fill Number Zones', 'fill-number-zones'),
         item('Zones From Template Blocks', 'zones-from-template'),
         item('Fit Logo to Zone (and Its Twin)', 'fit-logo-zone'),
