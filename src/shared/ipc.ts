@@ -588,6 +588,7 @@ export type MenuCommand =
   | 'logo-reset'
   | 'logo-colors'
   | 'livery-colors'
+  | 'car-paints'
   | 'align-left'
   | 'align-hcenter'
   | 'align-right'

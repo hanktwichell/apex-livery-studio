@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
-import type { AdjustmentLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
@@ -44,6 +44,8 @@ import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
 import { sourceFileData, sourceFromFile } from '../io/sourceFile'
 import { extForType } from './logoLibrary'
+import { PAINT_TYPE_LABEL, accMaterialFor, accMaterialJson, accPreviewFinish, lmuRegionFor, paintLabel, paintSwatches, type AccMaterial, type CarPaint } from './carPaints'
+import { iracingSpecFor, regionIndex } from './carPaintList'
 import { ColorTally, makeColorMap, mapChanges, mapHex, mapPixels, paletteTargets, type ColorMap, type LiveryColor } from './liveryColors'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
@@ -55,7 +57,7 @@ import { loadModel } from '../three/modelLoader'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
-import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
+import { DEFAULT_REGION_FINISHES, finishById } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
 import { countKept, drawPanelLines, findPanelEdges, type PanelEdges, type PanelLineOptions, type PanelLineStyle } from '../three/panelLines'
 import { bakeStripes, defaultStripes, LAYOUTS, type CarMetrics, type StripeData, type StripeSurface } from './stripes'
@@ -127,6 +129,7 @@ export type DialogId =
   | 'save-template'
   | 'svg-colors'
   | 'livery-colors'
+  | 'car-paints'
   | 'image-size'
   | 'canvas-size'
   | 'approval-sheet'
@@ -624,6 +627,7 @@ export class Editor {
     this.cancelFilter()
     this.templateOrigin = null
     this.viewer?.setSpecMode(doc.game === 'iracing')
+    this.applyViewerFinishes()
     // A plain image is edited in 2D; a livery opens in the layout last used.
     this.layout = doc.game === 'image' ? '2d' : (this.app?.layout ?? this.layout)
     this.unsubDoc = doc.subscribe((kind) => this.onDocChanged(kind))
@@ -995,7 +999,7 @@ export class Editor {
     this.viewer = v
     if (!v) return
     v.setCanvases(this.texLivery, this.texRegion)
-    v.setRegionFinishes(this.regionFinishes)
+    this.applyViewerFinishes(v)
     v.setShowRegion(this.regionView3D)
     v.setSpecMode(this.doc?.game === 'iracing')
     if (this.app?.background3D) v.setBackground(this.app.background3D)
@@ -1102,8 +1106,125 @@ export class Editor {
 
   setRegionFinish(index: number, id: string): void {
     this.regionFinishes = this.regionFinishes.map((f, i) => (i === index ? id : f))
-    this.viewer?.setRegionFinishes(this.regionFinishes)
+    this.applyViewerFinishes()
     void this.saveAppSettings({ regionFinishes: this.regionFinishes })
+  }
+
+  /** The 3D view's finishes: LMU's five regions, or for ACC the file's material on the whole car. */
+  applyViewerFinishes(v = this.viewer): void {
+    if (!v) return
+    const finishes = this.regionFinishes.map(finishById)
+    const m = this.doc?.game === 'acc' ? this.doc.accMaterial : undefined
+    if (m) finishes[0] = accPreviewFinish(m)
+    v.setFinishes(finishes)
+  }
+
+  /** ACC: the material written next to the exported PNG (decals.json or sponsors.json); undefined writes none. */
+  setAccMaterial(m: AccMaterial | undefined): void {
+    const doc = this.doc
+    if (!doc || doc.game !== 'acc') return
+    const before = doc.accMaterial
+    const after = m ? { ...m } : undefined
+    const set = (x: AccMaterial | undefined): void => {
+      doc.accMaterial = x ? { ...x } : undefined
+      doc.dirty = true
+      this.applyViewerFinishes()
+      this.emit()
+    }
+    set(after)
+    this.history.push({ label: 'ACC Material', bytes: 100, undo: () => set(before), redo: () => set(after) })
+  }
+
+  /**
+   * Paints a factory color with the finish that paint needs in the file's game: a fill layer
+   * takes the color, any other layer a color overlay (so a logo or shape keeps its outline),
+   * and with a selection, or no layer that can take it, a new fill layer is made (masked to
+   * the selection). iRacing gets the spec map
+   * finish on the layer, LMU the region whose material fits (and that material in the 3D
+   * view), ACC the file's decals.json material.
+   */
+  applyCarPaint(p: CarPaint, target: 'layer' | 'new' = 'layer'): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const mark = this.history.mark
+    const [r, g, b] = parseColor(p.hex)
+    const label = `${p.make} ${paintLabel(p)}`
+    let a = this.activeLayer
+    const usable = !!a && !a.role && !doc.isInRegion(a) && a.kind !== 'adjustment' && a.kind !== 'group' && !a.locked
+    const sel = this.selection
+    if (target === 'new' || !usable || sel) {
+      // With a selection (say Select > Color Range on the base color) the paint goes there only.
+      const f = makeFill(`Paint: ${label}`, r, g, b)
+      if (sel) {
+        const m = createCanvas(doc.width, doc.height)
+        ctx2d(m).drawImage(sel.mask(), 0, 0)
+        f.mask = { canvas: m, x: 0, y: 0, defaultColor: 0, disabled: false }
+      }
+      this.structural('New Paint Layer', () => {
+        doc.insertAbove(f, this.insertionPoint())
+        this.activeId = f.id
+      })
+      a = f
+    }
+    if (!a) return
+    let finish = a.finish
+    let note = ''
+    if (doc.game === 'iracing') finish = iracingSpecFor(p.type)
+    else if (doc.game === 'lmu') {
+      const want = lmuRegionFor(p.type)
+      const i = regionIndex(want.region)
+      finish = [...REGION_COLORS[i].rgb] as [number, number, number]
+      if (this.regionFinishes[i] !== want.finish) this.setRegionFinish(i, want.finish)
+      const mat = finishById(want.finish).label
+      note = ` Set the ${REGION_COLORS[i].label.toLowerCase()} region to ${mat} in LMU's livery showroom.`
+    }
+    const patch: Partial<Layer> = { finish }
+    if (a.kind === 'fill') (patch as Partial<FillLayer>).color = { r, g, b }
+    else {
+      const keep = (a.effects?.solidFill ?? []).slice(1)
+      patch.effects = { ...(a.effects ?? {}), solidFill: [{ present: true, showInDialog: true, enabled: true, color: { r, g, b }, blendMode: 'normal' as const, opacity: 1 }, ...keep] }
+    }
+    this.setProps(a, patch, 'Car Paint')
+    if (doc.game === 'acc') {
+      this.setAccMaterial(accMaterialFor(p.type))
+      note = ` ${PAINT_TYPE_LABEL[p.type]} finish, saved to decals.json on export.`
+    }
+    this.propCoalesce = null
+    this.history.joinSince(mark, 'Car Paint')
+    this.fg = p.hex
+    void window.api.setSettings({ fg: p.hex })
+    this.toast(`${label} on ${a.name}.${note}`, 'ok', note ? 7000 : 3000)
+    this.emit()
+  }
+
+  /** Adds paints to a swatch group named for their make, in the file or the library. */
+  addPaintSwatches(paints: CarPaint[], place: SwatchPlace = this.doc ? 'file' : 'library'): number {
+    if (place === 'file' && !this.doc) place = 'library'
+    if (!paints.length) return 0
+    const groups = this.swatchGroups(place).map((g) => ({ ...g }))
+    let added = 0
+    for (const make of [...new Set(paints.map((p) => p.make))]) {
+      const name = `${make} Factory Paints`
+      const colors = paintSwatches(paints.filter((p) => p.make === make))
+      const i = groups.findIndex((g) => g.name === name)
+      if (i < 0) {
+        groups.push({ id: newSwatchId(), name, colors, company: make })
+        added += colors.length
+      } else {
+        const g = withColors(groups[i], colors)
+        added += g.colors.length - groups[i].colors.length
+        groups[i] = g
+      }
+    }
+    const where = place === 'library' ? 'the library' : 'the file'
+    if (!added) {
+      this.toast(`Already in ${where}.`, 'info', 2000)
+      return 0
+    }
+    this.setSwatchGroups(place, groups, 'Add Factory Paints')
+    this.toast(`${added} paint${added === 1 ? '' : 's'} added to ${where}.`, 'ok', 2000)
+    return added
   }
 
   // ---------------------------------------------------------------- history helpers
@@ -2346,7 +2467,7 @@ export class Editor {
       const i = this.regionFinishes.indexOf('matte')
       if (i >= 0) finish = [...REGION_COLORS[i].rgb] as [number, number, number]
       else note = ' No region is set to Matte, so the finish is unchanged.'
-    } else if (doc.game === 'acc') note = ' ACC has one finish per file: set it to Matte in the export.'
+    } else if (doc.game === 'acc') note = ' ACC has one finish per file: set File finish to Matte.'
     this.setProps(a, { effects, finish }, 'Vanta Black')
     if (note) this.toast(`Paint set to black.${note}`, 'info', 6000)
   }
@@ -4615,7 +4736,9 @@ export class Editor {
       if (which === 'region' && format === 'tga') bytes = writeTga(quantizeRegion(canvasRgba(src)), { bits: 32, opaque: true })
       else bytes = await encodeCanvas(src, format, quality)
       await window.api.writeFile(path, bytes)
-      this.toast(`Exported ${path.split(/[\\/]/).pop()}`, 'ok')
+      const json = which === 'livery' && format === 'png' && doc.game === 'acc' && doc.accMaterial ? path.replace(/\.png$/i, '.json') : null
+      if (json) await window.api.writeFile(json, new TextEncoder().encode(accMaterialJson(doc.accMaterial!)))
+      this.toast(`Exported ${path.split(/[\\/]/).pop()}${json ? ` and ${json.split(/[\\/]/).pop()}` : ''}`, 'ok')
     })
   }
 
@@ -7493,6 +7616,7 @@ export class Editor {
     this.lastRegion = -1
     this.lastFinish = -1
     this.viewer?.setSpecMode(game === 'iracing')
+    this.applyViewerFinishes()
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
@@ -8232,6 +8356,10 @@ export class Editor {
         return this.turnCanvas('flip-v')
       case 'toggle-pixel-grid':
         return this.setMoveOptions({ pixelGrid: !this.pixelGrid })
+      case 'car-paints':
+        this.dialog = 'car-paints'
+        this.emit()
+        return
       case 'livery-colors':
         if (this.beginLiveryColors()) {
           this.dialog = 'livery-colors'
