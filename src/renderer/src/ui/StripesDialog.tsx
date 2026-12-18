@@ -105,7 +105,7 @@ export function StripesDialog() {
             <input type="checkbox" checked={data.flip} onChange={(e) => set({ flip: e.target.checked })} /> {flipLabel}
           </label>
         )}
-        <p className="muted small">The layout is one layer you can edit again from this dialog while that layer is selected. Painting on it makes it plain pixels.</p>
+        <p className="muted small">Select the layer later to edit it here.</p>
       </div>
       <div className="foot">
         <button onClick={() => void editor.endStripes(false)}>Cancel</button>

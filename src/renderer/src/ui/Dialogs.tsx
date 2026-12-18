@@ -613,7 +613,7 @@ export function Welcome() {
     <div className="welcome">
       <div className="inner">
         <h1>Liveryhaus</h1>
-        <div className="sub">Paint on the 2D template and see it on the car as you go. Pick a template to start, or open your own file.</div>
+        <div className="sub">Pick a template to start, or open your own file.</div>
         <div className="section-title">Start from a template</div>
         <TemplateGallery limitHeight />
         <div className="cards">
