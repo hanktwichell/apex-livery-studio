@@ -22,7 +22,7 @@ import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, typ
 import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
-import { dataUrlCanvas, watermarkPicture, watermarkText, watermarkTexture } from './watermark'
+import { watermarkTexture } from './watermark'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
@@ -5379,8 +5379,7 @@ export class Editor {
     const path = await window.api.saveDialog(`${this.lmuDefaultName()}_3d.png`, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined)
     if (!path) return
     const url = this.viewer.screenshot(3840, 2160)
-    let bytes: Uint8Array = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
-    if (watermarkText()) bytes = await encodeCanvas(watermarkPicture(await dataUrlCanvas(url)), 'png')
+    const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
     await window.api.writeFile(path, bytes)
     this.toast('Saved the 3D view', 'ok')
   }
@@ -5407,7 +5406,7 @@ export class Editor {
       const L = sheetLayout(o)
       const renders = v && o.views.length ? v.renderViews(o.views, L.tileW, L.tileH) : []
       const sheet = composeSheet(o, renders, o.texture ? this.liveryCanvas : null, this.app?.background3D ?? '#2a2c31')
-      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(sheet), 'png'))
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
@@ -5485,9 +5484,9 @@ export class Editor {
       try {
         const renders = v.renderPhoto(views.map((x) => this.photoShot(ph, x.id)), 1920, 1080)
         renders.forEach(assertDrawn)
-        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(watermarkPicture(renders[i]), 'png') })
+        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
         const sheet = this.renderContactSheet({ ...ph, sheetWidth: 3840, caption: true })
-        if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(watermarkPicture(sheet), 'png') })
+        if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(sheet, 'png') })
       } finally {
         if (own) v.endPhoto()
       }
@@ -5610,7 +5609,7 @@ export class Editor {
       this.flush3D()
       const [c] = v.renderPhoto([this.photoShot(s)], w, h)
       assertDrawn(c)
-      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(c), 'png'))
+      await window.api.writeFile(path, await encodeCanvas(c, 'png'))
       await this.saveAppSettings({ photoMode: s })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
@@ -5629,7 +5628,7 @@ export class Editor {
       this.compositeNow()
       const sheet = this.renderContactSheet(s)
       if (!sheet) return
-      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(sheet), 'png'))
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       await this.saveAppSettings({ photoMode: s })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
@@ -5941,7 +5940,7 @@ export class Editor {
         else for (const c of changes) lines.push(`${c.path}:  ${changeText(c)}`)
         drawTextTile(sheet, o, 3, 'Changes', lines)
       }
-      await window.api.writeFile(path, await encodeCanvas(watermarkPicture(sheet), 'png'))
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
     })
@@ -6101,7 +6100,7 @@ export class Editor {
       this.flush3D()
       if (sheetPath && tiles.length) {
         const sheet = composeSheet(sheetOpts, tiles, null, this.app?.background3D ?? '#2a2c31', labels)
-        await window.api.writeFile(sheetPath, await encodeCanvas(watermarkPicture(sheet), 'png'))
+        await window.api.writeFile(sheetPath, await encodeCanvas(sheet, 'png'))
       }
       if (o.target === 'lmu') await this.saveAppSettings({ exportFolder: o.folder, exportSize: o.size as 4096 | 2048, snapRegionColors: o.snap })
       if (o.target === 'iracing') await this.saveAppSettings({ iracingPaintFolder: o.folder, lastIracingExport: o.iracing! })
@@ -8698,8 +8697,10 @@ export class Editor {
   }
 
   /** The paint and spec map as iRacing reads them (24-bit TGAs), from the current composite. */
-  private iracingBytes(size: number, withSpec: boolean): { paint: Uint8Array; spec: Uint8Array | null } {
-    const paint = writeTga(canvasRgba(watermarkTexture(scaledCanvas(this.liveryCanvas, size, size))), { bits: 24 })
+  /** mark: false for Live preview in iRacing, which is the editor's own view in the sim, not an export. */
+  private iracingBytes(size: number, withSpec: boolean, mark = true): { paint: Uint8Array; spec: Uint8Array | null } {
+    const flat = scaledCanvas(this.liveryCanvas, size, size)
+    const paint = writeTga(canvasRgba(mark ? watermarkTexture(flat) : flat), { bits: 24 })
     if (!withSpec) return { paint, spec: null }
     const spec = createCanvas(size, size)
     const g = ctx2d(spec)
@@ -8916,7 +8917,7 @@ export class Editor {
       return
     }
     this.compositeNow()
-    const bytes = this.iracingBytes(s.size, !!t.spec)
+    const bytes = this.iracingBytes(s.size, !!t.spec, false)
     const files = [{ name: t.paint, data: bytes.paint }]
     if (bytes.spec && t.spec) files.push({ name: t.spec, data: bytes.spec })
     const r = await window.api.iracingWriteLive(t.folder, files)

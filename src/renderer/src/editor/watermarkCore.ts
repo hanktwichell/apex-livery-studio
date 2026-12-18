@@ -3,11 +3,11 @@
  * '') exports clean files. Saving the project (.psd, autosave, versions) is never watermarked, and
  * neither are region or spec maps, since the game reads those as masks.
  *
- * - Livery textures (game files, flat images) get the build name tiled across the whole texture,
- *   so it shows on the car whatever the template's layout.
- * - Pictures (Photo Mode, screenshots, sheets) get one label in the lower right corner.
+ * Livery files (game files, flat images) get the build name tiled across the whole texture, so it
+ * shows on the car whatever the template's layout. The app itself never shows it, and pictures
+ * (Photo Mode, screenshots, sheets) stay clean so demos look right (Hank, Dec 18).
  *
- * Both always draw onto a copy: the canvas passed in is never changed. No runtime imports, so the Node tests can load it; watermark.ts fills in this build's stage.
+ * It always draws onto a copy: the canvas passed in is never changed. No runtime imports, so the Node tests can load it; watermark.ts fills in this build's stage.
  */
 
 /** "LIVERYHAUS BETA", or '' when this build exports clean files. */
@@ -61,41 +61,5 @@ export function watermarkTexture(src: HTMLCanvasElement, stage: string): HTMLCan
     }
   }
   g.restore()
-  return c
-}
-
-/** The picture with a build label in the lower right corner, on a copy; the same canvas in a full release. */
-export function watermarkPicture(src: HTMLCanvasElement, stage: string): HTMLCanvasElement {
-  const text = watermarkText(stage)
-  if (!text) return src
-  const c = copyOf(src)
-  const g = ctx2d(c)
-  const size = Math.max(12, Math.round(Math.min(c.width, c.height) / 28))
-  const pad = Math.round(size * 0.6)
-  g.save()
-  g.font = `900 ${size}px ${FONT}`
-  g.textBaseline = 'middle'
-  const w = g.measureText(text).width
-  const bw = w + pad * 2
-  const bh = size + pad * 1.2
-  const x = c.width - bw - pad
-  const y = c.height - bh - pad
-  g.globalAlpha = 0.6
-  g.fillStyle = '#000'
-  g.fillRect(x, y, bw, bh)
-  g.globalAlpha = 0.95
-  g.fillStyle = '#fff'
-  g.fillText(text, x + pad, y + bh / 2)
-  g.restore()
-  return c
-}
-
-/** A PNG data URL (the 3D view's screenshot) drawn into a canvas. */
-export async function dataUrlCanvas(url: string): Promise<HTMLCanvasElement> {
-  const img = new Image()
-  img.src = url
-  await img.decode()
-  const c = createCanvas(img.naturalWidth, img.naturalHeight)
-  ctx2d(c).drawImage(img, 0, 0)
   return c
 }
