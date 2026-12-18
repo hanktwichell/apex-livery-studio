@@ -203,6 +203,9 @@ export function ColorPanel() {
         <button onClick={() => void editor.importSwatches()} title="Import Swatches (.ase, .aco, .gpl)">
           Import...
         </button>
+        <button onClick={() => void editor.command('livery-colors')} disabled={!editor.doc} title="Livery Colors: swap a color everywhere in the livery, or recolor it from a palette (Ctrl+Alt+K)">
+          Recolor...
+        </button>
       </div>
     </div>
   )

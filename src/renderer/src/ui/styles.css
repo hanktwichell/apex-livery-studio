@@ -792,6 +792,13 @@ label {
   place-items: center;
   z-index: 50;
 }
+.modal-back.side {
+  background: transparent;
+  place-items: start end;
+}
+.modal-back.side .modal {
+  margin: 44px 8px 0 0;
+}
 .modal {
   background: var(--bg2);
   border: 1px solid var(--bg4);
@@ -1534,6 +1541,62 @@ input.num {
 .svg-colors code {
   width: 64px;
   font-size: 12px;
+}
+
+/* Image > Livery Colors */
+.livery-colors {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.livery-colors .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.livery-colors .swatch,
+.livery-palette .swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  flex: none;
+}
+.livery-colors code {
+  width: 64px;
+  font-size: 12px;
+}
+.livery-colors .share {
+  width: 34px;
+  text-align: right;
+}
+.livery-colors .quick {
+  width: 78px;
+}
+.livery-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.livery-palette {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 10px 8px;
+  margin: 6px 0 0;
+}
+.livery-palette .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.livery-palette .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 6px 0;
 }
 
 /* Move tool: align buttons */
