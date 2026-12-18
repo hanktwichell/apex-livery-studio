@@ -222,6 +222,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   if (Array.isArray(app.zones)) doc.zones = app.zones
   const sw = cleanGroups(app.swatches)
   if (sw.length) doc.swatches = sw
+  if (app.accMaterial) doc.accMaterial = app.accMaterial
   doc.templateName = app.templateInfo?.name
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id
