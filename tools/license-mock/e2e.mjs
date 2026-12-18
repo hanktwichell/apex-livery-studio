@@ -48,6 +48,12 @@ async function launch(home, { paywall = true, open = psd } = {}) {
 }
 const cmd = (app, c) => app.evaluate(({ BrowserWindow }, c) => BrowserWindow.getAllWindows()[0].webContents.send('menu:command', c), c)
 const title = (page) => page.locator('.modal h2').first().textContent({ timeout: 4000 }).catch(() => null)
+// app.close() can hang when a window has a pending dialog; give it 10 s, then kill the process
+async function closeApp(app) {
+  const proc = app.process()
+  await Promise.race([app.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))])
+  if (proc.exitCode === null) proc.kill('SIGKILL')
+}
 const closeModal = async (page) => {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(300)
@@ -66,20 +72,24 @@ check('Pro tags show on 3D buttons', (await page.locator('.pro-tag').count()) >=
 
 const gates = [
   ['photo-mode', 'Photo Mode'],
-  ['stripes', 'Stripes and Two-Tone'],
-  ['race-numbers', 'Race Numbers on Car'],
-  ['livery-colors', 'Livery Colors'],
-  ['livery-assistant', 'Livery Assistant'],
-  ['update-template', 'Update Template'],
-  ['mirror-other-side', 'Copy Layer to Other Side']
+  ['livery-assistant', 'Livery Assistant']
 ]
+// Free tools (Hank, Dec 18): these must open without a key even with the paywall on
+const freeTools = ['stripes', 'race-numbers', 'livery-colors', 'mirror-other-side']
 for (const [c, label] of gates) {
   await cmd(app, c)
   await page.waitForTimeout(500)
   const t = await title(page)
   const body = await page.locator('.modal .body').first().textContent().catch(() => '')
   check(`${c} opens Unlock Pro`, t === 'Unlock Liveryhaus Pro' && body.includes(label), `${t} / ${body.slice(0, 60)}`)
-  if (c === 'stripes') await page.screenshot({ path: join(out, '02-unlock-pro-stripes.png') })
+  if (c === 'photo-mode') await page.screenshot({ path: join(out, '02-unlock-pro-photo-mode.png') })
+  await closeModal(page)
+}
+for (const c of freeTools) {
+  await cmd(app, c)
+  await page.waitForTimeout(1500)
+  const t = await title(page)
+  check(`${c} stays free with the paywall on`, t !== 'Unlock Liveryhaus Pro', t)
   await closeModal(page)
 }
 // Painting on the car
@@ -130,7 +140,7 @@ await closeModal(page)
 check('no Pro tags once unlocked', (await page.locator('.pro-tag').count()) === 0)
 const lic = JSON.parse(readFileSync(join(userDataOf(home1), 'license.json'), 'utf8'))
 check('license file is signed', typeof lic.sig === 'string' && lic.sig.length > 20)
-await app.close()
+await closeApp(app)
 
 // ---- Offline restart: Pro stays ----
 mock.setOffline(true)
@@ -144,7 +154,7 @@ await page.waitForTimeout(1500)
 const offErr = await page.locator('.license-error').last().textContent().catch(() => '')
 check('offline check explains and keeps Pro', /Couldn't reach|took too long/.test(offErr) && /Pro is active/.test(await page.locator('.license-table').textContent()), offErr)
 await page.screenshot({ path: join(out, '06-offline-check.png') })
-await app.close()
+await closeApp(app)
 mock.setOffline(false)
 
 // ---- Tampered file: Pro dropped ----
@@ -159,7 +169,7 @@ await cmd(app, 'license')
 await page.waitForTimeout(800)
 const tamper = await page.locator('.modal .body').textContent()
 check('edited license file is refused', /could not be read/.test(tamper) && !(await page.locator('.license-table').count()), tamper.slice(0, 120))
-await app.close()
+await closeApp(app)
 writeFileSync(f, saved)
 
 // ---- Two computers max ----
@@ -177,7 +187,7 @@ for (const [home, n] of [[home2, 2], [home3, 3]]) {
     check('third computer is refused', /already signed in on 2 computers/.test(err), err)
     await page.screenshot({ path: join(out, '07-third-computer-refused.png') })
   }
-  await app.close()
+  await closeApp(app)
 }
 // Sign out on computer 2, computer 3 can then activate
 ;({ app, page } = await launch(home2, { open: null }))
@@ -187,7 +197,7 @@ await page.waitForTimeout(500)
 await page.getByRole('button', { name: 'Sign Out of This Computer' }).click()
 await page.waitForTimeout(1200)
 check('sign out works', (await page.locator('.license-key').count()) === 1 && !existsSync(join(userDataOf(home2), 'license.json')))
-await app.close()
+await closeApp(app)
 ;({ app, page } = await launch(home3, { open: null }))
 await page.waitForTimeout(4000)
 await cmd(app, 'license')
@@ -203,7 +213,7 @@ await page.waitForTimeout(1200)
 const dis = await page.locator('.modal .body').textContent()
 check('disabled key removes Pro', /removed from this computer/.test(dis) && (await page.locator('.license-key').count()) === 1, dis.slice(0, 140))
 await page.screenshot({ path: join(out, '08-disabled-key-removed.png') })
-await app.close()
+await closeApp(app)
 
 // ---- Paywall off (how released builds ship today) ----
 ;({ app, page } = await launch(home2, { paywall: false }))
@@ -214,7 +224,7 @@ await cmd(app, 'layout-split')
 await page.waitForTimeout(1500)
 check('paywall off: no Pro tags', (await page.locator('.pro-tag').count()) === 0)
 let allOpen = true
-for (const [c] of gates.filter(([c]) => c !== 'mirror-other-side' && c !== 'update-template')) {
+for (const [c] of gates) {
   await cmd(app, c)
   await page.waitForTimeout(1500)
   const tt = await title(page)
@@ -227,7 +237,7 @@ await page.waitForTimeout(500)
 const about = await page.locator('.modal .body').textContent()
 check('About shows Buy Me a Coffee and license line', /Buy Me a Coffee/.test(about) && /unlocked in this build/.test(about), about.slice(-200))
 await page.screenshot({ path: join(out, '09-about-paywall-off.png') })
-await app.close()
+await closeApp(app)
 
 await mock.close()
 const failed = results.filter((r) => !r.ok)

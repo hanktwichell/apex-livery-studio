@@ -3503,7 +3503,6 @@ export class Editor {
   beginLiveryColors(): LiveryColor[] | null {
     const doc = this.doc
     if (!doc) return null
-    if (!this.requirePro('livery-colors')) return null
     this.commitTransform()
     const { layers, skipped } = this.recolorLayers(doc)
     const tally = new ColorTally()
@@ -5568,7 +5567,6 @@ export class Editor {
   async updateTemplateDialog(path?: string): Promise<void> {
     const doc = this.doc
     if (!doc) return
-    if (!this.requirePro('update-template')) return
     const f = path ?? (await window.api.pickPath('template', this.app?.templatesFolder ?? undefined))
     if (!f) return
     await this.run(`Reading ${baseName(f)}...`, async () => {
@@ -6244,7 +6242,6 @@ export class Editor {
   async openStripes(): Promise<void> {
     const doc = this.doc
     if (!doc || this.stripesSession) return
-    if (!this.requirePro('stripes')) return
     if (!this.model || !this.viewer?.modelObject) return this.toast('Stripes and Two-Tone needs the car loaded in the 3D view: the layouts follow its shape.', 'error', 6000)
     this.commitTransform()
     let inputs: ReturnType<Editor['stripeInputs']> = null
@@ -7030,7 +7027,6 @@ export class Editor {
     const doc = this.doc
     const v = this.viewer
     if (!doc || !v || !layer) return
-    if (!this.requirePro('other-side')) return
     this.commitTransform()
     const surf = this.decalSurface()
     if (!surf) return this.toast('Load the car model to mirror layers across it.', 'error')
@@ -8162,7 +8158,7 @@ export class Editor {
       case 'fit-logo-zone':
         return this.fitLogoToZone()
       case 'race-numbers':
-        if (!this.doc || !this.requirePro('race-numbers')) return
+        if (!this.doc) return
         this.commitTransform()
         this.dialog = 'race-numbers'
         this.emit()

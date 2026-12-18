@@ -37,16 +37,16 @@ export const STORE = {
   activationLimit: 2
 }
 
-/** Features that need Pro once the paywall is on. Exporting is never on this list. */
+/**
+ * Features that need Pro once the paywall is on (Hank, Dec 18: only these four).
+ * Stripes, Livery Colors, Copy Layer to Other Side, Race Numbers on Car and
+ * Update Template stay free. Exporting is never on this list.
+ */
 export const PRO_FEATURES = {
   'paint-3d': 'Painting and placing on the 3D car',
   'photo-mode': 'Photo Mode (pictures up to 4K)',
-  'livery-assistant': 'Livery Assistant and the Claude link',
-  'update-template': 'Update Template',
-  stripes: 'Stripes and Two-Tone',
-  'race-numbers': 'Race Numbers on Car',
-  'livery-colors': 'Livery Colors',
-  'other-side': 'Copy Layer to Other Side'
+  'team-set': 'Team Set (driver names, numbers and one file per driver)',
+  'livery-assistant': 'Livery Assistant and the Claude link'
 } as const
 
 export type ProFeature = keyof typeof PRO_FEATURES
