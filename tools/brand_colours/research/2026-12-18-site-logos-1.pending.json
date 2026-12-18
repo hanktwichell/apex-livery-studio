@@ -1,0 +1,743 @@
+[
+ {
+  "brand": "Noble",
+  "source": "https://static.wixstatic.com/media/4a3f60_870c7399b0fb4a2cbfe026b60a64f8d6~mv2.png/v1/fill/w_64,h_42,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/NOBLE%20LOGO%20white.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEFEFE"
+   }
+  ]
+ },
+ {
+  "brand": "RUF",
+  "source": "https://www.ruf-automobile.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Motorex",
+  "source": "https://motorex.com/cache-buster-1797252654/favicon-theme-01/apple-touch-icon-152x152.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A492"
+   },
+   {
+    "hex": "#FACD00"
+   }
+  ]
+ },
+ {
+  "brand": "Beta",
+  "source": "https://www.betamotor.com/it-it/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E3000B"
+   },
+   {
+    "hex": "#181716"
+   },
+   {
+    "hex": "#00843C"
+   }
+  ]
+ },
+ {
+  "brand": "D3O",
+  "source": "https://cdn.d3o.com/assets/images/logo-dark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FF6B00"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "GIVI",
+  "source": "https://www.givi.it/img/logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E00C19"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Glasurit",
+  "source": "https://www.glasurit.com/data/themes/custom/basf/images/logo/glasurit-dark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1E398F"
+   },
+   {
+    "hex": "#FBB900"
+   },
+   {
+    "hex": "#E3000E"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "ASUS ROG",
+  "source": "https://rog.asus.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "HyperX",
+  "source": "https://hyperx.com/cdn/shop/files/hyperxlogo_150x.svg?v=1751120088",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C8202F"
+   },
+   {
+    "hex": "#BDBEC0"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Trading Paints",
+  "source": "https://assets.tradingpaints.gg/tradingpaints_logo_orig_color_white.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#279AF1"
+   },
+   {
+    "hex": "#FF1F3E"
+   },
+   {
+    "hex": "#555BBB"
+   }
+  ]
+ },
+ {
+  "brand": "Cuervo",
+  "source": "https://cuervo.com/wp-content/uploads/2023/08/home-logo-black.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#151616"
+   }
+  ]
+ },
+ {
+  "brand": "Rebel Bourbon",
+  "source": "https://rebelbourbon.com/wp-content/uploads/2020/10/rebel-logo-white.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Starbucks",
+  "source": "https://www.starbucks.com/apple-touch-icon.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A862"
+   },
+   {
+    "hex": "#FEFEFE"
+   }
+  ]
+ },
+ {
+  "brand": "Eggs Up Grill",
+  "source": "https://eggsupgrill.com/wp-content/uploads/2026/09/EUGNewLogo-WhitePrimary-5Color.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FECD6A"
+   }
+  ]
+ },
+ {
+  "brand": "Garudafood",
+  "source": "https://garudafood.com/cfind/source/thumb/images/cover_w207_h50_garudafood logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00468C"
+   }
+  ]
+ },
+ {
+  "brand": "Long John Silver's",
+  "source": "https://storyblok.pleinaircdn.com/f/261627/137x48/1886fe455a/logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A5587"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Rush Truck Centers",
+  "source": "https://www.rushtruckcenters.com/siteassets/logos/rush-brand-logos/rtc---color.svg?t=20221117032313",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ECB11F"
+   },
+   {
+    "hex": "#000104"
+   },
+   {
+    "hex": "#EB2227"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "ShipStation",
+  "source": "https://www.shipstation.com/wp-content/uploads/2026/02/logo-ss-primary-rgb-1-1.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#11003A"
+   },
+   {
+    "hex": "#00E664"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Enjoy Illinois",
+  "source": "https://www.enjoyillinois.com/_resources/themes/enjoyillinois/images/logo.svg?m=1768923487",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Alteryx",
+  "source": "https://www.alteryx.com/_astro/ask-alteryx-ai-logo.DRW2xiRx.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0369D7"
+   },
+   {
+    "hex": "#00F2A2"
+   },
+   {
+    "hex": "#F569FF"
+   },
+   {
+    "hex": "#FFC500"
+   }
+  ]
+ },
+ {
+  "brand": "Brillio",
+  "source": "https://www.brillio.com/wp-content/themes/brillio/assets/images/logo/Brillio_Primary-Logo_Dark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#2CC84D"
+   }
+  ]
+ },
+ {
+  "brand": "DJI",
+  "source": "https://www-cdn.djiits.com/cms/uploads/805f770bc6e734343eab48d1dc2a49c0.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Hedera",
+  "source": "https://hedera.com/nitropack_static/UrnjJjmKwNTqYyASRWAxQCqHOsrrxgzM/assets/images/optimized/rev-0e827c0/hedera.com/wp-content/uploads/2025/09/favicon.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "NinjaOne",
+  "source": "https://www.ninjaone.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#09344F"
+   }
+  ]
+ },
+ {
+  "brand": "NPAW",
+  "source": "https://npaw.com/wp-content/uploads/2021/03/logo-npaw-white.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Perk",
+  "source": "https://www.perk.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#14140F"
+   }
+  ]
+ },
+ {
+  "brand": "Smartsheet",
+  "source": "https://www.smartsheet.com/sites/default/files/smartsheet-logo-blue-new.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0E2947"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Azimut",
+  "source": "https://azimut-group.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#1B1C20"
+   },
+   {
+    "hex": "#3D92F7"
+   }
+  ]
+ },
+ {
+  "brand": "BingX",
+  "source": "https://bin.bb-os.com/base_nuxt/icon_chelsea.BGg_l1jS.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Chase",
+  "source": "https://www.chase.com/content/dam/unified-assets/logo/other-logos/fdic/FDIC_logo_HP.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#32383E"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Delaware Life",
+  "source": "https://www.delawarelife.com/assets/imgs/svgs/delaware-lifelogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A0D42"
+   },
+   {
+    "hex": "#34CCAA"
+   }
+  ]
+ },
+ {
+  "brand": "gener8tor",
+  "source": "https://images.squarespace-cdn.com/content/v1/60e4724ea746166606f95abb/c65128bd-85c2-4c1e-8cd9-870affa0a148/gener8tor-logo-full.png?format=1500w",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#181320"
+   }
+  ]
+ },
+ {
+  "brand": "MoneyLion",
+  "source": "https://r2.moneylion.com/production-f40e9ac/_next/static/media/aiLogo.93eb9229.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Nu",
+  "source": "https://nubank.com.mx/_next/static/images/87c417da7fe627583f3acd2c2da42e84-el-pais.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#212020"
+   }
+  ]
+ },
+ {
+  "brand": "Orion180",
+  "source": "https://orion180.com/sites/default/files/68308f1beb953a068ee84f38_logo%20on%20black.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#DD2836"
+   }
+  ]
+ },
+ {
+  "brand": "Public",
+  "source": "https://public.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Robinhood",
+  "source": "https://robinhood.com/us/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "USAA",
+  "source": "https://www.usaa.com/content/dam/digital/icons/logos/ehl-blk.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   }
+  ]
+ },
+ {
+  "brand": "Global",
+  "source": "https://global.com/wp-content/uploads/2022/11/Global-Brighter-Logo-with-Tagline.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ]
+ },
+ {
+  "brand": "Max",
+  "source": "https://www.hbomax.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "PrizePicks",
+  "source": "https://cdn.prod.website-files.com/69711cf3574fa0d11b9f6317/69bc3c226d76a8870a134e36_Full%20Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FBF9FF"
+   },
+   {
+    "hex": "#8000FF"
+   }
+  ]
+ },
+ {
+  "brand": "Adecco",
+  "source": "https://www.adecco.com/-/media/project/adecco/global/rebranding/employers/images/tag-logo-lock-up-adecco.png?h=500&iar=0&w=900&hash=9487D32E41FD3E14ED3D1FE7D2E768E7",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB003F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Cincinnati Incorporated",
+  "source": "https://images.squarespace-cdn.com/content/v1/5e66928f9f87a05becdce88d/1583937081651-0ZXEAA7F6C0181LVJ2UD/CI+Logo+%28white%29.png?format=1500w",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#911A1D"
+   }
+  ]
+ },
+ {
+  "brand": "Direct Supply",
+  "source": "https://www.directsupply.com/icon.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003478"
+   },
+   {
+    "hex": "#0076DD"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Fassi",
+  "source": "https://www.fassi.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E10B17"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Iron Mountain",
+  "source": "https://edge.sitecorecloud.io/ironmountai04fa-ironmountai0d3d-production66ec-3d62/media/project/iron-mountain/iron-mountain/test-images/logo-full-color.svg?iar=0&sc_lang=en",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#13487D"
+   },
+   {
+    "hex": "#1C75BC"
+   },
+   {
+    "hex": "#6DCFF6"
+   }
+  ]
+ },
+ {
+  "brand": "LLumar",
+  "source": "https://llumar.com/content/experience-fragments/eastman-llumar/en/site/header/master/_jcr_content/root/header/headcontainer/navcontainer/image.coreimg.png/1790793762788/llumarlogo-primary-fullcolor-rgb.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#DC2223"
+   }
+  ]
+ },
+ {
+  "brand": "Best Friends Animal Society",
+  "source": "https://bestfriends.org/sites/default/files/styles/40_desktop/public/2026-07/awards_022426_white_0.png?h=5fd20b18&itok=YCcoPWp-",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FEED01"
+   },
+   {
+    "hex": "#AF88F8"
+   }
+  ]
+ },
+ {
+  "brand": "BuildSubmarines.com",
+  "source": "https://cdn.prod.website-files.com/64a6d0b0fdba0fa38a362e04/67d422aa3874717bc622b9d0_Build%20Submarines%20Sub%20Wordmark%20Core%20Green.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#50AD9A"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "City of Refuge",
+  "source": "https://images.squarespace-cdn.com/content/v1/645d07eef735e47a5fe5030e/15b5298a-c8fb-4491-ad8d-bfa14962fccc/City+of+Refuge+Logo_1.png?format=1500w",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#F2803E"
+   }
+  ]
+ },
+ {
+  "brand": "Go Bowling",
+  "source": "https://gobowling.com/wp-content/uploads/2025/05/GoBowling-Squad-Logo@4x.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Czinger",
+  "source": "https://www.czinger.com/assets/v3/logos/czinger-wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Racing Bulls",
+  "source": "https://www.visacashapprb.com/_next/static/media/visacashapprb.2417cc46.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#112CD2"
+   },
+   {
+    "hex": "#A7A9AC"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00DA00"
+   }
+  ]
+ },
+ {
+  "brand": "Oakberry",
+  "source": "https://www.oakberry.com/_next/static/media/Logo.dc575c7b.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCF4F4"
+   }
+  ]
+ },
+ {
+  "brand": "DEX Imaging",
+  "source": "https://www.deximaging.com/_next/image?url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fdex-logo.38pa8yk6ji-z-.png&w=3840&q=75",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C2D"
+   }
+  ]
+ },
+ {
+  "brand": "Pepperstone",
+  "source": "https://eu-images.contentstack.com/v3/assets/bltd74737b907a31bbb/blt627fbc9df829ed11/69e9bca86b27ed0be18c5590/pepperstone-crypto-logo-light.svg?branch=main",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FF5000"
+   }
+  ]
+ },
+ {
+  "brand": "Eight Sleep",
+  "source": "https://res.cloudinary.com/eightsleep/image/upload/v1761171870/Logo_White_xwtn4w.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEFEFE"
+   }
+  ]
+ }
+]
