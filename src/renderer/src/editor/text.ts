@@ -29,7 +29,7 @@ export const SYSTEM_FONTS = [
   'Eurostile'
 ]
 
-export const FONTS = [...BUNDLED_FONTS.map((f) => f.family), ...SYSTEM_FONTS]
+export const FONTS = [...new Set([...BUNDLED_FONTS.map((f) => f.family), ...SYSTEM_FONTS])]
 
 export function defaultText(color: string): TextData {
   return { text: 'TEXT', font: 'Arial Black', size: 160, bold: false, italic: true, color, align: 'left', letterSpacing: 0 }
