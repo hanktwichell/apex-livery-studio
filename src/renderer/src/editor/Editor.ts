@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -482,7 +482,7 @@ export class Editor {
       const doc = await openDocument(`${entry.name}.psd`, data)
       doc.name = entry.name
       doc.path = entry.path && /\.psd$/i.test(entry.path) ? entry.path : null
-      if (entry.game === 'lmu' || entry.game === 'iracing' || entry.game === 'image') doc.game = entry.game
+      if (entry.game === 'lmu' || entry.game === 'iracing' || entry.game === 'acc' || entry.game === 'image') doc.game = entry.game
       doc.dirty = true
       this.autosave.adopt(doc, entry.key)
       this.setDocument(doc)
@@ -3086,6 +3086,7 @@ export class Editor {
       if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
       return
     }
+    if (doc.game === 'acc' && (await this.accModelFor(doc, path))) return
     const cars = doc.game === 'lmu' ? await this.carsForDocument(doc, path) : []
     if (!cars.length) {
       // A bundled car stays only with a template it fits.
@@ -3124,6 +3125,26 @@ export class Editor {
       this.carHintShown.add(car.template ?? car.id)
       this.toast(`This template is for the ${car.name}. Load its 3D model once and it loads with this template from then on.`, 'info', 7000)
     }
+  }
+
+  /**
+   * ACC: loads the model the user imported for the car this file is for, found by the folder of
+   * the template it was opened from, or by its template's name in the ACC library.
+   */
+  private async accModelFor(doc: LiveryDocument, path?: string): Promise<boolean> {
+    const lib = await window.api.accLibrary()
+    const key = templateKey(doc.templateName ?? doc.name)
+    const car =
+      lib.find((c) => path && c.template && c.template.path === path) ??
+      lib.find((c) => c.template && templateKey(c.template.name) === key) ??
+      lib.find((c) => path && path.startsWith(c.folder))
+    if (!car) return false
+    if (!car.model) {
+      this.toast(`No 3D model imported for the ${car.name} yet. Import one in the template gallery's ACC tab.`, 'info', 7000)
+      return true
+    }
+    if (this.model?.path !== car.model) await this.loadModelPath(car.model, undefined, `Loaded your ${car.name} model.`)
+    return true
   }
 
   /** Loads a car bundled with a private beta, picked in the Car panel. */
@@ -3319,7 +3340,7 @@ export class Editor {
   }
 
   newBlank(w: number, h: number, color: string, game: Game = 'lmu'): void {
-    const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : 'Untitled')
+    const doc = new LiveryDocument(w, h, game === 'iracing' ? 'Untitled iRacing paint' : game === 'acc' ? 'Untitled ACC livery' : 'Untitled')
     doc.game = game
     if (game === 'image') {
       // A plain image: a Background layer of the color (none when transparent) and an empty layer.
@@ -3340,6 +3361,15 @@ export class Editor {
     }
     const [r, g, b] = parseColor(color)
     const base = makeFill('Base color', r, g, b)
+    if (game === 'acc') {
+      // ACC sets the finish in decals.json and sponsors.json, so there is no material group.
+      const layer = makePixelLayer('Layer 1', createCanvas(1, 1))
+      doc.root.children = [base, layer]
+      this.setDocument(doc)
+      this.activeId = layer.id
+      this.emit()
+      return
+    }
     let material: GroupLayer
     if (game === 'iracing') {
       const [sr, sg, sb] = DEFAULT_SPEC
@@ -5453,7 +5483,7 @@ export class Editor {
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
-    this.toast(game === 'image' ? 'Image mode' : game === 'iracing' ? 'iRacing mode' : 'Le Mans Ultimate mode', 'info', 2000)
+    this.toast(game === 'image' ? 'Image mode' : game === 'iracing' ? 'iRacing mode' : game === 'acc' ? 'ACC mode' : 'Le Mans Ultimate mode', 'info', 2000)
     this.emit()
   }
 
@@ -5570,7 +5600,8 @@ export class Editor {
 
   /** Ctrl+E: export for the game this file is for. */
   async exportQuick(): Promise<void> {
-    if (this.doc?.game === 'image') {
+    // ACC reads a custom livery as PNG files (decals.png, sponsors.png).
+    if (this.doc?.game === 'image' || this.doc?.game === 'acc') {
       this.dialog = 'export-image'
       this.emit()
       return
@@ -5592,6 +5623,10 @@ export class Editor {
       doc.dirty = false
       if (entry.source === 'iracing') doc.game = 'iracing'
       else if (entry.source === 'lmu') doc.game = 'lmu'
+      else if (entry.source === 'acc') {
+        doc.game = 'acc'
+        doc.templateName ??= baseName(path).replace(/\.[^.]+$/, '')
+      }
       this.dialog = null
       this.setDocument(doc)
       this.templateOrigin = { path, source: entry.source }
@@ -5713,6 +5748,32 @@ export class Editor {
     return out ?? []
   }
 
+  /** ACC: copies a template the user has into the car's folder in the ACC library. */
+  async accImportTemplate(car: AccLibraryCar): Promise<boolean> {
+    const f = await window.api.pickPath('psd')
+    if (!f) return false
+    const dest = await this.run(`Importing ${baseName(f)}...`, () => window.api.accImportTemplate(car.modelType, f))
+    if (!dest) return false
+    this.toast(`Imported the ${car.name} template. Click its card to start a livery.`, 'ok', 4000)
+    return true
+  }
+
+  /**
+   * ACC: copies a model the user has (with the files a .gltf or .obj refers to) into the car's
+   * folder. It loads with that car's template from then on.
+   */
+  async accImportModel(car: AccLibraryCar): Promise<boolean> {
+    const f = await window.api.pickPath('model')
+    if (!f) return false
+    const r = await this.run(`Importing ${baseName(f)}...`, () => window.api.accImportModel(car.modelType, f))
+    if (!r) return false
+    if (r.missing.length) this.toast(`Imported the ${car.name} model, but these files it uses were not next to it: ${r.missing.join(', ')}.`, 'error', 9000)
+    else this.toast(`Imported the ${car.name} model. It loads with this car's template from now on.`, 'ok', 4000)
+    // The open file is for this car: show the new model now.
+    if (this.doc?.game === 'acc' && car.template && templateKey(this.doc.templateName ?? this.doc.name) === templateKey(car.template.name)) await this.loadModelPath(r.path)
+    return true
+  }
+
   /** Undo history panel: jump to a step. */
   historyGoto(count: number): void {
     if (this.stroke || this.gradientEdit) return
@@ -5772,7 +5833,7 @@ export class Editor {
       case 'create-spec-map':
         return this.createSpecMapGroup()
       case 'toggle-game': {
-        const order: Game[] = ['lmu', 'iracing', 'image']
+        const order: Game[] = ['lmu', 'iracing', 'acc', 'image']
         const g = this.doc?.game ?? 'lmu'
         return this.setGame(order[(order.indexOf(g) + 1) % order.length])
       }

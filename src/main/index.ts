@@ -10,6 +10,7 @@ import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
+import { listAccLibrary, importAccTemplate, importAccModel, removeAccItem, accRoot } from './acc'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
 import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, knownFeedNames, templateFeed } from './templateFeed'
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
@@ -731,6 +732,11 @@ function registerIpc(): void {
   ipcMain.handle('templates:add', (_e, path: string) => addToLibrary(path))
   ipcMain.handle('templates:remove', (_e, path: string) => removeFromLibrary(path))
   ipcMain.handle('templates:library', () => libraryFolder())
+  ipcMain.handle('acc:list', () => listAccLibrary())
+  ipcMain.handle('acc:importTemplate', (_e, modelType: number, path: string) => importAccTemplate(modelType, path))
+  ipcMain.handle('acc:importModel', (_e, modelType: number, path: string) => importAccModel(modelType, path))
+  ipcMain.handle('acc:remove', (_e, modelType: number, what: 'template' | 'model') => removeAccItem(modelType, what))
+  ipcMain.handle('acc:folder', () => accRoot())
 
   ipcMain.handle('iracing:paintFolder', () => {
     const s = getSettings()

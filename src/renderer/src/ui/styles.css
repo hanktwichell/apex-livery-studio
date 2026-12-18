@@ -1187,6 +1187,20 @@ label {
 .tpl-card:hover .tpl-remove {
   opacity: 1;
 }
+.acc-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.acc-actions button {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .gallery-empty {
   grid-column: 1 / -1;
   color: var(--text2);
@@ -1531,6 +1545,11 @@ input.num {
   padding: 3px 4px;
   min-width: 0;
   line-height: 0;
+}
+.game-chip.acc {
+  background: #2e1f33;
+  color: #e0a8f0;
+  border-color: #563a60;
 }
 .game-chip.image {
   background: #23302a;

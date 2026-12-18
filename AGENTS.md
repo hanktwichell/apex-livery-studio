@@ -26,6 +26,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads.
+- Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
+  (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
+  Documents/Apex Livery Studio/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
+  download ACC templates or models: Kunos has not published them for reuse and the ACC EULA bars extracting them.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
 - Has a Livery Assistant (Layer menu, off by default in Settings): a livery described in words becomes normal layers

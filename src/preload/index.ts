@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type {
+  AccLibraryCar,
   AiChatRequest,
   AiChatResult,
   AiKeyStatus,
@@ -85,6 +86,13 @@ const api = {
   addTemplate: (path: string): Promise<string> => ipcRenderer.invoke('templates:add', path),
   removeTemplate: (path: string): Promise<boolean> => ipcRenderer.invoke('templates:remove', path),
   libraryFolder: (): Promise<string> => ipcRenderer.invoke('templates:library'),
+  /** ACC: the cars, and the templates and models the user imported for them. */
+  accLibrary: (): Promise<AccLibraryCar[]> => ipcRenderer.invoke('acc:list'),
+  accImportTemplate: (modelType: number, path: string): Promise<string> => ipcRenderer.invoke('acc:importTemplate', modelType, path),
+  accImportModel: (modelType: number, path: string): Promise<{ path: string; missing: string[] }> =>
+    ipcRenderer.invoke('acc:importModel', modelType, path),
+  accRemove: (modelType: number, what: 'template' | 'model'): Promise<void> => ipcRenderer.invoke('acc:remove', modelType, what),
+  accFolder: (): Promise<string> => ipcRenderer.invoke('acc:folder'),
   /** The stock livery pack: the list, pictures, one livery, the whole pack, or a copy from a folder. */
   stockLiveries: (): Promise<StockLivery[]> => ipcRenderer.invoke('stock:list'),
   stockThumb: (id: string): Promise<string | null> => ipcRenderer.invoke('stock:thumb', id),

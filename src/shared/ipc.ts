@@ -279,8 +279,8 @@ export interface SharePackageSettings {
   renders: boolean
 }
 
-/** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
-export type Game = 'lmu' | 'iracing' | 'image'
+/** What a document is for: an LMU livery, an iRacing paint, an ACC livery, or a plain image (standalone editing). */
+export type Game = 'lmu' | 'iracing' | 'acc' | 'image'
 
 export type IracingPaintKind = 'car' | 'car_num' | 'team' | 'helmet' | 'suit'
 
@@ -291,7 +291,7 @@ export interface IracingExportSettings {
   spec: boolean
 }
 
-export type TemplateSource = 'lmu' | 'iracing' | 'library'
+export type TemplateSource = 'lmu' | 'iracing' | 'acc' | 'library'
 
 export interface TemplateEntry {
   path: string
@@ -302,6 +302,17 @@ export interface TemplateEntry {
   mtime: number
   /** An LMU template from the template list that is not on disk yet; path is where it will go. */
   remote?: { download: number }
+}
+
+/** An ACC car in the app's ACC library, with what the user imported for it. */
+export interface AccLibraryCar {
+  modelType: number
+  name: string
+  year: number
+  cls: string
+  folder: string
+  template: { path: string; name: string; size: number; mtime: number } | null
+  model: string | null
 }
 
 /** A download in progress: bytes received of the total. */

@@ -248,6 +248,15 @@ function NewDialog() {
           >
             iRacing
           </button>
+          <button
+            className={game === 'acc' ? 'on' : ''}
+            onClick={() => {
+              setGame('acc')
+              setSize(4096)
+            }}
+          >
+            ACC
+          </button>
           <button className={image ? 'on' : ''} onClick={() => setGame('image')}>
             Image
           </button>
@@ -258,7 +267,9 @@ function NewDialog() {
           ? 'Exports PNG, JPG, WebP or TGA. File > Save keeps the layers as a .psd.'
           : game === 'iracing'
             ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing. For a real car, start from its template (File > New From Template).'
-            : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
+            : game === 'acc'
+              ? 'Exports a PNG for ACC (decals.png or sponsors.png). For a real car, import its template in the template gallery\'s ACC tab.'
+              : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
       </p>
       {image ? (
         <>
@@ -472,6 +483,9 @@ function SettingsDialog() {
           </button>
           <button className={defaultGame === 'iracing' ? 'on' : ''} onClick={() => setDefaultGame('iracing')}>
             iRacing
+          </button>
+          <button className={defaultGame === 'acc' ? 'on' : ''} onClick={() => setDefaultGame('acc')}>
+            ACC
           </button>
           <button className={defaultGame === 'image' ? 'on' : ''} onClick={() => setDefaultGame('image')}>
             Image
