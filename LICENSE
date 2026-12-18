@@ -1,0 +1,53 @@
+Liveryhaus
+Copyright (c) 2026 Hank Twichell. All rights reserved.
+
+This software, including its source code, compiled builds, user interface, artwork,
+documentation and other files in this repository (together, the "Software"), is the
+property of Hank Twichell. It is not open source.
+
+1. What you may do
+   You may view the source code on GitHub, and you may download and run official builds
+   of the Software that Hank Twichell publishes, for your own use, including making
+   liveries that you share or use in racing simulators.
+
+2. What you may not do without written permission
+   - copy, modify, merge, translate or create derivative works of the Software;
+   - redistribute, publish, sublicense, sell, rent or lease the Software or any part
+     of it, in source or compiled form;
+   - use the Software or any part of it in another product or service;
+   - remove or alter any copyright, trademark or license notice in the Software;
+   - get around any license key or other access control in the Software.
+
+   Forking this repository on GitHub, as GitHub's Terms of Service allow, does not grant
+   any of these rights.
+
+3. Your liveries
+   Liveries, images and other work you create with the Software belong to you (or to
+   whoever owns the material you put into them). This license claims no rights in them.
+
+4. Third-party material
+   The Software includes third-party libraries, fonts and other material that are
+   licensed by their own authors under their own terms, listed in
+   THIRD_PARTY_NOTICES.md. Those terms apply to that material, and nothing in this
+   license limits the rights they give you.
+
+   Car names, brand names and logos that appear in or with the Software are trademarks
+   of their respective owners. Car models, livery templates and other game files that
+   the Software reads, or that come with test builds, belong to their respective owners
+   and are not licensed to you by this license. Liveryhaus is an independent tool and
+   is not affiliated with, endorsed by or sponsored by any racing simulator, its
+   developers or publishers, or any car maker, team or sponsor.
+
+5. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+   ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+   OTHER DEALINGS IN THE SOFTWARE.
+
+6. Ending
+   Your rights under this license end automatically if you break its terms.
+
+For permission to do anything this license does not allow, contact Hank Twichell
+through https://github.com/hanktwichell.
