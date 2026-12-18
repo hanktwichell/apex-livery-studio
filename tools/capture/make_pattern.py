@@ -95,7 +95,7 @@ def render(size: tuple[int, int], cells, dictionary) -> np.ndarray:
 def write_tga(path: Path, gray_or_rgb: np.ndarray) -> None:
     rgb = gray_or_rgb if gray_or_rgb.ndim == 3 else np.repeat(gray_or_rgb[:, :, None], 3, axis=2)
     rgba = np.dstack([rgb, np.full(rgb.shape[:2], 255, np.uint8)])
-    # Uncompressed 32-bit, bottom-left origin: what Photoshop and LMU Paint Booth export.
+    # Uncompressed 32-bit, bottom-left origin: what Photoshop and Apex Studio export.
     Image.fromarray(rgba, 'RGBA').save(path, format='TGA', compression=None)
 
 

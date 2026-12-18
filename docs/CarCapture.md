@@ -1,6 +1,6 @@
 # Capturing a car for the 3D view
 
-LMU's car files are encrypted, so the paint booth can't read the cars. This is the fallback while there is no export from Studio 397: put a coded pattern livery on a car in LMU, take screenshots all round it, and rebuild the car from them. Every small square on the pattern is a marker that says which spot of the livery template it is, so the rebuilt car lines up with the template.
+LMU's car files are encrypted, so Apex Studio can't read the cars. This is the fallback while there is no export from Studio 397: put a coded pattern livery on a car in LMU, take screenshots all round it, and rebuild the car from them. Every small square on the pattern is a marker that says which spot of the livery template it is, so the rebuilt car lines up with the template.
 
 First car: **Porsche 911 GT3 R LMGT3 (2025)**, template `Template_GT3_Porsche911LMGT3R_2025.psd`.
 

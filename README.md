@@ -1,4 +1,4 @@
-# LMU Paint Booth (beta)
+# Apex Studio (beta)
 
 A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
 
@@ -11,17 +11,17 @@ Built as a proof of concept with Studio 397's permission, for the LMU livery com
 Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/le-mans-ultimate-paint-booth/releases) (the newest `beta-N` pre-release).
 
 **Windows 10/11 (64-bit)**
-- `LMU-Paint-Booth-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
-- `LMU-Paint-Booth-<version>-portable.exe` runs without installing.
+- `Apex-Studio-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
+- `Apex-Studio-<version>-portable.exe` runs without installing.
 - The beta isn't code-signed, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 **macOS (11 or later)**
-- Apple silicon (M1 and later): `LMU-Paint-Booth-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
+- Apple silicon (M1 and later): `Apex-Studio-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
 - Open the .dmg and drag the app to Applications.
-- The beta isn't notarized by Apple. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to LMU Paint Booth. If macOS says the app "is damaged", run this once in Terminal, then open it again:
+- The beta isn't notarized by Apple. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Apex Studio. If macOS says the app "is damaged", run this once in Terminal, then open it again:
 
 ```bash
-xattr -cr "/Applications/LMU Paint Booth.app"
+xattr -cr "/Applications/Apex Studio.app"
 ```
 
 ## Quick start
@@ -77,7 +77,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 ## Templates
 
 - **File > New From Template** (Ctrl+Alt+N) opens the same gallery as the start screen.
-- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\LMU Paint Booth\Templates`). Use it for a base livery you reuse: team colours, sponsor layout, number plates. It shows under **My library**.
+- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Apex Studio\Templates`). Use it for a base livery you reuse: team colours, sponsor layout, number plates. It shows under **My library**.
 - **Add...** in the gallery copies any .psd into your library. The folder button opens the library folder.
 - iRacing templates: point **Settings > iRacing > Templates** at the folder where you keep iRacing's paint templates (.psd). They open in iRacing mode.
 - Thumbnails come from the preview Photoshop saves in each .psd. A template without one gets a thumbnail the first time it is opened.
@@ -225,7 +225,7 @@ The table is saved in the .psd with the design. Rows without an iRacing ID are s
 If you'd rather keep painting in Photoshop, the app can follow it:
 
 - **Follow a file** (File > Follow Photoshop File, Ctrl+Shift+L): pick the TGA you export from Photoshop. Each time Photoshop writes it (and its `_region.tga`), the 3D view reloads.
-- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\LMU Paint Booth\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
+- **Photoshop plugin** (experimental): File > Install Photoshop Live Link Plugin, then **Copy the plugin to Documents**, puts a UXP plugin in `Documents\Apex Studio\Photoshop Plugin`. Load it with Adobe's UXP Developer Tool, open its panel in Photoshop and press Connect. It sends the livery and the Region group about a second after each change, and leaves the document unchanged.
 
 ## Tools
 
