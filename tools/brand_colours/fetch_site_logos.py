@@ -13,6 +13,7 @@ Run it where the brands' sites are reachable; most are not in the cloud environm
 """
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import sys
@@ -31,9 +32,19 @@ UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 _ATTR = re.compile(r'([\w:-]+)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)')
 
 
+class _Redirects(urllib.request.HTTPRedirectHandler):
+    # Python before 3.11 does not follow 308.
+    def http_error_308(self, req, fp, code, msg, headers):
+        return self.http_error_302(req, fp, code, msg, headers)
+
+
+_OPENER = urllib.request.build_opener(_Redirects)
+
+
 def get(url: str) -> tuple[bytes, str]:
+    url = urllib.parse.quote(url, safe=":/?&=%#;,+@!$'()*[]~")
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with _OPENER.open(req, timeout=30) as r:
         return r.read(), r.geturl()
 
 
@@ -102,7 +113,7 @@ def main(sites_file: str, out_dir: str, out_file: str) -> None:
             index[name] = {'file': path.name, 'source': source}
             index_file.write_text(json.dumps(index, indent=1, ensure_ascii=False))
             print('ok', name, source)
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as e:
             print('fail', name, e)
         time.sleep(0.5)
     out = []
