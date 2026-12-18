@@ -1,5 +1,6 @@
 import { bundledAssets } from './bundled'
-import { cancelStockLivery, importStockFolder, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
+import { cancelAssetPackImport, importAssetPacks, importedFolders, pickAssetPacks, setAssetPackResources } from './assetPacks'
+import { cancelStockLivery, importStockFolder, resetStockCatalog, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
 import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
@@ -18,10 +19,12 @@ import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, fee
 import { officialTemplateSet, onlyOfficialLmu } from './officialTemplates'
 import { aiChat, aiKeyStatus, aiListModels, loadAiKeys, setAiKey } from './ai'
 import { checkForUpdates, initUpdater, stopUpdater } from './updater'
+import { activateLicense, checkLicense, deactivateLicense, getLicense, initLicense, isPro, stopLicense } from './license'
 import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } from './mcp'
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
-const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
+const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'), importedFolders)
+setAssetPackResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 setLogoResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
@@ -60,6 +63,7 @@ function buildMenu(): void {
         item('Open...', 'open', 'CmdOrCtrl+O'),
         item('Open Template File...', 'open-template', 'CmdOrCtrl+Shift+O'),
         item('Update Template...', 'update-template'),
+        item('Move Livery to Another Car...', 'move-livery'),
         item('Back to Car Selection', 'close', 'CmdOrCtrl+W'),
         { type: 'separator' },
         item('Save PSD', 'save', 'CmdOrCtrl+S'),
@@ -87,7 +91,9 @@ function buildMenu(): void {
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
         item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Place SVG as Shapes...', 'place-svg-shapes'),
         item('Logo and Palette Library...', 'logo-library', 'CmdOrCtrl+Alt+L'),
+        item('Import Asset Packs...', 'import-asset-packs'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
         item('Settings...', 'settings', 'CmdOrCtrl+,'),
@@ -207,6 +213,8 @@ function buildMenu(): void {
           submenu: [
             item('Replace Contents...', 'logo-replace'),
             item('Change SVG Colors...', 'logo-colors'),
+            item('Sharpen Logo...', 'logo-sharpen'),
+            item('Make Shapes Editable', 'make-shapes-editable'),
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
         },
@@ -299,6 +307,10 @@ function buildMenu(): void {
       label: 'Help',
       submenu: [
         item('About Liveryhaus', 'about'),
+        item('License...', 'license'),
+        ...(getLicense().buyMeACoffeeUrl
+          ? [{ label: 'Buy Me a Coffee (optional tip)...', click: () => void shell.openExternal(getLicense().buyMeACoffeeUrl) }]
+          : []),
         { label: 'Check for Updates...', click: () => void checkForUpdates(true) },
         {
           label: 'Check for Updates Automatically',
@@ -553,6 +565,15 @@ function addRecent(path: string): void {
 
 function registerIpc(): void {
   ipcMain.handle('settings:get', () => getSettings())
+  ipcMain.handle('license:get', () => getLicense())
+  ipcMain.handle('license:activate', (_e, key: string) => activateLicense(String(key ?? '')))
+  ipcMain.handle('license:check', () => checkLicense(true))
+  ipcMain.handle('license:deactivate', () => deactivateLicense())
+  ipcMain.handle('license:openLink', (_e, which: 'buy' | 'orders' | 'coffee') => {
+    const v = getLicense()
+    const url = which === 'buy' ? v.checkoutUrl : which === 'orders' ? v.myOrdersUrl : v.buyMeACoffeeUrl
+    if (/^https:\/\//.test(url)) void shell.openExternal(url)
+  })
   ipcMain.handle('ai:keyStatus', () => aiKeyStatus())
   ipcMain.handle('ai:setKey', (_e, id: AiProviderId, key: string) => setAiKey(id, key))
   ipcMain.handle('ai:chat', (_e, req: AiChatRequest) => aiChat(getSettings(), req))
@@ -762,6 +783,20 @@ function registerIpc(): void {
   ipcMain.handle('stock:packState', () => stockPackState())
   ipcMain.handle('stock:stopPack', () => stopStockPack())
   ipcMain.handle('stock:import', (_e, folder: string) => importStockFolder(folder))
+  // Asset packs: picked .zip parts or folders, or paths given (dropped files).
+  ipcMain.handle('packs:import', async (e, given?: string[]) => {
+    const paths = given?.length ? given : await pickAssetPacks(mainWindow)
+    if (!paths.length) return null
+    try {
+      return await importAssetPacks(paths, (p) => {
+        if (!e.sender.isDestroyed()) e.sender.send('packs:progress', p)
+      })
+    } finally {
+      bundled.reload()
+      resetStockCatalog()
+    }
+  })
+  ipcMain.handle('packs:cancel', () => cancelAssetPackImport())
   ipcMain.handle('stock:folder', () => stockFolder())
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
   ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
@@ -899,6 +934,8 @@ let linkCallId = 0
 function runLinkTool(name: string, args: Record<string, unknown>): Promise<McpToolResult> {
   const win = mainWindow
   if (!win || win.isDestroyed()) return Promise.resolve({ content: [{ type: 'text', text: 'The Liveryhaus window is closed.' }], isError: true })
+  if (!name.startsWith('_') && !isPro())
+    return Promise.resolve({ content: [{ type: 'text', text: 'The Claude link needs Liveryhaus Pro. Unlock it in Liveryhaus under Help > License.' }], isError: true })
   const id = ++linkCallId
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -971,6 +1008,7 @@ if (!gotLock) {
     if (argFile) pendingOpenPath = argFile
     allowLocalFonts()
     registerIpc()
+    initLicense({ userData: app.getPath('userData'), onChange: (view) => mainWindow?.webContents.send('license:changed', view) })
     buildMenu()
     createWindow()
     syncLink()
@@ -985,6 +1023,7 @@ if (!gotLock) {
     watcher.stop()
     liveLink?.stop()
     if (!isMac) {
+      stopLicense()
       stopUpdater()
       app.quit()
     }

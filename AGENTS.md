@@ -26,7 +26,19 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout. When the
   layout was redrawn, the paint is carried through the old and new 3D cars (`editor/uvTransfer.ts`: old UV to 3D point
   to new UV), for any game's models.
+- Moves a livery to another car or another game (File > Move Livery to Another Car, `editor/moveLivery.ts`,
+  `ui/MoveLiveryDialog.tsx`): the design layers go into the other car's template, carried through the two 3D cars.
+  `fitCars` in `uvTransfer.ts` turns (any of 24 axis turns, never a mirror) and stretches the new car over the old one,
+  so models from other games (Z up, centimeters, facing the other way) line up. Works for a flat iRacing paint (TGA).
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
+- Has a Pen tool (P, `ui/penTool.ts`, `editor/vectorPath.ts`): click for corners, drag for curves, click the first point
+  to close. A shape is a placed SVG layer whose markup is only path elements with absolute M, L, C and Z, and the
+  anchors are read back from each path's d, so it saves in the PSD as a smart object and moves, scales and wraps like
+  any logo. With the Pen tool on such a layer its points and handles can be dragged, added (click a line), removed
+  (Delete) or switched between corner and curve (Alt-click), and its fill and stroke changed. File > Place SVG as
+  Shapes (`editor/svgShapes.ts`) and Layer > Logo > Make Shapes Editable bring an SVG's shapes in the same form;
+  gradients, pictures, type, masks and clipping that cuts something off are refused with a message. Logo tracing
+  writes the same form.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has Race Numbers on Car (Layer menu, `editor/raceNumbers.ts`, `ui/RaceNumbersDialog.tsx`): one number placed in one step
@@ -43,8 +55,14 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
   another everywhere at once, or recolors the livery from a palette (file, library or brand colors), previewed in
   2D and 3D, as one undo step. Shading and antialiased edges move with their colors. Locked layers keep theirs.
+- Has Sharpen Logo (Layer > Logo, or Sharpen on a picture logo, `editor/trace/traceLogo.ts`, `ui/DialogsImage.tsx`): a small
+  or blurry logo picture (a JPEG or PNG off a web page) is traced into a SVG of one path per color, with the background
+  found from the picture's edges and removed, the same color inside the logo kept in plates and cleared in holes, edges
+  placed from the antialiasing and square corners put back. Fully offline, no DOM in the tracer (unit tested in Node).
+  The layer keeps its place, turn, corner pin and wrap on the car, so it works the same for LMU, iRacing and ACC. Its
+  SVGs are the form the pen tool reads and edits: path elements directly under the root, absolute M, L, C and Z.
 - Has Factory Paint Colors (Image menu, Car Paints... in Swatches, `editor/carPaints.ts`, `ui/CarPaintsDialog.tsx`): real
-  factory paints by make with paint codes and a source page each, made by `tools/car_paints` (its README). Painting one
+  factory paints by make (900+, 23 makes) with paint codes and a source page each, made by `tools/car_paints` (its README). Painting one
   sets the finish its type needs: iRacing's spec map preset, LMU's region (only black can be metallic; matte and
   satin go in blue, chrome in green) and that region's material in the 3D view, or ACC's file material, written to
   decals.json or sponsors.json by Export PNG. With a selection the paint goes on a new fill layer masked to it.
@@ -53,6 +71,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   file per variant in Documents/Liveryhaus/Logos (`src/main/logoLibrary.ts`), built-in logos in
   `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
   to a company (library swatch groups with `company`) next to the company's built-in brand colors.
+- Has Import Pack (template gallery, File > Import Asset Packs..., `src/main/assetPacks.ts`, routes in
+  `assetPacksCore.ts`, zips streamed by `zipStream.ts`): one or more .zip parts (or folders) whose car models go to
+  Documents/Liveryhaus/Car Models, blank LMU templates to LMU Templates, stock liveries to Stock Liveries, ACC car
+  folders to ACC, other .psd files to Templates, and Logos/COMPANY/FILE plus company-palettes.json to the logo
+  library. Files with a checksum in their list are checked as they are written. `bundled.ts` lists the imported
+  models and templates after the bundled ones, so a build without bundled assets works after an import.
 - Has Stripes and Two-Tone (Layer menu, `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
   level and diagonal two-tone, hockey stick and chevron, worked out on the loaded 3D car (along its length, height and
   center line) and drawn into the template through the UVs as one layer that can be edited again (`PixelLayer.stripes`,
@@ -76,6 +100,15 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   computer (Ollama, LM Studio), a service with their own key (Gemini, Groq, OpenRouter, OpenAI, Anthropic, any
   OpenAI-compatible one), or Claude Desktop / Claude Code through the Claude link, a local MCP server on 127.0.0.1
   with a token. While it is off nothing calls the network. Never ship an API key; keys are kept with safeStorage.
+- Has Liveryhaus Pro (`src/shared/license.ts`, `src/main/license.ts`, `src/main/licenseCore.ts`, `ui/LicenseDialogs.tsx`):
+  a one-time license sold through Polar (merchant of record). The app activates, checks and signs out keys through
+  Polar's public customer-portal license API (no token; never add a Polar access token anywhere), keeps the result in
+  a signed file in userData, and works offline for 180 days after the last check. `editor.requirePro(feature)` gates
+  only 3D painting and placing, Photo Mode, Team Set and Livery Assistant with the Claude link (the owner's list; Stripes,
+  Race Numbers, Livery Colors, Copy to Other Side and Update Template stay free), and opens the Unlock Pro prompt. Exporting is never gated. The paywall is
+  off (`STORE.paywallEnabled = false`) until the owner says to turn it on. Test with `tools/license-mock/server.mjs`
+  and the LIVERYHAUS_LICENSE_API / LIVERYHAUS_ORG_ID / LIVERYHAUS_BENEFIT_ID / LIVERYHAUS_PAYWALL env vars, which only
+  work when running from source.
 - Runs on Windows and macOS.
 
 ## Rules from the owner

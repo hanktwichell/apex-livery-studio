@@ -20,6 +20,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
+import { MoveLiveryDialog } from './MoveLiveryDialog'
 import { PhotoModeDialog } from './PhotoMode'
 import { LogoLibraryDialog } from './LogoLibraryDialog'
 import { RaceNumbersDialog } from './RaceNumbersDialog'
@@ -273,6 +274,42 @@ function TemplateCard({ entry, onChanged, progress }: { entry: TemplateEntry; on
 
 type GalleryTab = 'all' | TemplateSource | 'stock'
 
+/** A line under the gallery's head while asset packs are importing. */
+function ImportPackStatus() {
+  useEditor()
+  const p = editor.packProgress
+  if (!p) return null
+  const gb = (n: number): string => (n / 1e9).toFixed(n < 1e10 ? 2 : 1)
+  return (
+    <div className="muted small" style={{ margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <progress max={p.bytes || 1} value={p.got} style={{ width: 160 }} />
+      <span>
+        Importing {p.current || '...'} ({p.files.toLocaleString()} of {p.totalFiles.toLocaleString()} files, {gb(p.got)} of {gb(p.bytes)} GB)
+      </span>
+    </div>
+  )
+}
+
+/** Import Pack: asset pack .zip files (all parts of a set at once), installed where each item belongs. */
+function ImportPackButton() {
+  useEditor()
+  const p = editor.packProgress
+  const pct = p && p.bytes ? Math.floor((p.got / p.bytes) * 100) : 0
+  return (
+    <button
+      className={p ? 'on' : ''}
+      title={
+        p
+          ? `Importing ${p.current} (${p.files} of ${p.totalFiles} files). Click to stop.`
+          : 'Import asset pack .zip files: car models, LMU templates, stock liveries, ACC templates and models, logos and palettes. Pick every part of a split set at once.'
+      }
+      onClick={() => void editor.importAssetPacks()}
+    >
+      {p ? `Importing ${pct}%` : 'Import Pack...'}
+    </button>
+  )
+}
+
 /** Every template the app knows about, with thumbnails: click one to start a livery from it. */
 export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
   useEditor()
@@ -288,11 +325,11 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
     void window.api.listTemplates().then(setLocal)
     void window.api.templateFeed().then(setFeed)
   }
-  useEffect(reload, [])
+  useEffect(reload, [editor.assetsVersion])
   const [stockCount, setStockCount] = useState<number | null>(null)
-  useEffect(() => void window.api.stockLiveries().then((l) => setStockCount(l.length)), [])
+  useEffect(() => void window.api.stockLiveries().then((l) => setStockCount(l.length)), [editor.assetsVersion])
   const [accCount, setAccCount] = useState<number | null>(null)
-  useEffect(() => void window.api.accLibrary().then((l) => setAccCount(l.filter((c) => c.template).length)), [tab])
+  useEffect(() => void window.api.accLibrary().then((l) => setAccCount(l.filter((c) => c.template).length)), [tab, editor.assetsVersion])
   const a = editor.app
   // The templates on disk, and the ones in the template list that are not.
   const list = useMemo(() => {
@@ -393,6 +430,7 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
             {fetchingAll ? 'Stop Downloads' : 'Download All'}
           </button>
         )}
+        <ImportPackButton />
         <button
           title="Copy a .psd into your template library"
           onClick={async () => {
@@ -405,6 +443,7 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
           {Icons.folder}
         </button>
       </div>
+      <ImportPackStatus />
       <div className={`gallery-grid${limitHeight ? ' limit' : ''}`}>
         {list === null && <div className="muted small">Looking for templates...</div>}
         {list !== null && shown.map((e) => <TemplateCard key={e.path} entry={e} onChanged={reload} progress={dls.get(e.name)} />)}
@@ -413,7 +452,10 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
             {(tab === 'all' || tab === 'lmu') && !counts.lmu && (
               <p>
                 No Le Mans Ultimate templates found. They come with the game, in <code>Le Mans Ultimate\Support\LiveryTemplates</code>.{' '}
-                <button onClick={() => void findLmu()}>Find them</button>
+                <button onClick={() => void findLmu()}>Find them</button>{' '}
+                <button onClick={() => void editor.importAssetPacks()} title="The LMU template pack .zip files, all parts at once">
+                  Import Pack...
+                </button>
               </p>
             )}
             {(tab === 'all' || tab === 'iracing') && !counts.iracing && (
@@ -443,12 +485,13 @@ export function TemplateGallery({ limitHeight }: { limitHeight?: boolean }) {
  * it. The app ships neither; Kunos has not published ACC's templates or models for reuse.
  */
 function AccGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: ReactNode }) {
+  useEditor()
   const [list, setList] = useState<AccLibraryCar[] | null>(null)
   const [cls, setCls] = useState('all')
   const [only, setOnly] = useState(false)
   const [q, setQ] = useState('')
   const reload = (): void => void window.api.accLibrary().then(setList)
-  useEffect(reload, [])
+  useEffect(reload, [editor.assetsVersion])
   const classes = useMemo(() => [...new Set((list ?? []).map((c) => c.cls))], [list])
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
@@ -478,10 +521,12 @@ function AccGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: Re
           <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Imported
         </label>
         <input type="search" className="grow" placeholder="Search ACC cars" value={q} onChange={(e) => setQ(e.target.value)} />
+        <ImportPackButton />
         <button title="Show the ACC library folder" onClick={async () => void window.api.openPath(await window.api.accFolder())}>
           {Icons.folder}
         </button>
       </div>
+      <ImportPackStatus />
       {list !== null && !imported && (
         <p className="muted small" style={{ margin: '0 0 8px' }}>
           Import a .psd template and a matching .glb, .gltf, .obj or .fbx model for each car.
@@ -635,6 +680,7 @@ function StockCard({ livery, onChanged, progress }: { livery: StockLivery; onCha
 
 /** The game's own liveries for every car, from the stock livery pack. Opening one makes an untitled copy. */
 function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: ReactNode }) {
+  useEditor()
   const [list, setList] = useState<StockLivery[] | null>(null)
   const [car, setCar] = useState('all')
   const [kind, setKind] = useState('all')
@@ -642,7 +688,7 @@ function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: 
   const dls = useDownloads()
   const pack = usePackProgress()
   const reload = (): void => void window.api.stockLiveries().then(setList)
-  useEffect(reload, [])
+  useEffect(reload, [editor.assetsVersion])
   const running = !!pack?.running
   useEffect(() => {
     if (pack && !pack.running) reload()
@@ -715,10 +761,12 @@ function StockGallery({ limitHeight, tabBar }: { limitHeight?: boolean; tabBar: 
             From Folder...
           </button>
         )}
+        <ImportPackButton />
         <button title="Show the stock livery folder" onClick={async () => void window.api.openPath(await window.api.stockFolder())}>
           {Icons.folder}
         </button>
       </div>
+      <ImportPackStatus />
       {running && pack && (
         <div className="muted small" style={{ margin: '4px 0' }}>
           Installing stock liveries: {pack.done} of {pack.total}, {gigabytes(pack.got)} of {gigabytes(pack.bytes)}.
@@ -1895,6 +1943,8 @@ export function ExtraDialogs() {
       return <TeamSetDialog />
     case 'update-template':
       return <TemplateUpdateDialog />
+    case 'move-livery':
+      return <MoveLiveryDialog />
     case 'prompt':
       return <PromptDialog />
     case 'brand-colors':

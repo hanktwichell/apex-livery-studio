@@ -8,6 +8,7 @@ import { AssistantLinkDialog, AssistantSettings, LiveryAssistantDialog } from '.
 import type { AppSettings } from '../../../shared/ipc'
 import type { Game } from '../../../shared/ipc'
 import { RELEASE_STAGE } from '../../../shared/releaseStage'
+import { LicenseDialog, UnlockProDialog } from './LicenseDialogs'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -526,6 +527,23 @@ function AboutDialog() {
       <p>
         Opens and saves layered .psd files, and exports the livery and region map as .tga for LMU, plus .png, .jpg and .webp. Built with Electron, three.js and ag-psd.
       </p>
+      <p>
+        {editor.license.state === 'active' ? 'Liveryhaus Pro is active on this computer.' : editor.license.paywall ? 'Free version.' : 'All features are unlocked in this build.'}{' '}
+        <a
+          onClick={() => {
+            editor.dialog = 'license'
+            editor.emit()
+          }}
+        >
+          License...
+        </a>
+      </p>
+      {editor.license.buyMeACoffeeUrl && (
+        <p>
+          Like Liveryhaus? You can leave an optional tip on <a onClick={() => void window.api.licenseOpenLink('coffee')}>Buy Me a Coffee</a>. Tips don't
+          unlock anything; every feature is the same with or without one.
+        </p>
+      )}
       <p className="small">Le Mans Ultimate is a trademark of its owners. Car models and templates belong to their makers.</p>
     </Modal>
   )
@@ -595,6 +613,10 @@ export function Dialogs() {
       return <SettingsDialog />
     case 'about':
       return <AboutDialog />
+    case 'license':
+      return <LicenseDialog />
+    case 'unlock-pro':
+      return <UnlockProDialog />
     case 'livery-assistant':
       return <LiveryAssistantDialog />
     case 'assistant-link':

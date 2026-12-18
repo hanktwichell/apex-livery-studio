@@ -18,11 +18,12 @@ MAKE_NAME = {'bmw': 'BMW', 'mclaren': 'McLaren'}
 
 def paint_type(kind, name):
     n = name.lower()
-    if re.search(r'\b(frozen|matte?|opaco|magno|mat)\b', n):
+    if re.search(r'\b(frozen|matte?|matt|opaco|magno|mat)\b', n):
         return 'matte'
-    if re.search(r'\bsatin\b', n):
+    # "Satin Steel Metallic" and "Sonic Chrome Metallic" are metallic paints with those names.
+    if re.search(r'\bsatin\b', n) and not re.search(r'metallic|pearl', n):
         return 'satin'
-    if re.search(r'\bchrome\b', n):
+    if re.search(r'\bchrome\b', n) and not re.search(r'metallic|pearl', n):
         return 'chrome'
     if re.search(r'\b(pearl|perla|tri-?coat|neo)\b', n):
         return 'pearl'
@@ -65,19 +66,69 @@ def from_carwhere(make_key, row):
     return [make, name, '/'.join(codes), paint_type(kind, name), row['hex'], y0, y1, row['url']]
 
 
+PS_MAKE = {'Mercedes Benz': 'Mercedes-Benz'}
+
+
+HUE_WORDS = {'red': 'red', 'rosso': 'red', 'blue': 'blue', 'blu': 'blue', 'green': 'green', 'verde': 'green', 'yellow': 'yellow', 'giallo': 'yellow', 'orange': 'orange', 'arancio': 'orange', 'purple': 'purple', 'violet': 'purple'}
+
+
+def bad_swatch(name, hexv):
+    """A swatch that can't be the paint: the source's grey placeholder, or no color for a named color."""
+    if hexv.lower() == '#808080':
+        return True
+    if re.search(r'\b(wheel|interior|trim|stripe|roof|caliper)\b', name, re.I):
+        return True
+    r, g, b = (int(hexv[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    mx, mn = max(r, g, b), min(r, g, b)
+    sat = 0 if mx == 0 else (mx - mn) / mx
+    words = set(re.findall(r'[a-z]+', name.lower()))
+    return any(w in HUE_WORDS for w in words) and sat < 0.12 and mx > 0.25
+
+
+def from_paintscratch(row):
+    make = PS_MAKE.get(row['make'], row['make'])
+    name = row['name']
+    t = paint_type('', name)
+    if t in ('solid', 'metallic') and re.search(r'\btri-?coat\b', name, re.I):
+        t = 'pearl'
+    codes = [c.strip() for c in row['code'].split('/') if c.strip()]
+    y0, y1 = row['years']
+    return [make, name, '/'.join(codes), t, row['hex'], y0, y1, row['url']]
+
+
+def same_paint(r):
+    """Make and name without finish words, so one paint from two sources is kept once."""
+    n = re.sub(r'\b(metallic|pearl|tri-?coat|ii+|iii)\b', '', r[1].lower())
+    return (r[0].lower(), re.sub(r'[^a-z0-9]+', '', n))
+
+
 def main():
-    rows = []
+    out = []
     data = json.load(open(os.path.join(HERE, 'research', 'carwhere.json')))
     for make_key, items in data.items():
-        rows += [from_carwhere(make_key, r) for r in items]
-    seen = set()
-    out = []
-    for r in sorted(rows, key=lambda r: (r[0], r[1])):
-        key = (r[0], r[1], r[2])
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(r)
+        out += [from_carwhere(make_key, r) for r in items]
+    ps = os.path.join(HERE, 'research', 'paintscratch.json')
+    if os.path.exists(ps):
+        # Where CarWhere has the paint, its entry is kept.
+        have = {same_paint(r) for r in out}
+        merged = {}
+        for r in (from_paintscratch(x) for x in json.load(open(ps))):
+            if bad_swatch(r[1], r[4]) or same_paint(r) in have:
+                continue
+            # One paint listed for several model years with different codes: one entry, all codes.
+            k = (r[0], r[1].lower())
+            m = merged.get(k)
+            if not m:
+                merged[k] = r
+                continue
+            codes = m[2].split('/') if m[2] else []
+            codes += [c for c in r[2].split('/') if c and c not in codes]
+            m[2] = '/'.join(codes)
+            m[5], m[6] = min(m[5], r[5]), max(m[6], r[6])
+        out += merged.values()
+    keys = set()
+    out = [r for r in out if not ((r[0], r[1], r[2]) in keys or keys.add((r[0], r[1], r[2])))]
+    out.sort(key=lambda r: (r[0], r[1]))
     lines = [
         '// Made by tools/car_paints/build_data.py from tools/car_paints/research. Do not edit by hand.',
         '// [make, name, paint codes joined by "/", type, approximate hex, first year, last year, source]',

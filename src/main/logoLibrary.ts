@@ -15,6 +15,11 @@ export function setLogoResources(resources: string): void {
   builtInRoot = join(resources, 'brand-logos')
 }
 
+/** The built-in logos (read only), if the build has them. */
+export function builtInLogoRoot(): string | null {
+  return builtInRoot
+}
+
 export function logosFolder(): string {
   const dir = join(app.getPath('documents'), 'Liveryhaus', 'Logos')
   mkdirSync(dir, { recursive: true })

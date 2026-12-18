@@ -19,9 +19,12 @@ import type {
   PopupItem,
   StockLivery,
   StockPackProgress,
+  AssetPackProgress,
+  AssetPackResult,
   TemplateEntry,
   TemplateProgress
 } from '../shared/ipc'
+import type { LicenseResult, LicenseView } from '../shared/license'
 
 function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, ...args: unknown[]): void => cb(...(args as T))
@@ -30,6 +33,13 @@ function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () 
 }
 
 const api = {
+  /** Liveryhaus Pro: this computer's license (never the full key), signing in and out. */
+  licenseGet: (): Promise<LicenseView> => ipcRenderer.invoke('license:get'),
+  licenseActivate: (key: string): Promise<LicenseResult> => ipcRenderer.invoke('license:activate', key),
+  licenseCheck: (): Promise<LicenseResult> => ipcRenderer.invoke('license:check'),
+  licenseDeactivate: (): Promise<LicenseResult> => ipcRenderer.invoke('license:deactivate'),
+  licenseOpenLink: (which: 'buy' | 'orders' | 'coffee'): Promise<void> => ipcRenderer.invoke('license:openLink', which),
+  onLicenseChanged: (cb: (view: LicenseView) => void) => on<[LicenseView]>('license:changed', cb),
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
   setSettings: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),
   /** Livery Assistant: which providers have a key (never the key), storing one, and a request. */
@@ -105,6 +115,9 @@ const api = {
   stopStockPack: (): Promise<void> => ipcRenderer.invoke('stock:stopPack'),
   importStockFolder: (folder: string): Promise<{ added: number; skipped: number }> => ipcRenderer.invoke('stock:import', folder),
   stockFolder: (): Promise<string> => ipcRenderer.invoke('stock:folder'),
+  /** Imports asset packs (.zip parts or folders): asks for them when no paths are given. Null when none were picked. */
+  importAssetPacks: (paths?: string[]): Promise<AssetPackResult | null> => ipcRenderer.invoke('packs:import', paths),
+  cancelAssetPackImport: (): Promise<void> => ipcRenderer.invoke('packs:cancel'),
   templateFeed: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:feed'),
   downloadTemplate: (name: string): Promise<string> => ipcRenderer.invoke('templates:download', name),
   cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
@@ -168,7 +181,8 @@ const api = {
     on<[LiveLinkFrameHeader, Uint8Array]>('livelink:frame', cb),
   onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb),
   onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb),
-  onStockPackProgress: (cb: (p: StockPackProgress) => void) => on<[StockPackProgress]>('stock:packProgress', cb)
+  onStockPackProgress: (cb: (p: StockPackProgress) => void) => on<[StockPackProgress]>('stock:packProgress', cb),
+  onAssetPackProgress: (cb: (p: AssetPackProgress) => void) => on<[AssetPackProgress]>('packs:progress', cb)
 }
 
 export type PaintBoothApi = typeof api
