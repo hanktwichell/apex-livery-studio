@@ -165,7 +165,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
       {layer.role === 'guide' && <span className="badge guide">Wire</span>}
       {layer.role === 'exportMask' && <span className="badge guide">Not exported</span>}
       {editor.isTemplatePart(layer) && (
-        <span className="badge guide" title="Part of LMU's template. LMU's livery guide says the number plates, the Levels layer and the carbon areas must not change. The export check says if it has.">
+        <span className="badge guide" title="Part of LMU's template. Don't change it.">
           Template
         </span>
       )}

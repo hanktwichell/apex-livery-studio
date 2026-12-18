@@ -398,7 +398,7 @@ export function MaterialsPanel() {
   }
   return (
     <div className="panel-body">
-      <div className="section-title" style={{ marginTop: 0 }} title="<name>_region.tga tells LMU which finish each part of the livery gets. The finishes here are for the preview; the real ones are picked in LMU's showroom.">
+      <div className="section-title" style={{ marginTop: 0 }} title="Preview finishes for each region. LMU's showroom sets the real ones.">
         Region Colors
       </div>
       {REGION_COLORS.map((c, i) => (
@@ -692,8 +692,8 @@ export function VersionsPanel() {
       {!list.length && (
         <div className="muted small versions-empty">
           {doc.path
-            ? 'No versions yet. Save Version saves the file and keeps a copy of it under a name, to compare with or go back to later.'
-            : 'Versions are kept in a folder beside the saved PSD. Save Version asks where to save the file first.'}
+            ? 'No versions yet.'
+            : 'Save the file to keep versions.'}
         </div>
       )}
       {list.map((e) => (
