@@ -269,6 +269,7 @@ export class Editor {
   liveDocName: string | null = null
   app: AppSettings | null = null
   regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
+  fleet: Awaited<ReturnType<typeof window.api.fleet>> = []
   model: ModelState | null = null
   viewer: Viewer | null = null
   cursorDoc: { x: number; y: number } | null = null
@@ -377,6 +378,7 @@ export class Editor {
   }
 
   async init(): Promise<void> {
+    this.fleet = await window.api.fleet()
     this.app = await window.api.getSettings()
     const a = this.app
     this.regionFinishes = a.regionFinishes?.length === 5 ? [...a.regionFinishes] : [...DEFAULT_REGION_FINISHES]
@@ -2907,6 +2909,22 @@ export class Editor {
     const p = Object.values(profiles).find((pr) => pr.templates.some((t) => templateKey(t) === key))
     if (p?.modelPath && (await window.api.exists(p.modelPath))) {
       if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
+      return
+    }
+    const matches = this.fleet.filter(car => car.template && templateKey(car.template) === key)
+    if (matches.length) {
+      if (!matches.some(car => car.path === this.model?.path)) await this.loadModelPath(matches[0].path)
+    } else if (this.fleet.some(car => car.path === this.model?.path)) {
+      this.viewer?.releaseModel()
+      this.pendingModel = null
+      this.model = null
+      this.emit()
+    }
+  }
+
+  async loadFleetCar(path: string): Promise<void> {
+    if (this.fleet.some(car => car.path === path)) {
+      await this.loadModelPath(path)
     }
   }
 
@@ -4147,7 +4165,7 @@ export class Editor {
     if (!surf || !v || !m || !root || !surf.count) return null
     const edits = this.app?.carParts?.[surf.key]
     const mm = v.modelMatrix()
-    const key = `${mm.elements.map((x) => x.toFixed(4)).join(',')}|${edits?.style ?? ''}`
+    const key = `${mm.elements.map((x) => x.toFixed(4)).join(',')}|${edits?.style ?? ''}|${this.doc?.templateName ?? ''}`
     const moves = edits?.moves ?? {}
     const movesKey = JSON.stringify(moves)
     let c = this.partsCache
@@ -4159,7 +4177,7 @@ export class Editor {
         modelMatrix: mm,
         meshRanges: meshRanges(v.liveryMeshes(), m.uvChannel, (mesh) => `${mesh.name} ${v.originalMaterialName(mesh)}`.trim()),
         wheels: carBoxes(root, mm, tyres),
-        name: m.path ?? '',
+        name: [m.path ?? '', this.doc?.templateName ?? ''].join(' '),
         style: edits?.style
       })
       c = this.partsCache = { surf, key, base, moves: '', parts: base }
