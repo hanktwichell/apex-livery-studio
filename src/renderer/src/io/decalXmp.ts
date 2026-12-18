@@ -33,6 +33,8 @@ export interface AppXmp {
   swatches?: SwatchGroup[]
 }
 
+// XMP namespace stored inside saved files. It keeps the old repo name so files saved by
+// earlier versions still load; it is an identifier, not a link.
 const NS = 'https://github.com/hanktwichell/le-mans-ultimate-paint-booth/ns/1.0/'
 const BLOCK = /<rdf:Description[^>]*xmlns:lmupb="[^"]*"[^>]*>[\s\S]*?<\/rdf:Description>\s*/g
 

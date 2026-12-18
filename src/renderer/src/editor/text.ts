@@ -1,7 +1,7 @@
 import { createCanvas, ctx2d, type LiveryDocument } from '../doc/document'
 import type { PixelLayer, TextData, TextOutline, TextShadow } from '../doc/types'
 import { edgeDistance } from './edgeDistance'
-import { BUNDLED_FONTS } from './fonts'
+import { resolveFont } from './fonts'
 import { xfMatrix } from './layerSource'
 import { parseColor } from './pixels'
 import { arcLine, clampArc, letterMiddles } from './textArc'
@@ -9,34 +9,12 @@ import { renderInto } from './transform'
 
 // Text layers: the text's settings are kept on the layer and its canvas is redrawn from them.
 
-/** Installed fonts most machines have. */
-export const SYSTEM_FONTS = [
-  'Arial',
-  'Arial Black',
-  'Helvetica',
-  'Impact',
-  'Verdana',
-  'Tahoma',
-  'Trebuchet MS',
-  'Georgia',
-  'Times New Roman',
-  'Courier New',
-  'Segoe UI',
-  'Futura',
-  'Gill Sans',
-  'Franklin Gothic Medium',
-  'Bahnschrift',
-  'Eurostile'
-]
-
-export const FONTS = [...new Set([...BUNDLED_FONTS.map((f) => f.family), ...SYSTEM_FONTS])]
-
 export function defaultText(color: string): TextData {
   return { text: 'TEXT', font: 'Arial Black', size: 160, bold: false, italic: true, color, align: 'left', letterSpacing: 0 }
 }
 
 function fontString(t: TextData): string {
-  return `${t.italic ? 'italic ' : ''}${t.bold ? 'bold ' : ''}${Math.max(1, t.size)}px "${t.font}", Arial, sans-serif`
+  return `${t.italic ? 'italic ' : ''}${t.bold ? 'bold ' : ''}${Math.max(1, t.size)}px "${resolveFont(t.font)}", Arial, sans-serif`
 }
 
 /** True when the type has outlines, a slant, a width or a shadow (a number's settings). */

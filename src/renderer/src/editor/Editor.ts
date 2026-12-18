@@ -31,11 +31,16 @@ import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
+import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
 import { sourceFromFile } from '../io/sourceFile'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
+import { writeZip, type ZipEntry } from '../io/zip'
+import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
+import { carForModel, carLabel, carsForTemplate } from '../three/carMatch'
+import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
@@ -104,12 +109,14 @@ export type DialogId =
   | 'image-size'
   | 'canvas-size'
   | 'approval-sheet'
+  | 'share-package'
   | 'roster'
   | 'save-version'
   | 'compare'
   | 'update-template'
   | 'prompt'
   | 'brand-colors'
+  | 'autosave'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
@@ -260,10 +267,17 @@ export class Editor {
   transform: TransformSession | null = null
   history = new History()
   dialog: DialogId = null
+  /** Copies of open files in the app's Autosave folder (File > Open Autosaved File). */
+  readonly autosave = new Autosaver()
+  /** Files the last session lost in a crash, offered back when the app starts. */
+  autosaveLost: AutosaveEntry[] | null = null
+  private pointerHeld = false
   /** The kind of file the New dialog starts on, when something other than the open document's asks for it. */
   newDialogGame: Game | null = null
   busy: string | null = null
   toasts: Toast[] = []
+  /** Templates whose "load its model once" hint was shown this run. */
+  private carHintShown = new Set<string>()
   followPath: string | null = null
   liveStatus: LiveLinkStatus | null = null
   liveDocName: string | null = null
@@ -406,8 +420,82 @@ export class Editor {
     })
     this.liveStatus = (await window.api.liveLinkStatus()) ?? null
     this.emit()
+    await this.startAutosave()
     const pending = await window.api.takePendingOpen()
     if (pending) await this.openPath(pending)
+  }
+
+  // ---------------------------------------------------------------- autosave
+
+  private async startAutosave(): Promise<void> {
+    window.addEventListener('pointerdown', () => (this.pointerHeld = true), true)
+    window.addEventListener('pointerup', () => (this.pointerHeld = false), true)
+    window.addEventListener('pointercancel', () => (this.pointerHeld = false), true)
+    window.addEventListener('blur', () => (this.pointerHeld = false))
+    let lost: AutosaveEntry[] = []
+    try {
+      lost = await this.autosave.start()
+    } catch (err) {
+      console.error('Autosave could not start', err)
+      return
+    }
+    setInterval(() => void this.autosaveTick(), 2000)
+    if (lost.length) {
+      this.autosaveLost = lost
+      this.dialog = 'autosave'
+      this.emit()
+    }
+  }
+
+  get autosaveMinutes(): number {
+    const m = this.app?.autosaveMinutes
+    return typeof m === 'number' && m >= 0 ? m : DEFAULT_AUTOSAVE_MINUTES
+  }
+
+  private async autosaveTick(): Promise<void> {
+    const doc = this.doc
+    const busy = !!this.busy || !!this.dialog || !!this.transform || this.pointerHeld
+    await this.autosave.tick(doc, this.autosaveMinutes, busy, () => exportPsd(doc!, this.viewComposite()))
+  }
+
+  openAutosaveList(): void {
+    this.autosaveLost = null
+    this.dialog = 'autosave'
+    this.emit()
+  }
+
+  /** Opens a copy from the Autosave folder, with its changes not yet saved. */
+  async restoreAutosave(entry: AutosaveEntry): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    if (this.dialog === 'autosave') this.dialog = null
+    this.autosaveLost = null
+    await this.run(`Opening ${entry.name}...`, async () => {
+      const data = await this.autosave.read(entry)
+      const doc = await openDocument(`${entry.name}.psd`, data)
+      doc.name = entry.name
+      doc.path = entry.path && /\.psd$/i.test(entry.path) ? entry.path : null
+      if (entry.game === 'lmu' || entry.game === 'iracing' || entry.game === 'image') doc.game = entry.game
+      doc.dirty = true
+      this.autosave.adopt(doc, entry.key)
+      this.setDocument(doc)
+      await this.autoModelFor(doc)
+      this.toast(`Opened the autosaved copy of ${entry.name}. Save it to keep it.`, 'info', 6000)
+    })
+  }
+
+  /** The user said no to restoring after a crash: the copies stay in File > Open Autosaved File. */
+  async dismissAutosaveLost(): Promise<void> {
+    const lost = this.autosaveLost
+    this.autosaveLost = null
+    if (this.dialog === 'autosave') this.dialog = null
+    this.emit()
+    if (lost) await this.autosave.dismiss(lost)
+  }
+
+  async deleteAutosave(entry: AutosaveEntry): Promise<void> {
+    await this.autosave.remove(entry)
+    if (this.autosaveLost) this.autosaveLost = this.autosaveLost.filter((e) => e.key !== entry.key)
+    this.emit()
   }
 
   async saveAppSettings(patch: Partial<AppSettings>): Promise<void> {
@@ -421,6 +509,8 @@ export class Editor {
     this.cancelTransform()
     this.recolor = null
     this.unsubDoc?.()
+    // The file being closed was saved or its changes thrown away: not a lost change any more.
+    if (this.doc && this.doc !== doc) void this.autosave.settle(this.doc)
     this.doc = doc
     this.attachSize(doc)
     this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
@@ -486,6 +576,7 @@ export class Editor {
 
   private onDocChanged(kind: ChangeKind): void {
     this.requestComposite()
+    this.autosave.noteChange()
     if (this.doc?.dirty) void window.api.setDirty(true)
     if (kind === 'pixels') {
       const now = performance.now()
@@ -498,7 +589,7 @@ export class Editor {
 
   private updateTitle(): void {
     const d = this.doc
-    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - LMU Paint Booth` : 'LMU Paint Booth')
+    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - Apex Livery Studio` : 'Apex Livery Studio')
   }
 
   requestComposite(): void {
@@ -1785,7 +1876,7 @@ export class Editor {
     if (!doc || !this.zones.length) return
     const path = await window.api.saveDialog(`${baseName(doc.templateName ?? doc.name).replace(/\.[^.]+$/, '')} zones.json`, [{ name: 'Zones', extensions: ['json'] }])
     if (!path) return
-    const data = { app: 'LMU Paint Booth', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
+    const data = { app: 'Apex Livery Studio', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
     const ok = await window.api.writeFile(path, new TextEncoder().encode(JSON.stringify(data, null, 2)))
     this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
   }
@@ -2895,15 +2986,19 @@ export class Editor {
       if (ext === 'psd' || ext === 'psb') {
         if (this.app && !this.app.templatesFolder) void this.saveAppSettings({ templatesFolder: dirName(path) })
       }
-      await this.autoModelFor(doc)
+      await this.autoModelFor(doc, path)
       if (doc.game === 'lmu' && !doc.regionRoot() && (ext === 'psd' || ext === 'psb')) this.toast('This file has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
     })
     this.app = await window.api.getSettings()
     this.emit()
   }
 
-  /** Loads the model linked to this template, if one is. */
-  private async autoModelFor(doc: LiveryDocument): Promise<void> {
+  /**
+   * Loads the model linked to this template, if one is. Otherwise works out which car the
+   * template is for (by its name, the template it was made from, or for a renamed copy of an LMU
+   * template, its checksum) and loads that car's model if the user has loaded it before.
+   */
+  private async autoModelFor(doc: LiveryDocument, path?: string): Promise<void> {
     const profiles = this.app?.carProfiles ?? {}
     const key = templateKey(doc.name)
     const p = Object.values(profiles).find((pr) => pr.templates.some((t) => templateKey(t) === key))
@@ -2911,21 +3006,98 @@ export class Editor {
       if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
       return
     }
-    const matches = this.fleet.filter(car => car.template && templateKey(car.template) === key)
-    if (matches.length) {
-      if (!matches.some(car => car.path === this.model?.path)) await this.loadModelPath(matches[0].path)
-    } else if (this.fleet.some(car => car.path === this.model?.path)) {
-      this.viewer?.releaseModel()
-      this.pendingModel = null
-      this.model = null
-      this.emit()
+    const cars = doc.game === 'lmu' ? await this.carsForDocument(doc, path) : []
+    if (!cars.length) {
+      // A bundled car stays only with a template it fits.
+      if (this.fleet.some((car) => car.path === this.model?.path)) {
+        this.viewer?.releaseModel()
+        this.pendingModel = null
+        this.model = null
+        this.emit()
+      }
+      return
+    }
+    // The model already loaded, if it is one of them.
+    const known = this.app?.carModels ?? {}
+    const loaded = this.model?.path ? carForModel(this.model.path) : null
+    if (loaded && cars.some((c) => c.id === loaded.id)) return
+    if (this.model?.path && cars.some((c) => known[c.id] === this.model?.path)) return
+    // Else the user's own copy, newest configuration first, then the copy bundled in a private beta.
+    for (const c of cars) {
+      const mp = known[c.id]
+      if (mp && (await window.api.exists(mp))) {
+        await this.loadModelPath(mp, undefined, `Loaded the ${carLabel(c)} model for this template.`)
+        return
+      }
+    }
+    for (const c of cars) {
+      const fc = this.fleet.find((car) => carForModel(car.path)?.id === c.id)
+      if (fc) {
+        await this.loadModelPath(fc.path, undefined, `Loaded the ${carLabel(c)} model for this template.`)
+        return
+      }
+    }
+    // Only for someone who has loaded catalog models before: they have the model pack.
+    const car = cars[0]
+    if (Object.keys(known).length && !this.carHintShown.has(car.template ?? car.id)) {
+      this.carHintShown.add(car.template ?? car.id)
+      this.toast(`This template is for the ${car.name}. Load its 3D model once and it loads with this template from then on.`, 'info', 7000)
     }
   }
 
+  /** Loads a car bundled with a private beta, picked in the Car panel. */
   async loadFleetCar(path: string): Promise<void> {
-    if (this.fleet.some(car => car.path === path)) {
-      await this.loadModelPath(path)
+    if (this.fleet.some((car) => car.path === path)) await this.loadModelPath(path)
+  }
+
+  /** The catalog cars a document's template is for, newest first. */
+  private async carsForDocument(doc: LiveryDocument, path?: string): Promise<CatalogCar[]> {
+    for (const name of [doc.templateName, doc.name, path ? baseName(path) : undefined]) {
+      if (!name) continue
+      const cars = carsForTemplate(name)
+      if (cars.length) return cars
     }
+    // A renamed copy of a template from the template list: known by its checksum.
+    if (path && /\.psd$/i.test(path)) {
+      const sha = await window.api.fileSha256(path)
+      const name = sha ? await window.api.templateNameForHash(sha) : null
+      if (name) return carsForTemplate(name)
+    }
+    return []
+  }
+
+  /**
+   * Remembers a loaded model for its car in the catalog (by file name or checksum), and the
+   * other cars of the model pack in the same folder, so their templates load them.
+   */
+  private async rememberCarModel(path: string): Promise<void> {
+    if (!/\.(glb|gltf)$/i.test(path)) return
+    if (this.fleet.some((car) => car.path === path)) return
+    const app = this.app ?? (await window.api.getSettings())
+    const known = { ...(app.carModels ?? {}) }
+    let changed = false
+    let car = carForModel(path)
+    if (!car) {
+      const sha = await window.api.fileSha256(path)
+      car = carForModel(path, sha)
+    }
+    if (car && known[car.id] !== path) {
+      known[car.id] = path
+      changed = true
+    }
+    const folder = dirName(path)
+    if (folder) {
+      for (const f of await window.api.listFiles(folder, ['glb'])) {
+        const c = carForModel(f.path)
+        if (!c || c.id === car?.id) continue
+        if (known[c.id] && known[c.id] !== f.path && (await window.api.exists(known[c.id]))) continue
+        if (known[c.id] !== f.path) {
+          known[c.id] = f.path
+          changed = true
+        }
+      }
+    }
+    if (changed) await this.saveAppSettings({ carModels: known })
   }
 
   async placeImageDialog(): Promise<void> {
@@ -3117,6 +3289,7 @@ export class Editor {
       this.templateOrigin = null
       doc.dirty = false
       void window.api.setDirty(false)
+      void this.autosave.settle(doc)
       void window.api.addRecent(target)
       this.updateTitle()
       if (this.versionsFolder !== versionsFolder(target)) await this.loadVersions()
@@ -3293,6 +3466,68 @@ export class Editor {
       await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
       await this.saveAppSettings({ approvalSheet: { designer: o.designer, version: o.version, views: o.views, texture: o.texture, height: o.height === 2160 ? 2160 : 1080 } })
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- share package
+
+  /** The car's name for the package: the model's, or the template's. */
+  shareCarName(): string {
+    if (this.model) return this.model.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ')
+    return this.templateOrigin ? baseName(this.templateOrigin.path) : ''
+  }
+
+  /** Saves one .zip with the sim's files, pictures of the car and install steps. */
+  async exportSharePackage(o: ShareOptions): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    const name = cleanShareName(o.name)
+    const path = await window.api.saveDialog(`${name}.zip`, [{ name: 'Zip', extensions: ['zip'] }], this.app?.exportFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run('Making the share package...', async () => {
+      this.commitTransform()
+      this.compositeNow()
+      this.flush3D()
+      const game: Game = doc.game === 'iracing' ? 'iracing' : 'lmu'
+      const entries: ZipEntry[] = []
+      let hasRegion = false
+      let hasSpec = false
+      if (game === 'iracing') {
+        const b = this.iracingBytes(o.size, true)
+        entries.push({ name: `${name}.tga`, data: b.paint })
+        if (b.spec) {
+          entries.push({ name: `${name}_spec.tga`, data: b.spec })
+          hasSpec = true
+        }
+      } else {
+        const b = this.lmuBytes(o.size, true)
+        entries.push({ name: `${name}.tga`, data: b.livery })
+        if (b.region) {
+          entries.push({ name: `${name}_region.tga`, data: b.region })
+          hasRegion = true
+        }
+      }
+      const v = this.viewer
+      if (o.renders && v?.modelObject) {
+        const views: { id: CameraView; file: string }[] = [
+          { id: 'front34', file: 'front' },
+          { id: 'rear34', file: 'rear' },
+          { id: 'left', file: 'left' },
+          { id: 'right', file: 'right' }
+        ]
+        const renders = v.renderViews(views.map((x) => x.id), 1920, 1080)
+        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+      }
+      if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
+      if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
+      const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
+      entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
+      await window.api.writeFile(path, await writeZip(entries))
+      await this.saveAppSettings({ sharePackage: { designer: o.designer, psd: o.psd, flat: o.flat, renders: o.renders } })
+      this.toast(`Saved ${baseName(path)}.zip with ${entries.length} files`, 'ok')
       ok = true
     })
     return ok
@@ -3824,15 +4059,16 @@ export class Editor {
     if (f) await this.loadModelPath(f)
   }
 
-  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }): Promise<void> {
+  async loadModelPath(path: string, profile?: { flipV: boolean; uvChannel: number; parts: Record<string, PartRole>; rotation?: [number, number, number] }, message = 'Model loaded.'): Promise<void> {
     await this.run(`Loading ${baseName(path)}...`, async () => {
       const m = await loadModel(path)
       const flipY = profile?.flipV ? !m.flipY : m.flipY
       if (profile?.rotation) m.object.rotation.set(...profile.rotation)
       this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
       for (const w of m.warnings) this.toast(w, 'error', 6000)
-      void this.saveAppSettings({ lastModelPath: path })
-      if (!profile) this.toast('Model loaded.', 'info', 3000)
+      await this.saveAppSettings({ lastModelPath: path })
+      await this.rememberCarModel(path)
+      if (!profile) this.toast(message, 'info', 3000)
     })
   }
 
@@ -5155,22 +5391,29 @@ export class Editor {
   /** Writes the paint and spec map from the current composite; returns the file names. */
   private async writeIracingFiles(folder: string, s: IracingExportSettings, id: string): Promise<string[]> {
     const names = iracingFileNames(s.kind, id)
-    const paint = scaledCanvas(this.liveryCanvas, s.size, s.size)
-    await window.api.writeFile(joinPath(folder, names.paint), writeTga(canvasRgba(paint), { bits: 24 }))
+    const bytes = this.iracingBytes(s.size, !!(s.spec && names.spec))
+    await window.api.writeFile(joinPath(folder, names.paint), bytes.paint)
     const written = [names.paint]
-    if (s.spec && names.spec) {
-      const spec = createCanvas(s.size, s.size)
-      const g = ctx2d(spec)
-      g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
-      g.fillRect(0, 0, s.size, s.size)
-      if (this.hasRegion) {
-        g.imageSmoothingQuality = 'high'
-        g.drawImage(this.regionCanvas, 0, 0, s.size, s.size)
-      }
-      await window.api.writeFile(joinPath(folder, names.spec), writeTga(canvasRgba(spec), { bits: 24 }))
+    if (bytes.spec && names.spec) {
+      await window.api.writeFile(joinPath(folder, names.spec), bytes.spec)
       written.push(names.spec)
     }
     return written
+  }
+
+  /** The paint and spec map as iRacing reads them (24-bit TGAs), from the current composite. */
+  private iracingBytes(size: number, withSpec: boolean): { paint: Uint8Array; spec: Uint8Array | null } {
+    const paint = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 24 })
+    if (!withSpec) return { paint, spec: null }
+    const spec = createCanvas(size, size)
+    const g = ctx2d(spec)
+    g.fillStyle = `rgb(${DEFAULT_SPEC.join(',')})`
+    g.fillRect(0, 0, size, size)
+    if (this.hasRegion) {
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(this.regionCanvas, 0, 0, size, size)
+    }
+    return { paint, spec: writeTga(canvasRgba(spec), { bits: 24 }) }
   }
 
   /** Writes the paint (and spec map) where iRacing reads custom paints. */
@@ -5243,7 +5486,7 @@ export class Editor {
       this.dialog = null
       this.setDocument(doc)
       this.templateOrigin = { path, source: entry.source }
-      await this.autoModelFor(doc)
+      await this.autoModelFor(doc, path)
       if (makeThumb) await this.saveThumbnail(path)
       if (doc.game === 'lmu' && !doc.regionRoot()) this.toast('This template has no Region group. Layer > Create Region Group (LMU) adds one.', 'info', 7000)
       if (doc.game === 'iracing' && !doc.specRoot()) this.toast('No spec map in this template. Layer > Create Spec Map Group (iRacing) adds one.', 'info', 7000)
@@ -5316,6 +5559,8 @@ export class Editor {
         return this.openDialog('livery')
       case 'open-template':
         return this.openDialog('template')
+      case 'open-autosave':
+        return this.openAutosaveList()
       case 'save':
         await this.save(false)
         return
@@ -5571,6 +5816,7 @@ export class Editor {
       case 'compare-versions':
         return this.openCompare()
       case 'approval-sheet':
+      case 'share-package':
       case 'roster':
         if (!this.doc) return
         this.commitTransform()

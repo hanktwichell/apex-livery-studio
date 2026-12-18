@@ -1,5 +1,5 @@
 import { app, net } from 'electron'
-import { createWriteStream, existsSync, mkdirSync, promises as fsp } from 'fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, promises as fsp } from 'fs'
 import { join } from 'path'
 import { createHash } from 'crypto'
 import { createGunzip } from 'zlib'
@@ -10,7 +10,7 @@ import type { TemplateProgress } from '../shared/ipc'
 
 // LMU's livery templates for computers without the game (macOS above all), from a template
 // list on the web that gives each template's file, download, sizes and checksum. A template
-// downloads the first time it is opened, into Documents/LMU Paint Booth/LMU Templates, which
+// downloads the first time it is opened, into Documents/Apex Livery Studio/LMU Templates, which
 // the gallery then reads like the game's own template folder.
 
 /** The template list (github.com/hanktwichell/lmu-livery-templates). LMU_TEMPLATE_FEED overrides it. */
@@ -31,7 +31,7 @@ export interface FeedTemplate {
 }
 
 export function downloadsFolder(): string {
-  const dir = join(app.getPath('documents'), 'LMU Paint Booth', 'LMU Templates')
+  const dir = join(app.getPath('documents'), 'Apex Livery Studio', 'LMU Templates')
   mkdirSync(dir, { recursive: true })
   return dir
 }
@@ -92,6 +92,23 @@ export async function templateFeed(): Promise<FeedTemplate[]> {
   }))
   if (fresh) fetched = { url, list }
   return list
+}
+
+/** The template in the list whose .psd has this SHA-256 (a renamed copy of it), if any. */
+export async function feedNameForHash(sha256: string): Promise<string | null> {
+  const h = sha256.toLowerCase()
+  return (await templateFeed()).find((t) => t.sha256 === h)?.name ?? null
+}
+
+/** A file's SHA-256 in hex, or null if it can't be read. */
+export async function fileSha256(path: string): Promise<string | null> {
+  try {
+    const hash = createHash('sha256')
+    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer)
+    return hash.digest('hex')
+  } catch {
+    return null
+  }
 }
 
 function thumbsFolder(): string {

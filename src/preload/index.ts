@@ -49,6 +49,8 @@ const api = {
   > => ipcRenderer.invoke('clipboard:read'),
   exists: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:exists', path),
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
+  /** Deletes a copy (by file name) in the app's Autosave folder. */
+  removeAutosave: (name: string): Promise<boolean> => ipcRenderer.invoke('autosave:remove', name),
   /** Moves a file to the Recycle Bin or Trash. */
   trashFile: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:trash', path),
   /** Keeps the 3D view's own window above other windows, or not. */
@@ -66,9 +68,17 @@ const api = {
   templateFeed: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:feed'),
   downloadTemplate: (name: string): Promise<string> => ipcRenderer.invoke('templates:download', name),
   cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
+  /** The template list's name for a .psd with this SHA-256, if it is one of them. */
+  templateNameForHash: (sha256: string): Promise<string | null> => ipcRenderer.invoke('templates:nameForHash', sha256),
+  fileSha256: (path: string): Promise<string | null> => ipcRenderer.invoke('fs:sha256', path),
   feedThumb: (name: string): Promise<string | null> => ipcRenderer.invoke('templates:feedThumb', name),
   iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
   documentsFolder: (): Promise<string> => ipcRenderer.invoke('app:documents'),
+  /** Fonts the user imported into the app (kept in the app's own fonts folder). */
+  importedFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:list'),
+  /** Asks for TTF or OTF files and copies them into the app's fonts folder. */
+  importFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:import'),
+  showFontsFolder: (): Promise<string> => ipcRenderer.invoke('fonts:showFolder'),
   showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
   openPath: (path: string): Promise<string> => ipcRenderer.invoke('shell:openPath', path),
   addRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:add', path),
