@@ -9,7 +9,7 @@ const source = 'https://raw.githubusercontent.com/hanktwichell/lmu-livery-templa
 async function download(name, dir) {
   if (!/^[\w. -]+$/.test(name) || name.startsWith('.')) throw Error('Invalid asset filename')
   const file = path.join(dir, name)
-  await exec('curl', ['-fsSL', '--retry', '4', '--max-time', '180', '-o', file, source + encodeURIComponent(name)])
+  await exec('curl', ['-fsSL', '--retry', '4', '--retry-all-errors', '--max-time', '180', '-o', file, source + encodeURIComponent(name)])
   return file
 }
 
@@ -46,7 +46,7 @@ async function stageStock(dir) {
   const previews = path.join(dir, 'previews')
   fs.mkdirSync(previews, { recursive: true })
   const catalog = path.join(dir, 'catalog.json')
-  await exec('curl', ['-fsSL', '--retry', '4', '--max-time', '180', '-o', catalog, stockSource + 'catalog.json'])
+  await exec('curl', ['-fsSL', '--retry', '4', '--retry-all-errors', '--max-time', '180', '-o', catalog, stockSource + 'catalog.json'])
   if (await digest(fs.createReadStream(catalog)) !== stockCatalogSha) throw Error('Unexpected stock livery list')
   const sums = new Map(fs.readFileSync(path.join(__dirname, 'stock-previews.sha256'), 'utf8').trim().split(/\r?\n/).map(l => l.trim().split(/\s+/).reverse()))
   const { liveries } = JSON.parse(fs.readFileSync(catalog))
@@ -57,7 +57,7 @@ async function stageStock(dir) {
     while (queue.length) {
       const rel = queue.shift()
       const file = path.join(dir, rel)
-      await exec('curl', ['-fsSL', '--retry', '4', '--max-time', '120', '-o', file, stockSource + rel])
+      await exec('curl', ['-fsSL', '--retry', '4', '--retry-all-errors', '--max-time', '120', '-o', file, stockSource + rel])
       if (await digest(fs.createReadStream(file)) !== sums.get(rel)) throw Error('Stock livery picture mismatch ' + rel)
     }
   }))
