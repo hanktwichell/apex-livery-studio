@@ -40,6 +40,7 @@
   },
   "build": {
     "appId": "com.lmupaintbooth.app",
+    "afterPack": "./scripts/private-beta.cjs",
     "productName": "Apex Studio",
     "artifactName": "Apex-Studio-${version}-${os}-${arch}.${ext}",
     "directories": {

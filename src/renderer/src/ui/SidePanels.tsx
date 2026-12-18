@@ -471,6 +471,15 @@ export function CarPanel() {
     <div className="panel-body">
       <div className="row">
         <span className="lbl">Model</span>
+        {editor.fleet.length > 0 && (
+          <select className="grow" aria-label="Bundled car" style={{ minWidth: 0, width: '100%' }}
+            value={m?.path ?? ''} onChange={e => void editor.loadFleetCar(e.target.value)}>
+            <option value="" disabled>Choose a car</option>
+            {editor.fleet.map(car => <option key={car.path} value={car.path}>{car.label}</option>)}
+          </select>
+        )}
+      </div>
+      <div className="row">
         <div className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={m?.path ?? ''}>
           {m ? `${m.name}${m.format ? ` (${m.format})` : ''}` : 'None'}
         </div>
