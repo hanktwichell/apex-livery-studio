@@ -31,6 +31,7 @@ import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, s
 import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
 import { runLinkTool } from './aiLivery'
+import { readTga } from '../io/tga'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
@@ -5685,6 +5686,69 @@ export class Editor {
     this.toast(`Put back ${r.written.join(' and ')} in ${f.where}. Live preview is off.`, 'ok', 7000)
   }
 
+  /**
+   * Adds the paint iRacing loads now (car_<ID>.tga in the car folder, often a Trading Paints
+   * paint) as a layer, to work on top of it.
+   */
+  async importIracingPaint(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const f = this.liveFiles()
+    if (!f) {
+      this.toast('Set up Export to iRacing first, so the app knows which car and ID to read.', 'info', 6000)
+      this.dialog = 'export-iracing'
+      return this.emit()
+    }
+    const path = joinPath(f.folder, f.names[0])
+    if (!(await window.api.exists(path))) return this.toast(`There is no ${f.names[0]} in ${f.where}.`, 'info', 6000)
+    await this.run('Importing the current paint...', async () => {
+      const file = await window.api.readFile(path)
+      const img = readTga(file.data)
+      let c = createCanvas(img.width, img.height)
+      ctx2d(c).putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
+      if (img.width !== doc.width || img.height !== doc.height) c = scaledCanvas(c, doc.width, doc.height)
+      this.newLayer(`Current iRacing paint (${f.names[0]})`, c, 0, 0, 'Import Current iRacing Paint')
+      this.toast(`Added ${f.names[0]} from ${f.where} as a layer.`, 'ok', 5000)
+    })
+  }
+
+  /**
+   * Trading Paints serves its own copy of a paint and puts it back over local files. Uploading
+   * the livery there makes it the one Trading Paints serves: this saves the paint as a TGA (and
+   * the spec map's .mip, which only the sim makes, when there is one) and opens the upload page.
+   */
+  async sendToTradingPaints(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const f = this.liveFiles()
+    const name = `${(doc.name || 'paint').replace(/\.[a-z0-9]+$/i, '')}_paint.tga`
+    const out = await window.api.saveDialog(name, [{ name: 'TGA', extensions: ['tga'] }], this.app?.exportFolder ?? undefined)
+    if (!out) return
+    let mip: string | null = null
+    await this.run('Saving the paint for Trading Paints...', async () => {
+      this.compositeNow()
+      await window.api.writeFile(out, this.iracingBytes(2048, false).paint)
+      if (f && f.names[1]) {
+        const mipName = f.names[1].replace(/\.tga$/, '.mip')
+        const src = joinPath(f.folder, mipName)
+        if (await window.api.exists(src)) {
+          mip = joinPath(dirName(out), mipName)
+          await window.api.writeFile(mip, (await window.api.readFile(src)).data)
+        }
+      }
+    })
+    await window.api.openTradingPaintsUpload()
+    const base = baseName(out)
+    this.toast(
+      mip
+        ? `Saved ${base} (upload it as the paint) and ${baseName(mip)} (the spec map slot only). The Trading Paints upload page is open. Custom spec maps need Trading Paints Pro.`
+        : `Saved ${base}: upload it as the paint on the Trading Paints page that just opened. For a spec map, export to iRacing and open the car in iRacing once so the sim makes car_spec_<ID>.mip, then send again.`,
+      'ok',
+      14000
+    )
+  }
+
   /** One live preview write: the current paint and spec map into the car's paint folder. */
   private async writeIracingLive(): Promise<void> {
     const doc = this.doc
@@ -5955,6 +6019,10 @@ export class Editor {
         return this.toggleIracingLive()
       case 'iracing-restore':
         return this.restoreIracingPaint()
+      case 'iracing-import-paint':
+        return this.importIracingPaint()
+      case 'send-trading-paints':
+        return this.sendToTradingPaints()
       case 'new-from-template':
         this.dialog = 'templates'
         return this.emit()

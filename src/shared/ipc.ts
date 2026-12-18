@@ -473,6 +473,8 @@ export type MenuCommand =
   | 'export-iracing-quick'
   | 'iracing-live'
   | 'iracing-restore'
+  | 'iracing-import-paint'
+  | 'send-trading-paints'
   | 'select-color-range'
   | 'select-layer-alpha'
   | 'select-feather'

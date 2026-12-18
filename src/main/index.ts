@@ -72,6 +72,8 @@ function buildMenu(): void {
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
         item('Live Preview in iRacing (on/off)', 'iracing-live'),
         item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
+        item('Import Current iRacing Paint as Layer', 'iracing-import-paint'),
+        item('Send to Trading Paints...', 'send-trading-paints'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
@@ -766,6 +768,7 @@ function registerIpc(): void {
 
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
+  ipcMain.handle('shell:tradingPaintsUpload', () => shell.openExternal('https://www.tradingpaints.com/upload'))
 
   ipcMain.handle('recent:add', (_e, path: string) => addRecent(path))
 
