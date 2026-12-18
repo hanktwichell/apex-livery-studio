@@ -48,7 +48,7 @@ async function stageStock(dir) {
   const catalog = path.join(dir, 'catalog.json')
   await exec('curl', ['-fsSL', '--retry', '4', '--max-time', '180', '-o', catalog, stockSource + 'catalog.json'])
   if (await digest(fs.createReadStream(catalog)) !== stockCatalogSha) throw Error('Unexpected stock livery list')
-  const sums = new Map(fs.readFileSync(path.join(__dirname, 'stock-previews.sha256'), 'utf8').trim().split('\n').map(l => l.split(' ').reverse()))
+  const sums = new Map(fs.readFileSync(path.join(__dirname, 'stock-previews.sha256'), 'utf8').trim().split(/\r?\n/).map(l => l.trim().split(/\s+/).reverse()))
   const { liveries } = JSON.parse(fs.readFileSync(catalog))
   const wanted = [...new Set(liveries.map(l => l.preview))]
   if (wanted.some(p => !sums.has(p) || !/^previews\/[0-9a-f]{64}\.jpg$/.test(p))) throw Error('Stock livery picture not in stock-previews.sha256')
