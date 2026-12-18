@@ -362,6 +362,7 @@ export type MenuCommand =
   | 'new-image'
   | 'open'
   | 'open-template'
+  | 'close'
   | 'save'
   | 'save-as'
   | 'export-lmu'

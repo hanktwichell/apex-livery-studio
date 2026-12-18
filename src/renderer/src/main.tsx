@@ -5,7 +5,7 @@ import { editor } from './editor/Editor'
 import { importPsd } from './io/psdImport'
 import { Compositor } from './doc/compositor'
 import { createCanvas } from './doc/document'
-import { loadBundledFonts } from './editor/fonts'
+import { loadFonts } from './editor/fonts'
 import { renderText } from './editor/text'
 
 declare global {
@@ -43,6 +43,6 @@ window.__test = {
 window.__test.editor = editor
 window.__test.renderText = renderText
 
-void loadBundledFonts()
+void loadFonts()
 createRoot(document.getElementById('root')!).render(<App />)
 void editor.init()

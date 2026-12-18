@@ -147,6 +147,16 @@ label {
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
+.options .back-to-cars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+}
+.options .back-to-cars svg {
+  width: 14px;
+  height: 14px;
+}
 .options .tool-name {
   font-weight: 600;
   min-width: 90px;
