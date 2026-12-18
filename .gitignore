@@ -14,3 +14,6 @@ models/
 docs/preview/
 # Staged by scripts/private-beta.cjs at build time
 resources/stock-liveries/
+# Staged for a dev build by tools/demo-video/stage-assets.sh (game-derived, never committed)
+resources/fleet/
+resources/blank-templates/
