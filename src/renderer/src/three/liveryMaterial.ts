@@ -12,7 +12,7 @@ export interface Finish {
   clearcoat: number
   clearcoatRoughness: number
   flake: number
-  /** 1 replaces the livery color with carbon weave (LMU's carbon region does). */
+  /** 1 replaces the livery color with LMU's carbon texture (LMU's carbon region does). */
   carbon: number
 }
 
@@ -49,7 +49,10 @@ export interface LiveryUniforms {
   rCoatRough: { value: number[] }
   rFlake: { value: number[] }
   rCarbon: { value: number[] }
-  carbonScale: { value: number }
+  /** LMU's carbon texture, tiled `carbonRepeat` times across the livery's UV square. */
+  carbonMap: { value: THREE.Texture | null }
+  carbonOn: { value: number }
+  carbonRepeat: { value: number }
   cursorUv: { value: THREE.Vector2 }
   cursorRadius: { value: number }
   cursorOn: { value: number }
@@ -79,7 +82,9 @@ export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Textur
     rCoatRough: { value: [0, 0, 0, 0, 0] },
     rFlake: { value: [0, 0, 0, 0, 0] },
     rCarbon: { value: [0, 0, 0, 0, 0] },
-    carbonScale: { value: 320 },
+    carbonMap: { value: null },
+    carbonOn: { value: 0 },
+    carbonRepeat: { value: 110 },
     cursorUv: { value: new THREE.Vector2(-10, -10) },
     cursorRadius: { value: 0 },
     cursorOn: { value: 0 },
@@ -107,7 +112,10 @@ uniform float rCoat[5];
 uniform float rCoatRough[5];
 uniform float rFlake[5];
 uniform float rCarbon[5];
-uniform float carbonScale;
+uniform sampler2D carbonMap;
+uniform float carbonOn;
+uniform float carbonRepeat;
+#define CARBON_SHADE 0.35
 uniform vec2 cursorUv;
 uniform float cursorRadius;
 uniform float cursorOn;
@@ -120,20 +128,7 @@ vec3 rgHash3(vec2 p) {
   vec3 q = vec3(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)), dot(p, vec2(419.2, 371.9)));
   return fract(sin(q) * 43758.5453);
 }
-vec3 carbonWeave(vec2 uv) {
-  vec2 p = uv * carbonScale;
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
-  float twill = mod(cell.x + cell.y, 4.0);
-  float along = twill < 2.0 ? f.y : f.x;
-  float across = twill < 2.0 ? f.x : f.y;
-  float tow = sin(along * 3.14159);
-  float fiber = 0.85 + 0.15 * sin(across * 40.0);
-  // Fade the weave to its average where it is smaller than a pixel (no moire).
-  float detail = clamp(1.5 - 2.0 * max(fwidth(p.x), fwidth(p.y)), 0.0, 1.0);
-  float v = mix(0.045, mix(0.012, 0.075, tow * fiber), detail);
-  return vec3(v * 0.95, v, v * 1.05);
-}`
+`
       )
       .replace(
         '#include <map_fragment>',
@@ -153,8 +148,11 @@ vec3 carbonWeave(vec2 uv) {
   spRgb = rg;
   if (specMode > 0.5) { for (int i = 0; i < 5; i++) rgW[i] = 0.0; }
   float rgCarbon = rgPick(rCarbon);
-  // Plain black for now; carbonWeave() stays for when LMU's weave is matched.
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0), clamp(rgCarbon, 0.0, 1.0));
+  // LMU's carbon texture (plain black until it has loaded).
+  // The texture is an albedo for LMU's carbon shader, which darkens it; 0.35 brings it to the
+  // dark carbon seen in the game.
+  vec3 rgCarbonColor = carbonOn > 0.5 ? texture2D(carbonMap, rgUv * carbonRepeat).rgb * CARBON_SHADE : vec3(0.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, rgCarbonColor, clamp(rgCarbon, 0.0, 1.0));
   if (showRegion > 0.5) diffuseColor.rgb = rg * rg;
   if (selOn > 0.5) {
     float inSel = texture2D(selMap, rgUv).a;
@@ -201,7 +199,7 @@ vec3 carbonWeave(vec2 uv) {
 #endif`
       )
   }
-  mat.customProgramCacheKey = () => 'lmu-livery-v3'
+  mat.customProgramCacheKey = () => 'lmu-livery-v4'
   return mat
 }
 

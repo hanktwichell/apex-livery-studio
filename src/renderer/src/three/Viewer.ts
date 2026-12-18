@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
 import { Lighting } from './lighting'
+import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
+import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../editor/lmuCarbon'
 import { dollyDistance } from '../ui/photoTrace'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 
@@ -130,6 +132,17 @@ export class Viewer {
     this.regionTexture.minFilter = THREE.LinearFilter
     this.regionTexture.generateMipmaps = false
     this.liveryMaterial = createLiveryMaterial(this.liveryTexture, this.regionTexture)
+    whenLmuCarbonReady(() => {
+      const carbon = new THREE.Texture(lmuCarbonImage()!)
+      carbon.colorSpace = THREE.SRGBColorSpace
+      carbon.wrapS = carbon.wrapT = THREE.RepeatWrapping
+      carbon.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+      carbon.needsUpdate = true
+      const u = liveryUniforms(this.liveryMaterial)
+      u.carbonMap.value = carbon
+      u.carbonOn.value = 1
+      this.requestRender()
+    })
 
     this.glass = new THREE.MeshPhysicalMaterial({ color: 0x0b0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide })
     this.tire = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.9, metalness: 0 })
@@ -333,6 +346,10 @@ export class Viewer {
       this.parts.push({ mesh, key, original: mesh.material, role })
       this.applyRole(this.parts[this.parts.length - 1])
     }
+
+    // Carbon at the same real size on every car.
+    const livery = this.parts.filter((p) => p.role === 'livery').map((p) => p.mesh)
+    liveryUniforms(this.liveryMaterial).carbonRepeat.value = carbonRepeatFor(liveryMetersPerUv(livery, opts.uvChannel), CARBON_TILE_METERS)
 
     this.fitModel(object)
     this.modelRoot.add(object)
