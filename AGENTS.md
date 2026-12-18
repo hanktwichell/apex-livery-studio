@@ -46,6 +46,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
   another everywhere at once, or recolors the livery from a palette (file, library or brand colors), previewed in
   2D and 3D, as one undo step. Shading and antialiased edges move with their colors. Locked layers keep theirs.
+- Has Sharpen Logo (Layer > Logo, or Sharpen on a picture logo, `editor/trace/traceLogo.ts`, `ui/DialogsImage.tsx`): a small
+  or blurry logo picture (a JPEG or PNG off a web page) is traced into a SVG of one path per color, with the background
+  found from the picture's edges and removed, the same color inside the logo kept in plates and cleared in holes, edges
+  placed from the antialiasing and square corners put back. Fully offline, no DOM in the tracer (unit tested in Node).
+  The layer keeps its place, turn, corner pin and wrap on the car, so it works the same for LMU, iRacing and ACC. Its
+  SVGs are the form the pen tool reads and edits: path elements directly under the root, absolute M, L, C and Z.
 - Has Factory Paint Colors (Image menu, Car Paints... in Swatches, `editor/carPaints.ts`, `ui/CarPaintsDialog.tsx`): real
   factory paints by make (900+, 23 makes) with paint codes and a source page each, made by `tools/car_paints` (its README). Painting one
   sets the finish its type needs: iRacing's spec map preset, LMU's region (only black can be metallic; matte and

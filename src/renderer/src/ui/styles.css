@@ -2524,6 +2524,34 @@ textarea.roster-text {
   border-radius: 3px;
 }
 
+/* Sharpen Logo */
+.sharpen-views {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sharpen-view {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+.sharpen-view img {
+  display: block;
+}
+.sharpen-swatches {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 8px;
+}
+.sharpen-swatches .swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 /* Pen tool options */
 .pen-style {
   display: inline-flex;
