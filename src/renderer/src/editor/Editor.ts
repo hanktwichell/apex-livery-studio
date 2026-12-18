@@ -5603,6 +5603,8 @@ export class Editor {
     const out = new Map(this.modelChoices().map((c) => [c.path, c]))
     const lib = await window.api.accLibrary().catch(() => [] as AccLibraryCar[])
     for (const c of lib) if (c.model && !out.has(c.model)) out.set(c.model, { path: c.model, label: `${c.name} (ACC)` })
+    // Models the user set up as car profiles (an iRacing car they imported, for one).
+    for (const pr of Object.values(this.app?.carProfiles ?? {})) if (pr.modelPath && !out.has(pr.modelPath)) out.set(pr.modelPath, { path: pr.modelPath, label: pr.name || baseName(pr.modelPath) })
     for (const p of [this.model?.path ?? null, ...extra]) if (p && !out.has(p)) out.set(p, { path: p, label: baseName(p) })
     return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
   }

@@ -48,7 +48,7 @@ export function MoveLiveryDialog() {
   const stats = car.transfer?.stats
   const title = (t: MoveTarget): string => {
     const p = prettyTemplate(t.name)
-    return `${p.title || t.name}${t.remote ? ' (downloads when picked)' : ''}`
+    return `${p.title || t.name}${p.tags ? ` ${p.tags}` : ''}${t.remote ? ' (downloads when picked)' : ''}`
   }
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && editor.closeMoveLivery()}>
@@ -61,19 +61,15 @@ export function MoveLiveryDialog() {
           <b>{m.target ? `${title(m.target)} (${GAME_LABEL[m.target.game]})` : 'pick a car'}</b>
         </div>
         <div className="cmp-main">
-          <div className="cmp-view mv-panes">
-            <div className="mv-pane">
-              <Pane images={[imgs.before]} labels={['Now']} view={viewA} setView={setViewA} />
-            </div>
-            <div className="mv-pane">
-              {imgs.after ? (
-                <Pane images={[imgs.after]} labels={[m.target ? title(m.target) : '']} view={viewB} setView={setViewB} />
-              ) : (
-                <div className="mv-empty muted small">
-                  {m.loading || car.status === 'working' ? `Matching the cars... ${Math.round(car.progress * 100)}%` : 'Pick the car to move the livery to.'}
-                </div>
-              )}
-            </div>
+          <div className="cmp-view">
+            <Pane images={[imgs.before]} labels={['Now']} view={viewA} setView={setViewA} />
+            {imgs.after ? (
+              <Pane images={[imgs.after]} labels={[m.target ? title(m.target) : '']} view={viewB} setView={setViewB} />
+            ) : (
+              <div className="cmp-pane mv-empty muted small">
+                {m.loading || car.status === 'working' ? `Matching the cars... ${Math.round(car.progress * 100)}%` : 'Pick the car to move the livery to.'}
+              </div>
+            )}
           </div>
           <div className="cmp-side">
             <div className="section-title">Move To</div>

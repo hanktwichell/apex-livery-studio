@@ -46,16 +46,19 @@ export function copyLayer(l: Layer, sameGame: boolean): Layer {
 }
 
 /**
- * Where the design goes in the new template: above its own paint and material map, under its
- * wire, stickers and other parts that sit on top. Index into root.children (bottom first).
+ * Where the design goes in the new template: right above the template's own paint (its base
+ * color), under its carbon, stickers, number plates, Levels, wire and material map, as a
+ * painter would put it. Index into root.children (bottom first).
  */
 export function designIndex(tpl: LiveryDocument): number {
   const kids = tpl.root.children
-  for (let i = kids.length - 1; i >= 0; i--) {
+  let at = 0
+  for (let i = 0; i < kids.length; i++) {
     const l = kids[i]
-    if (l.role === 'region' || l.role === 'spec' || (!l.role && !isTemplateItem(l))) return i + 1
+    if (!l.role && !isTemplateItem(l)) at = i + 1
+    else break
   }
-  return 0
+  return at
 }
 
 /** Text set again at another size: the type, its outlines, stroke, shadow and number panel. */

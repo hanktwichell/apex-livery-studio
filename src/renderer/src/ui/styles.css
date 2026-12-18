@@ -2498,13 +2498,7 @@ textarea.roster-text {
   border-radius: 3px;
 }
 /* Move Livery to Another Car */
-.mv-pane {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-}
-.mv-empty {
-  flex: 1;
+.cmp-pane.mv-empty {
   display: flex;
   align-items: center;
   justify-content: center;
