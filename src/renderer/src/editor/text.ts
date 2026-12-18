@@ -1,3 +1,5 @@
+import { FLAG_MARK, flagSegments, stripFlags } from './roster'
+import { flagImage } from './flags'
 import { createCanvas, ctx2d, type LiveryDocument } from '../doc/document'
 import type { NumberPanel, PixelLayer, TextData, TextOutline, TextShadow } from '../doc/types'
 import { edgeDistance } from './edgeDistance'
@@ -82,8 +84,13 @@ function inkBox(c: HTMLCanvasElement): { x: number; y: number; w: number; h: num
 }
 
 function renderType(t: TextData): HTMLCanvasElement {
+  // Flags (Team Set's flag fields) are drawn by plain type; other type leaves them out.
+  const flagged = FLAG_MARK.test(t.text)
+  FLAG_MARK.lastIndex = 0
+  if (flagged && (clampArc(t.arc) !== 0 || styled(t))) return renderType({ ...t, text: stripFlags(t.text) })
   if (clampArc(t.arc) !== 0) return renderArc(t)
   if (styled(t)) return renderStyled(t)
+  if (flagged) return renderFlagged(t)
   const lines = (t.text || ' ').split('\n')
   const probe = ctx2d(createCanvas(1, 1))
   probe.font = fontString(t)
@@ -112,6 +119,71 @@ function renderType(t: TextData): HTMLCanvasElement {
     }
     g.fillStyle = t.color
     g.fillText(line, x, y)
+  })
+  return c
+}
+
+/** A flag's size in a line of type: about the height of the capitals, 4:3. */
+function flagBox(size: number): { w: number; h: number; gap: number } {
+  const h = size * 0.68
+  return { w: (h * 4) / 3, h, gap: size * 0.28 }
+}
+
+/** Plain type with flags in its lines, each flag as tall as the capitals and centered on them. */
+function renderFlagged(t: TextData): HTMLCanvasElement {
+  const lines = (t.text || ' ').split('\n').map(flagSegments)
+  const probe = ctx2d(createCanvas(1, 1))
+  probe.font = fontString(t)
+  probe.letterSpacing = `${t.letterSpacing}px`
+  const fb = flagBox(t.size)
+  const segW = (sg: { flag?: string; text?: string }): number => (sg.flag !== undefined ? fb.w + fb.gap : probe.measureText(sg.text ?? '').width)
+  // A space next to a flag is taken up by the flag's gap.
+  for (const l of lines)
+    for (let i = 0; i < l.length; i++) {
+      if (l[i].text === undefined) continue
+      if (l[i - 1]?.flag !== undefined) l[i].text = l[i].text!.replace(/^ +/, '')
+      if (l[i + 1]?.flag !== undefined) l[i].text = l[i].text!.replace(/ +$/, '')
+    }
+  // The gap after a flag at the end of a line isn't needed.
+  const widths = lines.map((l) => l.reduce((a, sg) => a + segW(sg), 0) - (l[l.length - 1]?.flag !== undefined ? fb.gap : 0))
+  const lineH = t.size * 1.18
+  const stroke = Math.max(0, t.strokeWidth ?? 0)
+  const pad = Math.ceil(t.size * 0.25 + stroke)
+  const w = Math.ceil(Math.max(1, ...widths) + pad * 2)
+  const h = Math.ceil(lineH * lines.length + pad * 2)
+  const c = createCanvas(Math.min(16384, w), Math.min(16384, h))
+  const g = ctx2d(c)
+  g.font = fontString(t)
+  g.letterSpacing = `${t.letterSpacing}px`
+  g.textBaseline = 'alphabetic'
+  g.lineJoin = 'round'
+  const cap = t.size * 0.7
+  lines.forEach((line, i) => {
+    const maxW = w - pad * 2
+    let x = pad + (t.align === 'center' ? (maxW - widths[i]) / 2 : t.align === 'right' ? maxW - widths[i] : 0)
+    const y = pad + lineH * i + t.size * 0.92
+    for (const sg of line) {
+      if (sg.flag !== undefined) {
+        const img = flagImage(sg.flag)
+        const fy = y - cap / 2 - fb.h / 2
+        if (img) g.drawImage(img, x, fy, fb.w, fb.h)
+        // A thin edge, so a white flag still shows on a white car.
+        g.strokeStyle = 'rgba(0, 0, 0, 0.35)'
+        g.lineWidth = Math.max(1, t.size * 0.02)
+        if (img) g.strokeRect(x, fy, fb.w, fb.h)
+        x += fb.w + fb.gap
+        continue
+      }
+      const text = sg.text ?? ''
+      if (stroke > 0 && t.strokeColor) {
+        g.strokeStyle = t.strokeColor
+        g.lineWidth = stroke * 2
+        g.strokeText(text, x, y)
+      }
+      g.fillStyle = t.color
+      g.fillText(text, x, y)
+      x += probe.measureText(text).width
+    }
   })
   return c
 }

@@ -11,10 +11,13 @@ export type NumberSpotId = 'side:left' | 'side:right' | 'nose' | 'roof' | 'fin:l
 /** Where a number on the top of the car is read from: the top of the digits points away from there. */
 export type ReadFrom = 'front' | 'rear' | 'left' | 'right'
 
-type Face = 'left' | 'right' | 'top'
+/** Team Set's spots for driver names (one board each side) and the team name on the windshield banner. */
+export type NameSpotId = 'name:left' | 'name:right' | 'banner'
+
+type Face = 'left' | 'right' | 'top' | 'front'
 
 export interface NumberSpotDef {
-  id: NumberSpotId
+  id: NumberSpotId | NameSpotId
   label: string
   protoLabel?: string
   face: Face
@@ -24,6 +27,12 @@ export interface NumberSpotDef {
   proto?: boolean
   /** Off unless asked for. */
   optional?: boolean
+  /** Where on the part, from its bottom (0) to its top (1): the middle when unset. */
+  at?: number
+  /** Degrees a face may turn from the spot's before it counts as a crease (62 when unset). */
+  crease?: number
+  /** Use the first part on the list that has a spot, even when a later one has more room. */
+  firstFound?: boolean
 }
 
 export const NUMBER_SPOTS: NumberSpotDef[] = [
@@ -33,6 +42,17 @@ export const NUMBER_SPOTS: NumberSpotDef[] = [
   { id: 'roof', label: 'Roof', face: 'top', parts: () => ['roof', 'banner'] },
   { id: 'fin:left', label: 'Fin, Left', face: 'left', parts: () => ['fin'], proto: true },
   { id: 'fin:right', label: 'Fin, Right', face: 'right', parts: () => ['fin'], proto: true }
+]
+
+/**
+ * Driver name boards go high on the door (or the cockpit side), above where the number goes; the
+ * team name goes on the windshield banner, read from the front.
+ */
+export const NAME_SPOTS: NumberSpotDef[] = [
+  { id: 'name:left', label: 'Left Name Board', face: 'left', parts: () => ['door:left', 'window-trim:left', 'side:left', 'rear-quarter:left'], at: 0.8, firstFound: true },
+  { id: 'name:right', label: 'Right Name Board', face: 'right', parts: () => ['door:right', 'window-trim:right', 'side:right', 'rear-quarter:right'], at: 0.8, firstFound: true },
+  // A banner strip curves round the top of the windshield: names follow it, as a sticker would.
+  { id: 'banner', label: 'Windshield Banner', face: 'front', parts: () => ['banner'], crease: 80 }
 ]
 
 export function spotLabel(d: NumberSpotDef, style: BodyStyle): string {
@@ -77,19 +97,22 @@ function quantile(vals: number[], weights: number[], q: number): number {
  * `covered` says when another part of the model (a light panel, a mirror) sits over a point.
  */
 export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matrix4, def: NumberSpotId | NumberSpotDef, readFrom: ReadFrom = 'left', aspect = 1.4, probe = false, only?: string, covered?: (p: THREE.Vector3, n: THREE.Vector3) => boolean): SpotAnchor | null {
-  const spot = typeof def === 'string' ? NUMBER_SPOTS.find((s) => s.id === def)! : def
+  const spot = typeof def === 'string' ? [...NUMBER_SPOTS, ...NAME_SPOTS].find((s) => s.id === def)! : def
+  const at = Math.max(0.05, Math.min(0.95, spot.at ?? 0.5))
   // The car's directions in the model's own space.
   const inv = new THREE.Matrix3().setFromMatrix4(modelMatrix).invert()
   const dir = (a: [number, number, number]): THREE.Vector3 => new THREE.Vector3(...a).applyMatrix3(inv).normalize()
   const fwd = dir(parts.axes.fwd)
   const up = dir(parts.axes.up)
   const right = dir(parts.axes.right)
-  const facing = spot.face === 'top' ? up : spot.face === 'right' ? right : right.clone().negate()
-  const minDot = spot.face === 'top' ? 0.55 : 0.45
+  const facing = spot.face === 'top' ? up : spot.face === 'front' ? fwd : spot.face === 'right' ? right : right.clone().negate()
+  // A windshield banner leans back, so it faces up as much as forward.
+  const minDot = spot.face === 'top' ? 0.55 : spot.face === 'front' ? 0.25 : 0.45
   // Every part on the list is tried: the first one is used unless a later one takes a number half
   // as big again (a strongly curved door, with a flat sidepod below it).
   const found: { a: SpotAnchor; size: number }[] = []
   for (const part of only ? [only] : spot.parts(parts.style)) {
+    if (spot.firstFound && found.length) break
     const tris: number[] = []
     const areas: number[] = []
     for (const sf of parts.surfaces) {
@@ -122,7 +145,7 @@ export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matr
     else if (readFrom === 'rear') digitUp = fwd.clone()
     else if (readFrom === 'left') digitUp = right.clone()
     else digitUp = right.clone().negate()
-    const across = spot.face === 'top' ? new THREE.Vector3().crossVectors(digitUp, up).normalize() : fwd.clone()
+    const across = spot.face === 'top' ? new THREE.Vector3().crossVectors(digitUp, up).normalize() : spot.face === 'front' ? right.clone() : fwd.clone()
     // The part's middle half: a few stray faces at its edges should not pull the number off it.
     const along = (v: THREE.Vector3): number[] => centers.map((c) => c.dot(v))
     const pu = along(digitUp)
@@ -144,7 +167,7 @@ export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matr
     const u1 = quantile(vu, vw, 0.96)
     const a0 = quantile(va, vw, 0.04)
     const a1 = quantile(va, vw, 0.96)
-    const mu = quantile(pu, areas, 0.5)
+    const mu = quantile(pu, areas, at)
     const ma = quantile(pa, areas, 0.5)
     const room = { h: Math.max(1e-6, u1 - u0), w: Math.max(1e-6, a1 - a0) }
     // Where the number can sit: near the middle of the part, where the most of it lies on faces
@@ -173,15 +196,15 @@ export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matr
       nearC.push(c, new THREE.Vector3(surf.pos[o], surf.pos[o + 1], surf.pos[o + 2]), new THREE.Vector3(surf.pos[o + 3], surf.pos[o + 4], surf.pos[o + 5]), new THREE.Vector3(surf.pos[o + 6], surf.pos[o + 7], surf.pos[o + 8]))
       nearN.push(new THREE.Vector3(surf.nrm[o] + surf.nrm[o + 3] + surf.nrm[o + 6], surf.nrm[o + 1] + surf.nrm[o + 4] + surf.nrm[o + 7], surf.nrm[o + 2] + surf.nrm[o + 5] + surf.nrm[o + 8]).normalize())
     }
-    const ul = quantile(pu, areas, 0.2)
-    const uh = quantile(pu, areas, 0.8)
+    const ul = quantile(pu, areas, Math.max(0, at - 0.3))
+    const uh = quantile(pu, areas, Math.min(1, at + 0.3))
     const al = quantile(pa, areas, 0.2)
     const ah = quantile(pa, areas, 0.8)
     const cand: number[] = []
     for (let i = 0; i < tris.length; i++) if (pu[i] >= ul && pu[i] <= uh && pa[i] >= al && pa[i] <= ah) cand.push(i)
     if (!cand.length) for (let i = 0; i < tris.length; i++) cand.push(i)
     const stepC = Math.max(1, Math.floor(cand.length / 300))
-    const cos = Math.cos(THREE.MathUtils.degToRad(62))
+    const cos = Math.cos(THREE.MathUtils.degToRad(spot.crease ?? 62))
     const scored: { i: number; score: number; fit: number; flat: number; n: THREE.Vector3 }[] = []
     const d = new THREE.Vector3()
     for (let k = 0; k < cand.length; k += stepC) {

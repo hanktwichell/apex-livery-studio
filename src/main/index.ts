@@ -84,7 +84,7 @@ function buildMenu(): void {
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
         item('Export Share Package (.zip)...', 'share-package'),
-        item('Export Roster Set...', 'roster'),
+        item('Team Set...', 'roster'),
         { type: 'separator' },
         item('Follow Photoshop File (live 3D on save)...', 'follow-file', 'CmdOrCtrl+Shift+L'),
         item('Stop Following', 'stop-follow'),

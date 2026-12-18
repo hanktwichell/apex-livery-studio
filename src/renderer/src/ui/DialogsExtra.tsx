@@ -16,8 +16,6 @@ import type { ExportCheck } from '../editor/exportCheck'
 import { SHEET_VIEWS, nextVersion, today } from '../editor/approvalSheet'
 import { cleanShareName } from '../editor/sharePackage'
 import type { CameraView } from '../three/Viewer'
-import { FILE_KEYS, ID_KEYS, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowValues } from '../editor/roster'
-import { joinPath } from '../io/files'
 import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
@@ -26,13 +24,14 @@ import { MoveLiveryDialog } from './MoveLiveryDialog'
 import { PhotoModeDialog } from './PhotoMode'
 import { LogoLibraryDialog } from './LogoLibraryDialog'
 import { RaceNumbersDialog } from './RaceNumbersDialog'
+import { TeamSetDialog } from './TeamSetDialog'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
 
-/** `side` keeps the 2D and 3D views in sight: no dimming, the dialog at the right. */
-export function Modal({ title, children, foot, onClose, width, side }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number; side?: boolean }) {
+/** `side` keeps the 2D and 3D views in sight: no dimming, the dialog at the right (or the left, over the 2D view). */
+export function Modal({ title, children, foot, onClose, width, side }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number; side?: boolean | 'left' }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -44,7 +43,7 @@ export function Modal({ title, children, foot, onClose, width, side }: { title: 
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <div className={side ? 'modal-back side' : 'modal-back'} onMouseDown={(e) => !side && e.target === e.currentTarget && onClose()}>
+    <div className={side ? `modal-back side${side === 'left' ? ' left' : ''}` : 'modal-back'} onMouseDown={(e) => !side && e.target === e.currentTarget && onClose()}>
       <div className="modal" style={width ? { width } : undefined} onKeyDown={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         <div className="body">{children}</div>
@@ -1378,275 +1377,6 @@ function BrandColorsDialog() {
   )
 }
 
-// ---------------------------------------------------------------- roster
-
-const ROSTER_TARGETS = [
-  { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car, named from the file column (or the design name and number).' },
-  { id: 'iracing', label: 'iRacing', hint: "Paint and spec map per car, named from the id column (each driver's customer ID)." },
-  { id: 'png', label: 'PNG files', hint: 'The flat livery of each car, for previews or other games.' }
-] as const
-
-function RosterDialog() {
-  useEditor()
-  const a = editor.app
-  const doc = editor.doc
-  // Read before any row is shown: a shown row has its fields filled in.
-  const found = useMemo(() => editor.rosterFields(), [])
-  const fields = found?.fields ?? []
-  const game = doc?.game === 'iracing' ? 'iracing' : doc?.game === 'lmu' ? 'lmu' : 'png'
-  const starter = (): string => {
-    const cols = [...fields]
-    if (game === 'iracing' && !cols.some((c) => ID_KEYS.includes(c))) cols.unshift('id')
-    if (game === 'lmu' && !cols.some((c) => FILE_KEYS.includes(c))) cols.push('file')
-    return cols.join('\t') + '\n'
-  }
-  const [text, setText] = useState(() => (doc?.roster ? rosterText(doc.roster) : fields.length ? starter() : 'number\tname\n'))
-  const roster = useMemo(() => parseRoster(text), [text])
-  const [row, setRow] = useState<number | null>(null)
-  const [target, setTarget] = useState<'lmu' | 'iracing' | 'png'>(game)
-  const iDefaults = editor.iracingDefaults()
-  const [lmuFolder, setLmuFolder] = useState(a?.exportFolder ?? '')
-  const [paintFolder, setPaintFolder] = useState(a?.iracingPaintFolder ?? '')
-  const [pngFolder, setPngFolder] = useState('')
-  const [kind, setKind] = useState<IracingPaintKind>(iDefaults.kind === 'team' ? 'team' : 'car')
-  const [car, setCar] = useState(iDefaults.carFolder)
-  const [lmuSize, setLmuSize] = useState<number>(a?.exportSize ?? 4096)
-  const [irSize, setIrSize] = useState<2048 | 1024>(iDefaults.size)
-  const [snap, setSnap] = useState(a?.snapRegionColors ?? true)
-  const [spec, setSpec] = useState(iDefaults.spec)
-  const has3D = !!editor.viewer?.modelObject
-  const [sheet, setSheet] = useState(has3D)
-  useEffect(() => {
-    if (!lmuFolder)
-      void (async () => {
-        const install = a?.lmuInstallPath ?? (await window.api.detectLmu())
-        if (install) setLmuFolder(joinPath(joinPath(install, 'UserData'), 'Liveries'))
-      })()
-    if (!paintFolder) void window.api.iracingPaintFolder().then((p) => p && setPaintFolder(p))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  // The shown row follows the table as it is edited.
-  useEffect(() => {
-    editor.previewRosterRow(row !== null && row < roster.rows.length ? roster : null, row !== null && row < roster.rows.length ? row : null)
-  }, [roster, row])
-  const close = (): void => {
-    editor.previewRosterRow(null, null)
-    editor.setRoster(roster.rows.length ? roster : undefined)
-    closeDialog()
-  }
-  const keys = roster.columns.map(fieldKey)
-  const missing = fields.filter((f) => !keys.includes(f))
-  const special = [...FILE_KEYS, ...ID_KEYS]
-  const unused = roster.columns.filter((c, i) => !fields.includes(keys[i]) && !special.includes(keys[i]))
-  const base = editor.lmuDefaultName()
-  const outName = (i: number): string => {
-    if (target === 'iracing') {
-      const id = iracingRowId(roster, i)
-      return id ? iracingFileNames(kind, id).paint : ''
-    }
-    return `${lmuRowName(roster, i, base)}${target === 'png' ? '.png' : '.tga'}`
-  }
-  const folder = target === 'lmu' ? lmuFolder : target === 'iracing' ? paintFolder : pngFolder
-  const setFolder = target === 'lmu' ? setLmuFolder : target === 'iracing' ? setPaintFolder : setPngFolder
-  const n = roster.rows.length
-  const needCar = target === 'iracing' && iracingFileNames(kind, '1').inCarFolder && !car.trim()
-  const go = async (): Promise<void> => {
-    editor.setRoster(roster.rows.length ? roster : undefined)
-    const res = await editor.exportRoster(
-      roster,
-      roster.rows.map((_, i) => i),
-      {
-        target,
-        folder,
-        size: target === 'iracing' ? irSize : lmuSize,
-        snap,
-        iracing: target === 'iracing' ? { kind, carFolder: car.trim(), size: irSize, spec } : undefined,
-        sheet: sheet && has3D
-      }
-    )
-    setRow(null)
-    if (res) closeDialog()
-  }
-  const openTable = async (): Promise<void> => {
-    const f = await window.api.openFile('table')
-    if (f) setText(new TextDecoder().decode(f.data))
-  }
-  return (
-    <Modal
-      title="Export Roster Set"
-      width={800}
-      onClose={close}
-      foot={
-        <>
-          <button onClick={close}>Close</button>
-          <button className="primary" disabled={!n || !folder || needCar} onClick={() => void go()}>
-            Export {n} car{n === 1 ? '' : 's'}
-          </button>
-        </>
-      }
-    >
-      <p>
-        Each row of the table is one car made from this design. A text layer with <code>{'{number}'}</code>, <code>{'{name}'}</code> or any other <code>{'{field}'}</code> in it gets the row's value. A group named <code>{'{sponsor}'}</code> shows only the layer inside it named like the row's sponsor.
-      </p>
-      <div className="row small">
-        <span className="lbl">In this file</span>
-        <span className="grow">
-          {found && (found.texts.length || found.switches.length) ? (
-            <>
-              {fields.map((f) => (
-                <code key={f} style={{ marginRight: 6 }}>{`{${f}}`}</code>
-              ))}
-              <span className="muted">
-                {' '}
-                in {found.texts.length} text layer{found.texts.length === 1 ? '' : 's'}
-                {found.switches.length ? ` and ${found.switches.length} group${found.switches.length === 1 ? '' : 's'}` : ''}
-              </span>
-            </>
-          ) : (
-            <span className="muted">No fields.</span>
-          )}
-        </span>
-      </div>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <span className="lbl">Table</span>
-        <div className="grow">
-          <textarea className="roster-text" rows={6} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
-          <div className="row small" style={{ margin: '4px 0 0' }}>
-            <span className="grow" />
-            <button onClick={() => void openTable()}>Open CSV...</button>
-            {fields.length > 0 && (
-              <button
-                onClick={() => {
-                  // The file's fields as columns, keeping the values already typed under the same names.
-                  const cols = starter().trim().split('\t')
-                  const rows = roster.rows.map((_, i) => {
-                    const v = rowValues(roster, i)
-                    return cols.map((c) => v[fieldKey(c)] ?? '').join('\t')
-                  })
-                  setText([cols.join('\t'), ...rows].join('\n') + '\n')
-                }}
-              >
-                Columns from the file
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      {(missing.length > 0 || unused.length > 0) && (
-        <div className="row small" style={{ marginLeft: 104, display: 'block' }}>
-          {missing.length > 0 && <div className="warn-text">No column for {missing.map((f) => `{${f}}`).join(', ')}: those stay as they are.</div>}
-          {unused.length > 0 && <div className="muted">Not used by any layer: {unused.join(', ')}.</div>}
-        </div>
-      )}
-      {n > 0 && (
-        <div className="roster-table">
-          <table>
-            <thead>
-              <tr>
-                <th title="Show this car in the editor and on the 3D car">Show</th>
-                {roster.columns.map((c, i) => (
-                  <th key={i} className={fields.includes(keys[i]) || special.includes(keys[i]) ? '' : 'muted'}>
-                    {c}
-                  </th>
-                ))}
-                <th>Saved as</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roster.rows.map((r, i) => (
-                <tr key={i} className={row === i ? 'on' : ''} onClick={() => setRow(row === i ? null : i)}>
-                  <td>
-                    <input type="radio" readOnly checked={row === i} />
-                  </td>
-                  {r.map((c, j) => (
-                    <td key={j}>{c}</td>
-                  ))}
-                  <td className={outName(i) ? 'muted' : 'warn-text'}>{outName(i) || 'no ID'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <div className="row">
-        <span className="lbl">Export to</span>
-        <select value={target} onChange={(e) => setTarget(e.target.value as typeof target)}>
-          {ROSTER_TARGETS.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        <span className="muted small grow">{ROSTER_TARGETS.find((t) => t.id === target)!.hint}</span>
-      </div>
-      <div className="row">
-        <span className="lbl">Folder</span>
-        <div className="path grow">
-          <input type="text" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={target === 'lmu' ? '...\\Le Mans Ultimate\\UserData\\Liveries' : target === 'iracing' ? '...\\Documents\\iRacing\\paint' : 'A folder for the PNGs'} />
-          <button
-            onClick={async () => {
-              const p = await window.api.pickFolder(target === 'lmu' ? 'LMU livery folder' : target === 'iracing' ? "iRacing's paint folder" : 'Folder for the PNGs', folder || undefined)
-              if (p) setFolder(p)
-            }}
-          >
-            Browse
-          </button>
-        </div>
-      </div>
-      {target === 'iracing' && (
-        <div className="row">
-          <span className="lbl">Paint for</span>
-          <select value={kind} onChange={(e) => setKind(e.target.value as IracingPaintKind)}>
-            {IRACING_KINDS.filter((k) => k.id === 'car' || k.id === 'team' || k.id === 'car_num').map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-          <span className="lbl" style={{ width: 'auto', marginLeft: 12 }}>
-            Car folder
-          </span>
-          <input className="grow" type="text" value={car} onChange={(e) => setCar(e.target.value)} placeholder="e.g. porsche963gtp" />
-        </div>
-      )}
-      <div className="row">
-        <span className="lbl">Size</span>
-        {target === 'iracing' ? (
-          <select value={irSize} onChange={(e) => setIrSize(+e.target.value as 2048 | 1024)}>
-            <option value={2048}>2048 x 2048</option>
-            <option value={1024}>1024 x 1024</option>
-          </select>
-        ) : (
-          <select value={lmuSize} onChange={(e) => setLmuSize(+e.target.value)}>
-            <option value={4096}>4096 x 4096</option>
-            <option value={2048}>2048 x 2048</option>
-          </select>
-        )}
-        {target === 'lmu' && (
-          <label style={{ marginLeft: 12 }}>
-            <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
-            Snap region colors
-          </label>
-        )}
-        {target === 'iracing' && kind !== 'car_num' && (
-          <label style={{ marginLeft: 12 }}>
-            <input type="checkbox" checked={spec} onChange={(e) => setSpec(e.target.checked)} />
-            Spec map too
-          </label>
-        )}
-      </div>
-      <div className="row">
-        <span className="lbl">Fleet sheet</span>
-        <label style={{ opacity: has3D ? 1 : 0.5 }}>
-          <input type="checkbox" disabled={!has3D} checked={sheet && has3D} onChange={(e) => setSheet(e.target.checked)} />
-          Also save one image of every car from the 3/4 front
-        </label>
-        {!has3D && <span className="muted small">(open the 3D view)</span>}
-      </div>
-    </Modal>
-  )
-}
-
 // ---------------------------------------------------------------- filters
 
 function FilterDialog() {
@@ -2210,7 +1940,7 @@ export function ExtraDialogs() {
     case 'compare':
       return <CompareDialog />
     case 'roster':
-      return <RosterDialog />
+      return <TeamSetDialog />
     case 'update-template':
       return <TemplateUpdateDialog />
     case 'move-livery':

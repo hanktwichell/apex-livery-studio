@@ -1,14 +1,16 @@
 import type { LiveryDocument } from '../doc/document'
 import type { GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { IracingExportSettings } from '../../../shared/ipc'
-import { setLayerText } from './text'
 
-// One design, many cars. Text layers hold fields such as {number} or {name}; a group named
-// {sponsor} shows only its layer named after the row's sponsor. Each row of the table is a car.
+// Team Set: one design, many cars. Text layers hold fields such as {number} or {driver 1}; a group
+// named {sponsor} shows only its layer named after the row's sponsor; an accent column swaps one of
+// the design's colors for the car's own. Each row of the table is a car.
 
 export interface Roster {
   columns: string[]
   rows: string[][]
+  /** The design color (#rrggbb) that each car's accent column replaces. */
+  accent?: string
 }
 
 /** A field name as matched: lower case, anything but letters and digits as one underscore. */
@@ -21,21 +23,43 @@ export function fieldKey(s: string): string {
 }
 
 const TOKEN = /\{([^{}]{1,40})\}/g
-const SWITCH = /^\s*\{([^{}]{1,40})\}\s*$/
+export const SWITCH = /^\s*\{([^{}]{1,40})\}\s*$/
 
 /** The columns that name the files: LMU's file name, iRacing's customer or team ID. */
 export const FILE_KEYS = ['file', 'file_name', 'filename', 'livery']
 export const ID_KEYS = ['id', 'iracing_id', 'customer_id', 'member_id', 'team_id', 'cust_id']
+/** The column with each car's accent color. */
+export const ACCENT_KEYS = ['accent', 'accent_color', 'team_color']
+
+/** A color typed in a cell as #rrggbb, rrggbb or #rgb, lower case; '' when it is none of those. */
+export function cellColor(s: string): string {
+  const m = s.trim().match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i)
+  if (!m) return ''
+  const h = m[1].toLowerCase()
+  return '#' + (h.length === 3 ? [...h].map((c) => c + c).join('') : h)
+}
+
+/** A row's accent color, or '' when it has none. */
+export function rowAccent(r: Roster, i: number): string {
+  return cellColor(pick(rowValues(r, i), ACCENT_KEYS))
+}
+
+/** The column index for a field, or -1. */
+export function columnOf(r: Roster, keys: string[]): number {
+  return r.columns.findIndex((c) => keys.includes(fieldKey(c)))
+}
 
 export interface RosterExport {
-  target: 'lmu' | 'iracing' | 'png'
-  /** LMU's livery folder, iRacing's paint folder, or any folder for PNGs. */
+  target: 'lmu' | 'iracing' | 'acc' | 'png'
+  /** LMU's livery folder, iRacing's paint folder, ACC's Customs\\Liveries folder, or any folder for PNGs. */
   folder: string
   size: number
   snap: boolean
   iracing?: IracingExportSettings
   /** One image of every car from the 3/4 front. */
   sheet: boolean
+  /** Also a share package (.zip) for each car, in this folder. */
+  share?: { folder: string; designer: string; renders: boolean }
 }
 
 export interface RosterResult {
@@ -43,6 +67,8 @@ export interface RosterResult {
   skipped: number[]
   folder: string
   sheet: string | null
+  /** The share packages written. */
+  packages: string[]
 }
 
 export interface RosterFields {
@@ -138,6 +164,26 @@ export function fillTokens(text: string, values: Record<string, string>): string
   })
 }
 
+/**
+ * The text of a layer for one car. A line of fields that all come out empty is left out, so a name
+ * board of {driver 1}, {driver 2} and {driver 3} has two lines for a car with two drivers.
+ */
+export function fillText(text: string, raw: Record<string, string>): string {
+  // A flag field leaves a marker that the type draws as the flag.
+  const values = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, isFlagField(k) ? flagMarker(v) : v]))
+  const lines = text.split('\n')
+  if (lines.length < 2) return fillTokens(text, values)
+  const out: string[] = []
+  for (const line of lines) {
+    const filled = fillTokens(line, values)
+    const hadField = filled !== line || TOKEN.test(line)
+    TOKEN.lastIndex = 0
+    if (hadField && !filled.replace(/[\s/|,;:.-]+/g, '')) continue
+    out.push(filled)
+  }
+  return out.join('\n') || ' '
+}
+
 export function pick(values: Record<string, string>, keys: string[]): string {
   for (const k of keys) if (values[k]?.trim()) return values[k].trim()
   return ''
@@ -146,8 +192,8 @@ export function pick(values: Record<string, string>, keys: string[]): string {
 /** A short name for a row: its number and name, or its first two cells. */
 export function rowLabel(r: Roster, i: number): string {
   const v = rowValues(r, i)
-  const num = v.number ?? v.no ?? v.car ?? v.car_number ?? ''
-  const name = v.name ?? v.driver ?? v.team ?? ''
+  const num = v.number || v.no || v.car || v.car_number || ''
+  const name = v.name || v.driver || v.driver_1 || v.drivers || v.team || ''
   const s = [num && `#${num.replace(/^#/, '')}`, name].filter(Boolean).join(' ')
   return s || (r.rows[i] ?? []).slice(0, 2).filter(Boolean).join(' ') || `Row ${i + 1}`
 }
@@ -174,55 +220,90 @@ export function iracingRowId(r: Roster, i: number): string {
   return /^\d+$/.test(id) ? id : ''
 }
 
-type Saved =
-  | { kind: 'text'; layer: PixelLayer; canvas: HTMLCanvasElement; x: number; y: number; textData: TextData; source: LayerSource | undefined }
-  | { kind: 'show'; layer: Layer; visible: boolean }
+// ---------------------------------------------------------------- flags
+// A driver's flag from what a cell says (FR, FRA, France, England), and the marker a flag field
+// leaves in a text layer's text.
 
-/**
- * Puts a row's values into the design: text fields filled, switch groups set. Returns what puts
- * the design back. Nothing goes into the history and the file isn't marked as changed.
- */
-export function applyRosterRow(doc: LiveryDocument, r: Roster, i: number): () => void {
-  const values = rowValues(r, i)
-  const { texts, switches } = rosterFields(doc)
-  const saved: Saved[] = []
-  const dirty = doc.dirty
-  for (const layer of texts) {
-    const t = layer.textData!
-    const text = fillTokens(t.text, values)
-    if (text === t.text) continue
-    saved.push({ kind: 'text', layer, canvas: layer.canvas, x: layer.x, y: layer.y, textData: t, source: layer.source })
-    setLayerText(layer, { ...t, text }, doc)
-    doc.changed('pixels', layer, false)
+/** Around a flag's cell value in filled text: drawn as the flag, never as letters. */
+export const FLAG_OPEN = '\uE000'
+export const FLAG_CLOSE = '\uE001'
+export const FLAG_MARK = /\uE000([^\uE000\uE001]*)\uE001/g
+
+/** Field names read as a flag: flag, flag 1, nationality, country 2. */
+export function isFlagField(key: string): boolean {
+  return /^(flag|nationality|nation|country)(_\d+)?$/.test(key)
+}
+
+export function flagMarker(value: string): string {
+  return value.trim() ? `${FLAG_OPEN}${value.trim()}${FLAG_CLOSE}` : ''
+}
+
+/** The text with its flag markers taken out (for type that can't show flags). */
+export function stripFlags(text: string): string {
+  return text.replace(FLAG_MARK, '').replace(/^ +| +$/gm, '')
+}
+
+/** A line split into its type and its flags, in order. */
+export function flagSegments(line: string): { flag?: string; text?: string }[] {
+  const out: { flag?: string; text?: string }[] = []
+  let at = 0
+  for (const m of line.matchAll(FLAG_MARK)) {
+    if (m.index! > at) out.push({ text: line.slice(at, m.index) })
+    out.push({ flag: m[1] })
+    at = m.index! + m[0].length
   }
-  for (const g of switches) {
-    const k = fieldKey(g.name.match(SWITCH)![1])
-    if (!(k in values)) continue
-    const want = fieldKey(values[k])
-    for (const c of g.children) {
-      const show = !!want && fieldKey(c.name) === want
-      if (c.visible === show) continue
-      saved.push({ kind: 'show', layer: c, visible: c.visible })
-      c.visible = show
-      doc.changed('props', c, false)
-    }
+  if (at < line.length) out.push({ text: line.slice(at) })
+  return out
+}
+
+// Three letter codes as race entry lists and FIA licences write them, where they differ from
+// what the two letter code gives.
+const ALPHA3: Record<string, string> = {
+  GBR: 'gb', ENG: 'gb-eng', SCO: 'gb-sct', WAL: 'gb-wls', NIR: 'gb-nir', FRA: 'fr', DEU: 'de', GER: 'de', NED: 'nl', NLD: 'nl',
+  BEL: 'be', ITA: 'it', ESP: 'es', POR: 'pt', PRT: 'pt', USA: 'us', JPN: 'jp', DEN: 'dk', DNK: 'dk', AUT: 'at', SUI: 'ch',
+  CHE: 'ch', AUS: 'au', NZL: 'nz', BRA: 'br', ARG: 'ar', MEX: 'mx', CAN: 'ca', POL: 'pl', SWE: 'se', NOR: 'no', FIN: 'fi',
+  MON: 'mc', MCO: 'mc', CHN: 'cn', IND: 'in', RSA: 'za', ZAF: 'za', IRL: 'ie', CZE: 'cz', HUN: 'hu', THA: 'th', MAS: 'my',
+  MYS: 'my', INA: 'id', IDN: 'id', SGP: 'sg', HKG: 'hk', UAE: 'ae', ARE: 'ae', KSA: 'sa', SAU: 'sa', ISR: 'il', TUR: 'tr',
+  RUS: 'ru', UKR: 'ua', EST: 'ee', LAT: 'lv', LVA: 'lv', LTU: 'lt', SVK: 'sk', SLO: 'si', SVN: 'si', CRO: 'hr', HRV: 'hr',
+  SRB: 'rs', ROU: 'ro', BUL: 'bg', BGR: 'bg', GRE: 'gr', GRC: 'gr', CYP: 'cy', LUX: 'lu', AND: 'ad', LIE: 'li', ISL: 'is',
+  CHI: 'cl', CHL: 'cl', COL: 'co', VEN: 've', URU: 'uy', URY: 'uy', PER: 'pe', KOR: 'kr', TPE: 'tw', TWN: 'tw', PHI: 'ph',
+  PHL: 'ph', VIE: 'vn', VNM: 'vn', MAR: 'ma', EGY: 'eg', NGA: 'ng', KEN: 'ke', QAT: 'qa', BHR: 'bh', KUW: 'kw', KWT: 'kw'
+}
+
+const ALIASES: Record<string, string> = {
+  uk: 'gb', 'great britain': 'gb', britain: 'gb', 'united kingdom': 'gb', england: 'gb-eng', scotland: 'gb-sct', wales: 'gb-wls',
+  'northern ireland': 'gb-nir', usa: 'us', america: 'us', 'united states': 'us', holland: 'nl', 'the netherlands': 'nl',
+  'south korea': 'kr', korea: 'kr', russia: 'ru', 'czech republic': 'cz', czechia: 'cz', uae: 'ae', eu: 'eu', europe: 'eu'
+}
+
+let names: Map<string, string> | null = null
+
+/** Country names (in English) to codes, for the codes there are flags for. */
+function nameMap(codes: readonly string[]): Map<string, string> {
+  if (names) return names
+  names = new Map()
+  let dn: Intl.DisplayNames | null = null
+  try {
+    dn = new Intl.DisplayNames(['en'], { type: 'region' })
+  } catch {
+    dn = null
   }
-  doc.dirty = dirty
-  return () => {
-    const was = doc.dirty
-    for (const s of saved.reverse()) {
-      if (s.kind === 'text') {
-        s.layer.canvas = s.canvas
-        s.layer.x = s.x
-        s.layer.y = s.y
-        s.layer.textData = s.textData
-        s.layer.source = s.source
-        doc.changed('pixels', s.layer, false)
-      } else {
-        s.layer.visible = s.visible
-        doc.changed('props', s.layer, false)
-      }
-    }
-    doc.dirty = was
+  for (const c of codes) {
+    if (c.length !== 2) continue
+    const n = dn?.of(c.toUpperCase())
+    if (n && n.toUpperCase() !== c.toUpperCase()) names.set(n.toLowerCase(), c)
   }
+  return names
+}
+
+/** The flag's code (fr, gb-eng) for a cell, or '' when it names no flag in `codes`. */
+export function flagCode(value: string, codes: readonly string[]): string {
+  const v = value.trim()
+  if (!v) return ''
+  const low = v.toLowerCase()
+  const has = (c: string): string => (codes.includes(c) ? c : '')
+  if (codes.includes(low)) return low
+  if (/^[a-z]{3}$/i.test(v) && ALPHA3[v.toUpperCase()]) return has(ALPHA3[v.toUpperCase()])
+  if (ALIASES[low]) return has(ALIASES[low])
+  return nameMap(codes).get(low) ?? ''
 }

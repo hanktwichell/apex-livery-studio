@@ -275,17 +275,18 @@ The Color tab keeps named groups of colors under the basic swatches: a sponsor's
 - **Car Paints...** (also Image > Factory Paint Colors) lists over 900 real factory paints from 23 makes (Porsche, BMW, Ferrari, Mercedes-AMG, Aston Martin, Corvette, Cadillac, Ford, Toyota, Lexus, Acura, Nissan and more) by name and paint code. **Paint Layer** paints the selected layer, or with a selection a new fill layer masked to it, and sets the finish: the spec map finish in iRacing, the region in LMU (set that region's material in LMU's livery showroom as the message says), the file finish in ACC (written to decals.json or sponsors.json by Export PNG). Colors are approximate.
 - Each brand's sources are linked beside it, and each color's tooltip names its own. A brand's palette combines its sources, from the best down, leaving out another source's value for a color it already has. The sources: the brand's own guidelines; the flat colors of its logo, from its file on Wikimedia Commons or the [SVG Logos](https://github.com/gilbarbara/logos), [theSVG](https://thesvg.org), [car-brand-logos](https://github.com/vehiclespecs/brand-logos), [Car Logos Dataset](https://github.com/filippofilip95/car-logos-dataset) and [VectorLogoZone](https://www.vectorlogo.zone) sets; or a color reference ([Simple Icons](https://simpleicons.org), [brandcolors.net](https://brandcolors.net), the F1 team colors in [FastF1](https://github.com/theOehrly/Fast-F1), or a reference site checked against a second one); or, for brands with none of those, the icon of the brand's own website (through DuckDuckGo's icon service). The series sponsors come from the 2026 season's Wikipedia articles, team and series announcements, and [Behind the Jersey](https://github.com/Behind-the-Jersey/data) (CC BY 4.0). Brand names are used only to identify the colors; the trademarks belong to their owners.
 
-## Roster sets
+## Team Set
 
-One design, a whole grid of cars:
+One design, every car of a team, each with its own number, drivers, team name and accent color:
 
-1. Make a text layer with the Type tool and type `{number}`, `{name}` or any other field in curly brackets. The text can be moved, turned and scaled and stays editable.
-2. For sponsors, make a group named `{sponsor}` with one layer per sponsor inside it, each named after the sponsor.
-3. **File > Export Roster Set**. Paste the table from a spreadsheet, or open a .csv. The first line names the columns: `number`, `name`, `sponsor` and so on. Add a `file` column for LMU file names, or an `id` column with each driver's iRacing customer ID.
-4. Click a row to see that car in 2D and 3D. Nothing in the file changes.
-5. Export: two TGAs per car for LMU, paint and spec map per ID for iRacing, or a PNG per car. **Fleet sheet** also saves one image of every car from the 3/4 front.
+1. **File > Team Set**. The table has one row per car. Paste it from a spreadsheet, or open a .csv. The first line names the columns: `number`, `driver 1`, `driver 2`, `team`, `accent` and so on. Add a `file` column for LMU and ACC file names, or an `id` column with each driver's iRacing customer ID.
+2. With the car model loaded, **Add Race Numbers** puts linked numbers on the sides, hood or nose and roof, and **Add Driver Names** puts a name board on each side and the team's name on the windshield banner, found on the 3D car the same way as Race Numbers. They take each car's values from the table. A car with two drivers gets a two line board. With **Flags**, each driver's flag (a `flag 1` column with FR, FRA or France) goes before their name; the flags are from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+3. **Accent color**: pick one of the design's colors. Each car's `accent` column replaces it everywhere (paint, logos, text), shading and edges included. Click the swatch in a row to change that car's color.
+4. Any text layer can hold a field: type `{number}`, `{driver 1}` or any other field in curly brackets. For sponsors, make a group named `{sponsor}` with one layer per sponsor inside it, each named after the sponsor.
+5. Click a row to see that car in 2D and 3D. Nothing in the file changes.
+6. Export: two TGAs per car for LMU, paint and spec map per ID for iRacing, a folder with decals.png per car for ACC (`Customs\Liveries`), or a PNG per car. **Share** also makes a .zip for each car with its files, pictures and install steps. **Fleet sheet** saves one image of every car from the 3/4 front.
 
-The table is saved in the .psd with the design. Rows without an iRacing ID are skipped and listed.
+The table and the accent color are saved in the .psd with the design. Rows without an iRacing ID are skipped and listed.
 
 ## Working with Photoshop
 

@@ -44,7 +44,16 @@ export function readmeText(o: ShareOptions, c: ShareContents, date: string): str
   L.push('', 'In this package', '---------------')
   for (const f of c.files) L.push(`  ${f}`)
   L.push('')
-  if (c.game === 'iracing') {
+  if (c.game === 'acc') {
+    L.push('Install in Assetto Corsa Competizione', '-------------------------------------')
+    L.push("1. In the game, make the car in the livery editor (Custom car) and save it. That makes its files in")
+    L.push('   Documents\\Assetto Corsa Competizione\\Customs: the car in Cars, its livery folder in Liveries.')
+    L.push(`2. Copy decals.png from the ${c.name} folder into that livery folder. The folder's name is the car's`)
+    L.push('   "customSkinName" in its file in Customs\\Cars.')
+    L.push('3. Delete any *_1.dds files in the livery folder, so the game makes them again from the new PNG.')
+    L.push('4. Set the race number and the finish (decals.json) in the game\'s livery editor.')
+    L.push('', 'Other drivers see the livery only when they have the same files installed.')
+  } else if (c.game === 'iracing') {
     L.push('Install in iRacing', '------------------')
     L.push(`1. Rename ${c.name}.tga to car_<your customer ID>.tga${c.hasSpec ? ` and ${c.name}_spec.tga to car_spec_<your customer ID>.tga` : ''}.`)
     L.push('   Your customer ID is on your iRacing account page. For a team car use car_team_<team ID>.tga and car_spec_team_<team ID>.tga.')
