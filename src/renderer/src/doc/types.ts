@@ -178,7 +178,7 @@ export interface PixelLayer extends LayerBase {
   textData?: TextData
   /** Present on placed logos and on layers that have been transformed. */
   source?: LayerSource
-  /** Present on layers made with Stripes and Two-Tone: editing draws them again from the car. */
+  /** Present on layers made with Preset Design Elements and Shapes: editing draws them again from the car. */
   stripes?: StripeData
 }
 

@@ -18,6 +18,7 @@ import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
 import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction } from './templateZones'
 import { guessGame } from '../io/psdImport'
+import { sinkBelowOverlays } from './overlayParts'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
@@ -7314,7 +7315,7 @@ export class Editor {
 
   // ---------------------------------------------------------------- stripes and two-tone
 
-  /** The open Stripes and Two-Tone dialog: the layer it draws into, and how to put things back. */
+  /** The open Preset Design Elements and Shapes dialog: the layer it draws into, and how to put things back. */
   stripesSession: {
     layer: PixelLayer
     isNew: boolean
@@ -7334,11 +7335,11 @@ export class Editor {
     return stripeSurface(surf, parts, v.modelMatrix())
   }
 
-  /** Layer > Stripes and Two-Tone: a new layout, or the active stripes layer edited again. */
+  /** Layer > Preset Design Elements and Shapes: a new layout, or the active stripes layer edited again. */
   async openStripes(): Promise<void> {
     const doc = this.doc
     if (!doc || this.stripesSession) return
-    if (!this.model || !this.viewer?.modelObject) return this.toast('Stripes and Two-Tone needs the car loaded in the 3D view: the layouts follow its shape.', 'error', 6000)
+    if (!this.model || !this.viewer?.modelObject) return this.toast('Preset Design Elements and Shapes needs the car loaded in the 3D view: the layouts follow its shape.', 'error', 6000)
     this.commitTransform()
     let inputs: ReturnType<Editor['stripeInputs']> = null
     await this.run('Measuring the car...', async () => {
@@ -7373,6 +7374,8 @@ export class Editor {
         if (i < 0) i = list.findIndex((l) => fixed(l)) - 1
         list.splice(Math.max(0, i + 1), 0, layer)
       }
+      // LMU's number boards and series stickers stay on top of the design, in 2D and on the car.
+      if (doc.game === 'lmu') sinkBelowOverlays(doc.root, layer)
       doc.changed('structure', layer)
       this.stripesSession = { layer, isNew: true, before: null, data, surface, metrics, pending: null, drawing: false }
     }

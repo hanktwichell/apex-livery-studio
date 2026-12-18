@@ -2528,7 +2528,7 @@ input.team-cell-color {
   background: #3a4048;
   object-fit: contain;
 }
-/* Stripes and Two-Tone: a side panel that leaves the 2D and 3D views visible. */
+/* Preset Design Elements and Shapes (stripes and two-tone): a side panel that leaves the 2D and 3D views visible. */
 .stripes-panel {
   position: fixed;
   right: 16px;

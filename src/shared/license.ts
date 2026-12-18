@@ -39,7 +39,7 @@ export const STORE = {
 
 /**
  * Features that need Pro once the paywall is on (Hank, Dec 18: only these four).
- * Stripes, Livery Colors, Copy Layer to Other Side, Race Numbers on Car and
+ * Preset Design Elements and Shapes, Livery Colors, Copy Layer to Other Side, Race Numbers on Car and
  * Update Template stay free. Exporting is never on this list.
  */
 export const PRO_FEATURES = {
