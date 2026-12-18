@@ -1,4 +1,5 @@
 import { createCanvas, ctx2d, type LiveryDocument } from '../doc/document'
+import { PixelKind, type Transfer } from './uvTransfer'
 import type { GroupLayer, Layer } from '../doc/types'
 import { isTemplatePart } from './templateGuard'
 
@@ -639,5 +640,49 @@ export function layersUnder(g: GroupLayer): Layer[] {
     if (l.kind === 'group') l.children.forEach(visit)
   }
   g.children.forEach(visit)
+  return out
+}
+
+/**
+ * Car Match view: the livery as it lands on the new layout, with the parts whose paint came
+ * from another place in green and the parts the old car has nothing for in red.
+ */
+export function carPartsPreview(t: Transfer, carried: HTMLCanvasElement, size: number): HTMLCanvasElement {
+  const { w, h, src, kind, frac } = t
+  const F = 1 << frac
+  const k = Math.min(1, size / Math.max(w, h))
+  const pw = Math.max(1, Math.round(w * k))
+  const ph = Math.max(1, Math.round(h * k))
+  const out = createCanvas(pw, ph)
+  const g = ctx2d(out, true)
+  g.fillStyle = '#1b1c1f'
+  g.fillRect(0, 0, pw, ph)
+  g.globalAlpha = 0.55
+  g.drawImage(carried, 0, 0, pw, ph)
+  g.globalAlpha = 1
+  const img = g.getImageData(0, 0, pw, ph)
+  const px = img.data
+  for (let y = 0; y < ph; y++) {
+    const sy = Math.min(h - 1, Math.floor(y / k))
+    for (let x = 0; x < pw; x++) {
+      const sx = Math.min(w - 1, Math.floor(x / k))
+      const i = sy * w + sx
+      const kd = kind[i]
+      let c: [number, number, number] | null = null
+      if (kd === PixelKind.Unmatched) c = [235, 60, 60]
+      else if (kd === PixelKind.Exact || kd === PixelKind.Nearest) {
+        const s = src[i]
+        const dx = (s & 0xffff) / F - sx
+        const dy = (s >>> 16) / F - sy
+        if (dx * dx + dy * dy > 2.25) c = STATUS_COLOURS.moved
+      }
+      if (!c) continue
+      const o = (y * pw + x) * 4
+      px[o] = (px[o] + c[0]) / 2
+      px[o + 1] = (px[o + 1] + c[1]) / 2
+      px[o + 2] = (px[o + 2] + c[2]) / 2
+    }
+  }
+  g.putImageData(img, 0, 0)
   return out
 }
