@@ -10,7 +10,9 @@ and license.
   logo, current and past, and the logo files in its Commons category) and on its English Wikipedia article.
 - `plans/*-sets.json`: logos from theSVG (`@thesvg/icons` on npm) and gilbarbara/logos (`@iconify-json/logos`).
 - `plans/*-exclude.json`: downloads left out after checking them by eye.
-- `plans/*-no-logo.txt`: companies with no logo from these sources yet.
+- `plans/*-official-sources.json`: logos taken from the companies' own sites (file URL and page per variant), and
+  `plans/*-official-skipped.txt`: companies whose site blocked downloads, was offline, or that could not be identified.
+- `plans/*-no-logo.txt`: companies with no logo from any of these sources yet.
 - `download_commons.py PLAN OUT_DIR`: downloads a plan's files. Wikimedia throttles cloud addresses, so run it from
   a home connection with `BRAND_FETCH_CONTACT` set to a contact URL.
 - `build_pack.py OUT_DIR RESEARCH.json --raw DIR... --thesvg DIST --iconify ICONS.json`: lays the downloads and the
@@ -22,7 +24,7 @@ The Dec 18 run: the downloads are on the branch `claude/sponsor-logos-raw-dlcusd
 
     npm pack @thesvg/icons @iconify-json/logos   # then untar both
     python3 tools/brand_logos/build_pack.py resources/brand-logos tools/brand_colours/research/2026-12-18-sponsor-logos.json \
-      --raw raw --raw raw-en --thesvg package/dist --iconify package/icons.json
+      --raw raw --raw raw-en --official sponsor-logos-official --thesvg package/dist --iconify package/icons.json
     python3 tools/brand_colours/apply_research.py
 
 The logos are the trademarks of their owners. Files from English Wikipedia can be non-free (`index.json` says so).

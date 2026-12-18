@@ -46,6 +46,8 @@ def sniff(data: bytes) -> str | None:
         return 'jpg'
     if data[:6] in (b'GIF87a', b'GIF89a'):
         return 'gif'
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
+        return 'webp'
     head = data[:2048].lstrip().lower()
     if b'<svg' in data[:20000].lower() and not head.startswith((b'<!doctype html', b'<html')):
         return 'svg'
@@ -53,10 +55,10 @@ def sniff(data: bytes) -> str | None:
 
 
 def raster(data: bytes, kind: str) -> tuple[bytes, str]:
-    """At most MAX_PX on the long side; GIF becomes PNG."""
+    """At most MAX_PX on the long side; GIF and WebP become PNG."""
     from PIL import Image
     im = Image.open(io.BytesIO(data))
-    if kind != 'gif' and max(im.size) <= MAX_PX:
+    if kind not in ('gif', 'webp') and max(im.size) <= MAX_PX:
         return data, kind
     im.thumbnail((MAX_PX, MAX_PX))
     buf = io.BytesIO()
@@ -101,6 +103,8 @@ def main() -> int:
     ap.add_argument('out')
     ap.add_argument('research')
     ap.add_argument('--raw', action='append', default=[])
+    ap.add_argument('--official', action='append', default=[],
+                    help='a folder of logos from company sites: FOLDER/VARIANT.ext and sources.json')
     ap.add_argument('--thesvg', required=True)
     ap.add_argument('--iconify', required=True)
     a = ap.parse_args()
@@ -163,6 +167,16 @@ def main() -> int:
                 add(e['company'], e['variant'], hits[0].read_bytes(),
                     f'https://{site}/wiki/File:' + urllib.parse.quote(e['file'].replace(' ', '_')), lic)
                 break
+
+    by_folder_name = {c['folder']: name for name, c in companies.items()}
+    for off in map(Path, a.official):
+        srcs = json.loads((off / 'sources.json').read_text(encoding='utf-8')) if (off / 'sources.json').exists() else {}
+        for folder, vs in srcs.items():
+            for v in vs:
+                p = off / folder / v['file']
+                if p.exists():
+                    add(by_folder_name.get(folder, folder), v['variant'], p.read_bytes(), v.get('page') or v['url'],
+                        'Official site of the company (trademark of its owner)')
 
     for company, entries in sets.items():
         for s in entries:

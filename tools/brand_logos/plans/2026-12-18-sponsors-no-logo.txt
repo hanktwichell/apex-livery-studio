@@ -1,393 +1,148 @@
-# Companies on the sponsor list with no logo from Wikimedia or the open icon sets yet
-12B Sports
+# Companies on the sponsor list with no logo yet (reasons for most in *-official-skipped.txt)
 13 Autosport
-5-hour Energy
 75 Express
-AF Corse USA
 AJ Foyt Wines
-AP Racing
 ARP
 Abel Construction
-Acura Meyer Shank Racing
-Adventure Industries
-Airia
-Akkodis
 Akkodis ASP
-Akrapovič
-AkzoNobel-Sikkens
-Alani Nu
 Albins
-Alcon
-Aleph
-All-Pro Auto Reconditioning
-Allwyn
 Aluma
-Ambipar
-American Legion
-Anduril
-Armor All
 Arrow Exhausts
-Aruba.it
-Ashurst
-Athletic Propulsion Labs
 Ault Blockchain
 Austin Hatcher Foundation
-Auto-Owners Insurance
 BK8
-BLAHST
-Bardahl
-Battery World
-Bennett Transportation
-BetMGM
 Beta Tools
-Biohaven
 Bitnile
-Black Falcon
-Black's Tire
 Blanchard Racing Team
 Blue Core
-Blue-Emu
 Bonk Motorsport
-Breztri
-Bryan Herta Autosport
-Bryant
-BuildSubmarines.com
-Bundaberg Rum
 Busch Light
-Businessolver
 Cabela's
-Cadillac Hertz Team JOTA
-Cal Ripken Sr. Foundation
-Came
 Camozzi
-Camp Boggy Creek
-Campers Inn RV
 Capstone
 Car Blanche
 Cari Aman
-Carrera
 Carvana
 Cefla
-Champion Spark Plugs
-Chemical Guys
-Chiko
 Chivas Regal
 Choice Privileges
-Chumba Casino
-Cincinnati Incorporated
-Circle Internet
-Clarios
-Claro
-Clickversicherung.de
-Clopay
-Cometic
-Confremar
 ContiTech
 Cooldrive
-Corvette Racing
-DMG Mori
-Daiko
 Dare Iced Coffee
-Delaware Life
-Dent Wizard
-Dex Imaging
 Diesel
-Discount Tire
-Dorilton Ventures
 Dormer HVAC
 Dow
-Dr Pepper
 DragonSpeed
 EAE
 ECR Engines
 ESI Equipment
 EchoPark Automotive
 Ecopol
-Elemis
 Elk Grove
-Endless
-Energizer
-Era Motorsport
-Erebus Motorsport
 Espacio
 Esperion
-Eurodatacar
 FGI
-FK Performance Motorsport
 FUEL by Franzia
-Fanatec
-Fassi
-Fever
 Financial Times
 Fix Network
 FleetPride
 Flex-Box
-Fram
-Free Bird Southern Spring Water
 Freem
-Furygan
-Fuzzy's
-G.H. Mumm
 G42
-Gainbridge
 Gamota Racing
 Gander RV
-Garage 59
 Gate.io
-GearWrench
-GetSpeed
-Ghost Energy
-Gilles Tooling
-Givi
-Glasurit
 Global Industrial
-Good Ranchers
-Goodyear
 Grizzly
-H&R
-H. Moser & Cie.
-HIFLEX
 Haas Automation
 Haas Tooling
-Hahn Air
-Hard Rock Casino Tejon
 Hartman
-Hawk Performance
 HendrickCars.com
 Hofor Racing
-Holinger
-Huski Chocolate
-Hyak Motorsports
-IXON
 Inception Racing
-Intersport Racing
 JackPot City Casino
-JigSpace
-Jim Beam
 Jockey
 Jordan Brand
-KAUST
 KKraemer Racing
-KROWN
-KW Suspensions
 Kaulig Racing
-Keeper Security
 Kelley Blue Book
 Keystone Light
-King's Hawaiian
-Kiska
 LEADER
-LOSCH
-Las Vegas CVA
-LeoVince
 Libertex
-Liberty National
-Llumar
-Lone Star Racing
-Lucas Oil
 Lumi
 MGM Rewards
-MIVV
-Magnus Racing
 Maplehurst
-Marelli
 Marriott Bonvoy
-Martin's Potato Rolls
-Matco Tools
 Matrix
 Max Kruse Racing
 Meguiar's
 Meijer
-Mi-Jack
-Middy's Electrical
 Mission Winnow
 Modo Casino
 MoneyLion
 Monster Energy
 Mooney
-Moose Fraternity
-Mophie
-Mothers
-Mous
 Moët Hennessy
 Mr Umami
-Muehlner Motorsports
 Myers Riley
 NAPA Auto Parts
-NEFT Vodka
 NMC
-National Debt Relief
-Neat
-NexGEN
-Nouryon
-Nulon
 Nurtec
-Oakberry
 Objective Racing
 Odyssey Battery
-Offerpad
-Ogio
 One Heart
-OnlyBulls
 Optima
-Orion180
-PR1 Mathiasen
-PROsport Racing
 PUBG Mobile
-PWR
-Pagid
-Pakelo
-Pankl
-Parmacotto
-Parts Plus
 Patriot Mobile
-Penrite
-PeopleReady
-Pepperstone
-Perk
-Pfaff
-Phorm Energy
-Piquadro
-Pit Boss
-Pit Viper
-Play'n GO
 Plusline Motorsport
-Pont Grup
 Porsche Penske Motorsport
 PremiAir
-PremiAir Racing
 Prima Assicurazioni
 Pro Honda
-Prosecco DOC
-Quad Lock
-QuintEvents
-Quirónsalud
-R&J Batteries
 R5 Turbo 3E
-ROKT
-ROKiT
 RS1
 Raptor
-Rauch
-Ravenol
 RealTruck
-Rebel Bourbon
-RebelDot
-Red Line Oil
 Renazzo Motorsport
-ReserveBar
-Rev'It
-Ribbiot
 Ridgeline
-Riedel
-Riello UPS
-Ring Racing
 Rizoma
-Roboze
-Roush Yates Engines
-SC-Project
 SCT Motorsport
 SKF
 SOLO Energy
 SR Motorsport by Schnitzelalm
 SRS Team Sorg Rennsport
-Sadev
-SafetyCulture
-Sailor Studio
-Schmickler Performance
-Schroth
-Sea Best
 Semakin Di Depan
 Sexton Properties
-Shamir
-Shark Helmets
-Sherrin Rentals
 Shield Cleansers
-Shoei
-Sikkens
 Sima
 SkinCeuticals
-SmartStop
-Smyrlis Racing
-Snowy River Caravans
 Solomon Plumbing
-Sonax
-Sonsio
-Speedy Cash
 Spidi
-Spies Hecker
-Sport Clips
 Stand 21
 Stephens
 Stilo
 Sting Energy
 StopTech
-Student.com
-Suburban Propane
-SunTek
-SunnyD
-Suomy
 Super.com
-SuperFile
-TWG AI
-Taittinger
-Team 18
-Team Joos Sportwagentechnik
 Tenneco
 Termignoni
-Timken
-Tootsie's
 Tower Motorsports
 Tradie Energy
-Traeger
-Trak Racer
-TravisMathew
-Tricorp
-Truck Assist
-Turner Motorsport
-Turtle Wax
-Turtlebox
-UChicago Medicine
-UHP
 Unconventional Racing
-UniFirst
 Unibat
-United Autosports
-VP Racing Fuels
 Vantage
-Vellamo Water
 Velo
 Velocity Black
 Violet Defense
-Visit Qatar
 Vislink
-VistaJet
 W&S Motorsport
-WIMNA
 WIX Filters
-WRS
-Wabash
-Walkenhorst Motorsport
-WaveMAX
 WithU
 Wix Filters
 World of Hyatt
-Worldwide Express
-Wright Motorsports
-Wyndham Rewards
 XMTrading
-XPEL
-Xtrac
 Yamalube
-Yoshimura
-Yugo
-ZCG
-ZYN
-Zep
-Zimmermann
 Zoomex
 asBest Racing
-askROI
 bLU cRU
 ic! berlin
-équipe vitesse

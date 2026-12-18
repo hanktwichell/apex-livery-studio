@@ -1,4 +1,14 @@
 {
+ "12B Sports": {
+  "variants": [
+   {
+    "file": "Primary.jpg",
+    "name": "Primary",
+    "source": "https://12bsports.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "1Password": {
   "variants": [
    {
@@ -147,6 +157,16 @@
    }
   ]
  },
+ "5-hour Energy": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://5hourenergy.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "AAA": {
   "variants": [
    {
@@ -194,6 +214,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:AFCorseLogo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "AF Corse USA": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://afcorse.it/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -312,6 +342,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:AORacingLogo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "AP Racing": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://apracing.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -561,6 +601,16 @@
    }
   ]
  },
+ "Acura Meyer Shank Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://meyershankracing.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Adidas": {
   "variants": [
    {
@@ -681,6 +731,22 @@
    }
   ]
  },
+ "Adventure Industries": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.adventureindustries.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.adventureindustries.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Aggreko": {
   "variants": [
    {
@@ -694,6 +760,22 @@
     "name": "Logo 2",
     "source": "https://commons.wikimedia.org/wiki/File:Aggreko_logo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Airia": {
+  "variants": [
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.airia.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.svg",
+    "name": "Wordmark",
+    "source": "https://www.airia.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -723,6 +805,84 @@
    }
   ]
  },
+ "Akkodis": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.akkodis.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Akrapovič": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.akrapovic.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.akrapovic.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Black.svg",
+    "name": "Black",
+    "source": "https://www.akrapovic.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "AkzoNobel-Sikkens": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.sikkens.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Alani Nu": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.alaninu.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Alcon": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://alconusa.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Aleph": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://aleph.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://aleph.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Alfa Romeo": {
   "variants": [
    {
@@ -736,6 +896,32 @@
     "name": "AlfaRomeoF1Stake",
     "source": "https://commons.wikimedia.org/wiki/File:AlfaRomeoF1Stake.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "All-Pro Auto Reconditioning": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://allprorecon.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.svg",
+    "name": "Wordmark",
+    "source": "https://allprorecon.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Allwyn": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.allwyn.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -823,6 +1009,22 @@
    }
   ]
  },
+ "Ambipar": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://ambipar.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://ambipar.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "American Express": {
   "variants": [
    {
@@ -902,6 +1104,22 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/american-express",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "American Legion": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://legion.org/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://legion.org/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -992,6 +1210,22 @@
     "name": "Full Color Icon",
     "source": "https://github.com/gilbarbara/logos",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Anduril": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.anduril.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.anduril.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1185,6 +1419,16 @@
    }
   ]
  },
+ "Armor All": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.armorall.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Armstrong": {
   "variants": [
    {
@@ -1202,6 +1446,26 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Arrow_Electronics_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Aruba.it": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.aruba.it/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Ashurst": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.ashurst.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1242,6 +1506,16 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/aston-martin",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Athletic Propulsion Labs": {
+  "variants": [
+   {
+    "file": "Primary.jpg",
+    "name": "Primary",
+    "source": "https://www.athleticpropulsionlabs.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1380,6 +1654,16 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/audi",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Auto-Owners Insurance": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.auto-owners.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1522,6 +1806,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:BBS_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "BLAHST": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://blahst.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1681,6 +1975,22 @@
    }
   ]
  },
+ "Bardahl": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://bardahl.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://bardahl.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Barilla": {
   "variants": [
    {
@@ -1698,6 +2008,22 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:BPS_Signature_Logo_NEW.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Battery World": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.batteryworld.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Alt.png",
+    "name": "Alt",
+    "source": "https://www.batteryworld.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1765,6 +2091,32 @@
    }
   ]
  },
+ "Bennett Transportation": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.bennettig.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Transportation.svg",
+    "name": "Transportation",
+    "source": "https://www.bennettig.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "BetMGM": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.betmgm.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "BetterUp": {
   "variants": [
    {
@@ -1808,6 +2160,22 @@
     "name": "Icon",
     "source": "https://thesvg.org/icon/bingx-badge",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Biohaven": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.biohavenpharma.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.biohavenpharma.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -1870,6 +2238,42 @@
     "name": "Logo 3",
     "source": "https://commons.wikimedia.org/wiki/File:Logo_Bitget.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Black Falcon": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.black-falcon.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Black's Tire": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.blackstire.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Blue-Emu": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.blue-emu.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.blue-emu.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2001,6 +2405,16 @@
    }
   ]
  },
+ "Breztri": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.breztri.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Bridgestone": {
   "variants": [
    {
@@ -2088,6 +2502,62 @@
     "name": "Kent BAT",
     "source": "https://commons.wikimedia.org/wiki/File:Kent_logo_BAT.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Bryan Herta Autosport": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "http://www.bryanhertaautosport.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Header.png",
+    "name": "Header",
+    "source": "http://www.bryanhertaautosport.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Bryant": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.bryant.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "BuildSubmarines.com": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.buildsubmarines.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Bundaberg Rum": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.bundabergrum.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Businessolver": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.businessolver.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2231,6 +2701,62 @@
    }
   ]
  },
+ "Cadillac Hertz Team JOTA": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://jotasport.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://jotasport.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Cal Ripken Sr. Foundation": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://ripkenfoundation.org/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Came": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.came.com/us/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Camp Boggy Creek": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.boggycreek.org/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Campers Inn RV": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.campersinn.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Camping World": {
   "variants": [
    {
@@ -2298,6 +2824,16 @@
     "name": "Arinclogo",
     "source": "https://commons.wikimedia.org/wiki/File:Arinclogo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Carrera": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.carreraworld.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2443,6 +2979,16 @@
    }
   ]
  },
+ "Champion Spark Plugs": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.championautoparts.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Cheddar's Scratch Kitchen": {
   "variants": [
    {
@@ -2450,6 +2996,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Cheddar%27s_Scratch_Kitchen_logo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Chemical Guys": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.chemicalguys.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2472,6 +3028,52 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/chevrolet",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Chiko": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://chiko.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Chumba Casino": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.chumbacasino.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Primary 2.png",
+    "name": "Primary 2",
+    "source": "https://www.chumbacasino.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Cincinnati Incorporated": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.e-ci.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Circle Internet": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.circle.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2627,6 +3229,26 @@
    }
   ]
  },
+ "Clarios": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.clarios.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Claro": {
+  "variants": [
+   {
+    "file": "Primary.jpg",
+    "name": "Primary",
+    "source": "https://www.claro.com.br/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Claude": {
   "variants": [
    {
@@ -2646,6 +3268,26 @@
     "name": "Full Color Icon",
     "source": "https://github.com/gilbarbara/logos",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Clickversicherung.de": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.clickvers.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Clopay": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.clopaydoor.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2859,6 +3501,16 @@
    }
   ]
  },
+ "Cometic": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.cometic.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "CommScope": {
   "variants": [
    {
@@ -2894,6 +3546,16 @@
     "name": "Icon",
     "source": "https://thesvg.org/icon/confluent",
     "license": "Fair Use"
+   }
+  ]
+ },
+ "Confremar": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.confremar.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -2984,6 +3646,16 @@
     "name": "Full Color Icon",
     "source": "https://github.com/gilbarbara/logos",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Corvette Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://corvetteracing.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3091,6 +3763,16 @@
    }
   ]
  },
+ "DEX Imaging": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.deximaging.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "DHL": {
   "variants": [
    {
@@ -3173,6 +3855,16 @@
    }
   ]
  },
+ "DMG Mori": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://us.dmgmori.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "DP World": {
   "variants": [
    {
@@ -3200,6 +3892,22 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:DXDT_Racing_Logo.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Daiko": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://daikowelding.com/en",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://daikowelding.com/en",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3278,6 +3986,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:DeWalt_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Delaware Life": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.delawarelife.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3369,6 +4087,22 @@
    }
   ]
  },
+ "Dent Wizard": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.dentwizard.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Alt.svg",
+    "name": "Alt",
+    "source": "https://www.dentwizard.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Dick Johnson Racing": {
   "variants": [
    {
@@ -3386,6 +4120,22 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Dslogo1.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Discount Tire": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.discounttire.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Primary 2.svg",
+    "name": "Primary 2",
+    "source": "https://www.discounttire.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3433,6 +4183,16 @@
    }
   ]
  },
+ "Dorilton Ventures": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://doriltongroup.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Doritos": {
   "variants": [
    {
@@ -3440,6 +4200,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Logo_Doritos.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Dr Pepper": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.drpepper.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3589,6 +4359,16 @@
    }
   ]
  },
+ "Elemis": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.elemis.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "ElevenLabs": {
   "variants": [
    {
@@ -3645,6 +4425,26 @@
    }
   ]
  },
+ "Endless": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://endless-sport.global/jp/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Energizer": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://energizer.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Eni": {
   "variants": [
    {
@@ -3652,6 +4452,26 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Eni_wordmark.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Era Motorsport": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.eramotorsport.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Erebus Motorsport": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.erebusmotorsport.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3678,6 +4498,22 @@
     "name": "Galiza tapa de botella A Coruña",
     "source": "https://commons.wikimedia.org/wiki/File:Estrella_Galiza_tapa_de_botella_A_Coru%C3%B1a.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Eurodatacar": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://eurodatacar.fr/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://eurodatacar.fr/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3775,6 +4611,16 @@
    }
   ]
  },
+ "FK Performance Motorsport": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://fk-performance.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Falken Tire": {
   "variants": [
    {
@@ -3788,6 +4634,32 @@
     "name": "Blue",
     "source": "https://commons.wikimedia.org/wiki/File:FALKEN_Logo_Blue.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Fanatec": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.fanatec.com/eu-en/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.fanatec.com/eu-en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Fassi": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.fassi.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -3896,6 +4768,22 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/ferrari",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Fever": {
+  "variants": [
+   {
+    "file": "Black.svg",
+    "name": "Black",
+    "source": "https://feverup.com/en",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://feverup.com/en",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -4033,6 +4921,16 @@
    }
   ]
  },
+ "Fram": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.fram.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Frecciarossa": {
   "variants": [
    {
@@ -4046,6 +4944,16 @@
     "name": "Lyon tcl logo-metro",
     "source": "https://en.wikipedia.org/wiki/File:Lyon_tcl_logo-metro.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Free Bird Southern Spring Water": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://drinkfreebird.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -4089,6 +4997,32 @@
    }
   ]
  },
+ "Furygan": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.furygan.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.furygan.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Fuzzy's": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.fuzzystacoshop.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "FxPro": {
   "variants": [
    {
@@ -4099,6 +5033,36 @@
    }
   ]
  },
+ "G.H. Mumm": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.mumm.com/en-ww/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "GIVI": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.givi.it/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Gainbridge": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://gainbridge.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Gallagher": {
   "variants": [
    {
@@ -4106,6 +5070,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Arthur_J._Gallagher_%26_Co._logo.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Garage 59": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.garage59.co.uk/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -4152,6 +5126,16 @@
     "name": "2025",
     "source": "https://commons.wikimedia.org/wiki/File:Gatorade_2025.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "GearWrench": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.gearwrench.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -4251,6 +5235,42 @@
    }
   ]
  },
+ "GetSpeed": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://getspeed.de/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.png",
+    "name": "Icon",
+    "source": "https://getspeed.de/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Ghost Energy": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.ghostenergy.com/ (redirects to drinkghost.com)",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Gilles Tooling": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.gillestooling.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Gillette": {
   "variants": [
    {
@@ -4286,6 +5306,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:GP_logo_Ponts_Noir.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Glasurit": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.glasurit.com/en-int",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -4407,6 +5437,16 @@
    }
   ]
  },
+ "Good Ranchers": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.goodranchers.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Good Sam": {
   "variants": [
    {
@@ -4414,6 +5454,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Good_Sam_logo.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Goodyear": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://corporate.goodyear.com/us/en.html",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -4653,6 +5703,36 @@
    }
   ]
  },
+ "H&R": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.h-r.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "H. Moser & Cie.": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://h-moser.com/en",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "HIFLEX": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.hiflex.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "HJC": {
   "variants": [
    {
@@ -4707,6 +5787,16 @@
    }
   ]
  },
+ "Hahn Air": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "http://www.hahnair.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Hankook": {
   "variants": [
    {
@@ -4741,6 +5831,16 @@
    }
   ]
  },
+ "Hard Rock Casino Tejon": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://casino.hardrock.com/tejon",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Hard Rock International": {
   "variants": [
    {
@@ -4768,6 +5868,22 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Haupt_Racing_Team_logo.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Hawk Performance": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.hawkperformance.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.hawkperformance.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -5077,6 +6193,16 @@
    }
   ]
  },
+ "Holinger": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://holinger.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Holmatro": {
   "variants": [
    {
@@ -5195,6 +6321,16 @@
    }
   ]
  },
+ "Huski Chocolate": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://huskichocolate.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Hy-Vee": {
   "variants": [
    {
@@ -5202,6 +6338,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Hy-Vee_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Hyak Motorsports": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.hyakmotorsports.com/home",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -5295,6 +6441,16 @@
    }
   ]
  },
+ "IXON": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.ixon.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Idemitsu": {
   "variants": [
    {
@@ -5344,6 +6500,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Intereuropol_logo.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Intersport Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "http://www.intersportracing.com",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -5501,6 +6667,26 @@
    }
   ]
  },
+ "JigSpace": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.jig.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Jim Beam": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "http://www.jimbeam.com",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Jio": {
   "variants": [
    {
@@ -5559,6 +6745,16 @@
    }
   ]
  },
+ "KAUST": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.kaust.edu.sa/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "KFC": {
   "variants": [
    {
@@ -5605,6 +6801,32 @@
    }
   ]
  },
+ "KROWN": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://krown.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.png",
+    "name": "Icon",
+    "source": "https://krown.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "KW Suspensions": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.kwsuspensions.com/us-en",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Kalahari Resorts": {
   "variants": [
    {
@@ -5612,6 +6834,22 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Kalahariresortslogo.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Keeper Security": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.keepersecurity.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.keepersecurity.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -5650,6 +6888,26 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Kimoa.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "King's Hawaiian": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://kingshawaiian.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Kiska": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://kiska.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -5817,6 +7075,32 @@
    }
   ]
  },
+ "LLumar": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://llumar.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "LOSCH": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://losch.lu/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://losch.lu/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "LVMH": {
   "variants": [
    {
@@ -5834,6 +7118,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Las_Vegas_Convention_and_Visitors_Authority_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Las Vegas CVA": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.lvcva.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -5963,6 +7257,28 @@
    }
   ]
  },
+ "LeoVince": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.leovince.com/en-ca",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.leovince.com/en-ca",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.leovince.com/en-ca",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Lexus": {
   "variants": [
    {
@@ -5982,6 +7298,16 @@
     "name": "Icon",
     "source": "https://thesvg.org/icon/lexus",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Liberty National": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://home.globelifeinsurance.com/libertynational/home",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6069,6 +7395,16 @@
    }
   ]
  },
+ "Lone Star Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.lonestarracingteam.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Louis Vuitton": {
   "variants": [
    {
@@ -6125,6 +7461,16 @@
    }
   ]
  },
+ "Lucas Oil": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.lucasoil.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "M&M's": {
   "variants": [
    {
@@ -6150,6 +7496,22 @@
     "name": "Icon",
     "source": "https://thesvg.org/icon/mms",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "MIVV": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.mivv.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.mivv.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6192,6 +7554,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:MAC_Tools_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Magnus Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "http://www.magnusracing.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6243,6 +7615,16 @@
    }
   ]
  },
+ "Marelli": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.marelli.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Marina Bay Sands": {
   "variants": [
    {
@@ -6288,6 +7670,16 @@
     "name": "& McLennan Companies",
     "source": "https://commons.wikimedia.org/wiki/File:Marsh_%26_McLennan_Companies_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Martin's Potato Rolls": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://potatorolls.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6376,6 +7768,22 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/mastercard",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Matco Tools": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.matcotools.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.matcotools.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6553,6 +7961,22 @@
    }
   ]
  },
+ "Mi-Jack": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://mi-jack.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White (white-red).png",
+    "name": "White (white-red)",
+    "source": "https://mi-jack.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Michelin": {
   "variants": [
    {
@@ -6639,6 +8063,22 @@
    }
   ]
  },
+ "Middy's Electrical": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.middys.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.middys.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Miller Electric": {
   "variants": [
    {
@@ -6717,6 +8157,26 @@
    }
   ]
  },
+ "Moose Fraternity": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.mooseintl.org/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Mophie": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.mophie.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Morgan & Morgan": {
   "variants": [
    {
@@ -6734,6 +8194,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Morrison_and_Foerster_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Mothers": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://mothers.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6825,6 +8295,22 @@
    }
   ]
  },
+ "Mous": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.mous.co/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.mous.co/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Mphasis": {
   "variants": [
    {
@@ -6835,6 +8321,16 @@
    }
   ]
  },
+ "Muehlner Motorsports": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.muehlner-motorsports-america.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Multimatic": {
   "variants": [
    {
@@ -6842,6 +8338,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Multimatic_Corporate_Logo_BLACK.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "NEFT Vodka": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://neftvodka.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -6940,6 +8446,38 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/nasdaq",
     "license": "brand-use"
+   }
+  ]
+ },
+ "National Debt Relief": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.nationaldebtrelief.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Neat": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://neat.no",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://neat.no",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.svg",
+    "name": "Wordmark",
+    "source": "https://neat.no",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7043,6 +8581,16 @@
    }
   ]
  },
+ "NexGen": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.nexgenenergy.ca",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Nexo": {
   "variants": [
    {
@@ -7131,6 +8679,16 @@
    }
   ]
  },
+ "Nouryon": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.nouryon.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Nu": {
   "variants": [
    {
@@ -7150,6 +8708,16 @@
     "name": "Nubank",
     "source": "https://commons.wikimedia.org/wiki/File:Nubank_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Nulon": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.nulon.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7211,6 +8779,16 @@
    }
   ]
  },
+ "Oakberry": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://oakberry.com",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Oakley": {
   "variants": [
    {
@@ -7218,6 +8796,32 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Oakley_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Offerpad": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.offerpad.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Ogio": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://au.ogio.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.png",
+    "name": "Wordmark",
+    "source": "https://au.ogio.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7238,6 +8842,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Old_Spice_wordmark.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "OnlyBulls": {
+  "variants": [
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://onlybulls.com",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7401,6 +9015,16 @@
    }
   ]
  },
+ "Orion180": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.orion180.com",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Orlen": {
   "variants": [
    {
@@ -7474,6 +9098,56 @@
     "name": "Industries",
     "source": "https://commons.wikimedia.org/wiki/File:PPG-Industries-Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "PR1 Mathiasen": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.pr1motorsports.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "PROsport Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://prosport-racing.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "PWR": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.pwr.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Pagid": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.pagid.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Pakelo": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://pakelo.com/it/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7559,6 +9233,16 @@
    }
   ]
  },
+ "Pankl": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://pankl.com/de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Paramount+": {
   "variants": [
    {
@@ -7623,6 +9307,26 @@
    }
   ]
  },
+ "Parmacotto": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://parmacotto.com",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Parts Plus": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://partsplus.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Paul Miller Racing": {
   "variants": [
    {
@@ -7659,6 +9363,32 @@
    }
   ]
  },
+ "Penrite": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://penriteoil.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "PeopleReady": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.peopleready.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.peopleready.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Pepe Jeans": {
   "variants": [
    {
@@ -7666,6 +9396,22 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Pepe-Jeans-Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Pepperstone": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://pepperstone.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://pepperstone.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7730,6 +9476,22 @@
     "name": "Icon",
     "source": "https://thesvg.org/icon/pepsico",
     "license": "Fair Use"
+   }
+  ]
+ },
+ "Perk": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.perk.com",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Primary 2.svg",
+    "name": "Primary 2",
+    "source": "https://www.perk.com",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -7843,6 +9605,16 @@
    }
   ]
  },
+ "Pfaff": {
+  "variants": [
+   {
+    "file": "Primary (knockout-reversed, Pfaff Motorsports).png",
+    "name": "Primary (knockout-reversed, Pfaff Motorsports)",
+    "source": "https://pfaffmotorsports.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Pfaff Motorsports": {
   "variants": [
    {
@@ -7893,6 +9665,16 @@
    }
   ]
  },
+ "Phorm Energy": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.phormenergy.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Piaggio": {
   "variants": [
    {
@@ -7919,6 +9701,16 @@
    }
   ]
  },
+ "Piquadro": {
+  "variants": [
+   {
+    "file": "Primary.jpg",
+    "name": "Primary",
+    "source": "https://www.piquadro.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Pirelli": {
   "variants": [
    {
@@ -7929,6 +9721,42 @@
    }
   ]
  },
+ "Pit Boss": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.pitboss-grills.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.pitboss-grills.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Pit Viper": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.pitviper.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Play'n GO": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.playngo.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Polaris": {
   "variants": [
    {
@@ -7936,6 +9764,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Polaris_Industries_logo.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Pont Grup": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.pontgrup.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8035,6 +9873,16 @@
    }
   ]
  },
+ "PremiAir Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://premiairracing.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Prime Hydration": {
   "variants": [
    {
@@ -8108,6 +9956,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Logo_of_the_Progressive_Corporation.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Prosecco DOC": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.prosecco.wine/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8233,6 +10091,16 @@
    }
   ]
  },
+ "Quad Lock": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.quadlockcase.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Quick Lane": {
   "variants": [
    {
@@ -8240,6 +10108,48 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Ford_logo_flat.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "QuintEvents": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://quint.co/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://quint.co/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Quirónsalud": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.quironsalud.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "R&J Batteries": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.rjbatt.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.rjbatt.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8269,6 +10179,32 @@
    }
   ]
  },
+ "ROKT": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.rokt.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "ROKiT": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.rokit.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Tagline.png",
+    "name": "Tagline",
+    "source": "https://www.rokit.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Randstad": {
   "variants": [
    {
@@ -8276,6 +10212,26 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Randstad_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Rauch": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.rauch.cc/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Ravenol": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://ravenol.de/de",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8292,6 +10248,32 @@
     "name": "Logo 2",
     "source": "https://commons.wikimedia.org/wiki/File:Ray-Ban_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Rebel Bourbon": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://rebelbourbon.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://rebelbourbon.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "RebelDot": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.rebeldot.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8324,6 +10306,16 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/red-bull",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Red Line Oil": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.redlineoil.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8370,6 +10362,32 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Resers_Fine_Foods%2C_logo.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "ReserveBar": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.reservebar.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Rev'It": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://revitsport.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://revitsport.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8423,6 +10441,16 @@
    }
   ]
  },
+ "Ribbiot": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.ribbiot.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Ricardo": {
   "variants": [
    {
@@ -8450,6 +10478,42 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Richard_Mille_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Riedel": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.riedel.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Riello UPS": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.riello-ups.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.riello-ups.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Ring Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://ring-racing.de/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8518,6 +10582,16 @@
     "name": "Icon 2",
     "source": "https://thesvg.org/icon/robinhood-badge",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Roboze": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.roboze.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8598,6 +10672,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Roto-Rooter_Color.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Roush Yates Engines": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.roushyates.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8709,6 +10793,16 @@
    }
   ]
  },
+ "SC-Project": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://sc-project.com/it/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "SCCA": {
   "variants": [
    {
@@ -8761,6 +10855,16 @@
    }
   ]
  },
+ "Sadev": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://sadev-tm.com/en",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Safelite": {
   "variants": [
    {
@@ -8778,6 +10882,32 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Safety-Kleen_logo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "SafetyCulture": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://mitti.com",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.svg",
+    "name": "Wordmark",
+    "source": "https://mitti.com",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Sailor Studio": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.sailorstudio.com.au",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8921,6 +11051,32 @@
    }
   ]
  },
+ "Schmickler Performance": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.schmickler-performance.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.schmickler-performance.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Schroth": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.schroth.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Schubert Motorsport": {
   "variants": [
    {
@@ -8941,6 +11097,16 @@
    }
   ]
  },
+ "Sea Best": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.seabest.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "ServiceNow": {
   "variants": [
    {
@@ -8954,6 +11120,26 @@
     "name": "Icon",
     "source": "https://thesvg.org/icon/servicenow",
     "license": "Trademark"
+   }
+  ]
+ },
+ "Shamir": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://shamir.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Shark Helmets": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.shark-helmets.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -8995,6 +11181,16 @@
    }
   ]
  },
+ "Sherrin Rentals": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.sherrinrentals.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Sherwin-Williams": {
   "variants": [
    {
@@ -9002,6 +11198,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Sherwin-Williams_wordmark.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Shoei": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://shoei-helmets.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -9129,6 +11335,16 @@
    }
   ]
  },
+ "Sikkens": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.sikkens.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Simpson": {
   "variants": [
    {
@@ -9195,6 +11411,16 @@
    }
   ]
  },
+ "SmartStop": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://smartstopselfstorage.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Smartsheet": {
   "variants": [
    {
@@ -9212,6 +11438,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Smithfield_Foods_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Smyrlis Racing": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.smyrlis-racing.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -9247,6 +11483,22 @@
    }
   ]
  },
+ "Snowy River Caravans": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://snowyrivercaravans.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://snowyrivercaravans.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Solera": {
   "variants": [
    {
@@ -9254,6 +11506,26 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Solera_Logo_CMYK-master.svg",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Sonax": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.sonax.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Sonsio": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.sonsio.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -9305,6 +11577,26 @@
    }
   ]
  },
+ "Speedy Cash": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.speedycash.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Spies Hecker": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.spieshecker.com/corporate/en_GB.html",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Spire Motorsports": {
   "variants": [
    {
@@ -9344,6 +11636,16 @@
     "name": "Icon Mono",
     "source": "https://thesvg.org/icon/splunk",
     "license": "CC0-1.0"
+   }
+  ]
+ },
+ "Sport Clips": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.sportclips.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -9435,6 +11737,46 @@
    }
   ]
  },
+ "Student.com": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.student.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Suburban Propane": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.suburbanpropane.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "SunTek": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://suntekfilms.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "SunnyD": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://sunnyd.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Sunoco": {
   "variants": [
    {
@@ -9460,6 +11802,26 @@
     "name": "LP 2",
     "source": "https://commons.wikimedia.org/wiki/File:Sunoco_LP_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Suomy": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.suomy.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "SuperFile": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://superfile.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -9537,6 +11899,16 @@
    }
   ]
  },
+ "TWG AI": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://twg.ai/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "TWG Motorsports": {
   "variants": [
    {
@@ -9547,6 +11919,16 @@
    }
   ]
  },
+ "Taittinger": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.taittinger.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Tata Communications": {
   "variants": [
    {
@@ -9554,6 +11936,38 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Tata_Comm_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Team 18": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://team18.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://team18.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Team Joos Sportwagentechnik": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://joos-sportwagentechnik.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Light.png",
+    "name": "Light",
+    "source": "https://joos-sportwagentechnik.de/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -9821,6 +12235,16 @@
    }
   ]
  },
+ "Timken": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.timken.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Tissot": {
   "variants": [
    {
@@ -9854,6 +12278,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Tommy_hilfig_vectorlogo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Tootsie's": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.tootsies.net",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10025,6 +12459,48 @@
    }
   ]
  },
+ "Traeger": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.traegergrills.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Trak Racer": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://trakracer.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "TravisMathew": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://travismathew.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://travismathew.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.svg",
+    "name": "Wordmark",
+    "source": "https://travismathew.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Triarsi Competizione": {
   "variants": [
    {
@@ -10032,6 +12508,22 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:TriarsiCompetizioneLogo.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Tricorp": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.tricorp.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://www.tricorp.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10052,6 +12544,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Triumph_logo-actual.jpg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Truck Assist": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.truckassist.com.au/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10081,6 +12583,36 @@
    }
   ]
  },
+ "Turner Motorsport": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://tmsracing.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Turtle Wax": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.turtlewax.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Turtlebox": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://turtleboxaudio.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "UBS": {
   "variants": [
    {
@@ -10088,6 +12620,26 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:UBS_Logo.png",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "UChicago Medicine": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.uchicagomedicine.org/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "UHP": {
+  "variants": [
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://uhp.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10145,6 +12697,16 @@
    }
   ]
  },
+ "UniFirst": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://unifirst.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "UnipolSai": {
   "variants": [
    {
@@ -10158,6 +12720,16 @@
     "name": "Logo 2",
     "source": "https://commons.wikimedia.org/wiki/File:UnipolSai_Logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "United Autosports": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://unitedautosports.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10200,6 +12772,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:VAST_Data_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "VP Racing Fuels": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://vpracingfuels.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10246,6 +12828,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Dale_Coyne_Racing_with_Vasser_Sullivan_Logo_%28cropped%29.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "Vellamo Water": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://vellamo.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10419,6 +13011,38 @@
    }
   ]
  },
+ "Visit Qatar": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://visitqatar.com/intl-en/homepage",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://visitqatar.com/intl-en/homepage",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "VistaJet": {
+  "variants": [
+   {
+    "file": "White.svg",
+    "name": "White",
+    "source": "https://www.vistajet.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Icon.svg",
+    "name": "Icon",
+    "source": "https://www.vistajet.com/en/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Vuse": {
   "variants": [
    {
@@ -10451,6 +13075,16 @@
    }
   ]
  },
+ "WIMNA": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://wimna.org/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "WP Suspension": {
   "variants": [
    {
@@ -10461,6 +13095,42 @@
    }
   ]
  },
+ "WRS": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.wrs.it/it/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Wabash": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.onewabash.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Walkenhorst Motorsport": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://walkenhorst-motorsport.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Dark.png",
+    "name": "Dark",
+    "source": "https://walkenhorst-motorsport.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Walkinshaw Andretti United": {
   "variants": [
    {
@@ -10468,6 +13138,16 @@
     "name": "Primary",
     "source": "https://en.wikipedia.org/wiki/File:Holden_Racing_Team_%28logo%29.png",
     "license": "See the file page (English Wikipedia; may be non-free)"
+   }
+  ]
+ },
+ "WaveMAX": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://wavemaxlaundry.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10681,6 +13361,42 @@
    }
   ]
  },
+ "Worldwide Express": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.wwex.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.png",
+    "name": "Wordmark",
+    "source": "https://www.wwex.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Wright Motorsports": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://www.wrightmotorsports.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Wyndham Rewards": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.wyndhamhotels.com/wyndham-rewards",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Würth": {
   "variants": [
    {
@@ -10706,6 +13422,16 @@
     "name": "Würth 2010",
     "source": "https://commons.wikimedia.org/wiki/File:W%C3%BCrth_Logo_2010.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "XPEL": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.xpel.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10813,6 +13539,16 @@
    }
   ]
  },
+ "Xtrac": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.xtrac.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Yahoo": {
   "variants": [
    {
@@ -10885,6 +13621,22 @@
    }
   ]
  },
+ "Yoshimura": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.yoshimura-jp.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Wordmark.svg",
+    "name": "Wordmark",
+    "source": "https://www.yoshimura-jp.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Yuasa": {
   "variants": [
    {
@@ -10898,6 +13650,32 @@
     "name": "GS",
     "source": "https://commons.wikimedia.org/wiki/File:GS_YUASA_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "Yugo": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://yugo.com",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "Black.png",
+    "name": "Black",
+    "source": "https://yugo.com",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "ZCG": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.zcg.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -10935,6 +13713,36 @@
    }
   ]
  },
+ "ZYN": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.zyn.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Zep": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://zep.com/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
+ "Zimmermann": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://www.zimmermann.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   }
+  ]
+ },
  "Zoox": {
   "variants": [
    {
@@ -10942,6 +13750,16 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Zoox_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "askROI": {
+  "variants": [
+   {
+    "file": "Primary.svg",
+    "name": "Primary",
+    "source": "https://askroi.com/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  },
@@ -11026,6 +13844,22 @@
     "name": "Primary",
     "source": "https://commons.wikimedia.org/wiki/File:Oehlins_logo.svg",
     "license": "See the file page (Wikimedia Commons)"
+   }
+  ]
+ },
+ "équipe vitesse": {
+  "variants": [
+   {
+    "file": "Primary.png",
+    "name": "Primary",
+    "source": "https://equipe-vitesse.de/",
+    "license": "Official site of the company (trademark of its owner)"
+   },
+   {
+    "file": "White.png",
+    "name": "White",
+    "source": "https://equipe-vitesse.de/",
+    "license": "Official site of the company (trademark of its owner)"
    }
   ]
  }
