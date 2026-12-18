@@ -3,7 +3,7 @@
     python3 tools/brand_logos/download_commons.py PLAN.json OUT_DIR
 
 PLAN.json is a list of {"company", "variant", "file"} entries (file is a Wikimedia Commons
-file name). Each file is saved as OUT_DIR/<company>/<variant>.svg (or .png, as a 1000 px
+file name; an entry with "site": "en.wikipedia.org" names a file used on English Wikipedia). Each file is saved as OUT_DIR/<company>/<variant>.svg (or .png, as a 1000 px
 render). Files already there are skipped, so a stopped run picks up where it left off.
 
 Wikimedia throttles clients that share an address with many others (cloud sessions) and
@@ -48,10 +48,13 @@ def main(plan_file: str, out_dir: str) -> None:
     failed = []
     for i, e in enumerate(plan):
         svg = e['file'].lower().endswith('.svg')
+        if not e['file'].lower().endswith(('.svg', '.png', '.jpg', '.jpeg', '.gif')):
+            continue
         path = out / e['company'] / (e['variant'] + ('.svg' if svg else '.png'))
         if path.exists():
             continue
-        url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + urllib.parse.quote(e['file'])
+        site = e.get('site', 'commons.wikimedia.org')
+        url = f'https://{site}/wiki/Special:FilePath/' + urllib.parse.quote(e['file'])
         if not svg:
             url += '?width=1000'
         try:
