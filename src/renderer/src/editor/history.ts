@@ -26,6 +26,28 @@ export class History {
     this.onChange?.()
   }
 
+  /** Where the undo list ends now, for joinSince. */
+  get mark(): number {
+    return this.past.length
+  }
+
+  /** Makes the steps pushed since `mark` one step, so one Undo takes them all back. */
+  joinSince(mark: number, label: string): void {
+    if (mark < 0 || this.past.length - mark < 2) return
+    const parts = this.past.splice(mark)
+    this.past.push({
+      label,
+      bytes: parts.reduce((n, e) => n + e.bytes, 0),
+      undo: () => {
+        for (let i = parts.length - 1; i >= 0; i--) parts[i].undo()
+      },
+      redo: () => {
+        for (const e of parts) e.redo()
+      }
+    })
+    this.onChange?.()
+  }
+
   undo(): HistoryEntry | null {
     const e = this.past.pop()
     if (!e) return null

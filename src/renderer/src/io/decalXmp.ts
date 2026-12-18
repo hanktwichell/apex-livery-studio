@@ -4,6 +4,7 @@ import type { Roster } from '../editor/roster'
 import type { Zone } from '../editor/zones'
 import type { SwatchGroup } from '../editor/swatches'
 import type { StripeData } from '../editor/stripes'
+import type { AccMaterial } from '../editor/carPaints'
 
 // The app's own data in the PSD's XMP metadata: logos wrapped on the car keep their 3D anchor,
 // keyed by smart object, and a template keeps the state its protected layers had when it was
@@ -43,6 +44,8 @@ export interface AppXmp {
   swatches?: SwatchGroup[]
   /** Stripes and two-tone layouts by layer id, so they can be edited again. */
   stripes?: Record<string, StripeData>
+  /** ACC: the material for decals.json or sponsors.json. */
+  accMaterial?: AccMaterial
 }
 
 // XMP namespace stored inside saved files. It keeps the old repo name so files saved by
@@ -78,6 +81,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.zones && data.zones.length) parts.push(`<lmupb:zones>${encode(JSON.stringify(data.zones))}</lmupb:zones>`)
   if (data.swatches && data.swatches.length) parts.push(`<lmupb:swatches>${encode(JSON.stringify(data.swatches))}</lmupb:swatches>`)
   if (data.stripes && Object.keys(data.stripes).length) parts.push(`<lmupb:stripes>${encode(JSON.stringify(data.stripes))}</lmupb:stripes>`)
+  if (data.accMaterial) parts.push(`<lmupb:accmaterial>${encode(JSON.stringify(data.accMaterial))}</lmupb:accmaterial>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
   if (!parts.length) return clean
   const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
@@ -108,6 +112,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     finishExtras: readField<Record<string, { texture?: unknown; ghost?: boolean }>>(xmp, 'finishextras'),
     zones: readField<Zone[]>(xmp, 'zones'),
     swatches: readField<SwatchGroup[]>(xmp, 'swatches'),
+    accMaterial: readField<AccMaterial>(xmp, 'accmaterial'),
     stripes: readField<Record<string, StripeData>>(xmp, 'stripes')
   }
 }

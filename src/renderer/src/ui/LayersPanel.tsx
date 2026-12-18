@@ -1,3 +1,4 @@
+import { ACC_PRESETS, accPresetOf } from '../editor/carPaints'
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { BRANDS } from '../editor/brandColors'
@@ -291,6 +292,11 @@ function LayerProperties() {
             Save
           </button>
         )}
+        {src.kind === 'raster' && (
+          <button className="ghost" onClick={() => void editor.command('logo-sharpen')} title="Trace the picture into shapes and remove its background (Sharpen Logo)">
+            Sharpen
+          </button>
+        )}
         {src.kind === 'svg' && (
           <button className="ghost" onClick={() => void editor.command('logo-colors')} title="Change the SVG's colors">
             Colors
@@ -495,7 +501,8 @@ function FinishRow() {
   const doc = editor.doc
   const a = editor.activeLayer
   // ACC sets one finish per file (decals.json), not per layer.
-  if (!doc || doc.game === 'image' || doc.game === 'acc') return null
+  if (doc?.game === 'acc') return <AccFinishRow />
+  if (!doc || doc.game === 'image') return null
   const can = !!a && !a.role && a.kind !== 'adjustment' && !doc.isInRegion(a)
   const options = finishOptions(doc.game, editor.regionFinishes)
   const cur = can ? a!.finish : undefined
@@ -535,6 +542,41 @@ function FinishRow() {
     </>
   ) : (
     row
+  )
+}
+
+/** ACC: one material for the whole PNG, written to decals.json or sponsors.json beside it. */
+function AccFinishRow() {
+  const m = editor.doc?.accMaterial
+  const preset = accPresetOf(m)
+  const key = !m ? 'none' : (preset?.id ?? 'custom')
+  return (
+    <div className="layer-props">
+      <span className="muted" title="ACC has one finish per PNG. Export PNG writes it to decals.json or sponsors.json.">
+        File finish
+      </span>
+      <select
+        value={key}
+        onChange={(e) => {
+          const v = e.target.value
+          if (v === 'none') editor.setAccMaterial(undefined)
+          else if (v !== 'custom') editor.setAccMaterial(ACC_PRESETS.find((p) => p.id === v)?.m)
+        }}
+        style={{ flex: '1 1 auto', width: 'auto', minWidth: 0 }}
+      >
+        <option value="none">Not written</option>
+        {ACC_PRESETS.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.label}
+          </option>
+        ))}
+        {key === 'custom' && m && (
+          <option value="custom">
+            Custom ({m.baseRoughness} rough, {m.clearCoat} coat, {m.metallic} metallic)
+          </option>
+        )}
+      </select>
+    </div>
   )
 }
 

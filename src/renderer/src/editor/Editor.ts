@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
-import type { AdjustmentLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -32,6 +32,7 @@ import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
 import { applyRosterRow, fillTokens, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
+import { traceLogo, type TraceOptions, type TraceResult } from './trace/traceLogo'
 import { describeXf, normDeg, recolorSvg, scaling, sourceMatrix, svgColors, svgSource, translation, xfMatrix } from './layerSource'
 import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
@@ -45,6 +46,8 @@ import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
 import { sourceFileData, sourceFromFile } from '../io/sourceFile'
 import { extForType } from './logoLibrary'
+import { PAINT_TYPE_LABEL, accMaterialFor, accMaterialJson, accPreviewFinish, lmuRegionFor, paintLabel, paintSwatches, type AccMaterial, type CarPaint } from './carPaints'
+import { iracingSpecFor, regionIndex } from './carPaintList'
 import { ColorTally, makeColorMap, mapChanges, mapHex, mapPixels, paletteTargets, type ColorMap, type LiveryColor } from './liveryColors'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
@@ -56,7 +59,7 @@ import { loadModel } from '../three/modelLoader'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
-import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
+import { DEFAULT_REGION_FINISHES, finishById } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
 import { countKept, drawPanelLines, findPanelEdges, type PanelEdges, type PanelLineOptions, type PanelLineStyle } from '../three/panelLines'
 import { bakeStripes, defaultStripes, LAYOUTS, type CarMetrics, type StripeData, type StripeSurface } from './stripes'
@@ -68,6 +71,8 @@ import { REGION_COLORS } from '../doc/types'
 import { detectPalette, splitByPalette } from './separate'
 import { STARTER_GRAPHICS } from './starterGraphics'
 import { UNPINNED, isConvexQuad, isUnpinned, type Quad } from './cornerPin'
+import { cloneShape, fitShape, parseShapeSvg, shapeSvg, type VectorShape } from './vectorPath'
+import { svgToShape } from './svgShapes'
 
 export type ToolId =
   | 'move'
@@ -80,6 +85,7 @@ export type ToolId =
   | 'rect'
   | 'ellipse'
   | 'line'
+  | 'pen'
   | 'text'
   | 'number'
   | 'eyedropper'
@@ -127,7 +133,9 @@ export type DialogId =
   | 'color-range'
   | 'save-template'
   | 'svg-colors'
+  | 'sharpen-logo'
   | 'livery-colors'
+  | 'car-paints'
   | 'image-size'
   | 'canvas-size'
   | 'approval-sheet'
@@ -382,6 +390,10 @@ export class Editor {
   app: AppSettings | null = null
   regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
   fleet: Awaited<ReturnType<typeof window.api.fleet>> = []
+  /** An asset pack import in progress. */
+  packProgress: AssetPackProgress | null = null
+  /** Goes up after each asset pack import, so the galleries list again. */
+  assetsVersion = 0
   model: ModelState | null = null
   viewer: Viewer | null = null
   cursorDoc: { x: number; y: number } | null = null
@@ -521,6 +533,10 @@ export class Editor {
     this.showZones = a.showZones ?? true
     this.setTexSize(a.textureResolution3D ?? 2048)
     window.api.onMenuCommand((cmd) => void this.command(cmd))
+    window.api.onAssetPackProgress((p) => {
+      this.packProgress = p.running ? p : null
+      this.emit()
+    })
     window.api.onWatchChanged((paths) => void this.onFollowChanged(paths))
     window.api.onOpenPath((p) => void this.openPath(p))
     window.api.onLiveLinkFrame((h, px) => this.onLiveFrame(h, px))
@@ -637,6 +653,7 @@ export class Editor {
     this.cancelFilter()
     this.templateOrigin = null
     this.viewer?.setSpecMode(doc.game === 'iracing')
+    this.applyViewerFinishes()
     // A plain image is edited in 2D; a livery opens in the layout last used.
     this.layout = doc.game === 'image' ? '2d' : (this.app?.layout ?? this.layout)
     this.unsubDoc = doc.subscribe((kind) => this.onDocChanged(kind))
@@ -1008,7 +1025,7 @@ export class Editor {
     this.viewer = v
     if (!v) return
     v.setCanvases(this.texLivery, this.texRegion)
-    v.setRegionFinishes(this.regionFinishes)
+    this.applyViewerFinishes(v)
     v.setShowRegion(this.regionView3D)
     v.setSpecMode(this.doc?.game === 'iracing')
     if (this.app?.background3D) v.setBackground(this.app.background3D)
@@ -1115,8 +1132,125 @@ export class Editor {
 
   setRegionFinish(index: number, id: string): void {
     this.regionFinishes = this.regionFinishes.map((f, i) => (i === index ? id : f))
-    this.viewer?.setRegionFinishes(this.regionFinishes)
+    this.applyViewerFinishes()
     void this.saveAppSettings({ regionFinishes: this.regionFinishes })
+  }
+
+  /** The 3D view's finishes: LMU's five regions, or for ACC the file's material on the whole car. */
+  applyViewerFinishes(v = this.viewer): void {
+    if (!v) return
+    const finishes = this.regionFinishes.map(finishById)
+    const m = this.doc?.game === 'acc' ? this.doc.accMaterial : undefined
+    if (m) finishes[0] = accPreviewFinish(m)
+    v.setFinishes(finishes)
+  }
+
+  /** ACC: the material written next to the exported PNG (decals.json or sponsors.json); undefined writes none. */
+  setAccMaterial(m: AccMaterial | undefined): void {
+    const doc = this.doc
+    if (!doc || doc.game !== 'acc') return
+    const before = doc.accMaterial
+    const after = m ? { ...m } : undefined
+    const set = (x: AccMaterial | undefined): void => {
+      doc.accMaterial = x ? { ...x } : undefined
+      doc.dirty = true
+      this.applyViewerFinishes()
+      this.emit()
+    }
+    set(after)
+    this.history.push({ label: 'ACC Material', bytes: 100, undo: () => set(before), redo: () => set(after) })
+  }
+
+  /**
+   * Paints a factory color with the finish that paint needs in the file's game: a fill layer
+   * takes the color, any other layer a color overlay (so a logo or shape keeps its outline),
+   * and with a selection, or no layer that can take it, a new fill layer is made (masked to
+   * the selection). iRacing gets the spec map
+   * finish on the layer, LMU the region whose material fits (and that material in the 3D
+   * view), ACC the file's decals.json material.
+   */
+  applyCarPaint(p: CarPaint, target: 'layer' | 'new' = 'layer'): void {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const mark = this.history.mark
+    const [r, g, b] = parseColor(p.hex)
+    const label = `${p.make} ${paintLabel(p)}`
+    let a = this.activeLayer
+    const usable = !!a && !a.role && !doc.isInRegion(a) && a.kind !== 'adjustment' && a.kind !== 'group' && !a.locked
+    const sel = this.selection
+    if (target === 'new' || !usable || sel) {
+      // With a selection (say Select > Color Range on the base color) the paint goes there only.
+      const f = makeFill(`Paint: ${label}`, r, g, b)
+      if (sel) {
+        const m = createCanvas(doc.width, doc.height)
+        ctx2d(m).drawImage(sel.mask(), 0, 0)
+        f.mask = { canvas: m, x: 0, y: 0, defaultColor: 0, disabled: false }
+      }
+      this.structural('New Paint Layer', () => {
+        doc.insertAbove(f, this.insertionPoint())
+        this.activeId = f.id
+      })
+      a = f
+    }
+    if (!a) return
+    let finish = a.finish
+    let note = ''
+    if (doc.game === 'iracing') finish = iracingSpecFor(p.type)
+    else if (doc.game === 'lmu') {
+      const want = lmuRegionFor(p.type)
+      const i = regionIndex(want.region)
+      finish = [...REGION_COLORS[i].rgb] as [number, number, number]
+      if (this.regionFinishes[i] !== want.finish) this.setRegionFinish(i, want.finish)
+      const mat = finishById(want.finish).label
+      note = ` Set the ${REGION_COLORS[i].label.toLowerCase()} region to ${mat} in LMU's livery showroom.`
+    }
+    const patch: Partial<Layer> = { finish }
+    if (a.kind === 'fill') (patch as Partial<FillLayer>).color = { r, g, b }
+    else {
+      const keep = (a.effects?.solidFill ?? []).slice(1)
+      patch.effects = { ...(a.effects ?? {}), solidFill: [{ present: true, showInDialog: true, enabled: true, color: { r, g, b }, blendMode: 'normal' as const, opacity: 1 }, ...keep] }
+    }
+    this.setProps(a, patch, 'Car Paint')
+    if (doc.game === 'acc') {
+      this.setAccMaterial(accMaterialFor(p.type))
+      note = ` ${PAINT_TYPE_LABEL[p.type]} finish, saved to decals.json on export.`
+    }
+    this.propCoalesce = null
+    this.history.joinSince(mark, 'Car Paint')
+    this.fg = p.hex
+    void window.api.setSettings({ fg: p.hex })
+    this.toast(`${label} on ${a.name}.${note}`, 'ok', note ? 7000 : 3000)
+    this.emit()
+  }
+
+  /** Adds paints to a swatch group named for their make, in the file or the library. */
+  addPaintSwatches(paints: CarPaint[], place: SwatchPlace = this.doc ? 'file' : 'library'): number {
+    if (place === 'file' && !this.doc) place = 'library'
+    if (!paints.length) return 0
+    const groups = this.swatchGroups(place).map((g) => ({ ...g }))
+    let added = 0
+    for (const make of [...new Set(paints.map((p) => p.make))]) {
+      const name = `${make} Factory Paints`
+      const colors = paintSwatches(paints.filter((p) => p.make === make))
+      const i = groups.findIndex((g) => g.name === name)
+      if (i < 0) {
+        groups.push({ id: newSwatchId(), name, colors, company: make })
+        added += colors.length
+      } else {
+        const g = withColors(groups[i], colors)
+        added += g.colors.length - groups[i].colors.length
+        groups[i] = g
+      }
+    }
+    const where = place === 'library' ? 'the library' : 'the file'
+    if (!added) {
+      this.toast(`Already in ${where}.`, 'info', 2000)
+      return 0
+    }
+    this.setSwatchGroups(place, groups, 'Add Factory Paints')
+    this.toast(`${added} paint${added === 1 ? '' : 's'} added to ${where}.`, 'ok', 2000)
+    return added
   }
 
   // ---------------------------------------------------------------- history helpers
@@ -1818,6 +1952,186 @@ export class Editor {
     this.newLayer(`${names[kind]} ${this.countLayers() + 1}`, c, minX, minY, `${names[kind]} Tool`)
   }
 
+  // ---------------------------------------------------------------- vector shapes (Pen tool)
+
+  private shapeCache = new WeakMap<LayerSource, VectorShape | null>()
+
+  /** A layer's editable shape (in its SVG's units), or null when it is not a vector layer. */
+  vectorShapeOf(l: Layer | null): VectorShape | null {
+    if (!l || l.kind !== 'pixel' || !l.source || l.source.kind !== 'svg' || !l.source.svg) return null
+    const s = l.source
+    if (!this.shapeCache.has(s)) this.shapeCache.set(s, parseShapeSvg(s.svg!))
+    return this.shapeCache.get(s) ?? null
+  }
+
+  /** The active layer when the Pen tool can edit its points. */
+  get vectorLayer(): PixelLayer | null {
+    const a = this.activeLayer
+    if (!a || a.kind !== 'pixel' || a.locked || !a.visible) return null
+    return this.vectorShapeOf(a) ? a : null
+  }
+
+  /** A new shape layer from a shape drawn in document pixels. */
+  async addVectorLayer(shape: VectorShape, name: string, label = 'Pen Tool'): Promise<PixelLayer | null> {
+    const doc = this.doc
+    if (!doc) return null
+    this.commitTransform()
+    const f = fitShape(shape)
+    const src = await svgSource(shapeSvg(f.shape), `${name}.svg`, { tx: -f.dx + f.shape.w / 2, ty: -f.dy + f.shape.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 })
+    this.shapeCache.set(src, cloneShape(f.shape))
+    const layer = makePixelLayer(name, createCanvas(1, 1))
+    renderInto(layer, src, doc)
+    // On LMU the shape is paint where it shows, so a carbon area of the region map can't hide it.
+    if (doc.game === 'lmu') layer.finish = [0, 0, 0]
+    this.structural(label, () => {
+      const ref = this.insertionPoint()
+      if (ref && ref.kind === 'group' && !ref.open) {
+        const parent = doc.parentOf(ref) ?? doc.root
+        parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
+      } else doc.insertAbove(layer, ref)
+      this.activeId = layer.id
+      this.editMask = false
+    })
+    doc.changed('pixels', layer)
+    return layer
+  }
+
+  nextShapeName(base = 'Shape'): string {
+    return `${base} ${this.countLayers() + 1}`
+  }
+
+  private vecEdit: { layer: PixelLayer; base: LayerSource; before: LayerSnap; seq: number; busy: Promise<void> } | null = null
+
+  /**
+   * Starts changing a vector layer's points. Returns false (with a message) when it can't be:
+   * a shape wrapped on the car is edited flat.
+   */
+  beginVectorEdit(layer: PixelLayer): boolean {
+    if (layer.source?.decal) {
+      this.toast(`"${layer.name}" is wrapped on the car. Set it flat (Place Flat) to edit its points, then wrap it again.`, 'error', 6000)
+      return false
+    }
+    this.commitTransform()
+    if (!this.vecEdit || this.vecEdit.layer !== layer) this.vecEdit = { layer, base: layer.source!, before: snapLayer(layer), seq: 0, busy: Promise.resolve() }
+    return true
+  }
+
+  /**
+   * Draws a vector layer from a changed shape (in its current SVG units). The box is fitted to the
+   * shape again and the placement moved to match, so nothing else on the layer shifts.
+   */
+  private async renderVector(layer: PixelLayer, local: VectorShape, seq: number): Promise<void> {
+    const doc = this.doc
+    const s = this.vecEdit?.layer === layer ? this.vecEdit.base : layer.source
+    if (!doc || !s) return
+    const f = fitShape(local)
+    const m = xfMatrix(s.xf, s.width, s.height)
+    // New center in the old SVG units, then through the old placement.
+    const c = m.transformPoint(new DOMPoint(-f.dx + f.shape.w / 2, -f.dy + f.shape.h / 2))
+    const o = m.transformPoint(new DOMPoint(s.width / 2, s.height / 2))
+    const xf = { ...s.xf, tx: s.xf.tx + c.x - o.x, ty: s.xf.ty + c.y - o.y }
+    const next = await svgSource(shapeSvg(f.shape), s.fileName ?? `${layer.name}.svg`, xf)
+    if (!this.vecEdit || this.vecEdit.layer !== layer || this.vecEdit.seq !== seq) return
+    this.shapeCache.set(next, cloneShape(f.shape))
+    renderInto(layer, { ...next, uid: undefined, pin: s.pin }, doc)
+    doc.changed('pixels', layer)
+  }
+
+  /** Shows a shape while a point is being dragged (no undo step yet). */
+  previewVector(local: VectorShape): void {
+    const e = this.vecEdit
+    if (!e) return
+    const seq = ++e.seq
+    const shape = cloneShape(local)
+    e.busy = e.busy.then(() => (e.seq === seq ? this.renderVector(e.layer, shape, seq) : undefined)).catch(() => undefined)
+  }
+
+  /** Finishes a change to a vector layer's points as one undo step. */
+  async endVectorEdit(local: VectorShape | null, label: string): Promise<void> {
+    const e = this.vecEdit
+    if (!e) return
+    if (local) {
+      const seq = ++e.seq
+      const shape = cloneShape(local)
+      e.busy = e.busy.then(() => this.renderVector(e.layer, shape, seq)).catch((err) => this.toast(String(err), 'error'))
+    }
+    await e.busy
+    if (this.vecEdit !== e) return
+    this.vecEdit = null
+    if (e.layer.source !== e.before.source) this.pushSnapEntry(e.layer, e.before, label)
+    this.emit()
+  }
+
+  /** Changes the fill or stroke of the active vector layer's paths (all of them, or one). */
+  async styleVector(patch: { fill?: string | null; stroke?: string | null; width?: number }, path?: number): Promise<void> {
+    const layer = this.vectorLayer
+    const shape = layer && this.vectorShapeOf(layer)
+    if (!layer || !shape || !this.beginVectorEdit(layer)) return
+    const next = cloneShape(shape)
+    next.paths.forEach((p, i) => {
+      if (path !== undefined && path !== i) return
+      if (patch.fill !== undefined) p.fill = patch.fill
+      if (patch.stroke !== undefined) p.stroke = patch.stroke
+      if (patch.width !== undefined) p.width = patch.width
+      if (p.stroke && !p.width) p.width = 1
+    })
+    if (next.paths.every((p) => !p.fill && !p.stroke)) {
+      this.vecEdit = null
+      return this.toast('A shape needs a fill or a stroke.', 'error')
+    }
+    await this.endVectorEdit(next, 'Shape Style')
+  }
+
+  /** File > Place SVG as Shapes: the file's shapes as one vector layer whose points can be edited. */
+  async placeSvgShapesDialog(): Promise<void> {
+    if (!this.doc) return
+    const f = await window.api.openFile('image')
+    if (!f) return
+    const fileName = f.path.split(/[\\/]/).pop() || f.path
+    if (!/\.svg$/i.test(fileName)) return this.toast('Choose an .svg file. Other files are placed with Place Logo or Image.', 'error', 6000)
+    await this.placeSvgShapes(fileName, new TextDecoder().decode(f.data))
+  }
+
+  async placeSvgShapes(fileName: string, text: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    await this.run(`Placing ${fileName}...`, async () => {
+      const r = svgToShape(text)
+      if (!r.shape) throw new Error(r.skipped.length ? `${fileName} has no shapes the app can edit (${r.skipped.join(', ')}). Place it as a logo instead.` : `${fileName} has no shapes.`)
+      if (r.skipped.some((x) => !x.startsWith('dashed'))) {
+        throw new Error(`${fileName} uses ${r.skipped.join(', ')}, which can't be edited as shapes. Place it with Place Logo or Image to keep everything.`)
+      }
+      // As Place Logo: SVG units at their size, scaled up to a quarter of the canvas if small.
+      const src = await svgSource(shapeSvg(r.shape), fileName)
+      this.shapeCache.set(src, cloneShape(r.shape))
+      const layer = this.placeSource({ ...src, placed: true }, baseName(fileName), { label: 'Place SVG as Shapes', transform: false })
+      // On LMU a logo shows as a sticker (white in the region map), as the Livery Assistant's logos do.
+      if (layer && doc.game === 'lmu') {
+        layer.finish = [255, 255, 255]
+        doc.changed('props', layer)
+      }
+      if (r.skipped.length) this.toast(`Dashed lines in ${fileName} are drawn solid.`, 'info', 5000)
+      this.setTool('pen')
+    })
+  }
+
+  /** Layer > Make Shapes Editable: an SVG logo layer becomes a vector layer with the same look. */
+  async makeShapesEditable(): Promise<void> {
+    const layer = this.activeLayer
+    if (!layer || layer.kind !== 'pixel' || !layer.source || layer.source.kind !== 'svg' || !layer.source.svg) return this.toast('Choose an SVG logo or shape layer first.', 'error')
+    if (this.vectorShapeOf(layer)) {
+      this.setTool('pen')
+      return this.toast('Its points can be edited with the Pen tool (P).', 'info')
+    }
+    const s = layer.source
+    const r = svgToShape(s.svg!, s.width, s.height)
+    if (!r.shape) return this.toast(`This logo has no shapes the app can edit${r.skipped.length ? ` (${r.skipped.join(', ')})` : ''}.`, 'error', 6000)
+    if (r.skipped.some((x) => !x.startsWith('dashed'))) return this.toast(`This logo uses ${r.skipped.join(', ')}, which can't be edited as shapes.`, 'error', 6000)
+    if (!this.beginVectorEdit(layer)) return
+    await this.endVectorEdit(r.shape, 'Make Shapes Editable')
+    this.setTool('pen')
+  }
+
   addText(x: number, y: number): void {
     const t: TextData = defaultText(this.fg)
     t.size = Math.max(24, Math.round(this.settings.size * 2.5))
@@ -2359,7 +2673,7 @@ export class Editor {
       const i = this.regionFinishes.indexOf('matte')
       if (i >= 0) finish = [...REGION_COLORS[i].rgb] as [number, number, number]
       else note = ' No region is set to Matte, so the finish is unchanged.'
-    } else if (doc.game === 'acc') note = ' ACC has one finish per file: set it to Matte in the export.'
+    } else if (doc.game === 'acc') note = ' ACC has one finish per file: set File finish to Matte.'
     this.setProps(a, { effects, finish }, 'Vanta Black')
     if (note) this.toast(`Paint set to black.${note}`, 'info', 6000)
   }
@@ -2962,6 +3276,74 @@ export class Editor {
     else this.toast(`Added ${parts.join(' and ')} for ${res.companies.length} compan${res.companies.length === 1 ? 'y' : 'ies'}.${tail}`, 'ok', 4000)
   }
 
+  /**
+   * Asset packs (.zip parts or folders): car models, blank templates, stock liveries, ACC files,
+   * templates, logos and palettes, each installed where the app looks for it.
+   */
+  async importAssetPacks(paths?: string[]): Promise<void> {
+    if (this.packProgress) return void window.api.cancelAssetPackImport()
+    let res: AssetPackResult | null
+    try {
+      res = await window.api.importAssetPacks(paths)
+    } catch (err) {
+      this.packProgress = null
+      this.toast(`Could not import the pack: ${String((err as Error)?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`, 'error', 8000)
+      return
+    }
+    this.packProgress = null
+    if (!res) return this.emit()
+    // Palette files, and company palettes not already the same as the company's built-in colors.
+    const add: SwatchGroup[] = []
+    const have = (company: string, name: string): boolean =>
+      this.swatchLibrary.some((h) => h.company === company && h.name === name) || add.some((h) => h.company === company && h.name === name)
+    for (const p of res.palettes) {
+      try {
+        const groups = cleanGroups(readSwatchFile(p.file, p.data)).filter((g) => g.colors.length)
+        for (const g of groups) {
+          const name = groups.length === 1 ? p.name : g.name
+          if (!have(p.company, name)) add.push({ ...g, name, company: p.company })
+        }
+      } catch {
+        /* not a palette */
+      }
+    }
+    const key = (hexes: string[]): string => hexes.map((h) => h.toUpperCase()).sort().join(',')
+    for (const c of res.companyPalettes) {
+      const brand = brandByName(c.company)
+      if (brand && key(brand.colors.map((x) => x.hex)) === key(c.colors.map((x) => x.hex))) continue
+      if (have(c.company, c.company)) continue
+      add.push({ id: newSwatchId(), name: c.company, company: c.company, colors: c.colors.map((x) => ({ hex: x.hex.toLowerCase(), ...(x.name ? { name: x.name } : {}) })) })
+    }
+    if (add.length) this.setSwatchGroups('library', [...this.swatchLibrary, ...add], 'Import Asset Packs')
+    this.fleet = await window.api.fleet()
+    await this.refreshLogos()
+    this.assetsVersion++
+    this.emit()
+    const n = (k: number, one: string, many: string): string => `${k} ${k === 1 ? one : many}`
+    const parts: string[] = []
+    if (res.models) parts.push(n(res.models, 'car model', 'car models'))
+    if (res.templates) parts.push(n(res.templates, 'LMU template', 'LMU templates'))
+    if (res.stock) parts.push(n(res.stock, 'stock livery', 'stock liveries'))
+    if (res.acc) parts.push(n(res.acc, 'ACC file', 'ACC files'))
+    if (res.library) parts.push(n(res.library, 'template for your library', 'templates for your library'))
+    if (res.logos) parts.push(n(res.logos, 'logo', 'logos'))
+    if (add.length) parts.push(n(add.length, 'palette', 'palettes'))
+    const notes: string[] = []
+    if (res.already) notes.push(`${res.already} already in the app`)
+    const miss = [
+      res.missing.models ? n(res.missing.models, 'car model', 'car models') : '',
+      res.missing.templates ? n(res.missing.templates, 'template', 'templates') : '',
+      res.missing.stock ? n(res.missing.stock, 'stock livery', 'stock liveries') : ''
+    ].filter(Boolean)
+    if (miss.length) notes.push(`${miss.join(', ')} still to come from the other parts`)
+    if (res.bad.length) notes.push(`${n(res.bad.length, 'file', 'files')} did not match ${res.bad.length === 1 ? 'its' : 'their'} list and ${res.bad.length === 1 ? 'was' : 'were'} left out (${res.bad.slice(0, 3).map((b) => b.split('/').pop()).join(', ')}${res.bad.length > 3 ? ', ...' : ''})`)
+    const tail = notes.length ? ` ${notes.join('. ')}.` : ''
+    if (res.cancelled) this.toast(`Import stopped.${parts.length ? ` Added ${parts.join(', ')}.` : ''}`, 'info', 8000)
+    else if (parts.length) this.toast(`Added ${parts.join(', ')}.${tail}`, res.bad.length ? 'error' : 'ok', 12000)
+    else if (res.already) this.toast(`Nothing new.${tail}`, 'info', 8000)
+    else this.toast('Nothing in that pack is something the app uses: car models, templates, stock liveries, ACC files, logos or palettes.', 'error', 9000)
+  }
+
   /** Swatch files (.ase, .aco, .gpl) as palettes of a company, in the library. */
   async importCompanyPalette(company: string): Promise<void> {
     const f = await window.api.openFile('swatches')
@@ -3452,6 +3834,113 @@ export class Editor {
     else {
       applySnap(r.layer, r.before)
       this.doc?.changed('pixels', r.layer)
+    }
+    this.emit()
+  }
+
+  // ---------------------------------------------------------------- sharpen logo
+
+  /** The open Sharpen Logo dialog: the layer, how it was, and the picture being traced. */
+  private sharpen: {
+    layer: PixelLayer
+    before: LayerSnap
+    source: LayerSource | undefined
+    pixels: ImageData
+    xf: XForm
+    fileName: string
+    seq: number
+    result: TraceResult | null
+  } | null = null
+
+  /** The picture the open Sharpen Logo dialog traces, as a canvas for the before view. */
+  get sharpenPicture(): HTMLCanvasElement | null {
+    const s = this.sharpen
+    if (!s) return null
+    const c = createCanvas(s.pixels.width, s.pixels.height)
+    ctx2d(c).putImageData(s.pixels, 0, 0)
+    return c
+  }
+
+  /**
+   * Layer > Logo > Sharpen Logo: a picture logo (or a plain pixel layer) is traced into an SVG
+   * of clean shapes in its own colors, background left out. The layer keeps its place, size,
+   * turn, corner pin and wrap on the car.
+   */
+  beginSharpen(): boolean {
+    const l = this.activeLayer
+    const doc = this.doc
+    if (!doc || l?.kind !== 'pixel') {
+      this.toast('Select a logo layer to sharpen.', 'error')
+      return false
+    }
+    if (l.textData) {
+      this.toast('Text layers are drawn from the font and are already sharp.', 'error')
+      return false
+    }
+    if (l.source && l.source.kind !== 'raster') {
+      this.toast(`This logo is already a ${l.source.kind === 'svg' ? 'SVG' : 'PDF'}, made of shapes.`, 'error')
+      return false
+    }
+    this.commitTransform()
+    let pixels: ImageData
+    let xf: XForm
+    if (l.source) {
+      const src = l.source
+      const c = createCanvas(src.width, src.height)
+      ctx2d(c).drawImage(src.image, 0, 0, src.width, src.height)
+      pixels = ctx2d(c).getImageData(0, 0, src.width, src.height)
+      xf = src.xf
+    } else {
+      const b = this.contentBounds(l)
+      if (!b) {
+        this.toast('This layer is empty.', 'error')
+        return false
+      }
+      pixels = ctx2d(l.canvas).getImageData(b.x - l.x, b.y - l.y, b.w, b.h)
+      xf = { tx: b.x + b.w / 2, ty: b.y + b.h / 2, sx: 1, sy: 1, rot: 0, skew: 0 }
+    }
+    if (pixels.width * pixels.height > 2400 * 2400) {
+      this.toast('This picture is large and should already be sharp. Sharpen Logo is for small or blurry logos.', 'error', 6000)
+      return false
+    }
+    const base = (l.source?.fileName ?? l.name).replace(/\.[a-z0-9]+$/i, '')
+    this.sharpen = { layer: l, before: snapLayer(l), source: l.source, pixels, xf, fileName: `${base} (sharpened).svg`, seq: 0, result: null }
+    return true
+  }
+
+  /** Traces with these settings and shows the result on the layer. Returns what was found. */
+  async previewSharpen(opts: TraceOptions): Promise<TraceResult | null> {
+    const s = this.sharpen
+    const doc = this.doc
+    if (!s || !doc) return null
+    const seq = ++s.seq
+    const r = traceLogo(s.pixels.data, s.pixels.width, s.pixels.height, opts)
+    if (!r.outlines) {
+      if (seq === s.seq) {
+        applySnap(s.layer, s.before)
+        doc.changed('pixels', s.layer)
+        s.result = r
+      }
+      return r
+    }
+    const src = await svgSource(r.svg, s.fileName, s.xf)
+    if (seq !== s.seq || this.sharpen !== s) return r
+    renderInto(s.layer, { ...src, decal: s.source?.decal, pin: s.source?.pin }, doc)
+    doc.changed('pixels', s.layer)
+    s.result = r
+    return r
+  }
+
+  endSharpen(apply: boolean): void {
+    const s = this.sharpen
+    this.sharpen = null
+    if (!s) return
+    if (apply && s.result?.outlines && s.layer.source !== s.source) {
+      if (!s.source) s.layer.name = s.layer.name.endsWith('(sharpened)') ? s.layer.name : `${s.layer.name} (sharpened)`
+      this.pushSnapEntry(s.layer, s.before, 'Sharpen Logo')
+    } else {
+      applySnap(s.layer, s.before)
+      this.doc?.changed('pixels', s.layer)
     }
     this.emit()
   }
@@ -4628,7 +5117,9 @@ export class Editor {
       if (which === 'region' && format === 'tga') bytes = writeTga(quantizeRegion(canvasRgba(src)), { bits: 32, opaque: true })
       else bytes = await encodeCanvas(src, format, quality)
       await window.api.writeFile(path, bytes)
-      this.toast(`Exported ${path.split(/[\\/]/).pop()}`, 'ok')
+      const json = which === 'livery' && format === 'png' && doc.game === 'acc' && doc.accMaterial ? path.replace(/\.png$/i, '.json') : null
+      if (json) await window.api.writeFile(json, new TextEncoder().encode(accMaterialJson(doc.accMaterial!)))
+      this.toast(`Exported ${path.split(/[\\/]/).pop()}${json ? ` and ${json.split(/[\\/]/).pop()}` : ''}`, 'ok')
     })
   }
 
@@ -7827,6 +8318,7 @@ export class Editor {
     this.lastRegion = -1
     this.lastFinish = -1
     this.viewer?.setSpecMode(game === 'iracing')
+    this.applyViewerFinishes()
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
@@ -8492,8 +8984,14 @@ export class Editor {
         return this.placeImageDialog()
       case 'logo-library':
         return this.openLogoLibrary()
+      case 'import-asset-packs':
+        return this.importAssetPacks()
       case 'stripes':
         return void this.openStripes()
+      case 'place-svg-shapes':
+        return void this.placeSvgShapesDialog()
+      case 'make-shapes-editable':
+        return void this.makeShapesEditable()
       case 'import-model':
         return this.loadModelDialog()
       case 'undo':
@@ -8566,9 +9064,19 @@ export class Editor {
         return this.turnCanvas('flip-v')
       case 'toggle-pixel-grid':
         return this.setMoveOptions({ pixelGrid: !this.pixelGrid })
+      case 'car-paints':
+        this.dialog = 'car-paints'
+        this.emit()
+        return
       case 'livery-colors':
         if (this.beginLiveryColors()) {
           this.dialog = 'livery-colors'
+          this.emit()
+        }
+        return
+      case 'logo-sharpen':
+        if (this.beginSharpen()) {
+          this.dialog = 'sharpen-logo'
           this.emit()
         }
         return

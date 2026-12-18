@@ -7,6 +7,9 @@ import { Compositor } from './doc/compositor'
 import { createCanvas } from './doc/document'
 import { loadFonts } from './editor/fonts'
 import { renderText } from './editor/text'
+import { svgToShape } from './editor/svgShapes'
+import { shapeSvg } from './editor/vectorPath'
+import { prepareSvg } from './editor/layerSource'
 
 declare global {
   interface Window {
@@ -42,6 +45,9 @@ window.__test = {
 // Test hooks for the end-to-end tests (tests/e2e).
 window.__test.editor = editor
 window.__test.renderText = renderText
+window.__test.svgToShape = svgToShape
+window.__test.shapeSvg = shapeSvg
+window.__test.prepareSvg = prepareSvg
 
 void loadFonts()
 createRoot(document.getElementById('root')!).render(<App />)

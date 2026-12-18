@@ -19,6 +19,8 @@ import type {
   PopupItem,
   StockLivery,
   StockPackProgress,
+  AssetPackProgress,
+  AssetPackResult,
   TemplateEntry,
   TemplateProgress
 } from '../shared/ipc'
@@ -105,6 +107,9 @@ const api = {
   stopStockPack: (): Promise<void> => ipcRenderer.invoke('stock:stopPack'),
   importStockFolder: (folder: string): Promise<{ added: number; skipped: number }> => ipcRenderer.invoke('stock:import', folder),
   stockFolder: (): Promise<string> => ipcRenderer.invoke('stock:folder'),
+  /** Imports asset packs (.zip parts or folders): asks for them when no paths are given. Null when none were picked. */
+  importAssetPacks: (paths?: string[]): Promise<AssetPackResult | null> => ipcRenderer.invoke('packs:import', paths),
+  cancelAssetPackImport: (): Promise<void> => ipcRenderer.invoke('packs:cancel'),
   templateFeed: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:feed'),
   downloadTemplate: (name: string): Promise<string> => ipcRenderer.invoke('templates:download', name),
   cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
@@ -168,7 +173,8 @@ const api = {
     on<[LiveLinkFrameHeader, Uint8Array]>('livelink:frame', cb),
   onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb),
   onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb),
-  onStockPackProgress: (cb: (p: StockPackProgress) => void) => on<[StockPackProgress]>('stock:packProgress', cb)
+  onStockPackProgress: (cb: (p: StockPackProgress) => void) => on<[StockPackProgress]>('stock:packProgress', cb),
+  onAssetPackProgress: (cb: (p: AssetPackProgress) => void) => on<[AssetPackProgress]>('packs:progress', cb)
 }
 
 export type PaintBoothApi = typeof api
