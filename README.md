@@ -382,3 +382,7 @@ npm run dist:win
 `dist:win` makes the Windows installer, `dist:mac` the macOS dmg (run each on its own OS). Pushing to `main` or a `claude/` branch runs the same builds on GitHub Actions and publishes them as a pre-release.
 
 Code layout: `src/main` (Electron main process: files, LMU folder detection, file watching, the plugin's WebSocket server), `src/renderer/src/doc` (layer model and the Photoshop-style compositor), `src/renderer/src/io` (PSD, TGA and image files), `src/renderer/src/editor` (tools and undo), `src/renderer/src/three` (3D view, materials, model loading), `src/renderer/src/ui` (React interface), `resources/photoshop-plugin` (UXP plugin).
+
+## License
+
+Liveryhaus is proprietary software: all rights reserved. You may view the code and use official builds, but not copy, modify or redistribute it without permission. See [LICENSE](LICENSE). Third-party libraries, fonts and logos keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The privacy notice is in [PRIVACY.md](PRIVACY.md).
