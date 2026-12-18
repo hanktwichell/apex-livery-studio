@@ -41,6 +41,32 @@ const ROLE_GUESS: [RegExp, PartRole][] = [
   [/body|livery|skin|paint|carbody|chassis|wing|bodywork|decal/i, 'livery']
 ]
 
+/**
+ * The livery parts of a model that is not shown, picked the way setModel picks them: the roles
+ * saved for it, else the role a part's name suggests, else every part with UVs.
+ */
+export function liveryMeshesOf(object: THREE.Object3D, roles?: Record<string, PartRole>): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = []
+  object.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (m.isMesh) meshes.push(m)
+  })
+  const guess = (mesh: THREE.Mesh): PartRole => {
+    const preset = mesh.userData.role as PartRole | undefined
+    if (preset) return preset
+    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
+    const label = `${mesh.name} ${mat?.name ?? ''}`
+    return ROLE_GUESS.find(([re]) => re.test(label))?.[1] ?? 'original'
+  }
+  const guessed = meshes.map(guess)
+  const anyLivery = guessed.includes('livery')
+  return meshes.filter((mesh, i) => {
+    const r = roles?.[partKey(mesh, i)]
+    if (r) return r === 'livery'
+    return guessed[i] === 'livery' || (!anyLivery && !!mesh.geometry.getAttribute('uv'))
+  })
+}
+
 export function partKey(mesh: THREE.Mesh, index: number): string {
   const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
   return `${index}:${mesh.name || 'mesh'}:${mat?.name || ''}`

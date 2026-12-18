@@ -2134,6 +2134,30 @@ textarea.roster-text {
   cursor: default;
 }
 
+.tu-opt {
+  display: block;
+  margin-top: 4px;
+}
+.tu-cars {
+  margin: 6px 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tu-car {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tu-car select {
+  width: 100%;
+}
+.tu-warn {
+  color: #e8b04a;
+}
+.tu-error {
+  color: #ef6b6b;
+}
 /* Logo and Palette Library */
 .lib-cols {
   display: grid;

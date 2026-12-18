@@ -19,7 +19,8 @@ import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fa
 import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction } from './templateZones'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
-import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
+import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
+import { PointMapper, alignment, buildTransfer, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
@@ -46,7 +47,7 @@ import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
 import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
-import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
+import { liveryMeshesOf, type Viewer, type PartInfo, type CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
@@ -177,6 +178,32 @@ export interface TemplateUpdate {
   rows: UpdateRow[]
   /** The two UV layouts compared; null when either file has no export mask. */
   layout: LayoutDiff | null
+  /** Carrying the paint through the old and new 3D cars. */
+  car: CarTransfer
+  /** Models that can be picked as the old or new car. */
+  carChoices: { path: string; label: string }[]
+}
+
+/** How paint follows a new UV layout: not at all, with parts that only moved, or through the 3D cars. */
+export type UpdatePaintMode = 'none' | 'parts' | 'car'
+
+export interface CarTransfer {
+  /** The model the file was painted for, and the one the new template is for. */
+  oldPath: string | null
+  newPath: string | null
+  status: 'idle' | 'working' | 'ready' | 'error'
+  /** 0 to 1 while working. */
+  progress: number
+  /** An error, or a warning about models that do not fit. */
+  message: string
+  transfer?: Transfer
+  mapper?: PointMapper
+  /** From the new car's space to the old car's. */
+  align?: THREE.Matrix4
+  /** The new car's signature, for logos wrapped on the car. */
+  newKey?: string
+  /** The livery carried to the new layout, full size, for the preview. */
+  preview?: HTMLCanvasElement
 }
 
 export interface ModelState {
@@ -4984,30 +5011,219 @@ export class Editor {
       const b = islandMaskOf(tpl)
       const layout = a && b ? compareLayouts(a, b) : null
       const rows = planRows(doc, tpl)
-      this.templateUpdate = { path: f, name: baseName(f), tpl, rows, layout }
+      const cars = await this.updateCars(doc, tpl, f)
+      const car: CarTransfer = { ...cars, status: 'idle', progress: 0, message: '' }
+      const carChoices = await this.updateCarChoices([cars.oldPath, cars.newPath])
+      this.templateUpdate = { path: f, name: baseName(f), tpl, rows, layout, car, carChoices }
       this.dialog = 'update-template'
+      if (car.oldPath && car.newPath && car.oldPath !== car.newPath) void this.matchUpdateCars()
     })
+  }
+
+  /** The model a catalog car, a saved car profile or the ACC library gives for a template. */
+  private async modelForTemplate(name: string, path?: string, game?: Game): Promise<string | null> {
+    const known = this.app?.carModels ?? {}
+    for (const c of carsForTemplate(name)) {
+      const mp = known[c.id]
+      if (mp && (await window.api.exists(mp))) return mp
+      const fc = this.fleet.find((car) => carForModel(car.path)?.id === c.id)
+      if (fc) return fc.path
+    }
+    const key = templateKey(name)
+    const p = Object.values(this.app?.carProfiles ?? {}).find((pr) => pr.templates.some((t) => templateKey(t) === key))
+    if (p?.modelPath && (await window.api.exists(p.modelPath))) return p.modelPath
+    if (game === 'acc') {
+      const lib = await window.api.accLibrary().catch(() => [] as AccLibraryCar[])
+      const car = lib.find((c) => path && c.template?.path === path) ?? lib.find((c) => c.template && templateKey(c.template.name) === key)
+      if (car?.model) return car.model
+    }
+    return null
+  }
+
+  /** The cars to carry paint between: the one this file was painted for and the new template's. */
+  private async updateCars(doc: LiveryDocument, tpl: LiveryDocument, tplPath: string): Promise<{ oldPath: string | null; newPath: string | null }> {
+    let oldPath: string | null = null
+    for (const name of [doc.templateName, doc.name, doc.path ? baseName(doc.path) : undefined]) {
+      if (name && (oldPath = await this.modelForTemplate(name, doc.path ?? undefined, doc.game))) break
+    }
+    if (!oldPath && this.model?.path) oldPath = this.model.path
+    let newPath: string | null = null
+    for (const name of [baseName(tplPath), tpl.templateName, tpl.name]) {
+      if (name && (newPath = await this.modelForTemplate(name, tplPath, doc.game))) break
+    }
+    return { oldPath, newPath }
+  }
+
+  /** Every model the user could pick for either car. */
+  private async updateCarChoices(extra: (string | null)[]): Promise<{ path: string; label: string }[]> {
+    const out = new Map(this.modelChoices().map((c) => [c.path, c]))
+    const lib = await window.api.accLibrary().catch(() => [] as AccLibraryCar[])
+    for (const c of lib) if (c.model && !out.has(c.model)) out.set(c.model, { path: c.model, label: `${c.name} (ACC)` })
+    for (const p of [this.model?.path ?? null, ...extra]) if (p && !out.has(p)) out.set(p, { path: p, label: baseName(p) })
+    return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+  }
+
+  /** Picks the old or new car for Update Template: a path, or null to browse for a model file. */
+  async setUpdateCar(which: 'old' | 'new', path: string | null): Promise<void> {
+    const u = this.templateUpdate
+    if (!u) return
+    const p = path ?? (await window.api.pickPath('model'))
+    if (!p || this.templateUpdate !== u) return
+    if (!u.carChoices.some((c) => c.path === p)) u.carChoices = [...u.carChoices, { path: p, label: baseName(p) }]
+    if (which === 'old') u.car.oldPath = p
+    else u.car.newPath = p
+    this.emit()
+    await this.matchUpdateCars()
+  }
+
+  private carRun = 0
+  private updateModels = new Map<string, { surface: TriSurface; key: string }>()
+
+  /** A model's livery triangles, loaded once per Update Template. */
+  private async updateSurface(path: string, w: number, h: number): Promise<{ surface: TriSurface; key: string }> {
+    const id = `${path}|${w}x${h}`
+    const had = this.updateModels.get(id)
+    if (had) return had
+    const prof = Object.values(this.app?.carProfiles ?? {}).find((p) => p.modelPath === path)
+    const m = await loadModel(path)
+    const flipY = prof?.flipV ? !m.flipY : m.flipY
+    const meshes = liveryMeshesOf(m.object, prof?.parts)
+    if (!meshes.length) throw new Error(`${baseName(path)} has no livery parts`)
+    const key = modelSignature(m.object)
+    const surface = new Surface({ root: m.object, key, meshes, width: w, height: h, flipY, channel: (prof?.uvChannel ?? 0) as 0 | 1 })
+    const out = { surface: { count: surface.count, pos: surface.pos, nrm: surface.nrm, uv: surface.uv }, key }
+    this.updateModels.set(id, out)
+    return out
+  }
+
+  /** Works out where each pixel of the new layout takes its paint from, through the two cars. */
+  async matchUpdateCars(): Promise<void> {
+    const u = this.templateUpdate
+    const doc = this.doc
+    if (!u || !doc) return
+    const car = u.car
+    const run = ++this.carRun
+    car.transfer = car.mapper = car.align = car.preview = undefined
+    car.message = ''
+    if (!car.oldPath || !car.newPath) {
+      car.status = 'idle'
+      this.emit()
+      return
+    }
+    car.status = 'working'
+    car.progress = 0
+    this.emit()
+    try {
+      const W = doc.width
+      const H = doc.height
+      const a = await this.updateSurface(car.oldPath, W, H)
+      const b = await this.updateSurface(car.newPath, W, H)
+      if (run !== this.carRun) return
+      const tree = surfaceTree(a.surface)
+      const al = alignment(a.surface, b.surface, tree)
+      const nb = al.matrix.equals(new THREE.Matrix4()) ? b.surface : transformSurface(b.surface, al.matrix)
+      let last = 0
+      const transfer = await buildTransfer(
+        a.surface,
+        nb,
+        W,
+        H,
+        {
+          onProgress: (k) => {
+            car.progress = k
+            const now = performance.now()
+            if (now - last > 150) {
+              last = now
+              this.emit()
+            }
+          },
+          pause: () => new Promise((r) => setTimeout(r, 0))
+        },
+        tree
+      )
+      if (run !== this.carRun || this.templateUpdate !== u) return
+      car.transfer = transfer
+      car.mapper = new PointMapper(a.surface, nb, W, H)
+      car.align = al.matrix
+      car.newKey = b.key
+      car.status = 'ready'
+      const notes: string[] = []
+      if (car.oldPath === car.newPath) notes.push('Both cars are the same model, so nothing moves. Pick the model the new template is for.')
+      const fit = (s: TriSurface, lab: Int32Array | undefined): number | null => {
+        if (!lab) return null
+        let inside = 0
+        let n = 0
+        for (let t = 0; t < s.count; t += 7) {
+          const x = Math.floor((s.uv[t * 6] + s.uv[t * 6 + 2] + s.uv[t * 6 + 4]) / 3)
+          const y = Math.floor((s.uv[t * 6 + 1] + s.uv[t * 6 + 3] + s.uv[t * 6 + 5]) / 3)
+          if (x < 0 || y < 0 || x >= W || y >= H) continue
+          n++
+          if (lab[y * W + x] !== 0) inside++
+        }
+        return n ? inside / n : null
+      }
+      const fo = fit(a.surface, u.layout?.old.lab)
+      const fn = fit(b.surface, u.layout?.next.lab)
+      if (fo !== null && fo < 0.8) notes.push(`The old car's UVs don't line up with this file's template (${Math.round(fo * 100)}%). Pick the car this file was painted for.`)
+      if (fn !== null && fn < 0.8) notes.push(`The new car's UVs don't line up with ${u.name} (${Math.round(fn * 100)}%). Pick the car the new template is for.`)
+      if (al.error > 0.01) notes.push('The two cars are not the same shape or size, so paint may land a little off.')
+      const { pixels, unmatched } = transfer.stats
+      if (pixels && unmatched / pixels > 0.01) notes.push(`${Math.round((unmatched / pixels) * 100)}% of the new car has no matching surface on the old car and is left unpainted (red in Car Match).`)
+      car.message = notes.join(' ')
+    } catch (err) {
+      if (run !== this.carRun) return
+      car.status = 'error'
+      car.message = `Could not match the cars: ${(err as Error).message}`
+    }
+    this.emit()
+  }
+
+  /** The livery carried onto the new layout, for the preview. */
+  private carPreviewFull(): HTMLCanvasElement | null {
+    const u = this.templateUpdate
+    const doc = this.doc
+    const t = u?.car.transfer
+    if (!u || !doc || !t) return null
+    if (u.car.preview) return u.car.preview
+    this.compositeNow()
+    const g = ctx2d(this.liveryCanvas, true)
+    const img = g.getImageData(0, 0, doc.width, doc.height)
+    const out = createCanvas(doc.width, doc.height)
+    ctx2d(out).putImageData(new ImageData(transferPixels(t, img.data), doc.width, doc.height), 0, 0)
+    u.car.preview = out
+    return out
+  }
+
+  /** Car Match view: how each part of the new layout found its paint. */
+  templateUpdateCarMap(max: number): HTMLCanvasElement | null {
+    const u = this.templateUpdate
+    const full = this.carPreviewFull()
+    if (!u?.car.transfer || !full) return null
+    return carPartsPreview(u.car.transfer, full, max)
   }
 
   closeTemplateUpdate(): void {
     this.templateUpdate = null
+    this.carRun++
+    this.updateModels.clear()
     if (this.dialog === 'update-template') this.dialog = null
     this.emit()
   }
 
   /** The open file's livery and wire, and the same livery under the new template's wire. */
-  templateUpdateImages(max: number): { before: HTMLCanvasElement; after: HTMLCanvasElement } | null {
+  templateUpdateImages(max: number, carried = false): { before: HTMLCanvasElement; after: HTMLCanvasElement } | null {
     const u = this.templateUpdate
     const doc = this.doc
     if (!u || !doc) return null
+    const moved = carried ? this.carPreviewFull() : null
     this.compositeNow()
     const k = Math.min(1, max / Math.max(doc.width, doc.height))
     const w = Math.round(doc.width * k)
     const h = Math.round(doc.height * k)
-    const draw = (d: LiveryDocument): HTMLCanvasElement => {
+    const draw = (d: LiveryDocument, livery: HTMLCanvasElement = this.liveryCanvas): HTMLCanvasElement => {
       // The wire over the livery with its own blend, as in the 2D view.
       const full = createCanvas(doc.width, doc.height)
-      ctx2d(full).drawImage(this.liveryCanvas, 0, 0)
+      ctx2d(full).drawImage(livery, 0, 0)
       new Compositor(d).renderOverlays(full, ['guide'])
       const out = createCanvas(w, h)
       const g = ctx2d(out)
@@ -5025,18 +5241,22 @@ export class Editor {
     const before = draw(doc)
     r1()
     const r2 = show(u.tpl)
-    const after = draw(u.tpl)
+    const after = draw(u.tpl, moved ?? this.liveryCanvas)
     r2()
     return { before, after }
   }
 
   /** Swaps in the rows picked; with moveUv, paint on parts that moved in the new layout follows them. */
-  async applyTemplateUpdate(moveUv: boolean): Promise<void> {
+  async applyTemplateUpdate(mode: UpdatePaintMode): Promise<void> {
     const u = this.templateUpdate
     const doc = this.doc
     if (!u || !doc) return
+    if (mode === 'car' && u.car.status !== 'ready') return
+    const moveUv = mode === 'parts'
     this.dialog = null
     this.templateUpdate = null
+    this.carRun++
+    this.updateModels.clear()
     await this.run('Updating template...', async () => {
       this.commitTransform()
       const swapped = new Set<Layer>()
@@ -5046,7 +5266,9 @@ export class Editor {
       const nameBefore = doc.templateName
       const activeBefore = this.activeId
       let moved = { layers: 0, wrapped: 0 }
+      let carried: { layers: number; logos: number; wrapped: number } | null = null
       if (moveUv && u.layout?.moved) moved = this.followLayout(doc, u.layout, swapped)
+      if (mode === 'car' && u.car.transfer && u.car.mapper) carried = this.followCar(doc, u.car, swapped)
       const added = applyRows(doc, u.tpl, u.rows)
       for (const l of added) if (isTemplatePart(l.name)) l.locked = true
       if (doc.game === 'lmu' && doc.templateMarks) {
@@ -5089,8 +5311,95 @@ export class Editor {
       const parts = [`${n} template layer${n === 1 ? '' : 's'} updated`]
       if (moved.layers) parts.push(`paint moved on ${u.layout!.moved} UV part${u.layout!.moved === 1 ? '' : 's'}`)
       if (moved.wrapped) parts.push(`${moved.wrapped} wrapped logo${moved.wrapped === 1 ? '' : 's'} left in place`)
+      if (carried) {
+        const n = carried.layers + carried.logos + carried.wrapped
+        parts.push(`paint on ${n} layer${n === 1 ? '' : 's'} carried to the new car`)
+      }
       this.toast(`Updated to "${u.name}": ${parts.join(', ')}.`, 'ok', 5000)
     })
+    // Show the new car, and wrap logos placed on the old car onto it.
+    const np = u.car.newPath
+    if (mode === 'car' && np && this.model?.path !== np) {
+      const prof = Object.values(this.app?.carProfiles ?? {}).find((p) => p.modelPath === np)
+      await this.loadModelPath(np, prof, `Loaded the model for ${u.name}.`)
+    }
+    if (mode === 'car') this.refreshDecals()
+  }
+
+  /**
+   * Carries the design onto the new layout through the two cars: pixels and masks are moved
+   * pixel by pixel; logos and text keep their source and are moved, turned and scaled to where
+   * they sat on the old car; logos wrapped on the car keep their place in 3D.
+   */
+  private followCar(doc: LiveryDocument, car: CarTransfer, skip: Set<Layer>): { layers: number; logos: number; wrapped: number } {
+    const t = car.transfer!
+    const mapper = car.mapper!
+    const W = doc.width
+    const H = doc.height
+    if (!transferBounds(t)) return { layers: 0, logos: 0, wrapped: 0 }
+    const toNew = car.align ? car.align.clone().invert() : new THREE.Matrix4()
+    const nm = new THREE.Matrix3().getNormalMatrix(toNew)
+    // A layer's pixels on the new layout, cropped to what is left (a 1 x 1 clear canvas when nothing is).
+    const carry = (c: HTMLCanvasElement, x: number, y: number, outside = 0): { canvas: HTMLCanvasElement; x: number; y: number } => {
+      const data = c.width && c.height ? ctx2d(c, true).getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0)
+      const r = transferLayer(t, { data, x, y, w: c.width, h: c.height }, outside)
+      if (!r) return { canvas: createCanvas(1, 1), x: 0, y: 0 }
+      const out = createCanvas(r.w, r.h)
+      ctx2d(out).putImageData(new ImageData(r.data as Uint8ClampedArray<ArrayBuffer>, r.w, r.h), 0, 0)
+      return { canvas: out, x: r.x, y: r.y }
+    }
+    let layers = 0
+    let logos = 0
+    let wrapped = 0
+    const visit = (l: Layer): void => {
+      if (skip.has(l) || l.role === 'guide' || l.role === 'exportMask') return
+      if (l.mask) {
+        const m = l.mask
+        // A mask reads as its default color outside its own rectangle; that stays its default.
+        const r = carry(m.canvas, m.x, m.y, m.defaultColor >= 128 ? 255 : 0)
+        l.mask = { ...m, canvas: r.canvas, x: r.x, y: r.y }
+      }
+      if (l.kind === 'group') {
+        l.children.forEach(visit)
+        return
+      }
+      if (l.kind !== 'pixel') return
+      if (l.source) {
+        const s = l.source
+        const xf = s.xf
+        const r = Math.max(4, Math.min(64, Math.min(s.width * Math.abs(xf.sx), s.height * Math.abs(xf.sy)) / 4))
+        const p = mapper.place(xf.tx, xf.ty, r)
+        if (!p) return
+        const nxf = { ...xf, tx: p.x, ty: p.y, rot: normDeg(xf.rot + p.rot), sx: xf.sx * p.scale, sy: xf.sy * p.scale }
+        if (s.decal && car.newKey) {
+          // Kept where it was on the car; drawn flat for now and wrapped again once the new car loads.
+          const d = s.decal
+          const decal = { ...d, origin: arr(vec(d.origin).applyMatrix4(toNew)), normal: arr(vec(d.normal).applyMatrix3(nm).normalize()), up: arr(vec(d.up).applyMatrix3(nm).normalize()), model: car.newKey, xf: { ...nxf }, stale: true }
+          renderInto(l, { ...s, xf: nxf, decal }, doc)
+          wrapped++
+        } else {
+          renderInto(l, { ...s, xf: nxf }, doc)
+          logos++
+        }
+        return
+      }
+      if (l.textData) {
+        const p = mapper.map(l.x + l.canvas.width / 2, l.y + l.canvas.height / 2)
+        if (p) {
+          l.x = Math.round(p[0] - l.canvas.width / 2)
+          l.y = Math.round(p[1] - l.canvas.height / 2)
+          logos++
+        }
+        return
+      }
+      const r = carry(l.canvas, l.x, l.y)
+      l.canvas = r.canvas
+      l.x = r.x
+      l.y = r.y
+      layers++
+    }
+    doc.root.children.forEach(visit)
+    return { layers, logos, wrapped }
   }
 
   /** Moves the design's paint, logos and text with the UV parts that moved. */

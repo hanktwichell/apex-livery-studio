@@ -181,7 +181,13 @@ When a car gets a new template, **File > Update Template...** moves the open liv
 - **UV Parts**: the parts of the new layout that moved (green), changed shape (orange) or are new (blue), over the livery. Both files need their Mask layer for this.
 - **Template Layers**: the wire, mask, number plates, carbon and other template layers that changed, are new or are gone. Tick the ones to take from the new template. Your own paint, logos and text are never replaced.
 
-**Move paint with moved parts** takes the paint, logos and text on a part that moved to where the part is now. Paint on a part that changed shape stays where it was: look at those parts in 3D. Logos wrapped on the car stay where they are.
+Under **Paint**, pick what happens to your design:
+
+- **Leave it where it is**: nothing moves.
+- **Move it with parts that moved** takes the paint, logos and text on a part that only moved to where the part is now. Paint on a part that changed shape stays where it was.
+- **Carry it through the 3D cars** works when the layout was redrawn: parts turned, resized, cut differently or rearranged. Pick the **Old car** (the model the livery was painted on) and the **New car** (the one the new template is for). LMU's cars are picked for you from the templates' names. For iRacing and ACC, or any other model, pick a GLB, glTF, OBJ or FBX file. Each pixel of the new template then takes its paint from the same spot on the old car. Logos and text stay editable and are moved, turned and scaled to where they sat on the car; logos wrapped on the car are wrapped again on the new one. **Car Match** shows the result with the paint that came from another place in green and any part of the new car the old car has nothing for in red (left clear). After the update the new car is loaded in the 3D view.
+
+If the two models are in different units, turned or moved, they are lined up first. A warning shows when a model's UVs don't fit its template, which usually means the wrong car was picked.
 
 The update is one step to undo. The new template's parts become the reference for the export check, and the .psd remembers which template it is on.
 

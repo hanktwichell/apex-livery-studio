@@ -18,7 +18,9 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by
   `tools/gen_car_catalog.py`) and loads that car's 3D model. A file whose name says nothing is matched by its
   wireframe layer (`three/templatePrints.ts`, made by `tools/gen_template_prints.mjs` from the 62 templates).
-- Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout.
+- Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout. When the
+  layout was redrawn, the paint is carried through the old and new 3D cars (`editor/uvTransfer.ts`: old UV to 3D point
+  to new UV), for any game's models.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
