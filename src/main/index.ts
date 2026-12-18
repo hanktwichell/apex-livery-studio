@@ -2,7 +2,7 @@ import { bundledAssets } from './bundled'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
-import { promises as fsp, existsSync, mkdirSync } from 'fs'
+import { promises as fsp, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
@@ -53,6 +53,7 @@ function buildMenu(): void {
         item('Save as Template...', 'save-as-template'),
         item('Save Version...', 'save-version', 'CmdOrCtrl+Alt+S'),
         item('Compare Versions...', 'compare-versions'),
+        item('Open Autosaved File...', 'open-autosave'),
         { type: 'separator' },
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
@@ -330,6 +331,7 @@ function createWindow(): void {
     })
   })
   mainWindow.on('closed', () => {
+    markSessionClosed()
     if (view3DWindow && !view3DWindow.isDestroyed()) view3DWindow.close()
     view3DWindow = null
   })
@@ -477,6 +479,21 @@ async function readFileResult(path: string): Promise<{ path: string; name: strin
   return { path, name: basename(path), data: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) }
 }
 
+function autosaveFolder(): string {
+  return join(app.getPath('userData'), 'Autosave')
+}
+
+/** The window closed normally: the next start has nothing to recover (see autosaveCore.ts). */
+function markSessionClosed(): void {
+  const file = join(autosaveFolder(), 'session.json')
+  try {
+    const s = JSON.parse(readFileSync(file, 'utf8'))
+    if (s && typeof s === 'object') writeFileSync(file, JSON.stringify({ ...s, clean: true }))
+  } catch {
+    // No session file: autosave never started.
+  }
+}
+
 function addRecent(path: string): void {
   const s = getSettings()
   s.recentFiles = [path, ...s.recentFiles.filter((p) => p !== path)].slice(0, 12)
@@ -576,6 +593,16 @@ function registerIpc(): void {
   ipcMain.handle('fs:trash', async (_e, path: string) => {
     try {
       await shell.trashItem(path)
+      return true
+    } catch {
+      return false
+    }
+  })
+  // Deletes a copy in the Autosave folder (a name, not a path: nothing outside the folder).
+  ipcMain.handle('autosave:remove', async (_e, name: string) => {
+    if (typeof name !== 'string' || !name || basename(name) !== name || name.startsWith('.')) return false
+    try {
+      await fsp.rm(join(autosaveFolder(), name), { force: true })
       return true
     } catch {
       return false

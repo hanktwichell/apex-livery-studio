@@ -334,6 +334,7 @@ function SettingsDialog() {
   const [templates, setTemplates] = useState(a?.templatesFolder ?? '')
   const [tex, setTex] = useState<number>(a?.textureResolution3D ?? 2048)
   const [autoExport, setAutoExport] = useState(a?.autoExportOnSave ?? false)
+  const [autosaveMin, setAutosaveMin] = useState(editor.autosaveMinutes)
   const [port, setPort] = useState(a?.liveLinkPort ?? 39797)
   const [custId, setCustId] = useState(a?.iracingCustomerId ?? '')
   const [teamId, setTeamId] = useState(a?.iracingTeamId ?? '')
@@ -352,6 +353,7 @@ function SettingsDialog() {
       templatesFolder: templates || null,
       textureResolution3D: tex as 1024 | 2048 | 4096,
       autoExportOnSave: autoExport,
+      autosaveMinutes: autosaveMin,
       liveLinkPort: port
     })
     editor.setTexSize(tex)
@@ -414,6 +416,17 @@ function SettingsDialog() {
           <input type="checkbox" checked={autoExport} onChange={(e) => setAutoExport(e.target.checked)} />
           Export the TGAs on every save (Ctrl+S), to LMU or iRacing as the file is for
         </label>
+      </div>
+      <div className="row">
+        <span className="lbl">Autosave</span>
+        <select value={autosaveMin} onChange={(e) => setAutosaveMin(Number(e.target.value))}>
+          <option value={0}>Off</option>
+          <option value={1}>Every minute</option>
+          <option value={2}>Every 2 minutes</option>
+          <option value={5}>Every 5 minutes</option>
+          <option value={10}>Every 10 minutes</option>
+        </select>
+        <span className="muted small">A copy of a changed file, kept in the app's folder. File &gt; Open Autosaved File.</span>
       </div>
       <div className="section-title">iRacing</div>
       <div className="row">
