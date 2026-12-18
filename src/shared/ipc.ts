@@ -35,6 +35,11 @@ export interface AppSettings {
   carParts?: Record<string, CarPartsEdits>
   fg: string
   bg: string
+  /**
+   * 3D models the user has loaded that are cars in the model catalog, by catalog id
+   * (CatalogCar.id): opening that car's template loads its model.
+   */
+  carModels?: Record<string, string>
   /** Model used last, kept loaded when a template has no linked model. */
   lastModelPath: string | null
   /** Game a new document is for when the file doesn't say. */
@@ -61,12 +66,16 @@ export interface AppSettings {
   pixelGrid: boolean
   /** The approval sheet's last settings. */
   approvalSheet?: ApprovalSheetSettings
+  /** The share package's last settings. */
+  sharePackage?: SharePackageSettings
   /** Zones per template (by zoneKey: template name and size). */
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
   showZones?: boolean
   /** Swatch groups shown in every file. */
   swatchLibrary?: SwatchGroupData[]
+  /** Minutes between autosave copies of a changed file; 0 turns autosave off. Unset: 1. */
+  autosaveMinutes?: number
 }
 
 export interface SwatchGroupData {
@@ -118,6 +127,13 @@ export interface ApprovalSheetSettings {
   views: string[]
   texture: boolean
   height: 1080 | 2160
+}
+
+export interface SharePackageSettings {
+  designer: string
+  psd: boolean
+  flat: boolean
+  renders: boolean
 }
 
 /** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
@@ -235,9 +251,11 @@ export type MenuCommand =
   | 'merge-down'
   | 'screenshot-3d'
   | 'approval-sheet'
+  | 'share-package'
   | 'roster'
   | 'save-version'
   | 'compare-versions'
+  | 'open-autosave'
   | 'update-template'
   | 'cut'
   | 'copy'

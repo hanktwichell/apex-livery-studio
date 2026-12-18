@@ -1,9 +1,10 @@
 import { createCanvas, ctx2d, type LiveryDocument } from '../doc/document'
-import type { PixelLayer, TextData } from '../doc/types'
+import type { PixelLayer, TextData, TextOutline, TextShadow } from '../doc/types'
 import { edgeDistance } from './edgeDistance'
 import { resolveFont } from './fonts'
 import { xfMatrix } from './layerSource'
 import { parseColor } from './pixels'
+import { arcLine, clampArc, letterMiddles } from './textArc'
 import { renderInto } from './transform'
 
 // Text layers: the text's settings are kept on the layer and its canvas is redrawn from them.
@@ -23,6 +24,7 @@ function styled(t: TextData): boolean {
 
 /** Draws the text into a canvas just big enough for it. */
 export function renderText(t: TextData): HTMLCanvasElement {
+  if (clampArc(t.arc) !== 0) return renderArc(t)
   if (styled(t)) return renderStyled(t)
   const lines = (t.text || ' ').split('\n')
   const probe = ctx2d(createCanvas(1, 1))
@@ -54,6 +56,105 @@ export function renderText(t: TextData): HTMLCanvasElement {
     g.fillText(line, x, y)
   })
   return c
+}
+
+/**
+ * Type set on an arc (`t.arc`). Each letter is turned to follow the circle and keeps its place
+ * along the line, so spacing and kerning stay as set. A slant and a width apply to each letter;
+ * outlines and a shadow go round the bent type, so they keep one width all round.
+ */
+function renderArc(t: TextData): HTMLCanvasElement {
+  const lines = (t.text || ' ').split('\n')
+  const probe = ctx2d(createCanvas(1, 1))
+  probe.font = fontString(t)
+  probe.letterSpacing = `${t.letterSpacing}px`
+  const st = Math.min(5, Math.max(0.2, t.stretch ?? 1))
+  const k = Math.tan((Math.min(60, Math.max(-60, t.skew ?? 0)) * Math.PI) / 180)
+  const lineH = t.size * 1.18
+  // Letters by code point, so accents and emoji pairs aren't split.
+  const chars = lines.map((l) => Array.from(l))
+  const prefixes = chars.map((cs) => {
+    const p = [0]
+    for (let i = 1; i <= cs.length; i++) p.push(probe.measureText(cs.slice(0, i).join('')).width * st)
+    return p
+  })
+  const widths = prefixes.map((p) => p[p.length - 1])
+  const maxW = Math.max(1, ...widths)
+  const glyphs: { ch: string; x: number; y: number; angle: number; w: number }[] = []
+  chars.forEach((cs, li) => {
+    const p = prefixes[li]
+    const off = t.align === 'center' ? (maxW - widths[li]) / 2 : t.align === 'right' ? maxW - widths[li] : 0
+    const placed = arcLine(letterMiddles(p, off), t.arc!, maxW, li, lineH, t.size * 0.6)
+    placed.forEach((g, i) => glyphs.push({ ch: cs[i], ...g, w: p[i + 1] - p[i] }))
+  })
+  // The box: every letter's cell (ascent to descent, slanted) turned to its place.
+  const asc = t.size * 0.92
+  const desc = t.size * 0.26
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (const g of glyphs) {
+    const c = Math.cos(g.angle)
+    const s = Math.sin(g.angle)
+    for (const [lx, ly] of [
+      [-g.w / 2, -asc],
+      [g.w / 2, -asc],
+      [-g.w / 2, desc],
+      [g.w / 2, desc]
+    ]) {
+      const sxk = lx - k * ly
+      const px = g.x + sxk * c - ly * s
+      const py = g.y + sxk * s + ly * c
+      x0 = Math.min(x0, px)
+      x1 = Math.max(x1, px)
+      y0 = Math.min(y0, py)
+      y1 = Math.max(y1, py)
+    }
+  }
+  if (!glyphs.length) {
+    x0 = y0 = 0
+    x1 = y1 = 1
+  }
+  const outlines = (t.outlines ?? []).filter((o) => o.width > 0)
+  const reach = outlines.reduce((r, o) => r + o.width, 0)
+  const stroke = Math.max(0, t.strokeWidth ?? 0)
+  const sh = t.shadow
+  const sx = sh ? Math.round(sh.x) : 0
+  const sy = sh ? Math.round(sh.y) : 0
+  const pad = Math.ceil(t.size * 0.1 + reach + stroke) + 2
+  const ox = pad - x0 + Math.max(0, -sx)
+  const oy = pad - y0 + Math.max(0, -sy)
+  const w = Math.min(16384, Math.ceil(x1 - x0 + pad * 2 + Math.abs(sx)))
+  const h = Math.min(16384, Math.ceil(y1 - y0 + pad * 2 + Math.abs(sy)))
+  const type = createCanvas(Math.max(1, w), Math.max(1, h))
+  const g = ctx2d(type, outlines.length > 0 || !!sh)
+  g.font = fontString(t)
+  g.letterSpacing = '0px'
+  g.textBaseline = 'alphabetic'
+  g.textAlign = 'center'
+  g.lineJoin = 'round'
+  const each = (draw: (ch: string) => void): void => {
+    for (const gl of glyphs) {
+      const c = Math.cos(gl.angle)
+      const s = Math.sin(gl.angle)
+      // Turned to the arc, then slanted and stretched about the letter's own baseline middle.
+      g.setTransform(c, s, -s, c, ox + gl.x, oy + gl.y)
+      g.transform(st, 0, -k, 1, 0, 0)
+      draw(gl.ch)
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0)
+  }
+  if (stroke > 0 && t.strokeColor && !outlines.length) {
+    // All the strokes first, so no letter's stroke covers the one next to it.
+    g.strokeStyle = t.strokeColor
+    g.lineWidth = stroke * 2
+    each((ch) => g.strokeText(ch, 0, 0))
+  }
+  g.fillStyle = t.color
+  each((ch) => g.fillText(ch, 0, 0))
+  if (!outlines.length && !sh) return type
+  return addOutlines(type, g, type.width, type.height, outlines, reach, sh, sx, sy)
 }
 
 /**
@@ -99,6 +200,24 @@ function renderStyled(t: TextData): HTMLCanvasElement {
   })
   g.setTransform(1, 0, 0, 1, 0, 0)
   if (!outlines.length && !sh) return type
+  return addOutlines(type, g, w, h, outlines, reach, sh, sx, sy)
+}
+
+/**
+ * Adds the outlines and the shadow round type already drawn in `type`, whose box leaves room
+ * for them. The outermost outline is drawn first, the type last.
+ */
+function addOutlines(
+  type: HTMLCanvasElement,
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  outlines: TextOutline[],
+  reach: number,
+  sh: TextShadow | undefined,
+  sx: number,
+  sy: number
+): HTMLCanvasElement {
   // Only the type's bounds and the outlines' reach round them are worked on.
   const all = g.getImageData(0, 0, w, h).data
   let bx0 = w

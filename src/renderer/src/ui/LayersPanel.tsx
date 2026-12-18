@@ -5,6 +5,7 @@ import type { AdjustmentLayer, Layer, LayerSource, PixelLayer, TextData, TextOut
 import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
+import { MAX_ARC, clampArc } from '../editor/textArc'
 import { FontSelect } from './FontSelect'
 import { finishName, finishOptions, sameRgb } from '../editor/finish'
 import { numberToken } from '../editor/numbers'
@@ -339,6 +340,23 @@ function LayerProperties() {
           <span className="muted">Outline</span>
           <input type="number" min={0} value={t.strokeWidth ?? 0} onChange={(e) => editor.setText(a, { strokeWidth: Math.max(0, +e.target.value), strokeColor: t.strokeColor ?? '#000000' })} style={{ width: 50 }} />
           <input type="color" value={t.strokeColor ?? '#000000'} onChange={(e) => editor.setText(a, { strokeColor: e.target.value })} />
+        </div>
+        <div className="row">
+          <span className="muted" title="Sets the type on a curve. Above 0 bends it up, below 0 bends it down. The number is how much of a circle the longest line covers.">
+            Arc
+          </span>
+          <input
+            type="range"
+            className="arc-range"
+            min={-MAX_ARC}
+            max={MAX_ARC}
+            step={1}
+            value={t.arc ?? 0}
+            onChange={(e) => editor.setText(a, { arc: clampArc(+e.target.value) })}
+            onDoubleClick={() => editor.setText(a, { arc: 0 })}
+            title="Double-click for straight type"
+          />
+          <NumField label="" value={t.arc ?? 0} unit="°" width={44} onSet={(v) => editor.setText(a, { arc: clampArc(v) })} />
         </div>
       </div>
     )

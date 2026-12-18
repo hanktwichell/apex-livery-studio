@@ -1,4 +1,4 @@
-# Opus handoff for Paint Booth
+# Opus handoff for Apex Livery Studio
 
 ## Desktop app
 

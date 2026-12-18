@@ -6,13 +6,13 @@ import type { TemplateEntry, TemplateSource } from '../shared/ipc'
 
 // The template library behind the start screen: livery templates found in the game's
 // template folder, in an iRacing templates folder the user picks, and in the app's own
-// library (Documents/LMU Paint Booth/Templates), with thumbnails read from each PSD.
+// library (Documents/Apex Livery Studio/Templates), with thumbnails read from each PSD.
 
 const TEMPLATE_EXTS = new Set(['.psd', '.psb'])
 const MAX_DEPTH = 3
 
 export function libraryFolder(): string {
-  const dir = join(app.getPath('documents'), 'LMU Paint Booth', 'Templates')
+  const dir = join(app.getPath('documents'), 'Apex Livery Studio', 'Templates')
   mkdirSync(dir, { recursive: true })
   return dir
 }
