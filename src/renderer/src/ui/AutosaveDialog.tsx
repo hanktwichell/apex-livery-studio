@@ -40,7 +40,7 @@ export function AutosaveDialog() {
         onClose={notNow}
         foot={<button onClick={notNow}>Not Now</button>}
       >
-        <p>LMU Paint Booth closed before {lost.length === 1 ? 'this file was' : 'these files were'} saved. Restore opens the last autosaved copy.</p>
+        <p>The app closed before {lost.length === 1 ? 'this file was' : 'these files were'} saved. Restore opens the last autosaved copy.</p>
         {lost.map((e) => (
           <Row key={e.key} e={e} now={now} lost />
         ))}
