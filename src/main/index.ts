@@ -214,6 +214,9 @@ function buildMenu(): void {
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
         { type: 'separator' },
+        item('Row Logos in Group (side by side)', 'row-logos'),
+        item('Row Logos in Group (one above another)', 'row-logos-vertical'),
+        { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
         item('Create Spec Map Group (iRacing)', 'create-spec-map'),
         item('Generate Wire and Mask Layers From Model', 'generate-guides')

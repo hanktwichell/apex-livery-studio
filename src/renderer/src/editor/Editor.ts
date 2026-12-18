@@ -12,6 +12,7 @@ import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, t
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
 import { LiveScheduler, liveTarget } from '../iracing/livePreview'
+import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
@@ -4985,6 +4986,68 @@ export class Editor {
     this.logoStep(layer, label, () => renderInto(layer, { ...s, xf }, this.doc!))
   }
 
+  /**
+   * Row: the logos in the active group (or the group the active layer is in) in one line, evenly
+   * spaced, all at the same visible size. They fill the selection, else the active zone, else
+   * the box they are in now. Text layers keep their size and are only moved.
+   */
+  rowLogos(direction: RowDirection): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.commitTransform()
+    const group = a.kind === 'group' ? a : doc.parentOf(a)
+    if (!group || group === doc.root || group.kind !== 'group') return this.toast('Put the logos in a group and select the group (or a logo in it).', 'info', 6000)
+    const items = group.children
+      .filter((l): l is PixelLayer => l.kind === 'pixel' && l.visible && !l.locked && !l.source?.decal)
+      .map((layer) => ({ layer, box: layerRect(layer) }))
+      .filter((x): x is { layer: PixelLayer; box: Rect } => !!x.box)
+    if (items.length < 2) return this.toast('Row needs two or more logos in the group (wrapped and locked layers are left out).', 'info', 6000)
+    const sel = this.selection && !this.selection.inverted ? this.selection.bounds() : null
+    const zone = this.zones.find((z) => z.id === this.activeZoneId)
+    const rect = sel ?? (zone ? { x: zone.x, y: zone.y, w: zone.w, h: zone.h } : unionRect(items.map((x) => x.box)))!
+    const order = rowOrder(items.map((x) => x.box), direction)
+    const sorted = order.map((i) => items[i])
+    const places = layoutRow(sorted.map((x) => x.box), rect, { direction, spacing: 'even', align: 'center' })
+    const before = sorted.map((x) => snapLayer(x.layer))
+    sorted.forEach(({ layer, box }, i) => {
+      const p = places[i]
+      const ocx = box.x + box.w / 2
+      const ocy = box.y + box.h / 2
+      const src = layer.textData ? null : this.sourceOf(layer)
+      if (!src) {
+        const dx = Math.round(p.cx - ocx)
+        const dy = Math.round(p.cy - ocy)
+        layer.x += dx
+        layer.y += dy
+        return
+      }
+      // Scaling about the source's center moves the visible center by the same factor.
+      const k = p.scale
+      const tx = p.cx - (ocx - src.xf.tx) * k
+      const ty = p.cy - (ocy - src.xf.ty) * k
+      renderInto(layer, { ...src, xf: { ...src.xf, sx: src.xf.sx * k, sy: src.xf.sy * k, tx, ty } }, doc)
+    })
+    const after = sorted.map((x) => snapLayer(x.layer))
+    const label = 'Row Logos'
+    this.history.push({
+      label,
+      bytes: sorted.reduce((n, x) => n + x.layer.canvas.width * x.layer.canvas.height * 4, 0),
+      undo: () => {
+        sorted.forEach((x, i) => applySnap(x.layer, before[i]))
+        for (const x of sorted) doc.changed('pixels', x.layer)
+      },
+      redo: () => {
+        sorted.forEach((x, i) => applySnap(x.layer, after[i]))
+        for (const x of sorted) doc.changed('pixels', x.layer)
+      }
+    })
+    for (const x of sorted) doc.changed('pixels', x.layer)
+    this.emit()
+    const where = sel ? 'the selection' : zone ? `zone ${zone.name}` : 'the box they were in'
+    this.toast(`Lined up ${sorted.length} logos in ${where}.`, 'ok', 3000)
+  }
+
   /** Width of a logo on the car: centimeters (or model units) when wrapped, pixels when flat. */
   logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
     const s = layer.source
@@ -6023,6 +6086,10 @@ export class Editor {
         return this.importIracingPaint()
       case 'send-trading-paints':
         return this.sendToTradingPaints()
+      case 'row-logos':
+        return this.rowLogos('horizontal')
+      case 'row-logos-vertical':
+        return this.rowLogos('vertical')
       case 'new-from-template':
         this.dialog = 'templates'
         return this.emit()

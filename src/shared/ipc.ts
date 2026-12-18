@@ -475,6 +475,8 @@ export type MenuCommand =
   | 'iracing-restore'
   | 'iracing-import-paint'
   | 'send-trading-paints'
+  | 'row-logos'
+  | 'row-logos-vertical'
   | 'select-color-range'
   | 'select-layer-alpha'
   | 'select-feather'
