@@ -46,6 +46,10 @@ function onKeyDown(e: KeyboardEvent): void {
       return editor.cancelTransform()
     }
   }
+  if (editor.pinLayerId != null && (e.key === 'Enter' || e.key === 'Escape')) {
+    e.preventDefault()
+    return editor.endCornerPin()
+  }
   if (mod || e.altKey) return
   const s = editor.settings
   if (KEY_TOOLS[k]) {

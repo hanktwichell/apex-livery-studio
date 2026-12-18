@@ -139,6 +139,7 @@ const api = {
   logosFolder: (): Promise<string> => ipcRenderer.invoke('logos:folder'),
   showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
   openPath: (path: string): Promise<string> => ipcRenderer.invoke('shell:openPath', path),
+  openTradingPaintsUpload: (): Promise<void> => ipcRenderer.invoke('shell:tradingPaintsUpload'),
   addRecent: (path: string): Promise<void> => ipcRenderer.invoke('recent:add', path),
   detectLmu: (): Promise<string | null> => ipcRenderer.invoke('lmu:detect'),
   exportLmu: (req: LmuExportRequest): Promise<LmuExportResult> => ipcRenderer.invoke('lmu:export', req),

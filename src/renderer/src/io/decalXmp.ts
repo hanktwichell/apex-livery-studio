@@ -18,8 +18,15 @@ export interface SavedText {
   box: [number, number, number, number]
 }
 
+export interface PinSave {
+  pin: [number, number][]
+  xf: XForm
+}
+
 export interface AppXmp {
   decals: Record<string, Decal>
+  /** Corner pins of placed logos by smart object id, with the placement they were saved at. */
+  pins?: Record<string, PinSave>
   template?: TemplateMarks
   texts?: Record<string, SavedText>
   roster?: Roster
@@ -27,6 +34,8 @@ export interface AppXmp {
   templateInfo?: { name: string; game?: string }
   /** Layer finishes (region or spec map color) by layer id. */
   finishes?: Record<string, [number, number, number]>
+  /** Finish textures and ghost layers by layer id. */
+  finishExtras?: Record<string, { texture?: unknown; ghost?: boolean }>
   /** Number, sponsor and keep-clear zones. */
   zones?: Zone[]
   /** Brand swatch groups. */
@@ -57,10 +66,12 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   const clean = xmp?.replace(BLOCK, '')
   const parts: string[] = []
   if (Object.keys(data.decals).length) parts.push(`<lmupb:decals>${encode(JSON.stringify(data.decals))}</lmupb:decals>`)
+  if (data.pins && Object.keys(data.pins).length) parts.push(`<lmupb:pins>${encode(JSON.stringify(data.pins))}</lmupb:pins>`)
   if (data.template) parts.push(`<lmupb:template>${encode(JSON.stringify(data.template))}</lmupb:template>`)
   if (data.texts && Object.keys(data.texts).length) parts.push(`<lmupb:texts>${encode(JSON.stringify(data.texts))}</lmupb:texts>`)
   if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
   if (data.finishes && Object.keys(data.finishes).length) parts.push(`<lmupb:finishes>${encode(JSON.stringify(data.finishes))}</lmupb:finishes>`)
+  if (data.finishExtras && Object.keys(data.finishExtras).length) parts.push(`<lmupb:finishextras>${encode(JSON.stringify(data.finishExtras))}</lmupb:finishextras>`)
   if (data.zones && data.zones.length) parts.push(`<lmupb:zones>${encode(JSON.stringify(data.zones))}</lmupb:zones>`)
   if (data.swatches && data.swatches.length) parts.push(`<lmupb:swatches>${encode(JSON.stringify(data.swatches))}</lmupb:swatches>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
@@ -84,11 +95,13 @@ function readField<T>(xmp: string | undefined, name: string): T | undefined {
 export function readAppXmp(xmp: string | undefined): AppXmp {
   return {
     decals: readField<Record<string, Decal>>(xmp, 'decals') ?? {},
+    pins: readField<Record<string, PinSave>>(xmp, 'pins'),
     template: readField<TemplateMarks>(xmp, 'template'),
     texts: readField<Record<string, SavedText>>(xmp, 'texts'),
     roster: readField<Roster>(xmp, 'roster'),
     templateInfo: readField<{ name: string; game?: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
+    finishExtras: readField<Record<string, { texture?: unknown; ghost?: boolean }>>(xmp, 'finishextras'),
     zones: readField<Zone[]>(xmp, 'zones'),
     swatches: readField<SwatchGroup[]>(xmp, 'swatches')
   }

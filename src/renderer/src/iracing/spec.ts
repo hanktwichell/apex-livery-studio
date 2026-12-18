@@ -20,8 +20,20 @@ export const SPEC_PRESETS: SpecPreset[] = [
   { id: 'brushed', label: 'Brushed metal', rgb: [255, 110, 0] },
   { id: 'vinyl', label: 'Matte vinyl', rgb: [0, 170, 0] },
   { id: 'decal', label: 'Gloss decal', rgb: [0, 60, 24] },
-  { id: 'rubber', label: 'Flat black / rubber', rgb: [0, 255, 0] }
+  { id: 'rubber', label: 'Flat black / rubber', rgb: [0, 255, 0] },
+  // From Clearcoat's materials, with its clear coat (255 full) turned into this map's blue (16 full).
+  { id: 'candy', label: 'Candy', rgb: [220, 25, 16] },
+  { id: 'pearl-deep', label: 'Deep pearl', rgb: [165, 34, 92] },
+  { id: 'pearl-soft', label: 'Soft pearl', rgb: [92, 48, 119] },
+  { id: 'glaze', label: 'Glaze (pearl over artwork)', rgb: [75, 55, 16] },
+  { id: 'neon', label: 'Neon (use with Neon Glow)', rgb: [0, 15, 16] }
 ]
+
+/** Clearcoat's clear coat amount (0 none, 255 full) as this map's blue (0 none, 16 full, 255 dull). */
+export function clearToBlue(clear: number): number {
+  if (clear <= 0) return 0
+  return Math.round(16 + ((255 - Math.min(255, clear)) * 239) / 255)
+}
 
 /** What the spec map shows where nothing is painted in a new document. */
 export const DEFAULT_SPEC: [number, number, number] = SPEC_PRESETS[0].rgb

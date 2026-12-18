@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
-import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import type { AccLibraryCar, AppSettings, LibraryLogo, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
@@ -10,8 +10,13 @@ import { BrushStroke } from './brush'
 import { Selection, type SelShape, type SelMode, featherMask, growMask, borderMask, smoothMask } from './selection'
 import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, type FilterValues } from './filters'
 import { drawPattern, type PatternOptions } from './patterns'
-import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
+import { DEFAULT_SPEC, SPEC_PRESETS, iracingFileNames } from '../iracing/spec'
 import { LiveScheduler, liveTarget } from '../iracing/livePreview'
+import type { FinishTexture } from '../iracing/specTexture'
+import { findCarPatterns, patternLabel, recolorPixels } from '../iracing/carPatterns'
+import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
+import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
+import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction } from './templateZones'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
@@ -31,6 +36,7 @@ import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, s
 import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
 import { runLinkTool } from './aiLivery'
+import { readTga } from '../io/tga'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
 import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
@@ -50,6 +56,10 @@ import { CarMirror, type CarSide } from '../three/carMirror'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, Rect, XForm } from '../doc/types'
+import { REGION_COLORS } from '../doc/types'
+import { detectPalette, splitByPalette } from './separate'
+import { STARTER_GRAPHICS } from './starterGraphics'
+import { UNPINNED, isConvexQuad, isUnpinned, type Quad } from './cornerPin'
 
 export type ToolId =
   | 'move'
@@ -123,6 +133,9 @@ export type DialogId =
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
+  | 'fade'
+  | 'car-patterns'
+  | 'starter-graphics'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -248,6 +261,9 @@ export class Editor {
   private zoneCoalesce: { doc: LiveryDocument; label: string; key: string; time: number; entry: { after: Zone[] | undefined } } | null = null
   /** The zones as they were when a drag on the canvas began. */
   private zoneDragBefore: Zone[] | null = null
+  /** The layer whose corners are being pinned (Layer > Corner Pin), with how it was before. */
+  pinLayerId: number | null = null
+  private pinBefore: LayerSnap | null = null
   /** The Zones panel is open: zones take pointer drags on the canvas. */
   zonesPanelOpen = false
   /** The name prompt that is open (Swatch Name, Group Name). */
@@ -944,6 +960,7 @@ export class Editor {
   }
 
   selectLayer(id: number, mask = false): void {
+    if (this.pinLayerId != null && this.pinLayerId !== id) this.endCornerPin()
     this.commitTransform()
     this.activeId = id
     const l = this.activeLayer
@@ -1103,6 +1120,18 @@ export class Editor {
   setFinish(layer: Layer, rgb: [number, number, number] | undefined): void {
     if (!this.doc || layer.role || this.doc.isInRegion(layer) || layer.kind === 'adjustment') return
     this.setProps(layer, { finish: rgb ? [rgb[0], rgb[1], rgb[2]] : undefined }, 'Layer Finish')
+  }
+
+  /** iRacing: a finish that varies pixel by pixel (flake, glitter, brushed metal, carbon). */
+  setFinishTexture(layer: Layer, t: FinishTexture | undefined): void {
+    if (!this.doc || !layer.finish) return
+    this.setProps(layer, { finishTexture: t ? { ...t } : undefined }, 'Finish Texture')
+  }
+
+  /** A ghost layer shows only through its finish: in reflections, not in the paint. */
+  setGhost(layer: Layer, on: boolean): void {
+    if (!this.doc || !layer.finish) return
+    this.setProps(layer, { ghost: on || undefined }, on ? 'Ghost Layer' : 'Not a Ghost Layer')
   }
 
   /** Visibility isn't an undo step in Photoshop either. */
@@ -1786,6 +1815,168 @@ export class Editor {
     return this.doc?.zones ?? []
   }
 
+  /**
+   * Zones from the template's own sponsor and number blocks (hidden layers named Sponsor or
+   * Number in iRacing's templates, and any template that has them), each paired with its twin
+   * on the other side of the car. Zones already there are kept; a block a zone already covers
+   * is skipped.
+   */
+  zonesFromTemplate(): void {
+    const doc = this.doc
+    const comp = this.compositor
+    if (!doc || !comp) return
+    const blocks: { kind: 'sponsor' | 'number'; layers: Layer[] }[] = [
+      { kind: 'sponsor', layers: [] },
+      { kind: 'number', layers: [] }
+    ]
+    const decals: Layer[] = []
+    for (const { layer } of doc.walk()) {
+      if (layer.kind === 'group' || layer.role) continue
+      const k = blockKind(layer.name)
+      if (k) blocks.find((b) => b.kind === k)!.layers.push(layer)
+      else if (layer.visible && DECAL_LAYER.test(layer.name)) decals.push(layer)
+    }
+    if (!blocks.some((b) => b.layers.length))
+      return this.toast('No sponsor or number block layers in this file. Templates that have them (such as iRacing\'s) name them Sponsor and Number.', 'info', 7000)
+    const W = doc.width
+    const H = doc.height
+    const compose = (layers: Layer[]): ImageData => {
+      const out = createCanvas(W, H)
+      const g = ctx2d(out, true)
+      const one = createCanvas(W, H)
+      for (const l of layers) {
+        comp.renderSingle(l, one)
+        g.drawImage(one, 0, 0)
+      }
+      return g.getImageData(0, 0, W, H)
+    }
+    const found = findTemplateZones(
+      blocks.filter((b) => b.layers.length).map((b) => ({ kind: b.kind, img: compose(b.layers) })),
+      decals.length ? compose(decals) : null,
+      H
+    )
+    const existing = this.zones
+    const covered = (r: Rect): boolean => existing.some((z) => zoneContains(z, r.x + r.w / 2, r.y + r.h / 2))
+    const ids = found.zones.map(() => newZoneId())
+    const made: Zone[] = []
+    let names = [...existing]
+    found.zones.forEach((f, i) => {
+      if (covered(f)) return
+      const z: Zone = { id: ids[i], name: nextZoneName(names, f.kind), kind: f.kind, x: f.x, y: f.y, w: f.w, h: f.h }
+      if (f.kind === 'number') z.minContrast = DEFAULT_MIN_CONTRAST
+      if (f.twin !== undefined) {
+        z.twin = ids[f.twin]
+        z.twinKind = f.twinKind
+      }
+      if (f.turn) z.turn = f.turn
+      made.push(z)
+      names = [...names, z]
+    })
+    const kept = new Set(made.map((z) => z.id))
+    for (const z of made) if (z.twin && !kept.has(z.twin)) delete z.twin
+    if (!made.length) return this.toast('The template\'s blocks are all covered by zones already.', 'info', 4000)
+    this.setZones([...existing, ...made], 'Zones From Template')
+    if (!this.showZones) this.setShowZones(true)
+    const pairs = made.filter((z) => z.twin).length / 2
+    this.toast(`Added ${made.length} zones from the template${pairs ? `, ${pairs} of them pairs across the car` : ''}.`, 'ok', 5000)
+  }
+
+  /**
+   * Fits the active logo into a zone: the active zone, else the one under the logo's center.
+   * With a twin zone, a copy goes into the twin the way that side reads.
+   */
+  fitLogoToZone(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a || a.kind !== 'pixel') return this.toast('Select a logo layer.', 'info', 3000)
+    if (a.source?.decal) return this.toast('This logo is wrapped on the car. Fit to Zone works on flat logos.', 'info', 5000)
+    this.commitTransform()
+    const box = layerRect(a)
+    if (!box) return
+    const zone =
+      this.zones.find((z) => z.id === this.activeZoneId) ??
+      this.zones.filter((z) => zoneContains(z, box.x + box.w / 2, box.y + box.h / 2)).sort((p, q) => p.w * p.h - q.w * q.h)[0]
+    if (!zone) return this.toast('Pick a zone (click it in the Zones panel) or move the logo over one.', 'info', 5000)
+    const src = this.sourceOf(a)
+    if (!src) return
+    // Fit the logo's visible box, then move the source so that box is centered.
+    const place = (layer: PixelLayer, z: Zone, turn: number, flipV: boolean): void => {
+      const s = layer === a ? src : layer.source!
+      const f = fitToZone(box.w, box.h, z, turn)
+      const k = f.scale
+      const rot = normDeg(s.xf.rot + turn)
+      // Offset of the visible center from the source center, scaled and turned with it.
+      let ox = (box.x + box.w / 2 - src.xf.tx) * k
+      let oy = (box.y + box.h / 2 - src.xf.ty) * k
+      if (turn === 180) {
+        ox = -ox
+        oy = -oy
+      }
+      if (flipV) oy = -oy
+      const sy = src.xf.sy * k * (flipV ? -1 : 1)
+      renderInto(layer, { ...s, xf: { ...src.xf, sx: src.xf.sx * k, sy, rot, tx: f.cx - ox, ty: f.cy - oy } }, doc)
+    }
+    const twin = zone.twin ? this.zones.find((z) => z.id === zone.twin) : undefined
+    const before = snapLayer(a)
+    place(a, zone, zone.turn ?? 0, false)
+    const after = snapLayer(a)
+    this.history.push({
+      label: 'Fit to Zone',
+      bytes: a.canvas.width * a.canvas.height * 4,
+      undo: () => {
+        applySnap(a, before)
+        doc.changed('pixels', a)
+      },
+      redo: () => {
+        applySnap(a, after)
+        doc.changed('pixels', a)
+      }
+    })
+    doc.changed('pixels', a)
+    if (twin) {
+      const copy = makePixelLayer(`${a.name} (${twin.name})`, a.canvas, a.x, a.y)
+      copy.source = a.source
+      copy.opacity = a.opacity
+      copy.blendMode = a.blendMode
+      if (a.finish) copy.finish = [...a.finish] as [number, number, number]
+      if (a.finishTexture) copy.finishTexture = { ...a.finishTexture }
+      const kind = zone.twinKind ?? 'flipV'
+      place(copy, twin, kind === 'rot180' ? normDeg((zone.turn ?? 0) + 180) : (twin.turn ?? 0), kind === 'flipV')
+      this.structural('Fit to Twin Zone', () => {
+        doc.insertAbove(copy, a)
+        this.activeId = a.id
+      })
+    }
+    this.emit()
+    this.toast(twin ? `Fitted to ${zone.name} and put a copy in ${twin.name}.` : `Fitted to ${zone.name}.`, 'ok', 3000)
+  }
+
+  /** Layers that mostly land where the template's mask says the paint doesn't show. */
+  oversprayLayers(): { name: string; share: number }[] {
+    const doc = this.doc
+    const comp = this.compositor
+    if (!doc || !comp) return []
+    let mask: Layer | null = null
+    for (const { layer } of doc.walk()) if (layer.role === 'exportMask') mask = layer
+    if (!mask) return []
+    const S = 512
+    const m = createCanvas(S, S)
+    comp.renderSingle(mask, m)
+    const md = ctx2d(m, true).getImageData(0, 0, S, S)
+    const out: { name: string; share: number }[] = []
+    const c = createCanvas(S, S)
+    const g = ctx2d(c, true)
+    for (const { layer } of doc.walk()) {
+      if (layer.kind !== 'pixel' || !layer.visible || layer.role || doc.isInRegion(layer) || this.isTemplatePart(layer)) continue
+      if (layer.canvas.width * layer.canvas.height < 64) continue
+      g.clearRect(0, 0, S, S)
+      g.drawImage(layer.canvas, (layer.x * S) / doc.width, (layer.y * S) / doc.height, (layer.canvas.width * S) / doc.width, (layer.canvas.height * S) / doc.height)
+      const f = offPaintFraction(g.getImageData(0, 0, S, S), md)
+      if (f !== null && f > 0.5) out.push({ name: layer.name, share: f })
+    }
+    return out
+  }
+
   /** The smallest number zone at a point. */
   numberZoneAt(x: number, y: number): Zone | null {
     let best: Zone | null = null
@@ -1878,6 +2069,178 @@ export class Editor {
     if (JSON.stringify(before) === JSON.stringify(after)) return
     doc.zones = before
     this.setZones(after, label)
+  }
+
+  /**
+   * Splits the active layer into one layer per main color, in a group above it, and hides the
+   * original. Works for any game: a paint imported from the game, or a flat logo.
+   */
+  separateColors(maxColors = 8): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.commitTransform()
+    if (a.kind !== 'pixel') return this.toast('Separate Colors works on a picture layer.', 'info', 4000)
+    const rect = layerRect(a)
+    if (!rect) return this.toast('The layer is empty.', 'info', 3000)
+    const src = ctx2d(a.canvas).getImageData(rect.x - a.x, rect.y - a.y, rect.w, rect.h)
+    const palette = detectPalette(src.data, { maxColors, step: rect.w * rect.h > 4_000_000 ? 8 : 4 })
+    if (palette.length < 2) return this.toast('The layer has only one main color.', 'info', 4000)
+    const parts = splitByPalette(src.data, palette)
+    const layers = parts.map((p) => {
+      const c = createCanvas(rect.w, rect.h)
+      ctx2d(c).putImageData(new ImageData(p.data as Uint8ClampedArray<ArrayBuffer>, rect.w, rect.h), 0, 0)
+      const l = makePixelLayer(`${a.name} ${p.color}`, c, rect.x, rect.y)
+      if (a.finish) l.finish = [...a.finish] as [number, number, number]
+      l.opacity = a.opacity
+      l.blendMode = a.blendMode
+      return l
+    })
+    // Children run bottom to top: the most common color (the base) at the bottom.
+    const group = makeGroup(`${a.name} (colors)`, layers)
+    this.structural('Separate Colors', () => {
+      doc.insertAbove(group, a)
+      a.visible = false
+      this.activeId = layers[layers.length - 1].id
+    })
+    this.toast(`Split into ${layers.length} colors in "${group.name}". The original is hidden under it.`, 'ok', 5000)
+  }
+
+  /**
+   * Neon: a glow around the layer in its own main color, written into the paint (no game has a
+   * light-emitting paint channel). On iRacing the layer also gets the Neon spec finish.
+   */
+  neonGlow(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.kind === 'group' || a.kind === 'adjustment') return this.toast('Neon Glow works on a single layer.', 'info', 4000)
+    if (a.effects?.outerGlow && a.effects.outerGlow.enabled !== false) {
+      const { outerGlow: _, ...rest } = a.effects
+      return this.setProps(a, { effects: Object.keys(rest).length ? rest : undefined }, 'Remove Neon Glow')
+    }
+    let col = { r: 255, g: 60, b: 200 }
+    if (a.kind === 'fill') col = { r: a.color.r, g: a.color.g, b: a.color.b }
+    else if (a.kind === 'pixel') {
+      const rect = layerRect(a)
+      if (!rect) return this.toast('The layer is empty.', 'info', 3000)
+      const p = detectPalette(ctx2d(a.canvas).getImageData(rect.x - a.x, rect.y - a.y, rect.w, rect.h).data, { maxColors: 1, minShare: 0 })[0]
+      if (p) col = { r: p.r, g: p.g, b: p.b }
+    }
+    const effects = { ...(a.effects ?? {}), outerGlow: { present: true, showInDialog: true, enabled: true, size: { units: 'Pixels' as const, value: 26 }, color: col, blendMode: 'screen' as const, opacity: 0.85 } }
+    const neon = SPEC_PRESETS.find((p) => p.id === 'neon')!.rgb
+    const finish = doc.game === 'iracing' && !a.role && !doc.isInRegion(a) ? ([...neon] as [number, number, number]) : a.finish
+    this.setProps(a, { effects, finish }, 'Neon Glow')
+  }
+
+  /**
+   * Vanta: the layer's paint goes black (a black Color Overlay, so the artwork is kept) and its
+   * finish goes fully rough with no clear coat. LMU uses the region set to Matte, if there is one.
+   * ACC has one finish per file, so there the paint goes black only.
+   */
+  vantaBlack(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.kind === 'group' || a.kind === 'adjustment') return this.toast('Vanta Black works on a single layer.', 'info', 4000)
+    const fills = (a.effects?.solidFill ?? []).filter((f) => !(f.color && 'r' in f.color && f.color.r === 0 && f.color.g === 0 && f.color.b === 0))
+    const effects = { ...(a.effects ?? {}), solidFill: [{ present: true, showInDialog: true, enabled: true, color: { r: 0, g: 0, b: 0 }, blendMode: 'normal' as const, opacity: 1 }, ...fills] }
+    let finish = a.finish
+    let note = ''
+    const canFinish = !a.role && !doc.isInRegion(a)
+    if (canFinish && doc.game === 'iracing') finish = [...SPEC_PRESETS.find((p) => p.id === 'rubber')!.rgb] as [number, number, number]
+    else if (canFinish && doc.game === 'lmu') {
+      const i = this.regionFinishes.indexOf('matte')
+      if (i >= 0) finish = [...REGION_COLORS[i].rgb] as [number, number, number]
+      else note = ' No region is set to Matte, so the finish is unchanged.'
+    } else if (doc.game === 'acc') note = ' ACC has one finish per file: set it to Matte in the export.'
+    this.setProps(a, { effects, finish }, 'Vanta Black')
+    if (note) this.toast(`Paint set to black.${note}`, 'info', 6000)
+  }
+
+  /** The layer being corner pinned, if it still exists. */
+  get pinLayer(): PixelLayer | null {
+    const doc = this.doc
+    if (!doc || this.pinLayerId == null) return null
+    const l = doc.findById(this.pinLayerId)
+    return l && l.kind === 'pixel' && l.source ? l : null
+  }
+
+  /** Starts corner pinning the active layer: its four corners get handles on the canvas. */
+  startCornerPin(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.commitTransform()
+    if (this.pinLayerId != null) return this.endCornerPin()
+    if (a.kind !== 'pixel') return this.toast('Corner Pin works on a logo or picture layer.', 'info', 4000)
+    if (a.textData) return this.toast('Rasterize the text first (Layer > Rasterize), then corner pin it.', 'info', 5000)
+    if (a.source?.decal) return this.toast('A logo wrapped on the car follows the car. Place it flat to corner pin it.', 'info', 5000)
+    if (a.locked) return this.toast('The layer is locked.', 'info', 3000)
+    const src = this.sourceOf(a)
+    if (!src) return this.toast('The layer is empty.', 'info', 3000)
+    if (!a.source) {
+      const before = snapLayer(a)
+      renderInto(a, src, doc)
+      this.pushSnapEntry(a, before, 'Corner Pin')
+    }
+    this.pinLayerId = a.id
+    this.toast('Drag the corners. Press Enter or pick Corner Pin again when done.', 'info', 5000)
+    this.emit()
+  }
+
+  endCornerPin(): void {
+    this.pinLayerId = null
+    this.pinBefore = null
+    this.emit()
+  }
+
+  /** The pinned corners of the pin layer in document space. */
+  pinCorners(): Quad | null {
+    const l = this.pinLayer
+    if (!l?.source) return null
+    const s = l.source
+    const m = sourceMatrix(s)
+    const pin = (s.pin as Quad | undefined) ?? UNPINNED
+    return pin.map(([u, v]) => {
+      const p = m.transformPoint(new DOMPoint(u * s.width, v * s.height))
+      return [p.x, p.y]
+    }) as Quad
+  }
+
+  /** Moves corner k (0 top-left, clockwise) to a document point; endPinDrag makes the drag one step. */
+  dragPin(k: number, x: number, y: number): void {
+    const doc = this.doc
+    const l = this.pinLayer
+    if (!doc || !l?.source) return
+    const s = l.source
+    const inv = sourceMatrix(s).inverse()
+    const p = inv.transformPoint(new DOMPoint(x, y))
+    const pin = ((s.pin as Quad | undefined) ?? UNPINNED).map((c) => [c[0], c[1]]) as Quad
+    pin[k] = [p.x / s.width, p.y / s.height]
+    if (!isConvexQuad(pin)) return
+    if (!this.pinBefore) this.pinBefore = snapLayer(l)
+    renderInto(l, { ...s, pin: isUnpinned(pin) ? undefined : pin }, doc)
+    doc.changed('pixels', l)
+  }
+
+  endPinDrag(): void {
+    const doc = this.doc
+    const l = this.pinLayer
+    const before = this.pinBefore
+    this.pinBefore = null
+    if (!doc || !l || !before) return
+    this.pushSnapEntry(l, before, 'Corner Pin')
+  }
+
+  /** Takes the corner pin off the active layer. */
+  resetCornerPin(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || a?.kind !== 'pixel' || !a.source?.pin) return this.toast('The layer has no corner pin.', 'info', 3000)
+    const before = snapLayer(a)
+    renderInto(a, { ...a.source, pin: undefined }, doc)
+    this.pushSnapEntry(a, before, 'Remove Corner Pin')
   }
 
   /** The zone moved to the selection's bounds. */
@@ -2678,6 +3041,7 @@ export class Editor {
     const a = this.activeLayer
     if (!doc || !a) return false
     if (this.transform) return true
+    if (this.pinLayerId != null) this.endCornerPin()
     if (a.kind !== 'pixel') {
       this.toast('Free Transform works on pixel and text layers.', 'error')
       return false
@@ -3725,8 +4089,18 @@ export class Editor {
       cover,
       coverSize: 512,
       staleLogos: stale,
-      zones: this.zoneChecks()
+      zones: [...this.zoneChecks(), ...this.oversprayChecks()]
     })
+  }
+
+  private oversprayChecks(): ExportCheck[] {
+    const list = this.oversprayLayers()
+    if (!list.length) return []
+    const names = list
+      .slice(0, 4)
+      .map((l) => `${l.name} (${Math.round(l.share * 100)}%)`)
+      .join(', ')
+    return [{ level: 'warn', text: `Mostly where the template's mask says the paint doesn't show: ${names}${list.length > 4 ? ` and ${list.length - 4} more` : ''}. The Mask button shows those areas.` }]
   }
 
   /** Takes the template parts as they are now as intended. */
@@ -5210,6 +5584,265 @@ export class Editor {
     this.logoStep(layer, label, () => renderInto(layer, { ...s, xf }, this.doc!))
   }
 
+  /**
+   * Row: the logos in the active group (or the group the active layer is in) in one line, evenly
+   * spaced, all at the same visible size. They fill the selection, else the active zone, else
+   * the box they are in now. Text layers keep their size and are only moved.
+   */
+  rowLogos(direction: RowDirection): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.commitTransform()
+    const group = a.kind === 'group' ? a : doc.parentOf(a)
+    if (!group || group === doc.root || group.kind !== 'group') return this.toast('Put the logos in a group and select the group (or a logo in it).', 'info', 6000)
+    const items = group.children
+      .filter((l): l is PixelLayer => l.kind === 'pixel' && l.visible && !l.locked && !l.source?.decal)
+      .map((layer) => ({ layer, box: layerRect(layer) }))
+      .filter((x): x is { layer: PixelLayer; box: Rect } => !!x.box)
+    if (items.length < 2) return this.toast('Row needs two or more logos in the group (wrapped and locked layers are left out).', 'info', 6000)
+    const sel = this.selection && !this.selection.inverted ? this.selection.bounds() : null
+    const zone = this.zones.find((z) => z.id === this.activeZoneId)
+    const rect = sel ?? (zone ? { x: zone.x, y: zone.y, w: zone.w, h: zone.h } : unionRect(items.map((x) => x.box)))!
+    const order = rowOrder(items.map((x) => x.box), direction)
+    const sorted = order.map((i) => items[i])
+    const places = layoutRow(sorted.map((x) => x.box), rect, { direction, spacing: 'even', align: 'center' })
+    const before = sorted.map((x) => snapLayer(x.layer))
+    sorted.forEach(({ layer, box }, i) => {
+      const p = places[i]
+      const ocx = box.x + box.w / 2
+      const ocy = box.y + box.h / 2
+      const src = layer.textData ? null : this.sourceOf(layer)
+      if (!src) {
+        const dx = Math.round(p.cx - ocx)
+        const dy = Math.round(p.cy - ocy)
+        layer.x += dx
+        layer.y += dy
+        return
+      }
+      // Scaling about the source's center moves the visible center by the same factor.
+      const k = p.scale
+      const tx = p.cx - (ocx - src.xf.tx) * k
+      const ty = p.cy - (ocy - src.xf.ty) * k
+      renderInto(layer, { ...src, xf: { ...src.xf, sx: src.xf.sx * k, sy: src.xf.sy * k, tx, ty } }, doc)
+    })
+    const after = sorted.map((x) => snapLayer(x.layer))
+    const label = 'Row Logos'
+    this.history.push({
+      label,
+      bytes: sorted.reduce((n, x) => n + x.layer.canvas.width * x.layer.canvas.height * 4, 0),
+      undo: () => {
+        sorted.forEach((x, i) => applySnap(x.layer, before[i]))
+        for (const x of sorted) doc.changed('pixels', x.layer)
+      },
+      redo: () => {
+        sorted.forEach((x, i) => applySnap(x.layer, after[i]))
+        for (const x of sorted) doc.changed('pixels', x.layer)
+      }
+    })
+    for (const x of sorted) doc.changed('pixels', x.layer)
+    this.emit()
+    const where = sel ? 'the selection' : zone ? `zone ${zone.name}` : 'the box they were in'
+    this.toast(`Lined up ${sorted.length} logos in ${where}.`, 'ok', 3000)
+  }
+
+  // ---------------------------------------------------------------- car patterns
+
+  /** The three colors last used for a car pattern. */
+  patternColors: [string, string, string] = ['#e8e6e1', '#1a6cff', '#ffffff']
+
+  /** The color-keyed designs hidden in the open iRacing template. */
+  carPatterns(): PixelLayer[] {
+    return this.doc ? findCarPatterns(this.doc.root.children) : []
+  }
+
+  openCarPatterns(): void {
+    if (!this.doc) return
+    if (!this.carPatterns().length)
+      return this.toast("This file has no car patterns. iRacing's template .psd for a car has them in a hidden Car Patterns group: open the template with File > New From Template.", 'info', 8000)
+    this.dialog = 'car-patterns'
+    this.emit()
+  }
+
+  /** A pattern recolored with three colors, as a canvas the size of the document. */
+  carPatternCanvas(layer: PixelLayer, colors: [string, string, string], scale = 1): HTMLCanvasElement {
+    const doc = this.doc!
+    const w = Math.max(1, Math.round(doc.width * scale))
+    const h = Math.max(1, Math.round(doc.height * scale))
+    const c = createCanvas(w, h)
+    const g = ctx2d(c, true)
+    g.imageSmoothingEnabled = scale !== 1
+    g.drawImage(layer.canvas, layer.x * scale, layer.y * scale, layer.canvas.width * scale, layer.canvas.height * scale)
+    const img = g.getImageData(0, 0, w, h)
+    recolorPixels(img.data, colors)
+    g.putImageData(img, 0, 0)
+    return c
+  }
+
+  /** Adds a recolored car pattern near the bottom of the stack, as a base for the livery. */
+  insertCarPattern(layer: PixelLayer, colors: [string, string, string]): void {
+    const doc = this.doc
+    if (!doc) return
+    this.patternColors = [...colors]
+    const index = this.carPatterns().indexOf(layer)
+    const made = makePixelLayer(`${patternLabel(layer.name, index)} (${colors.join(' ')})`, this.carPatternCanvas(layer, colors), 0, 0)
+    this.structural('Add Car Pattern', () => {
+      const list = doc.root.children
+      // Above the lowest layer that shows (the base paint), under the rest of the design.
+      const base = list.findIndex((l) => l.visible && !l.role)
+      list.splice(base + 1, 0, made)
+      this.activeId = made.id
+    })
+    this.toast(`Added ${made.name} above the base layer.`, 'ok', 4000)
+  }
+
+  // ---------------------------------------------------------------- fades
+
+  /** The fade dialog's last settings. */
+  fadeOptions: FadeOptions = { ...DEFAULT_FADE }
+  private fadeTrial: { layer: PixelLayer; before: LayerSnap; visible: boolean } | null = null
+
+  openFade(): void {
+    const a = this.activeLayer
+    if (!a || a.kind !== 'pixel') return this.toast('Select a layer to fade (a logo, text or painted layer).', 'info', 5000)
+    if (a.locked) return this.toast('The layer is locked.', 'info', 3000)
+    this.commitTransform()
+    this.dialog = 'fade'
+    this.emit()
+  }
+
+  /** The layer's mask cut by the fade: opaque where the layer stays. */
+  private fadeMask(layer: PixelLayer, rect: Rect, o: FadeOptions): LayerMask {
+    const w = layer.canvas.width
+    const h = layer.canvas.height
+    const m = createCanvas(w, h)
+    const g = ctx2d(m)
+    const old = layer.mask && !layer.mask.disabled ? layer.mask : null
+    if (!old || old.defaultColor >= 128) {
+      g.fillStyle = '#fff'
+      g.fillRect(0, 0, w, h)
+    }
+    if (old) {
+      g.clearRect(old.x - layer.x, old.y - layer.y, old.canvas.width, old.canvas.height)
+      g.drawImage(old.canvas, old.x - layer.x, old.y - layer.y)
+    }
+    const f = createCanvas(w, h)
+    const fg = ctx2d(f)
+    fg.translate(-layer.x, -layer.y)
+    drawFadeMask(fg, rect, o)
+    g.globalCompositeOperation = 'destination-in'
+    g.drawImage(f, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    return { canvas: m, x: layer.x, y: layer.y, defaultColor: 0, disabled: false }
+  }
+
+  /** Shows the fade on the active layer while the dialog is open. */
+  previewFade(o: FadeOptions): void {
+    const doc = this.doc
+    if (!doc) return
+    const t = this.fadeTrial
+    const layer = t?.layer ?? (this.activeLayer?.kind === 'pixel' ? (this.activeLayer as PixelLayer) : null)
+    if (!layer) return
+    if (t) {
+      applySnap(layer, t.before)
+      layer.visible = t.visible
+    } else this.fadeTrial = { layer, before: snapLayer(layer), visible: layer.visible }
+    const rect = layerRect(layer)
+    if (rect) this.applyFadeTo(layer, rect, o)
+    doc.changed('pixels', layer)
+  }
+
+  private applyFadeTo(layer: PixelLayer, rect: Rect, o: FadeOptions): void {
+    if (o.style === 'glitch') {
+      // Shown in place while trying; applying makes a new layer (see applyFade).
+      layer.canvas = glitchCanvas(layer.canvas, layer.x, layer.y, rect, o, createCanvas)
+    } else layer.mask = this.fadeMask(layer, rect, o)
+  }
+
+  cancelFade(): void {
+    const t = this.fadeTrial
+    this.fadeTrial = null
+    if (t && this.doc) {
+      applySnap(t.layer, t.before)
+      t.layer.visible = t.visible
+      this.doc.changed('pixels', t.layer)
+    }
+    if (this.dialog === 'fade') this.dialog = null
+    this.emit()
+  }
+
+  /**
+   * Applies the fade as one step. Dots, bars, scanlines and the torn edge go into the layer's
+   * mask. A glitch moves pixels, so it is a new layer made from this one, and this one is
+   * hidden under it, kept as it was.
+   */
+  applyFade(o: FadeOptions): void {
+    const doc = this.doc
+    const t = this.fadeTrial
+    this.fadeTrial = null
+    this.dialog = null
+    this.fadeOptions = { ...o }
+    const layer = t?.layer ?? (this.activeLayer?.kind === 'pixel' ? (this.activeLayer as PixelLayer) : null)
+    if (!doc || !layer) return this.emit()
+    if (t) {
+      applySnap(layer, t.before)
+      layer.visible = t.visible
+    }
+    const rect = layerRect(layer)
+    if (!rect) {
+      doc.changed('pixels', layer)
+      return this.toast('The layer is empty.', 'info', 3000)
+    }
+    if (o.style === 'glitch') {
+      const iso = createCanvas(layer.canvas.width, layer.canvas.height)
+      const ig = ctx2d(iso)
+      ig.drawImage(layer.canvas, 0, 0)
+      if (layer.mask && !layer.mask.disabled) {
+        const m = layer.mask
+        const mc = createCanvas(iso.width, iso.height)
+        const mg = ctx2d(mc)
+        if (m.defaultColor >= 128) {
+          mg.fillStyle = '#fff'
+          mg.fillRect(0, 0, mc.width, mc.height)
+          mg.clearRect(m.x - layer.x, m.y - layer.y, m.canvas.width, m.canvas.height)
+        }
+        mg.drawImage(m.canvas, m.x - layer.x, m.y - layer.y)
+        ig.globalCompositeOperation = 'destination-in'
+        ig.drawImage(mc, 0, 0)
+      }
+      const out = glitchCanvas(iso, layer.x, layer.y, rect, o, createCanvas)
+      const copy = makePixelLayer(`${layer.name} (glitch)`, out, layer.x, layer.y)
+      copy.opacity = layer.opacity
+      copy.blendMode = layer.blendMode
+      copy.clipping = layer.clipping
+      if (layer.finish) copy.finish = [...layer.finish] as [number, number, number]
+      this.structural('Glitch Fade', () => {
+        doc.insertAbove(copy, layer)
+        layer.visible = false
+        this.activeId = copy.id
+      })
+      this.toast(`Made "${copy.name}" and hid the original under it.`, 'ok', 4000)
+      return
+    }
+    const before = snapLayer(layer)
+    this.applyFadeTo(layer, rect, o)
+    const after = snapLayer(layer)
+    this.history.push({
+      label: 'Fade',
+      bytes: layer.canvas.width * layer.canvas.height * 4,
+      undo: () => {
+        applySnap(layer, before)
+        doc.changed('pixels', layer)
+      },
+      redo: () => {
+        applySnap(layer, after)
+        doc.changed('pixels', layer)
+      }
+    })
+    doc.changed('pixels', layer)
+    this.emit()
+  }
+
   /** Width of a logo on the car: centimeters (or model units) when wrapped, pixels when flat. */
   logoWidth(layer: PixelLayer): { value: number; unit: string } | null {
     const s = layer.source
@@ -5310,6 +5943,18 @@ export class Editor {
     const [name, w, h, body] = shapes[kind]
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`
     return { source: await svgSource(svg, `${name}.svg`), name }
+  }
+
+  /** Places one of the starter graphics as an SVG logo, for any game. */
+  async placeStarterGraphic(id: string): Promise<void> {
+    const g = STARTER_GRAPHICS.find((x) => x.id === id)
+    if (!g || !this.doc) return
+    try {
+      const src = await svgSource(g.svg, `${g.name}.svg`)
+      this.placeSource(src, g.name, { label: 'Place Starter Graphic' })
+    } catch {
+      this.toast(`Couldn't draw "${g.name}".`, 'error', 4000)
+    }
   }
 
   /** Arms a shape: the next click on the car places it. */
@@ -5911,6 +6556,85 @@ export class Editor {
     this.toast(`Put back ${r.written.join(' and ')} in ${f.where}. Live preview is off.`, 'ok', 7000)
   }
 
+  /**
+   * Adds the paint iRacing loads now (car_<ID>.tga in the car folder, often a Trading Paints
+   * paint) as a layer, to work on top of it.
+   */
+  async importIracingPaint(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    // LMU: the livery last exported for this file's game.
+    if (doc.game !== 'iracing') {
+      const a = this.app
+      if (doc.game !== 'lmu' || !a?.exportFolder || !a.lastExportName)
+        return this.toast(doc.game === 'lmu' ? 'Export to LMU once first, so the app knows which livery to read.' : 'This works for LMU and iRacing liveries.', 'info', 6000)
+      const name = `${a.lastExportName}.tga`
+      const p = joinPath(a.exportFolder, name)
+      if (!(await window.api.exists(p))) return this.toast(`There is no ${name} in ${a.exportFolder}.`, 'info', 6000)
+      return this.importPaintFile(p, `Exported livery (${name})`)
+    }
+    const f = this.liveFiles()
+    if (!f) {
+      this.toast('Set up Export to iRacing first, so the app knows which car and ID to read.', 'info', 6000)
+      this.dialog = 'export-iracing'
+      return this.emit()
+    }
+    const path = joinPath(f.folder, f.names[0])
+    if (!(await window.api.exists(path))) return this.toast(`There is no ${f.names[0]} in ${f.where}.`, 'info', 6000)
+    return this.importPaintFile(path, `Current iRacing paint (${f.names[0]})`)
+  }
+
+  private async importPaintFile(path: string, label: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    await this.run('Importing the current paint...', async () => {
+      const file = await window.api.readFile(path)
+      const img = readTga(file.data)
+      let c = createCanvas(img.width, img.height)
+      ctx2d(c).putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
+      if (img.width !== doc.width || img.height !== doc.height) c = scaledCanvas(c, doc.width, doc.height)
+      this.newLayer(label, c, 0, 0, 'Import Current Paint')
+      this.toast(`Added ${label} as a layer.`, 'ok', 5000)
+    })
+  }
+
+  /**
+   * Trading Paints serves its own copy of a paint and puts it back over local files. Uploading
+   * the livery there makes it the one Trading Paints serves: this saves the paint as a TGA (and
+   * the spec map's .mip, which only the sim makes, when there is one) and opens the upload page.
+   */
+  async sendToTradingPaints(): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    this.commitTransform()
+    const f = this.liveFiles()
+    const name = `${(doc.name || 'paint').replace(/\.[a-z0-9]+$/i, '')}_paint.tga`
+    const out = await window.api.saveDialog(name, [{ name: 'TGA', extensions: ['tga'] }], this.app?.exportFolder ?? undefined)
+    if (!out) return
+    let mip: string | null = null
+    await this.run('Saving the paint for Trading Paints...', async () => {
+      this.compositeNow()
+      await window.api.writeFile(out, this.iracingBytes(2048, false).paint)
+      if (f && f.names[1]) {
+        const mipName = f.names[1].replace(/\.tga$/, '.mip')
+        const src = joinPath(f.folder, mipName)
+        if (await window.api.exists(src)) {
+          mip = joinPath(dirName(out), mipName)
+          await window.api.writeFile(mip, (await window.api.readFile(src)).data)
+        }
+      }
+    })
+    await window.api.openTradingPaintsUpload()
+    const base = baseName(out)
+    this.toast(
+      mip
+        ? `Saved ${base} (upload it as the paint) and ${baseName(mip)} (the spec map slot only). The Trading Paints upload page is open. Custom spec maps need Trading Paints Pro.`
+        : `Saved ${base}: upload it as the paint on the Trading Paints page that just opened. For a spec map, export to iRacing and open the car in iRacing once so the sim makes car_spec_<ID>.mip, then send again.`,
+      'ok',
+      14000
+    )
+  }
+
   /** One live preview write: the current paint and spec map into the car's paint folder. */
   private async writeIracingLive(): Promise<void> {
     const doc = this.doc
@@ -6181,6 +6905,32 @@ export class Editor {
         return this.toggleIracingLive()
       case 'iracing-restore':
         return this.restoreIracingPaint()
+      case 'iracing-import-paint':
+        return this.importIracingPaint()
+      case 'send-trading-paints':
+        return this.sendToTradingPaints()
+      case 'fade':
+        return this.openFade()
+      case 'car-patterns':
+        return this.openCarPatterns()
+      case 'row-logos':
+        return this.rowLogos('horizontal')
+      case 'separate-colors':
+        return this.separateColors()
+      case 'starter-graphics':
+        if (!this.doc) return
+        this.dialog = 'starter-graphics'
+        return this.emit()
+      case 'neon-glow':
+        return this.neonGlow()
+      case 'vanta-black':
+        return this.vantaBlack()
+      case 'corner-pin':
+        return this.startCornerPin()
+      case 'remove-corner-pin':
+        return this.resetCornerPin()
+      case 'row-logos-vertical':
+        return this.rowLogos('vertical')
       case 'new-from-template':
         this.dialog = 'templates'
         return this.emit()
@@ -6232,6 +6982,10 @@ export class Editor {
         return this.setGrid({ showGrid: !this.showGrid })
       case 'toggle-zones':
         return this.setShowZones(!this.showZones)
+      case 'zones-from-template':
+        return this.zonesFromTemplate()
+      case 'fit-logo-zone':
+        return this.fitLogoToZone()
       case 'fill-number-zones':
         return this.fillNumberZones()
       case 'toggle-snap':

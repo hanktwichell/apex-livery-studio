@@ -31,6 +31,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
+- Ports of Clearcoat features (its developer agreed): car patterns from iRacing templates (`iracing/carPatterns.ts`),
+  spec map finish textures, weathering and ghost layers (`iracing/specTexture.ts`), fades (`editor/fade.ts`), Row
+  (`editor/rowLayout.ts`), template zones (`editor/templateZones.ts`), corner pin (`editor/cornerPin.ts`, stored as
+  `LayerSource.pin`), color separation (`editor/separate.ts`), starter graphics (`editor/starterGraphics.ts`). New
+  editing features must work for LMU, iRacing and ACC unless the game makes it impossible; say why where it does.
 - Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
   (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
   Documents/Apex Livery Studio/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or

@@ -3,6 +3,9 @@ import { editor } from '../editor/Editor'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
+import { FADE_STYLES, type FadeOptions, type FadeStyle } from '../editor/fade'
+import { patternLabel } from '../iracing/carPatterns'
+import { STARTER_GRAPHICS } from '../editor/starterGraphics'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
@@ -1838,6 +1841,159 @@ function PatternDialog() {
   )
 }
 
+// ---------------------------------------------------------------- car patterns
+
+function PatternThumb({ index, colors, onPick }: { index: number; colors: [string, string, string]; onPick: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const layer = editor.carPatterns()[index]
+  useEffect(() => {
+    const c = ref.current
+    const d = editor.doc
+    if (!c || !layer || !d) return
+    const t = window.setTimeout(() => {
+      const small = editor.carPatternCanvas(layer, colors, 160 / Math.max(d.width, d.height))
+      c.width = small.width
+      c.height = small.height
+      const g = c.getContext('2d')!
+      g.fillStyle = '#333'
+      g.fillRect(0, 0, c.width, c.height)
+      g.drawImage(small, 0, 0)
+    }, index * 10)
+    return () => window.clearTimeout(t)
+  }, [layer, colors, index])
+  if (!layer) return null
+  return (
+    <button className="card" onClick={onPick} title={`Add ${patternLabel(layer.name, index)}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 4 }}>
+      <canvas ref={ref} width={160} height={160} style={{ width: 120, height: 120, objectFit: 'contain' }} />
+      <span className="small">{patternLabel(layer.name, index)}</span>
+    </button>
+  )
+}
+
+function CarPatternsDialog() {
+  const [colors, setColors] = useState<[string, string, string]>(() => [...editor.patternColors])
+  const list = editor.carPatterns()
+  const setColor = (i: number, v: string): void => setColors((c) => c.map((x, k) => (k === i ? v : x)) as [string, string, string])
+  return (
+    <Modal title="Car Pattern From Template" width={760} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <div className="row">
+        <span className="lbl">Colors</span>
+        {(['Base', 'Second', 'Third'] as const).map((label, i) => (
+          <label key={label} title={`${label} color (red, green and blue in the template's pattern)`}>
+            <input type="color" value={colors[i]} onChange={(e) => setColor(i, e.target.value)} /> {label}
+          </label>
+        ))}
+      </div>
+      <div className="row small muted">These are iRacing's own designs for this car, already laid out across its panels. Click one to add it above the base layer.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+        {list.map((l, i) => (
+          <PatternThumb
+            key={l.id}
+            index={i}
+            colors={colors}
+            onPick={() => {
+              closeDialog()
+              editor.insertCarPattern(l, colors)
+            }}
+          />
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+function StarterGraphicsDialog() {
+  return (
+    <Modal title="Starter Graphics" width={760} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <div className="row small muted">Placed as SVG logos: scale them freely, and change their colors with Logo Colors.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+        {STARTER_GRAPHICS.map((g) => (
+          <button
+            key={g.id}
+            title={g.name}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 6, background: '#6b6f76' }}
+            onClick={() => {
+              closeDialog()
+              void editor.placeStarterGraphic(g.id)
+            }}
+          >
+            <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(g.svg)}`} alt="" style={{ width: 72, height: 72, objectFit: 'contain' }} />
+            <span className="small">{g.name}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
+// ---------------------------------------------------------------- fade
+
+const FADE_DIRECTIONS: { angle: number; label: string; title: string }[] = [
+  { angle: 0, label: '→', title: 'Fades out to the right' },
+  { angle: 90, label: '↓', title: 'Fades out downward' },
+  { angle: 180, label: '←', title: 'Fades out to the left' },
+  { angle: 270, label: '↑', title: 'Fades out upward' }
+]
+
+function FadeDialog() {
+  const [o, setO] = useState<FadeOptions>(() => ({ ...editor.fadeOptions }))
+  const set = (patch: Partial<FadeOptions>): void => setO((v) => ({ ...v, ...patch }))
+  useEffect(() => {
+    const t = window.setTimeout(() => editor.previewFade(o), 60)
+    return () => window.clearTimeout(t)
+  }, [o])
+  const random = o.style === 'rip' || o.style === 'glitch'
+  return (
+    <Modal
+      title="Fade"
+      width={480}
+      onClose={() => editor.cancelFade()}
+      foot={
+        <>
+          <button onClick={() => editor.cancelFade()}>Cancel</button>
+          <button className="primary" onClick={() => editor.applyFade(o)}>
+            Apply
+          </button>
+        </>
+      }
+    >
+      <div className="row">
+        <span className="lbl">Style</span>
+        <select value={o.style} onChange={(e) => set({ style: e.target.value as FadeStyle })}>
+          {FADE_STYLES.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="row">
+        <span className="lbl">Toward</span>
+        {FADE_DIRECTIONS.map((d) => (
+          <button key={d.angle} className={o.angle === d.angle ? 'on' : ''} title={d.title} onClick={() => set({ angle: d.angle })}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <Range label="Angle" value={o.angle} min={0} max={359} unit="°" onChange={(angle) => set({ angle })} />
+      <Range label="Length" value={o.length} min={0} max={100} unit="%" onChange={(length) => set({ length })} />
+      <Range label={o.style === 'dots' ? 'Dot size' : o.style === 'lines' ? 'Bar spacing' : o.style === 'scan' ? 'Row height' : 'Detail'} value={o.cell} min={4} max={64} unit="px" onChange={(cell) => set({ cell })} />
+      {o.style === 'glitch' && <Range label="Color split" value={o.split ?? 0} min={0} max={12} unit="px" onChange={(split) => set({ split })} />}
+      {random && (
+        <div className="row">
+          <span className="lbl" />
+          <button onClick={() => set({ seed: (Math.random() * 0xffffffff) >>> 0 })}>New pattern</button>
+        </div>
+      )}
+      <div className="row small muted">
+        {o.style === 'glitch'
+          ? 'A glitch moves pixels, so Apply makes a new layer from this one and hides the original under it.'
+          : "The fade goes into the layer's mask: the layer is kept whole, and finishes in the region or spec map follow the fade."}
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- grid
 
 function GridDialog() {
@@ -1907,6 +2063,12 @@ export function ExtraDialogs() {
       return <ColorRangeDialog />
     case 'pattern':
       return <PatternDialog />
+    case 'fade':
+      return <FadeDialog />
+    case 'car-patterns':
+      return <CarPatternsDialog />
+    case 'starter-graphics':
+      return <StarterGraphicsDialog />
     case 'grid':
       return <GridDialog />
     case 'approval-sheet':

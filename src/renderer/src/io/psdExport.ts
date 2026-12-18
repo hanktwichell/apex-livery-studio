@@ -1,9 +1,9 @@
 import { writePsd, type Layer as PsdLayer, type LinkedFile, type PlacedLayer, type Psd } from 'ag-psd'
 import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { Layer, LayerMask, PixelLayer } from '../doc/types'
-import { corners, gridXf } from '../editor/layerSource'
+import { corners, gridXf, sourceMatrix, sourcePinQuad } from '../editor/layerSource'
 import { sourceFileData } from './sourceFile'
-import { writeAppXmp, type SavedText } from './decalXmp'
+import { writeAppXmp, type PinSave, type SavedText } from './decalXmp'
 import type { Decal } from '../doc/types'
 
 // Saves the document as a layered PSD that Photoshop opens with the same layers, masks,
@@ -39,11 +39,13 @@ function uuid(): string {
 
 /** 3D anchors of the logos wrapped on the car, by smart object id, gathered while writing. */
 let decals: Record<string, Decal> = {}
+let pins: Record<string, PinSave> = {}
 /** Text layers' type by layer id, and the next id free for one. */
 let texts: Record<string, SavedText> = {}
 let nextTextId = 1
 /** Layer finishes by layer id, and the ids written so far (a duplicated layer carries its original's). */
 let finishes: Record<string, [number, number, number]> = {}
+let finishExtras: Record<string, { texture?: unknown; ghost?: boolean }> = {}
 const usedIds = new Set<number>()
 
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
@@ -56,7 +58,9 @@ function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<st
     files.set(s.uid, { id: s.uid, name: s.fileName || `${l.name}.${s.kind === 'raster' ? 'png' : s.kind}`, type: f.type, data: f.data })
   }
   // A wrapped logo's pixels come from the car, not this box: its exact placement is kept.
-  const transform = corners(s.decal ? s.xf : gridXf(s.xf, s.width, s.height, false), s.width, s.height).flat()
+  // A corner pin is written as Photoshop writes a perspective distort: its four corners.
+  const pinQuad = s.decal ? null : sourcePinQuad(s, sourceMatrix(s))
+  const transform = pinQuad ? pinQuad.flat() : corners(s.decal ? s.xf : gridXf(s.xf, s.width, s.height, false), s.width, s.height).flat()
   const out: PlacedLayer = {
     ...(prev ?? {}),
     id: prev?.placed === s.uid && prev.id ? prev.id : uuid(),
@@ -67,6 +71,10 @@ function smartObject(l: PixelLayer, prev: PlacedLayer | undefined, files: Map<st
     height: s.height
   }
   delete out.nonAffineTransform
+  if (pinQuad && s.pin) {
+    out.nonAffineTransform = [...transform]
+    pins[out.id!] = { pin: s.pin.map((p) => [p[0], p[1]]), xf: { ...s.xf } }
+  }
   if (s.decal) {
     decals[out.id!] = { ...s.decal }
   }
@@ -169,6 +177,7 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
   if (l.finish) {
     if (typeof out.id !== 'number') out.id = nextTextId++
     finishes[out.id] = [...l.finish]
+    if (l.finishTexture || l.ghost) finishExtras[out.id] = { ...(l.finishTexture ? { texture: { ...l.finishTexture } } : {}), ...(l.ghost ? { ghost: true } : {}) }
   }
   if (typeof out.id === 'number') usedIds.add(out.id)
   return out
@@ -191,8 +200,10 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   const files = new Map<string, LinkedFile>()
   for (const f of (doc.extras.linkedFiles ?? []) as LinkedFile[]) files.set(f.id, f)
   decals = {}
+  pins = {}
   texts = {}
   finishes = {}
+  finishExtras = {}
   usedIds.clear()
   let maxId = 0
   for (const { layer } of doc.walk()) {
@@ -203,19 +214,23 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   psd.children = doc.root.children.map((c) => convertLayer(c, doc, files))
   const xmp = writeAppXmp(res.xmpMetadata as string | undefined, {
     decals,
+    pins,
     template: doc.templateMarks,
     texts,
     roster: doc.roster,
     templateInfo: doc.templateName ? { name: doc.templateName, ...(doc.game === 'acc' ? { game: 'acc' } : {}) } : doc.game === 'acc' ? { name: doc.name, game: 'acc' } : undefined,
     finishes,
+    finishExtras,
     zones: doc.zones,
     swatches: doc.swatches
   })
   texts = {}
   finishes = {}
+  finishExtras = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata
   decals = {}
+  pins = {}
   if (files.size) psd.linkedFiles = [...files.values()]
   if (doc.extras.globalLayerMaskInfo) psd.globalLayerMaskInfo = doc.extras.globalLayerMaskInfo as Psd['globalLayerMaskInfo']
   const buf = writePsd(psd, { generateThumbnail: true, noBackground: true, compress: false })

@@ -23,6 +23,12 @@ export interface Zone {
   minHeight?: number
   /** Number zones: the least contrast ratio between the digits and what is round them; 0 or unset for none. */
   minContrast?: number
+  /** The matching zone on the other side of the car (read from an iRacing template). */
+  twin?: string
+  /** How the twin reads: mirrored top to bottom, turned 180 degrees, or the same. */
+  twinKind?: 'flipV' | 'rot180' | 'same'
+  /** 180 when a logo here sits upside down on the sheet to read the right way on the car. */
+  turn?: 0 | 180
 }
 
 export const ZONE_KINDS: { id: ZoneKind; label: string; tip: string }[] = [

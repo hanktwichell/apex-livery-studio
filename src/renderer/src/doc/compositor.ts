@@ -4,6 +4,7 @@ import { compositeOp } from './blend'
 import { adjustmentFilter } from './adjustments'
 import { applyEffects, hasRenderableEffects, type Placed } from './effects'
 import { DEFAULT_SPEC } from '../iracing/spec'
+import { specTexturePixels, textureKey, weatherPixels, type FinishTexture } from '../iracing/specTexture'
 
 // Renders the layer tree the way Photoshop does for the features LMU templates use:
 // blend modes, opacity, layer masks, clipping masks, pass-through and isolated groups,
@@ -55,6 +56,8 @@ export interface CompositeOptions {
   skipRoles: Set<string>
   /** Layers drawn even when hidden (the region group when rendering the region map). */
   forceVisible?: Layer | null
+  /** Leave out ghost layers (they show only through their finish). */
+  skipGhost?: boolean
 }
 
 export class Compositor {
@@ -123,6 +126,7 @@ export class Compositor {
 
   private isVisible(layer: Layer, opts: CompositeOptions): boolean {
     if (layer.role && opts.skipRoles.has(layer.role)) return false
+    if (opts.skipGhost && layer.ghost && layer.finish) return false
     return layer.visible || layer === opts.forceVisible
   }
 
@@ -404,7 +408,7 @@ export class Compositor {
     g.globalCompositeOperation = 'source-over'
     g.globalAlpha = 1
     g.clearRect(0, 0, target.width, target.height)
-    this.compositeChildren(this.doc.root.children, target, { skipRoles: new Set(['region', 'guide', 'exportMask', 'spec']) })
+    this.compositeChildren(this.doc.root.children, target, { skipRoles: new Set(['region', 'guide', 'exportMask', 'spec']), skipGhost: true })
   }
 
   /**
@@ -448,7 +452,7 @@ export class Compositor {
     return null
   }
 
-  private finishChildren(children: Layer[], out: HTMLCanvasElement, inherited: Rgb | undefined, masks: LayerMask[], alpha: number, st: { any: boolean }): void {
+  private finishChildren(children: Layer[], out: HTMLCanvasElement, inherited: Rgb | undefined, masks: LayerMask[], alpha: number, st: { any: boolean }, inheritedTex?: FinishTexture): void {
     const opts: CompositeOptions = { skipRoles: new Set(['region', 'spec', 'guide', 'exportMask']) }
     let i = 0
     while (i < children.length) {
@@ -459,13 +463,14 @@ export class Compositor {
       i = j
       if (!this.isVisible(base, opts) || base.kind === 'adjustment') continue
       const fin = base.finish ?? inherited
+      const tex = base.finish ? base.finishTexture : inheritedTex
       const a = alpha * base.opacity
       if (base.kind === 'group' && ownFinishInside(base.children)) {
         const inner = base.mask && !base.mask.disabled ? [...masks, base.mask] : masks
-        this.finishChildren(base.children, out, fin, inner, a, st)
+        this.finishChildren(base.children, out, fin, inner, a, st, tex)
       } else if (fin || (st.any && coversBelow(base))) {
         const p = this.footprintAt(base, masks, opts)
-        this.stamp(out, p.canvas, fin, a, p.x, p.y)
+        this.stamp(out, p.canvas, fin, a, p.x, p.y, tex)
         this.pool.release(p.canvas)
         if (fin) st.any = true
       }
@@ -479,7 +484,7 @@ export class Compositor {
         ig.globalCompositeOperation = 'destination-in'
         ig.drawImage(shape, 0, 0)
         ig.globalCompositeOperation = 'source-over'
-        this.stamp(out, iso, c.finish, a * c.opacity)
+        this.stamp(out, iso, c.finish, a * c.opacity, 0, 0, c.finishTexture)
         this.pool.release(iso)
         st.any = true
       }
@@ -504,12 +509,22 @@ export class Compositor {
   }
 
   /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no color). */
-  private stamp(out: HTMLCanvasElement, shape: HTMLCanvasElement, rgb: Rgb | undefined, alpha: number, x = 0, y = 0): void {
-    if (rgb) {
+  private stamp(out: HTMLCanvasElement, shape: HTMLCanvasElement, rgb: Rgb | undefined, alpha: number, x = 0, y = 0, tex?: FinishTexture): void {
+    if (rgb && tex?.kind === 'weathered' && this.doc.game === 'iracing') {
+      // The shape still holds the layer's paint: its brightness sets the finish pixel by pixel.
+      const sg = ctx2d(shape)
+      const img = sg.getImageData(0, 0, shape.width, shape.height)
+      weatherPixels(img.data, rgb, tex.contrast, tex.invert)
+      sg.putImageData(img, 0, 0)
+    } else if (rgb) {
       const sg = ctx2d(shape)
       sg.globalCompositeOperation = 'source-in'
-      sg.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
-      sg.fillRect(0, 0, shape.width, shape.height)
+      const t = tex && this.doc.game === 'iracing' ? this.texture(tex, rgb) : null
+      if (t) sg.drawImage(t, -x, -y)
+      else {
+        sg.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
+        sg.fillRect(0, 0, shape.width, shape.height)
+      }
       sg.globalCompositeOperation = 'source-over'
     }
     const g = ctx2d(out)
@@ -518,6 +533,22 @@ export class Compositor {
     g.globalCompositeOperation = rgb ? 'source-over' : 'destination-out'
     g.drawImage(shape, x, y)
     g.restore()
+  }
+
+  private textures = new Map<string, HTMLCanvasElement>()
+
+  /** A finish texture over the whole document, made once per setting. */
+  private texture(t: FinishTexture, rgb: Rgb): HTMLCanvasElement {
+    const { width: w, height: h } = this.doc
+    const key = textureKey(t, rgb, w, h)
+    let c = this.textures.get(key)
+    if (!c) {
+      if (this.textures.size >= 6) this.textures.clear()
+      c = createCanvas(w, h)
+      ctx2d(c).putImageData(new ImageData(specTexturePixels(t, rgb, w, h) as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0)
+      this.textures.set(key, c)
+    }
+    return c
   }
 
   /** Guide layers (wireframe, export mask) drawn over a 2D view, in stack order. */

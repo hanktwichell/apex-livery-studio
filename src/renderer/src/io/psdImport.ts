@@ -1,3 +1,4 @@
+import { cleanTexture } from '../iracing/specTexture'
 import type { Layer as PsdLayer, Psd, Color, PlacedLayer } from 'ag-psd'
 import { LiveryDocument, createCanvas, ctx2d, newLayerId, type Game } from '../doc/document'
 import type { Layer, LayerMask, LayerRole, GroupLayer } from '../doc/types'
@@ -225,7 +226,13 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id
     const f = typeof id === 'number' ? app.finishes?.[id] : undefined
-    if (f && f.length === 3 && f.every((v) => typeof v === 'number')) layer.finish = [f[0], f[1], f[2]]
+    if (f && f.length === 3 && f.every((v) => typeof v === 'number')) {
+      layer.finish = [f[0], f[1], f[2]]
+      const x = typeof id === 'number' ? app.finishExtras?.[id] : undefined
+      const tex = cleanTexture(x?.texture)
+      if (tex) layer.finishTexture = tex
+      if (x?.ghost === true) layer.ghost = true
+    }
   }
   // Type set here: text again where the layer is still the size it was saved at.
   if (app.texts) await loadFonts()
@@ -249,7 +256,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     const pl = layer.kind === 'pixel' ? (layer.psdExtra?.placedLayer as PlacedLayer | undefined) : undefined
     if (layer.kind !== 'pixel' || !pl) continue
     jobs.push(
-      placedSource(pl, psd.linkedFiles)
+      placedSource(pl, psd.linkedFiles, pl.id ? app.pins?.[pl.id] : undefined)
         .then((s) => {
           if (!s) return
           const d = pl.id ? decals[pl.id] : undefined

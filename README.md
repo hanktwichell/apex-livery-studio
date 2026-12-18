@@ -108,6 +108,16 @@ The dialog finds the paint folder, lists the car folders already in it and remem
 
 **Live in iRacing.** The **Live in iRacing** button next to Export to iRacing (also **File > Live Preview in iRacing**) writes the paint and spec map to the same files as the export about a second after each change, so iRacing's car viewer (Cars, then the 3D view of the car) shows the livery while you work. In a session, press **Ctrl+R** in the sim to reload paints. Export to iRacing once first so the app knows your ID, the paint folder and the car folder. It is off each time the app starts, and turns off when another file is opened or the file leaves iRacing mode. Before it first replaces a file, it copies the file that was there (your Trading Paints paint, an earlier export) into `Apex Livery Studio backup` in the car folder, and keeps that original until you restore it: **File > Restore iRacing Paint** puts it back and turns live preview off. Files are written whole and then swapped in, so iRacing never reads half a file. If the Trading Paints downloader is running, the app warns you. While live preview is on, the app checks its files every 3 seconds and writes your livery again if Trading Paints (or anything else) replaced them; the status bar counts how often. Pausing Trading Paints while you preview avoids the back and forth.
 
+**Your current paint and Trading Paints.** **File > Import Current Game Paint as Layer** adds the `car_<ID>.tga` iRacing loads now (often your Trading Paints paint) as a layer, to design on top of it. **File > Send to Trading Paints** saves the paint as a TGA, copies the spec map's `.mip` next to it when the sim has made one, and opens the Trading Paints upload page. Uploading there is the lasting fix for Trading Paints putting its paint back over local files.
+
+**Car patterns.** iRacing's template .psd for a car hides a Car Patterns group: about two dozen of iRacing's own designs for that car, laid out across every panel. **Layer > Car Pattern From Template** shows them in three colors you pick; click one to add it above the base layer as a starting point.
+
+**Finish textures and ghost layers.** On an iRacing paint, a layer with a finish can also have a **Texture** (Layers panel, under Finish): metal flake, glitter, brushed metal or carbon weave. It varies the metallic and roughness of the finish pixel by pixel in the spec map, with a strength and size. **Weathered (from the paint)** takes the finish from the paint itself: dark parts (rust, patina, dirt) get a rough finish with no metal and almost no clear coat, bright parts keep the layer's finish (**Bright parts** turns it around). Textures need iRacing's spec map: LMU's region map has five set finishes and ACC one finish per file, so neither can vary pixel by pixel. **Ghost** leaves the layer out of the paint so it is seen only through its finish, in reflections; it still shows in the spec map view and on the 3D car. Ghost works on LMU liveries too, through the region map.
+
+The spec map presets also have **Candy**, **Deep pearl**, **Soft pearl**, **Glaze** (pearl over artwork without dulling it) and **Neon**.
+
+The car patterns, finish textures, fades, Row tool, template zones, corner pin, color separation, neon and vanta, weathering and starter graphics follow features of [Clearcoat](https://github.com/OblivionsPeak/clearcoat), used with its developer's agreement.
+
 The 3D view needs the iRacing car as a model with the template's UVs, as for LMU (see below).
 
 Sources: [iRacing: paint textures](https://support.iracing.com/support/solutions/articles/31000153524-paint-textures), [Trading Paints: spec maps](https://help.tradingpaints.com/painting/how-do-i-create-a-spec-map-file-for-use-in-iracing/), [Trading Paints: spec map guide](https://blog.tradingpaints.com/spec-map-freshly-waxed/), [Trading Paints: custom number paints](https://help.tradingpaints.com/painting/what-is-a-custom-number-paint-and-how-do-they-work/).
@@ -212,6 +222,9 @@ Zones mark the parts of a template kept for something: the number boards, a wind
 - Clicking inside a number zone with the **Number** tool puts a number sized to fill the zone and centered in it. **Fill Number Zones** puts one in each number zone that has none, as one step.
 - A number zone can carry a series' rules: **Min Height** for the digits (outlines not counted) and **Min Contrast** between the digits and their first outline, or the paint under them when they have none. 4.5:1 is the WCAG figure for text; the default is 3:1.
 - **Check** tests the livery against the zones: a number layer in each number zone, the height and contrast rules, and no logo, text or number in a Keep Clear zone. The export window runs the same checks.
+- **Zones From Template Blocks** (Layer menu, or **From Template** in the Zones tab) reads the sponsor and number blocks hidden in an iRacing template and makes a zone for each, paired with its twin on the other side of the car. The template's stock decals show whether a twin reads mirrored or upside down. LMU and ACC templates have no such blocks, so there the zones are drawn by hand.
+- **Fit Logo to Zone** puts the active logo in the active zone (or the zone under it), as large as fits with a margin, and a copy in the zone's twin, flipped or turned to read the right way.
+- The export checks warn about a layer that mostly falls where the template's export mask says the paint does not show (overspray), on any template that has an export mask.
 - **Save for Template** keeps the zones for the template, and every new file from it starts with them. **Export...** saves them as a .json file for a league or team to share, and **Import...** loads one, scaled to the template's size.
 - Zones are saved in the .psd, and move with the file on Image Size, Canvas Size, Crop and turns. **View > Show Zones** (Ctrl+;) hides them.
 
@@ -284,6 +297,17 @@ Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and P
 - **History** tab: every step, click one to go back to it.
 
 On macOS use Cmd where this page says Ctrl.
+
+More tools for liveries, for LMU, iRacing and ACC alike:
+
+- **Edit > Corner Pin**: handles on the active logo's four corners, dragged one at a time, so it can taper to fit a fin, a wing or a door that narrows. Press Enter when done. The logo keeps its original, so it stays sharp, and moving or scaling it later keeps the pin. A pinned smart object is saved in the .psd as a perspective distort, which Photoshop opens as one too. **Edit > Remove Corner Pin** takes it off. Logos wrapped on the 3D car follow the car instead.
+- **Layer > Separate Colors Into Layers**: the main colors of a flat picture (a paint imported from the game, a baked logo) become one layer each, in a group above it, so each can be changed on its own. Edges and shading stay with the nearest color. The original is hidden under the group.
+- **Layer > Neon Glow**: a glow around the layer in its own main color, painted into the livery (no sim has a paint that gives off light). On iRacing the layer also gets the Neon spec finish. Pick it again to take the glow off.
+- **Layer > Vanta Black**: the layer goes black (a black Color Overlay, so the artwork is kept) with a fully rough finish and no clear coat: the Flat black finish on iRacing, the region set to Matte on LMU. ACC has one finish per file, so set Matte when exporting.
+- **Layer > Starter Graphics**: 40 generic racing shapes (roundels, number plates, stripes, chevrons, flames, wreaths...) placed as SVG logos, to scale freely and recolor with Logo Colors.
+
+- **Layer > Fade**: the layer breaks up toward one side, as halftone dots, bars, scanlines or a torn edge, drawn into the layer's mask so the layer stays whole and finishes follow the fade. **Glitch** cuts the end into shifted rows that drop out (with an optional color split); it moves pixels, so it makes a new layer and hides the original under it. Torn edge and glitch have **New pattern** for another random one.
+- **Layer > Row Logos in Group**: the logos in the selected group go in one line, side by side or one above another, with even gaps and the same visible height (measured from their pixels, so a wide wordmark and a round crest look the same size). They fill the selection, else the active zone, else the box they are in now. Text layers are moved, not scaled.
 
 ## File formats
 

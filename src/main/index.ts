@@ -74,6 +74,8 @@ function buildMenu(): void {
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
         item('Live Preview in iRacing (on/off)', 'iracing-live'),
         item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
+        item('Import Current Game Paint as Layer', 'iracing-import-paint'),
+        item('Send to Trading Paints...', 'send-trading-paints'),
         item('Export Image (PNG, JPG, WebP, TGA)...', 'export-image', 'CmdOrCtrl+Alt+Shift+E'),
         item('Export Region Map...', 'export-region'),
         item('Export Approval Sheet...', 'approval-sheet'),
@@ -106,6 +108,8 @@ function buildMenu(): void {
         item('Fill With Foreground Color', 'fill-fg', 'Alt+Backspace'),
         { type: 'separator' },
         item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
+        item('Corner Pin', 'corner-pin'),
+        item('Remove Corner Pin', 'remove-corner-pin'),
         item('Flip Horizontal', 'flip-h'),
         item('Flip Vertical', 'flip-v'),
         item('Rotate 90° Clockwise', 'rotate-cw'),
@@ -212,8 +216,19 @@ function buildMenu(): void {
         { type: 'separator' },
         item('New Pattern Layer...', 'new-pattern-layer'),
         item('Fill Number Zones', 'fill-number-zones'),
+        item('Zones From Template Blocks', 'zones-from-template'),
+        item('Fit Logo to Zone (and Its Twin)', 'fit-logo-zone'),
         item('Livery Assistant...', 'livery-assistant', 'CmdOrCtrl+Shift+K'),
         item('Lock Transparent Pixels (Alpha Lock, /)', 'lock-alpha'),
+        { type: 'separator' },
+        item('Car Pattern From Template...', 'car-patterns'),
+        item('Starter Graphics...', 'starter-graphics'),
+        item('Fade (Dots, Bars, Scanlines, Torn Edge, Glitch)...', 'fade'),
+        item('Separate Colors Into Layers', 'separate-colors'),
+        item('Neon Glow (on or off)', 'neon-glow'),
+        item('Vanta Black', 'vanta-black'),
+        item('Row Logos in Group (side by side)', 'row-logos'),
+        item('Row Logos in Group (one above another)', 'row-logos-vertical'),
         { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
         item('Create Spec Map Group (iRacing)', 'create-spec-map'),
@@ -781,6 +796,7 @@ function registerIpc(): void {
   ipcMain.handle('logos:folder', () => logosFolder())
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
+  ipcMain.handle('shell:tradingPaintsUpload', () => shell.openExternal('https://www.tradingpaints.com/upload'))
 
   ipcMain.handle('recent:add', (_e, path: string) => addRecent(path))
 
