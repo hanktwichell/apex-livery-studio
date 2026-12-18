@@ -40,6 +40,7 @@
   },
   "build": {
     "appId": "com.lmupaintbooth.app",
+    "afterPack": "./scripts/private-beta.cjs",
     "productName": "LMU Paint Booth",
     "artifactName": "LMU-Paint-Booth-${version}-${os}-${arch}.${ext}",
     "directories": {
