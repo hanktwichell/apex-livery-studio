@@ -36,6 +36,7 @@ type Drag =
   | { kind: 'xf-pivot' }
   | { kind: 'crop'; mode: string; x0: number; y0: number; r0: Rect }
   | { kind: 'zone'; id: string; mode: string; x0: number; y0: number; r0: Rect }
+  | { kind: 'pin'; k: number }
 
 const HANDLE = 7
 
@@ -272,6 +273,18 @@ export default function CanvasView() {
       return best ? { zone: best, mode: 'in' } : null
     }
 
+    /** The corner pin handle under the pointer (0 top-left, clockwise), or -1. */
+    const pinHit = (x: number, y: number): number => {
+      if (editor.transform) return -1
+      const q = editor.pinCorners()
+      if (!q) return -1
+      for (let k = 0; k < 4; k++) {
+        const [hx, hy] = toScreen(q[k][0], q[k][1])
+        if (Math.abs(hx - x) <= HANDLE / 2 + 5 && Math.abs(hy - y) <= HANDLE / 2 + 5) return k
+      }
+      return -1
+    }
+
     /** A resize cursor that follows the handle's direction on screen. */
     const handleCursor = (pt: BoxPt, name: string, skew: boolean): string => {
       const [fx, fy] = HANDLES[name]
@@ -386,6 +399,27 @@ export default function CanvasView() {
         g.restore()
       }
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      // Corner pin: the pinned outline with a handle on each corner.
+      const pq = editor.transform ? null : editor.pinCorners()
+      if (pq) {
+        g.save()
+        const cs = pq.map(([a, b]) => toScreen(a, b))
+        g.beginPath()
+        cs.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+        g.closePath()
+        g.lineWidth = 1.5
+        g.strokeStyle = '#2b8cff'
+        g.stroke()
+        for (const [x, y] of cs) {
+          g.fillStyle = '#fff'
+          g.fillRect(Math.round(x) - HANDLE / 2, Math.round(y) - HANDLE / 2, HANDLE, HANDLE)
+          g.lineWidth = 1
+          g.strokeStyle = '#2b8cff'
+          g.strokeRect(Math.round(x) - HANDLE / 2 + 0.5, Math.round(y) - HANDLE / 2 + 0.5, HANDLE - 1, HANDLE - 1)
+        }
+        g.restore()
+      }
 
       // Zones: a tinted box per zone with its name; the picked one gets handles while the panel is open.
       if (editor.showZones && d.zones?.length) {
@@ -742,6 +776,8 @@ export default function CanvasView() {
         if (h === 'pivot') return 'crosshair'
         if (h === 'rot') return 'grab'
         if (HANDLES[h]) return handleCursor((fx, fy) => t.boxPoint(fx, fy), h, s.ctrl)
+      } else if (s.drag?.kind === 'pin' || (!s.drag && s.hoverHandle.startsWith('pin'))) {
+        return 'crosshair'
       } else if (s.drag?.kind === 'zone' || (!s.drag && s.hoverHandle.startsWith('z:'))) {
         const h = s.drag?.kind === 'zone' ? s.drag.mode : s.hoverHandle.slice(2)
         const id = s.drag?.kind === 'zone' ? s.drag.id : editor.activeZoneId
@@ -847,6 +883,12 @@ export default function CanvasView() {
       const t = editor.transform
       if (t) {
         startXfDrag(t, transformHit(t, x, y), rx, ry, e)
+        return
+      }
+      const pk = pinHit(x, y)
+      if (pk >= 0) {
+        s.drag = { kind: 'pin', k: pk }
+        updateCursor()
         return
       }
       const zh = zoneHit(x, y)
@@ -991,9 +1033,12 @@ export default function CanvasView() {
       const dr = s.drag
       if (!dr) {
         const zh = editor.transform ? null : zoneHit(x, y)
+        const pk = pinHit(x, y)
         const h = editor.transform
           ? transformHit(editor.transform, x, y)
-          : zh
+          : pk >= 0
+            ? `pin${pk}`
+            : zh
             ? `z:${zh.zone.id === editor.activeZoneId ? zh.mode : 'in'}`
             : editor.tool === 'move'
               ? moveBoxHit(x, y)
@@ -1060,6 +1105,9 @@ export default function CanvasView() {
           }
           break
         }
+        case 'pin':
+          editor.dragPin(dr.k, rx, ry)
+          break
         case 'zone': {
           const W = d?.width ?? 1
           const H = d?.height ?? 1
@@ -1290,6 +1338,9 @@ export default function CanvasView() {
           break
         case 'move':
           editor.moveWithHistory(dr.layer, dr.dx, dr.dy)
+          break
+        case 'pin':
+          editor.endPinDrag()
           break
         case 'zone':
           editor.endZoneDrag(dr.mode === 'in' ? 'Move Zone' : 'Resize Zone')

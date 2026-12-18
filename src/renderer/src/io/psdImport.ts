@@ -256,7 +256,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     const pl = layer.kind === 'pixel' ? (layer.psdExtra?.placedLayer as PlacedLayer | undefined) : undefined
     if (layer.kind !== 'pixel' || !pl) continue
     jobs.push(
-      placedSource(pl, psd.linkedFiles)
+      placedSource(pl, psd.linkedFiles, pl.id ? app.pins?.[pl.id] : undefined)
         .then((s) => {
           if (!s) return
           const d = pl.id ? decals[pl.id] : undefined

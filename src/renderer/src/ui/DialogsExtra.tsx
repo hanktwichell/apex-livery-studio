@@ -4,6 +4,7 @@ import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { FADE_STYLES, type FadeOptions, type FadeStyle } from '../editor/fade'
 import { patternLabel } from '../iracing/carPatterns'
+import { STARTER_GRAPHICS } from '../editor/starterGraphics'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
@@ -1896,6 +1897,30 @@ function CarPatternsDialog() {
   )
 }
 
+function StarterGraphicsDialog() {
+  return (
+    <Modal title="Starter Graphics" width={760} onClose={closeDialog} foot={<button onClick={closeDialog}>Close</button>}>
+      <div className="row small muted">Placed as SVG logos: scale them freely, and change their colors with Logo Colors.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8, maxHeight: 460, overflowY: 'auto' }}>
+        {STARTER_GRAPHICS.map((g) => (
+          <button
+            key={g.id}
+            title={g.name}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 6, background: '#6b6f76' }}
+            onClick={() => {
+              closeDialog()
+              void editor.placeStarterGraphic(g.id)
+            }}
+          >
+            <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(g.svg)}`} alt="" style={{ width: 72, height: 72, objectFit: 'contain' }} />
+            <span className="small">{g.name}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- fade
 
 const FADE_DIRECTIONS: { angle: number; label: string; title: string }[] = [
@@ -2037,6 +2062,8 @@ export function ExtraDialogs() {
       return <FadeDialog />
     case 'car-patterns':
       return <CarPatternsDialog />
+    case 'starter-graphics':
+      return <StarterGraphicsDialog />
     case 'grid':
       return <GridDialog />
     case 'approval-sheet':

@@ -4,7 +4,7 @@
 // export is the same. Based on the spec textures in Clearcoat (OblivionsPeak/clearcoat), used
 // with its developer's agreement.
 
-export type FinishTextureKind = 'flake' | 'glitter' | 'brushed' | 'carbon'
+export type FinishTextureKind = 'flake' | 'glitter' | 'brushed' | 'carbon' | 'weathered'
 
 export interface FinishTexture {
   kind: FinishTextureKind
@@ -14,14 +14,36 @@ export interface FinishTexture {
   density: number
   /** How strong the variation is, 0 to 100. */
   contrast: number
+  /** Weathered: the bright parts of the paint weather instead of the dark ones. */
+  invert?: boolean
 }
 
 export const FINISH_TEXTURES: { kind: FinishTextureKind; label: string; scale: number; density: number }[] = [
   { kind: 'flake', label: 'Metal flake', scale: 1, density: 18 },
   { kind: 'glitter', label: 'Glitter', scale: 4, density: 30 },
   { kind: 'brushed', label: 'Brushed metal', scale: 2, density: 0 },
-  { kind: 'carbon', label: 'Carbon weave', scale: 16, density: 0 }
+  { kind: 'carbon', label: 'Carbon weave', scale: 16, density: 0 },
+  { kind: 'weathered', label: 'Weathered (from the paint)', scale: 0, density: 0 }
 ]
+
+/** Fully weathered metal: no metal, rough, almost no clear coat (Clearcoat's oxide, in this map's blue). */
+export const OXIDE: [number, number, number] = [0, 235, 227]
+
+/**
+ * Weathering: the finish taken from the paint's brightness, pixel by pixel, in place. Dark paint
+ * (rust, patina, dirt) gets rough oxide; bright paint keeps the layer's finish. `amount` 0 to 100
+ * goes from the plain finish to the full swing. Alpha is kept.
+ */
+export function weatherPixels(d: Uint8ClampedArray, rgb: [number, number, number], amount: number, invert = false): void {
+  const k = Math.max(0, Math.min(100, amount)) / 100
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255
+    const w = (invert ? lum : 1 - lum) * k
+    d[i] = clamp(rgb[0] + (OXIDE[0] - rgb[0]) * w)
+    d[i + 1] = clamp(rgb[1] + (OXIDE[1] - rgb[1]) * w)
+    d[i + 2] = clamp(rgb[2] + (OXIDE[2] - rgb[2]) * w)
+  }
+}
 
 export function defaultTexture(kind: FinishTextureKind): FinishTexture {
   const d = FINISH_TEXTURES.find((t) => t.kind === kind) ?? FINISH_TEXTURES[0]
@@ -122,7 +144,7 @@ export function specTexturePixels(t: FinishTexture, rgb: [number, number, number
 }
 
 export function textureKey(t: FinishTexture, rgb: [number, number, number], w: number, h: number): string {
-  return `${t.kind}|${t.scale}|${t.density}|${t.contrast}|${rgb.join(',')}|${w}x${h}`
+  return `${t.kind}|${t.scale}|${t.density}|${t.contrast}|${t.invert ? 1 : 0}|${rgb.join(',')}|${w}x${h}`
 }
 
 export function cleanTexture(v: unknown): FinishTexture | undefined {
@@ -131,5 +153,5 @@ export function cleanTexture(v: unknown): FinishTexture | undefined {
   if (!FINISH_TEXTURES.some((t) => t.kind === o.kind)) return undefined
   const num = (x: unknown, d: number): number => (typeof x === 'number' && Number.isFinite(x) ? x : d)
   const d = defaultTexture(o.kind as FinishTextureKind)
-  return { kind: d.kind, scale: num(o.scale, d.scale), density: num(o.density, d.density), contrast: num(o.contrast, d.contrast) }
+  return { kind: d.kind, scale: num(o.scale, d.scale), density: num(o.density, d.density), contrast: num(o.contrast, d.contrast), ...(o.invert === true ? { invert: true } : {}) }
 }

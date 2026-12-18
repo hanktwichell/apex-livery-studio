@@ -510,7 +510,12 @@ function FinishTextureRow({ layer }: { layer: Layer }) {
                 Strength{' '}
                 <input type="range" min={0} max={100} value={t.contrast} onChange={(e) => editor.setFinishTexture(layer, { ...t, contrast: +e.target.value })} />
               </label>
-              {t.kind !== 'flake' && (
+              {t.kind === 'weathered' && (
+                <label title="Weather the bright parts of the paint instead of the dark ones">
+                  <input type="checkbox" checked={!!t.invert} onChange={(e) => editor.setFinishTexture(layer, { ...t, invert: e.target.checked || undefined })} /> Bright parts
+                </label>
+              )}
+              {t.kind !== 'flake' && t.kind !== 'weathered' && (
                 <label title={t.kind === 'glitter' ? 'Chip size in pixels' : t.kind === 'brushed' ? 'Grain band height in pixels' : 'Weave cell size in pixels'}>
                   Size{' '}
                   <input type="range" min={t.kind === 'brushed' ? 1 : 2} max={t.kind === 'carbon' ? 64 : 16} value={t.scale} onChange={(e) => editor.setFinishTexture(layer, { ...t, scale: +e.target.value })} />

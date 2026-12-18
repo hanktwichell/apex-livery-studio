@@ -10,7 +10,7 @@ import { BrushStroke } from './brush'
 import { Selection, type SelShape, type SelMode, featherMask, growMask, borderMask, smoothMask } from './selection'
 import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, type FilterValues } from './filters'
 import { drawPattern, type PatternOptions } from './patterns'
-import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
+import { DEFAULT_SPEC, SPEC_PRESETS, iracingFileNames } from '../iracing/spec'
 import { LiveScheduler, liveTarget } from '../iracing/livePreview'
 import type { FinishTexture } from '../iracing/specTexture'
 import { findCarPatterns, patternLabel, recolorPixels } from '../iracing/carPatterns'
@@ -55,6 +55,10 @@ import { CarMirror, type CarSide } from '../three/carMirror'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, Rect, XForm } from '../doc/types'
+import { REGION_COLORS } from '../doc/types'
+import { detectPalette, splitByPalette } from './separate'
+import { STARTER_GRAPHICS } from './starterGraphics'
+import { UNPINNED, isConvexQuad, isUnpinned, type Quad } from './cornerPin'
 
 export type ToolId =
   | 'move'
@@ -129,6 +133,7 @@ export type DialogId =
   | 'autosave'
   | 'fade'
   | 'car-patterns'
+  | 'starter-graphics'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -254,6 +259,9 @@ export class Editor {
   private zoneCoalesce: { doc: LiveryDocument; label: string; key: string; time: number; entry: { after: Zone[] | undefined } } | null = null
   /** The zones as they were when a drag on the canvas began. */
   private zoneDragBefore: Zone[] | null = null
+  /** The layer whose corners are being pinned (Layer > Corner Pin), with how it was before. */
+  pinLayerId: number | null = null
+  private pinBefore: LayerSnap | null = null
   /** The Zones panel is open: zones take pointer drags on the canvas. */
   zonesPanelOpen = false
   /** The name prompt that is open (Swatch Name, Group Name). */
@@ -946,6 +954,7 @@ export class Editor {
   }
 
   selectLayer(id: number, mask = false): void {
+    if (this.pinLayerId != null && this.pinLayerId !== id) this.endCornerPin()
     this.commitTransform()
     this.activeId = id
     const l = this.activeLayer
@@ -2056,6 +2065,178 @@ export class Editor {
     this.setZones(after, label)
   }
 
+  /**
+   * Splits the active layer into one layer per main color, in a group above it, and hides the
+   * original. Works for any game: a paint imported from the game, or a flat logo.
+   */
+  separateColors(maxColors = 8): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.commitTransform()
+    if (a.kind !== 'pixel') return this.toast('Separate Colors works on a picture layer.', 'info', 4000)
+    const rect = layerRect(a)
+    if (!rect) return this.toast('The layer is empty.', 'info', 3000)
+    const src = ctx2d(a.canvas).getImageData(rect.x - a.x, rect.y - a.y, rect.w, rect.h)
+    const palette = detectPalette(src.data, { maxColors, step: rect.w * rect.h > 4_000_000 ? 8 : 4 })
+    if (palette.length < 2) return this.toast('The layer has only one main color.', 'info', 4000)
+    const parts = splitByPalette(src.data, palette)
+    const layers = parts.map((p) => {
+      const c = createCanvas(rect.w, rect.h)
+      ctx2d(c).putImageData(new ImageData(p.data as Uint8ClampedArray<ArrayBuffer>, rect.w, rect.h), 0, 0)
+      const l = makePixelLayer(`${a.name} ${p.color}`, c, rect.x, rect.y)
+      if (a.finish) l.finish = [...a.finish] as [number, number, number]
+      l.opacity = a.opacity
+      l.blendMode = a.blendMode
+      return l
+    })
+    // Children run bottom to top: the most common color (the base) at the bottom.
+    const group = makeGroup(`${a.name} (colors)`, layers)
+    this.structural('Separate Colors', () => {
+      doc.insertAbove(group, a)
+      a.visible = false
+      this.activeId = layers[layers.length - 1].id
+    })
+    this.toast(`Split into ${layers.length} colors in "${group.name}". The original is hidden under it.`, 'ok', 5000)
+  }
+
+  /**
+   * Neon: a glow around the layer in its own main color, written into the paint (no game has a
+   * light-emitting paint channel). On iRacing the layer also gets the Neon spec finish.
+   */
+  neonGlow(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.kind === 'group' || a.kind === 'adjustment') return this.toast('Neon Glow works on a single layer.', 'info', 4000)
+    if (a.effects?.outerGlow && a.effects.outerGlow.enabled !== false) {
+      const { outerGlow: _, ...rest } = a.effects
+      return this.setProps(a, { effects: Object.keys(rest).length ? rest : undefined }, 'Remove Neon Glow')
+    }
+    let col = { r: 255, g: 60, b: 200 }
+    if (a.kind === 'fill') col = { r: a.color.r, g: a.color.g, b: a.color.b }
+    else if (a.kind === 'pixel') {
+      const rect = layerRect(a)
+      if (!rect) return this.toast('The layer is empty.', 'info', 3000)
+      const p = detectPalette(ctx2d(a.canvas).getImageData(rect.x - a.x, rect.y - a.y, rect.w, rect.h).data, { maxColors: 1, minShare: 0 })[0]
+      if (p) col = { r: p.r, g: p.g, b: p.b }
+    }
+    const effects = { ...(a.effects ?? {}), outerGlow: { present: true, showInDialog: true, enabled: true, size: { units: 'Pixels' as const, value: 26 }, color: col, blendMode: 'screen' as const, opacity: 0.85 } }
+    const neon = SPEC_PRESETS.find((p) => p.id === 'neon')!.rgb
+    const finish = doc.game === 'iracing' && !a.role && !doc.isInRegion(a) ? ([...neon] as [number, number, number]) : a.finish
+    this.setProps(a, { effects, finish }, 'Neon Glow')
+  }
+
+  /**
+   * Vanta: the layer's paint goes black (a black Color Overlay, so the artwork is kept) and its
+   * finish goes fully rough with no clear coat. LMU uses the region set to Matte, if there is one.
+   * ACC has one finish per file, so there the paint goes black only.
+   */
+  vantaBlack(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    if (a.kind === 'group' || a.kind === 'adjustment') return this.toast('Vanta Black works on a single layer.', 'info', 4000)
+    const fills = (a.effects?.solidFill ?? []).filter((f) => !(f.color && 'r' in f.color && f.color.r === 0 && f.color.g === 0 && f.color.b === 0))
+    const effects = { ...(a.effects ?? {}), solidFill: [{ present: true, showInDialog: true, enabled: true, color: { r: 0, g: 0, b: 0 }, blendMode: 'normal' as const, opacity: 1 }, ...fills] }
+    let finish = a.finish
+    let note = ''
+    const canFinish = !a.role && !doc.isInRegion(a)
+    if (canFinish && doc.game === 'iracing') finish = [...SPEC_PRESETS.find((p) => p.id === 'rubber')!.rgb] as [number, number, number]
+    else if (canFinish && doc.game === 'lmu') {
+      const i = this.regionFinishes.indexOf('matte')
+      if (i >= 0) finish = [...REGION_COLORS[i].rgb] as [number, number, number]
+      else note = ' No region is set to Matte, so the finish is unchanged.'
+    } else if (doc.game === 'acc') note = ' ACC has one finish per file: set it to Matte in the export.'
+    this.setProps(a, { effects, finish }, 'Vanta Black')
+    if (note) this.toast(`Paint set to black.${note}`, 'info', 6000)
+  }
+
+  /** The layer being corner pinned, if it still exists. */
+  get pinLayer(): PixelLayer | null {
+    const doc = this.doc
+    if (!doc || this.pinLayerId == null) return null
+    const l = doc.findById(this.pinLayerId)
+    return l && l.kind === 'pixel' && l.source ? l : null
+  }
+
+  /** Starts corner pinning the active layer: its four corners get handles on the canvas. */
+  startCornerPin(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || !a) return
+    this.commitTransform()
+    if (this.pinLayerId != null) return this.endCornerPin()
+    if (a.kind !== 'pixel') return this.toast('Corner Pin works on a logo or picture layer.', 'info', 4000)
+    if (a.textData) return this.toast('Rasterize the text first (Layer > Rasterize), then corner pin it.', 'info', 5000)
+    if (a.source?.decal) return this.toast('A logo wrapped on the car follows the car. Place it flat to corner pin it.', 'info', 5000)
+    if (a.locked) return this.toast('The layer is locked.', 'info', 3000)
+    const src = this.sourceOf(a)
+    if (!src) return this.toast('The layer is empty.', 'info', 3000)
+    if (!a.source) {
+      const before = snapLayer(a)
+      renderInto(a, src, doc)
+      this.pushSnapEntry(a, before, 'Corner Pin')
+    }
+    this.pinLayerId = a.id
+    this.toast('Drag the corners. Press Enter or pick Corner Pin again when done.', 'info', 5000)
+    this.emit()
+  }
+
+  endCornerPin(): void {
+    this.pinLayerId = null
+    this.pinBefore = null
+    this.emit()
+  }
+
+  /** The pinned corners of the pin layer in document space. */
+  pinCorners(): Quad | null {
+    const l = this.pinLayer
+    if (!l?.source) return null
+    const s = l.source
+    const m = sourceMatrix(s)
+    const pin = (s.pin as Quad | undefined) ?? UNPINNED
+    return pin.map(([u, v]) => {
+      const p = m.transformPoint(new DOMPoint(u * s.width, v * s.height))
+      return [p.x, p.y]
+    }) as Quad
+  }
+
+  /** Moves corner k (0 top-left, clockwise) to a document point; endPinDrag makes the drag one step. */
+  dragPin(k: number, x: number, y: number): void {
+    const doc = this.doc
+    const l = this.pinLayer
+    if (!doc || !l?.source) return
+    const s = l.source
+    const inv = sourceMatrix(s).inverse()
+    const p = inv.transformPoint(new DOMPoint(x, y))
+    const pin = ((s.pin as Quad | undefined) ?? UNPINNED).map((c) => [c[0], c[1]]) as Quad
+    pin[k] = [p.x / s.width, p.y / s.height]
+    if (!isConvexQuad(pin)) return
+    if (!this.pinBefore) this.pinBefore = snapLayer(l)
+    renderInto(l, { ...s, pin: isUnpinned(pin) ? undefined : pin }, doc)
+    doc.changed('pixels', l)
+  }
+
+  endPinDrag(): void {
+    const doc = this.doc
+    const l = this.pinLayer
+    const before = this.pinBefore
+    this.pinBefore = null
+    if (!doc || !l || !before) return
+    this.pushSnapEntry(l, before, 'Corner Pin')
+  }
+
+  /** Takes the corner pin off the active layer. */
+  resetCornerPin(): void {
+    const doc = this.doc
+    const a = this.activeLayer
+    if (!doc || a?.kind !== 'pixel' || !a.source?.pin) return this.toast('The layer has no corner pin.', 'info', 3000)
+    const before = snapLayer(a)
+    renderInto(a, { ...a.source, pin: undefined }, doc)
+    this.pushSnapEntry(a, before, 'Remove Corner Pin')
+  }
+
   /** The zone moved to the selection's bounds. */
   zoneToSelection(id: string): void {
     const b = this.selection && !this.selection.inverted ? this.selection.bounds() : null
@@ -2634,6 +2815,7 @@ export class Editor {
     const a = this.activeLayer
     if (!doc || !a) return false
     if (this.transform) return true
+    if (this.pinLayerId != null) this.endCornerPin()
     if (a.kind !== 'pixel') {
       this.toast('Free Transform works on pixel and text layers.', 'error')
       return false
@@ -5537,6 +5719,18 @@ export class Editor {
     return { source: await svgSource(svg, `${name}.svg`), name }
   }
 
+  /** Places one of the starter graphics as an SVG logo, for any game. */
+  async placeStarterGraphic(id: string): Promise<void> {
+    const g = STARTER_GRAPHICS.find((x) => x.id === id)
+    if (!g || !this.doc) return
+    try {
+      const src = await svgSource(g.svg, `${g.name}.svg`)
+      this.placeSource(src, g.name, { label: 'Place Starter Graphic' })
+    } catch {
+      this.toast(`Couldn't draw "${g.name}".`, 'error', 4000)
+    }
+  }
+
   /** Arms a shape: the next click on the car places it. */
   async armShape(kind: 'rect' | 'ellipse' | 'circle' | 'stripe'): Promise<void> {
     this.placePending = await this.shapeSource(kind)
@@ -6495,6 +6689,20 @@ export class Editor {
         return this.openCarPatterns()
       case 'row-logos':
         return this.rowLogos('horizontal')
+      case 'separate-colors':
+        return this.separateColors()
+      case 'starter-graphics':
+        if (!this.doc) return
+        this.dialog = 'starter-graphics'
+        return this.emit()
+      case 'neon-glow':
+        return this.neonGlow()
+      case 'vanta-black':
+        return this.vantaBlack()
+      case 'corner-pin':
+        return this.startCornerPin()
+      case 'remove-corner-pin':
+        return this.resetCornerPin()
       case 'row-logos-vertical':
         return this.rowLogos('vertical')
       case 'new-from-template':

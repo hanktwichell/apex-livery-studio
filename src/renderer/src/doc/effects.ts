@@ -20,7 +20,8 @@ export function hasRenderableEffects(fx: LayerEffectsInfo | undefined): boolean 
     !!fx.stroke?.some((s) => s.enabled !== false) ||
     !!(fx.patternOverlay && fx.patternOverlay.enabled !== false) ||
     !!fx.gradientOverlay?.some((g) => g.enabled !== false) ||
-    !!fx.dropShadow?.some((d) => d.enabled !== false)
+    !!fx.dropShadow?.some((d) => d.enabled !== false) ||
+    !!(fx.outerGlow && fx.outerGlow.enabled !== false)
   )
 }
 
@@ -120,7 +121,7 @@ function overlay(content: Placed, paint: (g: CanvasRenderingContext2D, w: number
 
 /**
  * Applies the layer effects Photoshop templates use (Color Overlay, Pattern Overlay, Gradient Overlay
- * as a two-color ramp, Stroke, Drop Shadow). Returns a new canvas; `content` is not modified.
+ * as a two-color ramp, Stroke, Drop Shadow, Outer Glow). Returns a new canvas; `content` is not modified.
  */
 export function applyEffects(content: Placed, fx: LayerEffectsInfo, patterns: Map<string, HTMLCanvasElement>): Placed {
   const copy = createCanvas(content.canvas.width, content.canvas.height)
@@ -204,6 +205,28 @@ export function applyEffects(content: Placed, fx: LayerEffectsInfo, patterns: Ma
     og.filter = blur > 0 ? `blur(${blur / 2}px)` : 'none'
     og.globalCompositeOperation = compositeOp(d.blendMode ?? 'multiply')
     og.drawImage(sil, pad + dx, pad + dy)
+    og.restore()
+    og.drawImage(cur.canvas, pad, pad)
+    cur = { canvas: out, x: cur.x - pad, y: cur.y - pad }
+  }
+
+  // Outer Glow (a plain color glow; Photoshop's gradient and contour options are drawn as the color).
+  const glow = fx.outerGlow
+  if (glow && glow.enabled !== false) {
+    const size = Math.max(1, px(glow.size, 10))
+    const spread = Math.max(0, Math.min(100, px(glow.choke, 0))) / 100
+    const pad = Math.ceil(size * 1.5) + 2
+    const out = createCanvas(cur.canvas.width + pad * 2, cur.canvas.height + pad * 2)
+    const og = ctx2d(out)
+    const sil = silhouette(cur.canvas, rgba(glow.color ? colorToRgb(glow.color) : { r: 255, g: 255, b: 190 }))
+    const halo = createCanvas(out.width, out.height)
+    const hg = ctx2d(halo)
+    dilateInto(hg, sil, pad, pad, size * spread)
+    og.save()
+    og.globalAlpha = glow.opacity ?? 0.75
+    og.filter = `blur(${(size * (1 - spread)) / 2}px)`
+    og.globalCompositeOperation = compositeOp(glow.blendMode ?? 'screen')
+    og.drawImage(halo, 0, 0)
     og.restore()
     og.drawImage(cur.canvas, pad, pad)
     cur = { canvas: out, x: cur.x - pad, y: cur.y - pad }

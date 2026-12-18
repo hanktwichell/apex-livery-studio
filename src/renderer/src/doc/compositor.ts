@@ -4,7 +4,7 @@ import { compositeOp } from './blend'
 import { adjustmentFilter } from './adjustments'
 import { applyEffects, hasRenderableEffects, type Placed } from './effects'
 import { DEFAULT_SPEC } from '../iracing/spec'
-import { specTexturePixels, textureKey, type FinishTexture } from '../iracing/specTexture'
+import { specTexturePixels, textureKey, weatherPixels, type FinishTexture } from '../iracing/specTexture'
 
 // Renders the layer tree the way Photoshop does for the features LMU templates use:
 // blend modes, opacity, layer masks, clipping masks, pass-through and isolated groups,
@@ -510,7 +510,13 @@ export class Compositor {
 
   /** Writes a finish into `out` where `shape` shows, or takes the finish away there (no color). */
   private stamp(out: HTMLCanvasElement, shape: HTMLCanvasElement, rgb: Rgb | undefined, alpha: number, x = 0, y = 0, tex?: FinishTexture): void {
-    if (rgb) {
+    if (rgb && tex?.kind === 'weathered' && this.doc.game === 'iracing') {
+      // The shape still holds the layer's paint: its brightness sets the finish pixel by pixel.
+      const sg = ctx2d(shape)
+      const img = sg.getImageData(0, 0, shape.width, shape.height)
+      weatherPixels(img.data, rgb, tex.contrast, tex.invert)
+      sg.putImageData(img, 0, 0)
+    } else if (rgb) {
       const sg = ctx2d(shape)
       sg.globalCompositeOperation = 'source-in'
       const t = tex && this.doc.game === 'iracing' ? this.texture(tex, rgb) : null

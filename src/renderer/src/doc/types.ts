@@ -151,6 +151,8 @@ export interface LayerSource {
   clipped?: boolean
   /** Wrapped onto the car in 3D. */
   decal?: Decal
+  /** Corner pin: the four corners (top-left, top-right, bottom-right, bottom-left) in the box, 0 to 1. */
+  pin?: [number, number][]
 }
 
 export interface PixelLayer extends LayerBase {
