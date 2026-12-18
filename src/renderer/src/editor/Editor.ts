@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -40,7 +40,7 @@ import { writeZip, type ZipEntry } from '../io/zip'
 import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
-import { carForModel, carLabel, carsForTemplate } from '../three/carMatch'
+import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
@@ -3095,6 +3095,7 @@ export class Editor {
         this.model = null
         this.emit()
       }
+      if (doc.game === 'lmu' && !this.model && this.modelChoices().length) this.toast("Couldn't tell which car this file is for. Pick its car in the 3D view.", 'info', 7000)
       return
     }
     // The model already loaded, if it is one of them.
@@ -3130,12 +3131,40 @@ export class Editor {
     if (this.fleet.some((car) => car.path === path)) await this.loadModelPath(path)
   }
 
+  /** The cars the user can pick: the ones bundled with the app and the ones they have loaded. */
+  modelChoices(): { path: string; label: string }[] {
+    const out = new Map<string, { path: string; label: string }>()
+    for (const c of this.fleet) out.set(c.path, { path: c.path, label: c.label })
+    const bundled = new Set(this.fleet.map((c) => carForModel(c.path)?.id).filter(Boolean))
+    for (const [id, path] of Object.entries(this.app?.carModels ?? {})) {
+      const car = carById(id)
+      if (car && !out.has(path)) out.set(path, { path, label: bundled.has(id) ? `${carLabel(car)} (your copy)` : carLabel(car) })
+    }
+    return [...out.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+  }
+
+  /** Loads a picked car and, with a file open, opens it with this file's template from now on. */
+  async pickCarModel(path: string): Promise<void> {
+    if (!this.modelChoices().some((c) => c.path === path)) return
+    await this.loadModelPath(path)
+    if (this.doc && this.model?.path === path) await this.linkModelToTemplate()
+  }
+
   /** The catalog cars a document's template is for, newest first. */
   private async carsForDocument(doc: LiveryDocument, path?: string): Promise<CatalogCar[]> {
     for (const name of [doc.templateName, doc.name, path ? baseName(path) : undefined]) {
       if (!name) continue
       const cars = carsForTemplate(name)
       if (cars.length) return cars
+    }
+    // A livery whose name says nothing: its wireframe layer shows the car's UV layout.
+    for (const l of doc.root.children) {
+      if (l.role !== 'guide' || l.kind !== 'pixel' || l.canvas.width < 64 || l.canvas.height < 64) continue
+      const img = ctx2d(l.canvas).getImageData(0, 0, l.canvas.width, l.canvas.height)
+      const names = await templatesForPrint(wirePrint(img.data, img.width, img.height, l.x, l.y, doc.width, doc.height))
+      const seen = new Set<string>()
+      const cars = names.flatMap((n) => carsForTemplate(n)).filter((c) => !seen.has(c.id) && !!seen.add(c.id))
+      if (cars.length) return cars.sort((a, b) => b.year - a.year)
     }
     // A renamed copy of a template from the template list: known by its checksum.
     if (path && /\.psd$/i.test(path)) {
@@ -5573,6 +5602,75 @@ export class Editor {
     })
     this.app = await window.api.getSettings()
     this.emit()
+  }
+
+  /**
+   * Opens a stock livery from the stock livery pack as a new, untitled LMU file. The pack's copy
+   * is left as it is. The car comes from the livery's entry in the list, not from its file name.
+   */
+  async openStockLivery(livery: StockLivery, path: string): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    await this.run(`Opening ${baseName(path)}...`, async () => {
+      const f = await window.api.readFile(path)
+      const doc = await openDocument(path, f.data)
+      doc.path = null
+      doc.dirty = false
+      doc.game = 'lmu'
+      this.dialog = null
+      this.setDocument(doc)
+      this.templateOrigin = null
+    })
+    await this.stockModelFor(livery)
+    this.app = await window.api.getSettings()
+    this.emit()
+  }
+
+  /** Loads the 3D model for a stock livery: the user's choice for that car, else the exact configuration, else the first one. */
+  private async stockModelFor(livery: StockLivery): Promise<void> {
+    const order = [...livery.exactModels, ...livery.models.filter((m) => !livery.exactModels.includes(m))]
+    const releaseBundled = (): void => {
+      if (this.fleet.some((car) => car.path === this.model?.path)) {
+        this.viewer?.releaseModel()
+        this.pendingModel = null
+        this.model = null
+        this.emit()
+      }
+    }
+    if (!order.length) {
+      releaseBundled()
+      this.toast(`There is no 3D model of the ${livery.displayName}. The livery opens in 2D only.`, 'info', 6000)
+      return
+    }
+    const file = (p: string): string => baseName(p).toLowerCase()
+    const known = this.app?.carModels ?? {}
+    // The model already loaded, if it is one for this car.
+    if (this.model?.path && order.some((m) => m.toLowerCase() === file(this.model?.path ?? '') || known[m.replace(/\.glb$/i, '')] === this.model?.path)) return
+    const pick = async (): Promise<{ path: string; car: CatalogCar | null } | null> => {
+      for (const m of order) {
+        const car = carForModel(m)
+        const own = car ? known[car.id] : undefined
+        if (own && (await window.api.exists(own))) return { path: own, car }
+      }
+      for (const m of order) {
+        const fc = this.fleet.find((c) => file(c.path) === m.toLowerCase())
+        if (fc) return { path: fc.path, car: carForModel(m) }
+      }
+      return null
+    }
+    const found = await pick()
+    if (!found) {
+      releaseBundled()
+      const car = carForModel(order[0])
+      this.toast(`This livery is for the ${car ? carLabel(car) : livery.displayName}. Load its 3D model in the Car panel to see it in 3D.`, 'info', 7000)
+      return
+    }
+    const label = found.car ? carLabel(found.car) : livery.displayName
+    const sure = livery.exactModels.length === 1 || order.length === 1
+    await this.loadModelPath(
+      found.path,
+      undefined,
+      sure ? `Loaded the ${label} model for this livery.` : `Loaded the ${label} model. This car has ${order.length} models; pick another in the Car panel if the livery does not line up.`
+    )
   }
 
   /** Stores a thumbnail of the open document for a template's gallery card. */

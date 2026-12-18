@@ -466,16 +466,18 @@ export function CarPanel() {
     lightingSave = window.setTimeout(() => void editor.saveAppSettings({ lighting3D: next }), 400)
   }
   const preset = TIME_PRESETS.find((p) => p.time === light.time)
+  const choices = editor.modelChoices()
   const parts = (m?.parts ?? []).filter((p) => !filter || `${p.name} ${p.material}`.toLowerCase().includes(filter.toLowerCase()))
   return (
     <div className="panel-body">
       <div className="row">
         <span className="lbl">Model</span>
-        {editor.fleet.length > 0 && (
-          <select className="grow" aria-label="Bundled car" style={{ minWidth: 0, width: '100%' }}
-            value={m?.path ?? ''} onChange={e => void editor.loadFleetCar(e.target.value)}>
+        {choices.length > 0 && (
+          <select className="grow" aria-label="Car model" style={{ minWidth: 0, width: '100%' }}
+            value={choices.find((c) => c.path === m?.path)?.path ?? ''} onChange={e => void editor.pickCarModel(e.target.value)}
+            title="Loads the car, and with a file open, opens it with this file's template from now on">
             <option value="" disabled>Choose a car</option>
-            {editor.fleet.map(car => <option key={car.path} value={car.path}>{car.label}</option>)}
+            {choices.map(car => <option key={car.path} value={car.path}>{car.label}</option>)}
           </select>
         )}
       </div>

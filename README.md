@@ -27,6 +27,7 @@ xattr -cr "/Applications/Apex Livery Studio.app"
 ## Quick start
 
 1. Start the app and pick a car under **Start from a template**. The gallery lists LMU's templates (the app finds them through Steam, in `...\steamapps\common\Le Mans Ultimate\Support\LiveryTemplates`), your iRacing templates and your own library. Search by name or filter by class. A template opens as a new, untitled file, so the template itself is never overwritten.
+   The **Stock liveries** tab shows the game's own liveries for every car (653 of them, with pictures). They are too large for the installer (4.9 GB), so **Install Pack** downloads them once into `Documents/Apex Livery Studio/Stock Liveries`, and **From Folder...** copies them from a folder you already have. After that they open without a connection. Clicking one that is not installed yet downloads just that one. A stock livery opens as a new, untitled file with its car's 3D model when it is in the app.
 2. Paint on the 2D template. The layers, masks, blend modes, Levels layer and Region group work as they do in Photoshop.
 3. Press **Export to LMU** (Ctrl+E). The first time, pick the folder and a name: the app finds LMU through Steam and suggests `...\Le Mans Ultimate\UserData\Liveries`. After that Ctrl+E rewrites both TGAs in one keystroke.
 4. In LMU's showroom, press **RELOAD** to see the change.

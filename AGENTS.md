@@ -16,7 +16,8 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by
-  `tools/gen_car_catalog.py`) and loads that car's 3D model when the user has loaded it before.
+  `tools/gen_car_catalog.py`) and loads that car's 3D model. A file whose name says nothing is matched by its
+  wireframe layer (`three/templatePrints.ts`, made by `tools/gen_template_prints.mjs` from the 62 templates).
 - Moves a livery onto a newer version of its template, showing what changed in the layers and the UV layout.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
@@ -61,4 +62,4 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 
 ## Private beta assets
 
-Keep the GLBs and blank LMU templates bundled in private beta builds so a Mac with no LMU installation can use the editor offline. Stock liveries are outside this bundle. The electron-builder afterPack hook in scripts/private-beta.cjs copies the 58 GLBs and verifies 62 blank PSDs from the pinned template feed before signing. Keep the hook when updating the beta. Before sharing with friends or building for the public, set LMU_NO_PRIVATE_ASSETS=1 and verify that fleet and blank-templates are absent from the packaged resources. Keep private assets and history out of the separate public repo.
+Keep the GLBs and blank LMU templates bundled in private beta builds so a Mac with no LMU installation can use the editor offline. The stock livery PSDs (653 files, 4.9 GB) are outside this bundle because GitHub release files are limited to 2 GB; the hook bundles only their list and pictures (resources/stock-liveries, checked against scripts/stock-previews.sha256), and the app's Stock liveries tab installs the PSDs once from the pinned commit in src/main/stockLiveries.ts, after which they open offline. To move to a new stock archive commit, change it in both files and regenerate stock-previews.sha256. The electron-builder afterPack hook in scripts/private-beta.cjs copies the 58 GLBs and verifies 62 blank PSDs from the pinned template feed before signing. Keep the hook when updating the beta. Before sharing with friends or building for the public, set LMU_NO_PRIVATE_ASSETS=1 and verify that fleet and blank-templates are absent from the packaged resources. Keep private assets and history out of the separate public repo.

@@ -1,4 +1,5 @@
 import { bundledAssets } from './bundled'
+import { cancelStockLivery, importStockFolder, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
 import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
@@ -17,6 +18,7 @@ import { mcpLinkInfo, resetMcpToken, startMcp, stopMcp, type McpToolResult } fro
 import type { AiChatRequest, AiProviderId, AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
 
 const bundled = bundledAssets(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
+setStockResources(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'))
 
 let mainWindow: BrowserWindow | null = null
 /** The 3D view's own window, while it is out of the main window. */
@@ -703,6 +705,23 @@ function registerIpc(): void {
       if (!e.sender.isDestroyed()) e.sender.send('templates:progress', p)
     })
   )
+  ipcMain.handle('stock:list', () => listStockLiveries())
+  ipcMain.handle('stock:thumb', (_e, id: string) => stockThumbnail(id))
+  ipcMain.handle('stock:get', (e, id: string) =>
+    stockLiveryPath(id, (got, total) => {
+      if (!e.sender.isDestroyed()) e.sender.send('templates:progress', { name: `stock:${id}`, got, total })
+    })
+  )
+  ipcMain.handle('stock:cancel', (_e, id: string) => cancelStockLivery(id))
+  ipcMain.handle('stock:installPack', (e) =>
+    installStockPack((p) => {
+      if (!e.sender.isDestroyed()) e.sender.send('stock:packProgress', p)
+    })
+  )
+  ipcMain.handle('stock:packState', () => stockPackState())
+  ipcMain.handle('stock:stopPack', () => stopStockPack())
+  ipcMain.handle('stock:import', (_e, folder: string) => importStockFolder(folder))
+  ipcMain.handle('stock:folder', () => stockFolder())
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
   ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
   ipcMain.handle('fs:sha256', (_e, path: string) => fileSha256(path))

@@ -311,6 +311,36 @@ export interface TemplateProgress {
   total: number
 }
 
+/** A stock livery from the stock livery pack (stock-liveries/catalog.json). */
+export interface StockLivery {
+  /** "<vehicle folder>/<file name without .psd>", unique across cars. */
+  id: string
+  vehicleFolder: string
+  /** The car, e.g. "ORECA 07 WEC / Le Mans". */
+  displayName: string
+  /** "custom" for a Custom Team sheet, "team" for a team or event livery. */
+  kind: string
+  /** The game's names for the cars that use it, e.g. "Prema Racing #63:MZ". */
+  descriptions: string[]
+  /** Model files (.glb) for this car folder, and the ones whose configuration matches exactly. */
+  models: string[]
+  exactModels: string[]
+  bytes: number
+  /** Where the .psd is, or goes once installed. */
+  path: string
+  installed: boolean
+}
+
+/** Progress of installing the stock livery pack. */
+export interface StockPackProgress {
+  done: number
+  total: number
+  got: number
+  bytes: number
+  running: boolean
+  error?: string
+}
+
 /** How a 3D model maps onto a livery template. Stored per model in settings. */
 export interface CarProfile {
   id: string
