@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById } from './liveryMaterial'
 import { Lighting } from './lighting'
+import { dollyDistance } from '../ui/photoTrace'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
@@ -354,6 +355,27 @@ export class Viewer {
     this.presetView = null
     this.camera.position.copy(s.position)
     this.controls.target.copy(s.target)
+    this.controls.update()
+    this.requestRender()
+  }
+
+  /**
+   * Sets the vertical field of view in degrees, moving the camera back or in so the car keeps
+   * its size on screen. Used to match the lens of a reference photo.
+   */
+  setLens(fov: number): void {
+    const next = Math.min(60, Math.max(4, fov))
+    const old = this.camera.fov
+    if (Math.abs(next - old) < 1e-6) return
+    const target = this.controls.target
+    const dir = this.camera.position.clone().sub(target)
+    const d = dir.length()
+    const nd = dollyDistance(d, old, next)
+    this.camera.fov = next
+    this.camera.updateProjectionMatrix()
+    // Room for the longest lens.
+    this.controls.maxDistance = Math.max(this.controls.maxDistance, nd * 1.5)
+    this.camera.position.copy(target).addScaledVector(dir.normalize(), nd)
     this.controls.update()
     this.requestRender()
   }
