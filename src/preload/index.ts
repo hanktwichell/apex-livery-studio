@@ -49,6 +49,8 @@ const api = {
   > => ipcRenderer.invoke('clipboard:read'),
   exists: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:exists', path),
   writeFile: (path: string, data: Uint8Array): Promise<boolean> => ipcRenderer.invoke('fs:write', path, data),
+  /** Deletes a copy (by file name) in the app's Autosave folder. */
+  removeAutosave: (name: string): Promise<boolean> => ipcRenderer.invoke('autosave:remove', name),
   /** Moves a file to the Recycle Bin or Trash. */
   trashFile: (path: string): Promise<boolean> => ipcRenderer.invoke('fs:trash', path),
   /** Keeps the 3D view's own window above other windows, or not. */

@@ -31,6 +31,7 @@ import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText } from './text'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
 import { exportPsd } from '../io/psdExport'
+import { Autosaver, DEFAULT_AUTOSAVE_MINUTES, type AutosaveEntry } from './autosave'
 import { sourceFromFile } from '../io/sourceFile'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
@@ -110,6 +111,7 @@ export type DialogId =
   | 'update-template'
   | 'prompt'
   | 'brand-colors'
+  | 'autosave'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's centre line, through the model's UVs. */
@@ -260,6 +262,11 @@ export class Editor {
   transform: TransformSession | null = null
   history = new History()
   dialog: DialogId = null
+  /** Copies of open files in the app's Autosave folder (File > Open Autosaved File). */
+  readonly autosave = new Autosaver()
+  /** Files the last session lost in a crash, offered back when the app starts. */
+  autosaveLost: AutosaveEntry[] | null = null
+  private pointerHeld = false
   /** The kind of file the New dialog starts on, when something other than the open document's asks for it. */
   newDialogGame: Game | null = null
   busy: string | null = null
@@ -404,8 +411,82 @@ export class Editor {
     })
     this.liveStatus = (await window.api.liveLinkStatus()) ?? null
     this.emit()
+    await this.startAutosave()
     const pending = await window.api.takePendingOpen()
     if (pending) await this.openPath(pending)
+  }
+
+  // ---------------------------------------------------------------- autosave
+
+  private async startAutosave(): Promise<void> {
+    window.addEventListener('pointerdown', () => (this.pointerHeld = true), true)
+    window.addEventListener('pointerup', () => (this.pointerHeld = false), true)
+    window.addEventListener('pointercancel', () => (this.pointerHeld = false), true)
+    window.addEventListener('blur', () => (this.pointerHeld = false))
+    let lost: AutosaveEntry[] = []
+    try {
+      lost = await this.autosave.start()
+    } catch (err) {
+      console.error('Autosave could not start', err)
+      return
+    }
+    setInterval(() => void this.autosaveTick(), 2000)
+    if (lost.length) {
+      this.autosaveLost = lost
+      this.dialog = 'autosave'
+      this.emit()
+    }
+  }
+
+  get autosaveMinutes(): number {
+    const m = this.app?.autosaveMinutes
+    return typeof m === 'number' && m >= 0 ? m : DEFAULT_AUTOSAVE_MINUTES
+  }
+
+  private async autosaveTick(): Promise<void> {
+    const doc = this.doc
+    const busy = !!this.busy || !!this.dialog || !!this.transform || this.pointerHeld
+    await this.autosave.tick(doc, this.autosaveMinutes, busy, () => exportPsd(doc!, this.viewComposite()))
+  }
+
+  openAutosaveList(): void {
+    this.autosaveLost = null
+    this.dialog = 'autosave'
+    this.emit()
+  }
+
+  /** Opens a copy from the Autosave folder, with its changes not yet saved. */
+  async restoreAutosave(entry: AutosaveEntry): Promise<void> {
+    if (!(await this.confirmDiscard())) return
+    if (this.dialog === 'autosave') this.dialog = null
+    this.autosaveLost = null
+    await this.run(`Opening ${entry.name}...`, async () => {
+      const data = await this.autosave.read(entry)
+      const doc = await openDocument(`${entry.name}.psd`, data)
+      doc.name = entry.name
+      doc.path = entry.path && /\.psd$/i.test(entry.path) ? entry.path : null
+      if (entry.game === 'lmu' || entry.game === 'iracing' || entry.game === 'image') doc.game = entry.game
+      doc.dirty = true
+      this.autosave.adopt(doc, entry.key)
+      this.setDocument(doc)
+      await this.autoModelFor(doc)
+      this.toast(`Opened the autosaved copy of ${entry.name}. Save it to keep it.`, 'info', 6000)
+    })
+  }
+
+  /** The user said no to restoring after a crash: the copies stay in File > Open Autosaved File. */
+  async dismissAutosaveLost(): Promise<void> {
+    const lost = this.autosaveLost
+    this.autosaveLost = null
+    if (this.dialog === 'autosave') this.dialog = null
+    this.emit()
+    if (lost) await this.autosave.dismiss(lost)
+  }
+
+  async deleteAutosave(entry: AutosaveEntry): Promise<void> {
+    await this.autosave.remove(entry)
+    if (this.autosaveLost) this.autosaveLost = this.autosaveLost.filter((e) => e.key !== entry.key)
+    this.emit()
   }
 
   async saveAppSettings(patch: Partial<AppSettings>): Promise<void> {
@@ -419,6 +500,8 @@ export class Editor {
     this.cancelTransform()
     this.recolor = null
     this.unsubDoc?.()
+    // The file being closed was saved or its changes thrown away: not a lost change any more.
+    if (this.doc && this.doc !== doc) void this.autosave.settle(this.doc)
     this.doc = doc
     this.attachSize(doc)
     this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
@@ -484,6 +567,7 @@ export class Editor {
 
   private onDocChanged(kind: ChangeKind): void {
     this.requestComposite()
+    this.autosave.noteChange()
     if (this.doc?.dirty) void window.api.setDirty(true)
     if (kind === 'pixels') {
       const now = performance.now()
@@ -3099,6 +3183,7 @@ export class Editor {
       this.templateOrigin = null
       doc.dirty = false
       void window.api.setDirty(false)
+      void this.autosave.settle(doc)
       void window.api.addRecent(target)
       this.updateTitle()
       if (this.versionsFolder !== versionsFolder(target)) await this.loadVersions()
@@ -5298,6 +5383,8 @@ export class Editor {
         return this.openDialog('livery')
       case 'open-template':
         return this.openDialog('template')
+      case 'open-autosave':
+        return this.openAutosaveList()
       case 'save':
         await this.save(false)
         return

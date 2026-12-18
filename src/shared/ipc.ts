@@ -67,6 +67,8 @@ export interface AppSettings {
   showZones?: boolean
   /** Swatch groups shown in every file. */
   swatchLibrary?: SwatchGroupData[]
+  /** Minutes between autosave copies of a changed file; 0 turns autosave off. Unset: 1. */
+  autosaveMinutes?: number
 }
 
 export interface SwatchGroupData {
@@ -238,6 +240,7 @@ export type MenuCommand =
   | 'roster'
   | 'save-version'
   | 'compare-versions'
+  | 'open-autosave'
   | 'update-template'
   | 'cut'
   | 'copy'
