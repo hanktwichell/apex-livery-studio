@@ -27,6 +27,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
+- Has a Livery Assistant (Layer menu, off by default in Settings): a livery described in words becomes normal layers
+  (vector shapes, type, numbers, masks cut to car parts) in one group. The AI is the user's choice: a model on this
+  computer (Ollama, LM Studio), a service with their own key (Gemini, Groq, OpenRouter, OpenAI, Anthropic, any
+  OpenAI-compatible one), or Claude Desktop / Claude Code through the Claude link, a local MCP server on 127.0.0.1
+  with a token. While it is off nothing calls the network. Never ship an API key; keys are kept with safeStorage.
 - Runs on Windows and macOS.
 
 ## Rules from the owner
