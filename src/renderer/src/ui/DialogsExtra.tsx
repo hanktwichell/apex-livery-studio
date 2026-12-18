@@ -7,6 +7,7 @@ import { FADE_STYLES, type FadeOptions, type FadeStyle } from '../editor/fade'
 import { patternLabel } from '../iracing/carPatterns'
 import { STARTER_GRAPHICS } from '../editor/starterGraphics'
 import { createCanvas } from '../doc/document'
+import { DEFAULT_PANEL_OPTIONS, countKept, drawPanelLines, type PanelLineOptions, type PanelLineStyle } from '../three/panelLines'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { AccLibraryCar, IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
 import type { ExportCheck } from '../editor/exportCheck'
@@ -1994,6 +1995,96 @@ function FadeDialog() {
   )
 }
 
+// ---------------------------------------------------------------- panel lines
+
+let lastPanel: { o: PanelLineOptions; style: PanelLineStyle } | null = null
+
+function PanelLinesPreview({ o, style }: { o: PanelLineOptions; style: PanelLineStyle }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const doc = editor.doc
+  useEffect(() => {
+    const c = ref.current
+    const edges = editor.panelEdges()
+    if (!c || !doc || !edges) return
+    const k = c.width / doc.width
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, c.width, c.height)
+    g.drawImage(editor.liveryCanvas, 0, 0, c.width, c.height)
+    // Lines at least a pixel wide here, so thin ones still show at this size.
+    drawPanelLines(g, edges, o, { ...style, width: Math.max(style.width, 1 / k) }, k)
+  }, [o, style, doc])
+  if (!doc) return null
+  const w = 520
+  return <canvas ref={ref} width={w} height={Math.round((w * doc.height) / doc.width)} className="checker" style={{ width: '100%', display: 'block', marginBottom: 8 }} />
+}
+
+function PanelLinesDialog() {
+  const doc = editor.doc
+  const [open, setOpen] = useState(lastPanel?.o.open ?? DEFAULT_PANEL_OPTIONS.open)
+  const [creases, setCreases] = useState(lastPanel?.o.creases ?? DEFAULT_PANEL_OPTIONS.creases)
+  const [creaseAngle, setCreaseAngle] = useState(lastPanel?.o.creaseAngle ?? DEFAULT_PANEL_OPTIONS.creaseAngle)
+  const [seams, setSeams] = useState(lastPanel?.o.seams ?? DEFAULT_PANEL_OPTIONS.seams)
+  const [color, setColor] = useState(lastPanel?.style.color ?? '#000000')
+  const [width, setWidth] = useState(lastPanel?.style.width ?? Math.max(1, Math.round((doc?.width ?? 2048) / 1024)))
+  const [light, setLight] = useState(!!lastPanel?.style.highlight)
+  const o = useMemo<PanelLineOptions>(() => ({ open, creases, creaseAngle, seams }), [open, creases, creaseAngle, seams])
+  const style = useMemo<PanelLineStyle>(() => ({ color, width, highlight: light ? 'rgba(255,255,255,0.55)' : null }), [color, width, light])
+  const edges = editor.panelEdges()
+  const kept = edges ? countKept(edges, o) : 0
+  return (
+    <Modal
+      title="Panel Lines From Model"
+      width={560}
+      onClose={closeDialog}
+      foot={
+        <>
+          <span className="spacer muted small">
+            {kept.toLocaleString()} line segments{editor.selection ? ', inside the selection' : ''}
+          </span>
+          <button onClick={closeDialog}>Cancel</button>
+          <button
+            className="primary"
+            disabled={!kept}
+            onClick={() => {
+              lastPanel = { o, style }
+              closeDialog()
+              editor.addPanelLines(o, style)
+            }}
+          >
+            Add Layer
+          </button>
+        </>
+      }
+    >
+      <PanelLinesPreview o={o} style={style} />
+      <div className="row">
+        <span className="lbl">Draw</span>
+        <label title="Borders of separate pieces of the model: doors, hoods, flaps, covers">
+          <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> Part edges
+        </label>
+        <label title="Where the surface folds sharply, as at the lip of a shut gap">
+          <input type="checkbox" checked={creases} onChange={(e) => setCreases(e.target.checked)} /> Creases
+        </label>
+        <label title="Where the template's UV layout cuts the surface">
+          <input type="checkbox" checked={seams} onChange={(e) => setSeams(e.target.checked)} /> UV island borders
+        </label>
+      </div>
+      {creases && <Range label="Crease angle" value={creaseAngle} min={15} max={150} unit="°" onChange={setCreaseAngle} />}
+      <Range label="Width" value={width} min={0.5} max={16} step={0.5} unit="px" onChange={setWidth} />
+      <div className="row">
+        <span className="lbl">Color</span>
+        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} title="Line color" />
+        <label title="A light line beside each dark one, like the lit edge of a gap">
+          <input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} /> Light edge
+        </label>
+      </div>
+      <p className="muted small" style={{ margin: '6px 0 0' }}>
+        The lines go on a new layer above the active one. Erase or mask the ones you don't want, or change the layer's opacity and blend mode.
+      </p>
+    </Modal>
+  )
+}
+
 // ---------------------------------------------------------------- grid
 
 function GridDialog() {
@@ -2071,6 +2162,8 @@ export function ExtraDialogs() {
       return <StarterGraphicsDialog />
     case 'grid':
       return <GridDialog />
+    case 'panel-lines':
+      return <PanelLinesDialog />
     case 'approval-sheet':
       return <ApprovalSheetDialog />
     case 'share-package':

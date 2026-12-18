@@ -232,7 +232,8 @@ function buildMenu(): void {
         { type: 'separator' },
         item('Create Region Group (LMU)', 'create-region'),
         item('Create Spec Map Group (iRacing)', 'create-spec-map'),
-        item('Generate Wire and Mask Layers From Model', 'generate-guides')
+        item('Generate Wire and Mask Layers From Model', 'generate-guides'),
+        item('Panel Lines From Model...', 'panel-lines')
       ]
     },
     {
