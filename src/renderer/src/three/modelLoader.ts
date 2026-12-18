@@ -1,3 +1,4 @@
+import { prepareLmuMaterials } from './lmuMaterials'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
@@ -73,6 +74,7 @@ export async function loadModel(path: string): Promise<LoadedModel> {
     const loader = new GLTFLoader(manager)
     const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) => loader.parse(buffer, '', resolve, reject))
     revoke()
+    prepareLmuMaterials(gltf.scene)
     return { object: gltf.scene, flipY: false, format: 'glTF', warnings }
   }
   if (ext === 'obj') {
