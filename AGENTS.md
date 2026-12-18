@@ -45,11 +45,16 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   at the sides, hood or nose, roof and a prototype's fin, found from the car's parts on the 3D model and kept off creases,
   openings and parts over the body. The layers are linked race numbers (`TextData.link`): editing one edits all. A
   number can sit on a plate or roundel (`TextData.panel`).
-- Has Team Set (File menu, `ui/TeamSetDialog.tsx`, `editor/roster.ts`): one design made into every car of a team from a
-  table (number, drivers, team, accent color, file name or iRacing ID). Race numbers, driver name boards and the
-  windshield team name are placed on the 3D car as linked field layers (`NAME_SPOTS` in `editor/raceNumbers.ts`,
-  `Editor.placeTeamText`), with each driver's flag drawn by plain type from a flag field (`editor/flags.ts`, flag-icons SVGs); a row's accent swaps one design color through a Livery Colors session. Exports each car for
-  LMU, iRacing, ACC (`<name>/decals.png`) or PNG, with a share package per car if asked.
+- Has Team Set (File menu, `ui/TeamSetDialog.tsx`, `ui/TeamBar.tsx`, `editor/team.ts`, `editor/roster.ts`): a team of drivers
+  (name, number, flag as a country or the user's own picture) or endurance lineups of up to five drivers per car, kept
+  in the PSD's XMP (`doc.team`) and turned into roster rows that fill the design's `{field}` text layers. The bar over
+  the editor shows one driver at a time (`Editor.showTeamProfile`, an undo step): the field layers are filled in place
+  and, when left, a move goes to every driver unless the layer is unlinked for that driver (`PixelLayer.teamPlacement`,
+  saved by layer id). Saving always writes the fields (`withBaseDesign`). Autoset (`Editor.autosetTeamNames`,
+  `RAIL_SPOTS`) puts flags and names on the roof rail (door top on prototypes); race numbers, door name boards and the
+  windshield team name are placed on the 3D car too (`NAME_SPOTS`, `Editor.placeTeamText`). Flags are drawn by plain
+  type from flag markers (`editor/flags.ts`, flag-icons SVGs). Exports each driver or car for LMU, iRacing, ACC
+  (`<name>/decals.png`) or PNG, with a .zip per car and a per-car accent color through a Livery Colors session.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has Livery Colors (Image menu, Ctrl+Alt+K, `editor/liveryColors.ts`): lists the colors of every shown, unlocked
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for

@@ -136,7 +136,13 @@ function renderFlagged(t: TextData): HTMLCanvasElement {
   probe.font = fontString(t)
   probe.letterSpacing = `${t.letterSpacing}px`
   const fb = flagBox(t.size)
-  const segW = (sg: { flag?: string; text?: string }): number => (sg.flag !== undefined ? fb.w + fb.gap : probe.measureText(sg.text ?? '').width)
+  // A flag the user loaded keeps its own shape (a pennant, a square), as tall as the others.
+  const flagW = (f: string): number => {
+    const img = flagImage(f)
+    if (!img || !f.startsWith('img:') || !img.naturalHeight) return fb.w
+    return fb.h * Math.max(0.5, Math.min(2.5, img.naturalWidth / img.naturalHeight))
+  }
+  const segW = (sg: { flag?: string; text?: string }): number => (sg.flag !== undefined ? flagW(sg.flag) + fb.gap : probe.measureText(sg.text ?? '').width)
   // A space next to a flag is taken up by the flag's gap.
   for (const l of lines)
     for (let i = 0; i < l.length; i++) {
@@ -166,12 +172,13 @@ function renderFlagged(t: TextData): HTMLCanvasElement {
       if (sg.flag !== undefined) {
         const img = flagImage(sg.flag)
         const fy = y - cap / 2 - fb.h / 2
-        if (img) g.drawImage(img, x, fy, fb.w, fb.h)
-        // A thin edge, so a white flag still shows on a white car.
+        const fw = flagW(sg.flag)
+        if (img) g.drawImage(img, x, fy, fw, fb.h)
+        // A thin edge, so a white flag still shows on a white car (not round a flag of its own shape).
         g.strokeStyle = 'rgba(0, 0, 0, 0.35)'
         g.lineWidth = Math.max(1, t.size * 0.02)
-        if (img) g.strokeRect(x, fy, fb.w, fb.h)
-        x += fb.w + fb.gap
+        if (img && !sg.flag.startsWith('img:')) g.strokeRect(x, fy, fw, fb.h)
+        x += fw + fb.gap
         continue
       }
       const text = sg.text ?? ''

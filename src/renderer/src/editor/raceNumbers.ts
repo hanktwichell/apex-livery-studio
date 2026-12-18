@@ -12,7 +12,7 @@ export type NumberSpotId = 'side:left' | 'side:right' | 'nose' | 'roof' | 'fin:l
 export type ReadFrom = 'front' | 'rear' | 'left' | 'right'
 
 /** Team Set's spots for driver names (one board each side) and the team name on the windshield banner. */
-export type NameSpotId = 'name:left' | 'name:right' | 'banner'
+export type NameSpotId = 'name:left' | 'name:right' | 'banner' | 'rail:left' | 'rail:right'
 
 type Face = 'left' | 'right' | 'top' | 'front'
 
@@ -33,6 +33,12 @@ export interface NumberSpotDef {
   crease?: number
   /** Use the first part on the list that has a spot, even when a later one has more room. */
   firstFound?: boolean
+  /** Keep to this share of the part's height round `at` (a thin strip such as a roof rail). */
+  band?: number
+  /** `at` on a prototype, when it differs. */
+  protoAt?: number
+  /** How much being near the part's middle counts against room (0.6 when unset). */
+  center?: number
 }
 
 export const NUMBER_SPOTS: NumberSpotDef[] = [
@@ -53,6 +59,15 @@ export const NAME_SPOTS: NumberSpotDef[] = [
   { id: 'name:right', label: 'Right Name Board', face: 'right', parts: () => ['door:right', 'window-trim:right', 'side:right', 'rear-quarter:right'], at: 0.8, firstFound: true },
   // A banner strip curves round the top of the windshield: names follow it, as a sticker would.
   { id: 'banner', label: 'Windshield Banner', face: 'front', parts: () => ['banner'], crease: 80 }
+]
+
+/**
+ * Where race cars carry their drivers' names: along the roof rail above the side windows on a GT,
+ * high on the door above the window on a prototype. Glass and openings are kept clear of.
+ */
+export const RAIL_SPOTS: NumberSpotDef[] = [
+  { id: 'rail:left', label: 'Left Roof Rail', protoLabel: 'Left Door Top', face: 'left', parts: () => ['window-trim:left', 'door:left'], at: 0.95, protoAt: 0.8, band: 0.12, center: 2.5, firstFound: true, crease: 70 },
+  { id: 'rail:right', label: 'Right Roof Rail', protoLabel: 'Right Door Top', face: 'right', parts: () => ['window-trim:right', 'door:right'], at: 0.95, protoAt: 0.8, band: 0.12, center: 2.5, firstFound: true, crease: 70 }
 ]
 
 export function spotLabel(d: NumberSpotDef, style: BodyStyle): string {
@@ -97,8 +112,8 @@ function quantile(vals: number[], weights: number[], q: number): number {
  * `covered` says when another part of the model (a light panel, a mirror) sits over a point.
  */
 export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matrix4, def: NumberSpotId | NumberSpotDef, readFrom: ReadFrom = 'left', aspect = 1.4, probe = false, only?: string, covered?: (p: THREE.Vector3, n: THREE.Vector3) => boolean): SpotAnchor | null {
-  const spot = typeof def === 'string' ? [...NUMBER_SPOTS, ...NAME_SPOTS].find((s) => s.id === def)! : def
-  const at = Math.max(0.05, Math.min(0.95, spot.at ?? 0.5))
+  const spot = typeof def === 'string' ? [...NUMBER_SPOTS, ...NAME_SPOTS, ...RAIL_SPOTS].find((s) => s.id === def)! : def
+  const at = Math.max(0.05, Math.min(0.95, (parts.style === 'prototype' ? spot.protoAt : undefined) ?? spot.at ?? 0.5))
   // The car's directions in the model's own space.
   const inv = new THREE.Matrix3().setFromMatrix4(modelMatrix).invert()
   const dir = (a: [number, number, number]): THREE.Vector3 => new THREE.Vector3(...a).applyMatrix3(inv).normalize()
@@ -202,6 +217,11 @@ export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matr
     const ah = quantile(pa, areas, 0.8)
     const cand: number[] = []
     for (let i = 0; i < tris.length; i++) if (pu[i] >= ul && pu[i] <= uh && pa[i] >= al && pa[i] <= ah) cand.push(i)
+    if (spot.band) {
+      const keep = cand.filter((i) => Math.abs(pu[i] - mu) <= spot.band! * room.h)
+      cand.length = 0
+      cand.push(...keep)
+    }
     if (!cand.length) for (let i = 0; i < tris.length; i++) cand.push(i)
     const stepC = Math.max(1, Math.floor(cand.length / 300))
     const cos = Math.cos(THREE.MathUtils.degToRad(spot.crease ?? 62))
@@ -254,7 +274,7 @@ export function findSpot(surf: Surface, parts: CarParts, modelMatrix: THREE.Matr
       }
       const fit = Math.min(flat, room.h * 0.62, (room.w * 0.62) / aspect)
       const off = Math.hypot((pu[i] - mu) / room.h, (pa[i] - ma) / room.w)
-      const score = fit * (1 - 0.6 * off)
+      const score = fit * Math.max(0.02, 1 - (spot.center ?? 0.6) * off)
       scored.push({ i, score, fit, flat, n: n.clone() })
     }
     // The best few spots checked for parts of the model over them (glass, a light panel) and for

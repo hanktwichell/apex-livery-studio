@@ -277,16 +277,17 @@ The Color tab keeps named groups of colors under the basic swatches: a sponsor's
 
 ## Team Set
 
-One design, every car of a team, each with its own number, drivers, team name and accent color:
+One design, every driver or car of a team, each with its own number, name and flag:
 
-1. **File > Team Set**. The table has one row per car. Paste it from a spreadsheet, or open a .csv. The first line names the columns: `number`, `driver 1`, `driver 2`, `team`, `accent` and so on. Add a `file` column for LMU and ACC file names, or an `id` column with each driver's iRacing customer ID.
-2. With the car model loaded, **Add Race Numbers** puts linked numbers on the sides, hood or nose and roof, and **Add Driver Names** puts a name board on each side and the team's name on the windshield banner, found on the 3D car the same way as Race Numbers. They take each car's values from the table. A car with two drivers gets a two line board. With **Flags**, each driver's flag (a `flag 1` column with FR, FRA or France) goes before their name; the flags are from [flag-icons](https://github.com/lipis/flag-icons) (MIT).
-3. **Accent color**: pick one of the design's colors. Each car's `accent` column replaces it everywhere (paint, logos, text), shading and edges included. Click the swatch in a row to change that car's color.
-4. Any text layer can hold a field: type `{number}`, `{driver 1}` or any other field in curly brackets. For sponsors, make a group named `{sponsor}` with one layer per sponsor inside it, each named after the sponsor.
-5. Click a row to see that car in 2D and 3D. Nothing in the file changes.
-6. Export: two TGAs per car for LMU, paint and spec map per ID for iRacing, a folder with decals.png per car for ACC (`Customs\Liveries`), or a PNG per car. **Share** also makes a .zip for each car with its files, pictures and install steps. **Fleet sheet** saves one image of every car from the 3/4 front.
+1. **File > Team Set**. Add each driver: name, number and flag. The flag is a country code or name (FR, FRA or France, from [flag-icons](https://github.com/lipis/flag-icons), MIT), or **File...** for a picture of your own in any shape (PNG, JPEG or SVG). **Open CSV** or **Paste Table** read a spreadsheet with `number`, `driver 1`, `flag 1`, `team` columns.
+2. **Endurance lineups**: up to five drivers in one car, each car with its own number. Pick the drivers for each car from the team.
+3. With the car model loaded, **Autoset Names** puts every driver's flag and name in a row on the roof rail of a GT, or above the door window of a prototype, on both sides, as racing cars carry them. **Add Race Numbers** puts linked numbers on the sides, hood or nose and roof. **Add Name Boards** puts a board on each door and the team name on the windshield banner. These are starting points: drag them from there.
+4. The bar at the bottom of the editor switches between drivers (or lineups): the arrows, the list, or Alt+Left and Alt+Right. Each driver's car shows in 2D and 3D. Moving a name, number or flag moves it for every driver. When one driver needs their own place (a very long name, a flag of another shape), select the layer or its group and tick **Unlink for this driver**, then move it; untick to put it back with the others. Switching is a step in the undo list.
+5. **Accent color**: pick one of the design's colors, and give each driver or car its own. It replaces that color everywhere in the exported files.
+6. Any text layer can hold a field: type `{number}`, `{driver 1}`, `{flag 1}`, `{team}` in curly brackets. For sponsors, make a group named `{sponsor}` with one layer per sponsor inside it, each named after the sponsor.
+7. Export: two TGAs per driver or car for LMU, paint and spec map per iRacing ID, a folder with decals.png per car for ACC (`Customs\Liveries`), or a PNG per car. **A .zip for each driver** packs each one's files with install steps (and pictures of the car if ticked). **Fleet sheet** saves one image of every car from the 3/4 front.
 
-The table and the accent color are saved in the .psd with the design. Rows without an iRacing ID are skipped and listed.
+The team, its flag pictures and the unlinked places are saved in the .psd with the design; the file itself always keeps the fields.
 
 ## Working with Photoshop
 
