@@ -46,6 +46,7 @@ import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
+import { countKept, drawPanelLines, findPanelEdges, type PanelEdges, type PanelLineOptions, type PanelLineStyle } from '../three/panelLines'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, Rect, XForm } from '../doc/types'
@@ -121,6 +122,7 @@ export type DialogId =
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
+  | 'panel-lines'
 
 export type SelectModifyOp = 'feather' | 'grow' | 'shrink' | 'border' | 'smooth'
 /** Mirror axes on the image, or 'car': across the car's center line, through the model's UVs. */
@@ -4318,6 +4320,46 @@ export class Editor {
     this.invalidateOverlay()
   }
 
+  private panelCache: { surf: Surface; edges: PanelEdges } | null = null
+
+  /** The loaded model's open edges, creases and UV island borders on this file, or null with no model. */
+  panelEdges(): PanelEdges | null {
+    const surf = this.decalSurface()
+    if (!surf || !surf.count) return null
+    if (this.panelCache?.surf === surf) return this.panelCache.edges
+    const edges = findPanelEdges(surf)
+    this.panelCache = { surf, edges }
+    return edges
+  }
+
+  /** Layer > Panel Lines From Model: opens the dialog, or says why it can't. */
+  panelLinesDialog(): void {
+    if (!this.doc) return
+    if (!this.panelEdges()) return this.toast('Load the car model first: panel lines are read from its 3D shape.', 'error', 5000)
+    this.dialog = 'panel-lines'
+    this.emit()
+  }
+
+  /** Adds the panel and shut lines read from the model as a new layer (inside the selection if there is one). */
+  addPanelLines(o: PanelLineOptions, style: PanelLineStyle): PixelLayer | null {
+    const doc = this.doc
+    const edges = this.panelEdges()
+    if (!doc || !edges) return null
+    if (!countKept(edges, o)) {
+      this.toast('No lines match these settings. Turn on more kinds of edge or lower the crease angle.', 'info', 5000)
+      return null
+    }
+    const c = createCanvas(doc.width, doc.height)
+    const g = ctx2d(c)
+    drawPanelLines(g, edges, o, style)
+    if (this.selection) {
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(this.selection.mask(), 0, 0)
+    }
+    this.commitTransform()
+    return this.newLayer('Panel lines (from model)', c, 0, 0, 'Panel Lines From Model')
+  }
+
   // ---------------------------------------------------------------- template updates
 
   /** A newer template read for File > Update Template, with what would change. */
@@ -6169,6 +6211,8 @@ export class Editor {
         return this.createRegionGroup()
       case 'generate-guides':
         return this.generateGuides()
+      case 'panel-lines':
+        return this.panelLinesDialog()
       case 'deselect':
         return this.deselect()
       case 'invert-selection':

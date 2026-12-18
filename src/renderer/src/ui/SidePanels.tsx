@@ -524,6 +524,9 @@ export function CarPanel() {
             <button disabled={!editor.doc} onClick={() => editor.generateGuides()} title="Adds a UV wireframe layer and a mask of the unused area, drawn from the model">
               Add Wire and Mask layers from model
             </button>
+            <button disabled={!editor.doc} onClick={() => editor.panelLinesDialog()} title="Draws the car's panel and shut lines on a new layer, read from the model's part edges and creases">
+              Panel lines...
+            </button>
           </div>
           <div className="section-title">Parts ({m.parts.length})</div>
           {m.parts.length > 8 && <input type="text" placeholder="Filter parts" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ width: '100%', marginBottom: 4 }} onKeyDown={(e) => e.stopPropagation()} />}

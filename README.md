@@ -72,6 +72,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 
 - **Symmetry: Car sides** (the Symmetry box in the brush options, or **Mirror** in the 3D toolbar) repeats every brush, eraser and bucket stroke at the matching spot on the other side, whether you paint in 2D or on the 3D car.
 - **Layer > Mirror Left Side to Right** and **Mirror Right Side to Left** copy the layer from one side onto the other side's panels in one step. With a selection, only the selected part is copied. Text and logos come out reversed, as in a mirror, so place those on each side instead.
+- **Layer > Panel Lines From Model** (also **Panel lines...** in the Car panel) draws the car's panel and shut lines on a new layer, read from the loaded 3D model: the edges of separate parts (doors, hood, flaps), sharp creases (the angle is set in the dialog) and, if wanted, the borders of the template's UV islands. The dialog shows the lines over the livery before they are added. The layer is a normal layer, so erase the lines you don't need or turn its opacity down. It works with any model the app has loaded, for LMU, iRacing and ACC files.
 - Parts with no match on the other side are left as they are, and the app says how many.
 
 ## Image editor

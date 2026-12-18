@@ -463,6 +463,7 @@ export type MenuCommand =
   | 'send-backward'
   | 'create-region'
   | 'generate-guides'
+  | 'panel-lines'
   | 'select-all'
   | 'deselect'
   | 'invert-selection'
