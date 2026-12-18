@@ -58,7 +58,7 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 - `resources/photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
 
 `npm run dev` runs the app, `npm run typecheck` checks types, `npm test` runs the tests in `tests/`, `npm run build` builds it. A push to `main` or a
-`claude/**` branch builds the Windows and macOS installers and publishes them as a `<stage>-<n>` pre-release, where `<stage>` comes from `src/shared/releaseStage.ts` (now `alpha`; the About box reads it too) and `<n>` is the workflow run number. Older releases are tagged `beta-<n>` and are left as they are. When the stage changes, also update the README's wording.
+`claude/**` branch builds the Windows and macOS installers and publishes them as a `<stage>-<n>` pre-release, where `<stage>` comes from `src/shared/releaseStage.ts` (now `alpha`; the About box reads it too) and `<n>` is the workflow run number. Older releases are tagged `beta-<n>` and are left as they are. The README doesn't name the stage, so it needs no edit when the stage changes.
 
 ## Private beta assets
 

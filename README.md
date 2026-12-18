@@ -1,4 +1,4 @@
-# Apex Livery Studio (alpha)
+# Apex Livery Studio
 
 A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery template on the left and see it on the car in 3D on the right, updated as you paint. It opens LMU's layered templates (.psd), saves them back as .psd, and exports the two files LMU reads: the livery `.tga` and the region map `_region.tga`. For iRacing it exports the paint and its spec map under the names the sim looks for.
 
@@ -8,17 +8,17 @@ Built as a proof of concept with Studio 397's permission, for the LMU livery com
 
 ## Download
 
-Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/apex-livery-studio/releases) (the newest `alpha-N` pre-release; builds before December 18, 2026 were tagged `beta-N`).
+Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/apex-livery-studio/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
 
 **Windows 10/11 (64-bit)**
 - `Apex-Livery-Studio-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).
 - `Apex-Livery-Studio-<version>-portable.exe` runs without installing.
-- The alpha isn't code-signed, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+- The app isn't code-signed yet, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 **macOS (11 or later)**
 - Apple silicon (M1 and later): `Apex-Livery-Studio-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
 - Open the .dmg and drag the app to Applications.
-- The alpha isn't notarized by Apple. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Apex Livery Studio. If macOS says the app "is damaged", run this once in Terminal, then open it again:
+- The app isn't notarized by Apple yet. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Apex Livery Studio. If macOS says the app "is damaged", run this once in Terminal, then open it again:
 
 ```bash
 xattr -cr "/Applications/Apex Livery Studio.app"
@@ -293,7 +293,7 @@ On macOS use Cmd where this page says Ctrl.
 | Zones .json | Zones tab > Import... | Zones tab > Export... |
 | Swatches .ase, .aco, .gpl | Color tab > Import... | A swatch group's Export Swatches... |
 
-## Limits of the alpha
+## Current limits
 
 - Text layers from Photoshop show as they were rendered; editing their text needs Photoshop, and roster fields work only in text made here. Text added in this app stays editable here, after a save and reopen too, unless Photoshop changed its size. Painting on a text layer turns it into pixels (undo brings the text back).
 - Smart objects whose file is an SVG, PDF, AI, PNG, JPG, WebP, GIF, BMP or PSD open as logos with their original. Others (warped or filtered ones, or other file types) keep their rendered pixels. A PDF that Photoshop placed cropped to its artwork is cropped the same way here. Vector shapes are kept as long as their layer isn't painted on.
