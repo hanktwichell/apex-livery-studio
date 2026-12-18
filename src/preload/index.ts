@@ -9,7 +9,8 @@ import type {
   MenuCommand,
   OpenFileResult,
   PopupItem,
-  TemplateEntry
+  TemplateEntry,
+  TemplateProgress
 } from '../shared/ipc'
 
 function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
@@ -61,6 +62,10 @@ const api = {
   addTemplate: (path: string): Promise<string> => ipcRenderer.invoke('templates:add', path),
   removeTemplate: (path: string): Promise<boolean> => ipcRenderer.invoke('templates:remove', path),
   libraryFolder: (): Promise<string> => ipcRenderer.invoke('templates:library'),
+  templateFeed: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:feed'),
+  downloadTemplate: (name: string): Promise<string> => ipcRenderer.invoke('templates:download', name),
+  cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
+  feedThumb: (name: string): Promise<string | null> => ipcRenderer.invoke('templates:feedThumb', name),
   iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
   documentsFolder: (): Promise<string> => ipcRenderer.invoke('app:documents'),
   showItem: (path: string): Promise<void> => ipcRenderer.invoke('shell:showItem', path),
@@ -91,7 +96,8 @@ const api = {
   onOpenPath: (cb: (path: string) => void) => on<[string]>('app:openPath', cb),
   onLiveLinkFrame: (cb: (header: LiveLinkFrameHeader, pixels: Uint8Array) => void) =>
     on<[LiveLinkFrameHeader, Uint8Array]>('livelink:frame', cb),
-  onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb)
+  onLiveLinkStatus: (cb: (status: LiveLinkStatus) => void) => on<[LiveLinkStatus]>('livelink:status', cb),
+  onTemplateProgress: (cb: (p: TemplateProgress) => void) => on<[TemplateProgress]>('templates:progress', cb)
 }
 
 export type PaintBoothApi = typeof api

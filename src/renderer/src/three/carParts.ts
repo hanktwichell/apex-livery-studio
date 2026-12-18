@@ -126,7 +126,7 @@ export interface CarPartsInput {
   meshRanges: { name: string; start: number; count: number }[]
   /** Tyre boxes in the car's space, for the axles; may be empty. */
   wheels: THREE.Box3[]
-  /** The model's file name, which tells the Innovative Car apart. */
+  /** The model's and the template's file names: LMU's template names carry the class. */
   name?: string
   /** The user's choice of body style, if any. */
   style?: BodyStyle
@@ -441,7 +441,11 @@ export function analyseCar(input: CarPartsInput): CarParts {
   for (let t = 0; t < n; t++)
     if (Math.abs(W[t]) < 0.08 && Math.abs(NR[t]) > 0.8 && H[t] > beltY && S[t] < roofRear + 0.02 && S[t] > rear - 0.1) finArea += area[t]
   const named = [input.name ?? '', ...input.meshRanges.map((r) => r.name)].join(' ')
-  const autoStyle: BodyStyle = finArea > 0.04 || cabinW < 0.45 ? 'prototype' : /camaro|garage.?56|nascar/i.test(named) ? 'ic' : 'gt'
+  // "Template_GT3_...", "Template_HYPER_...", "Template_IC_...": the class settles it.
+  const cls = /(?:^|[\\/_\s])(GT3|GTE|HYPER|LMP2|LMP3|IC)(?=[_\s.]|$)/.exec(input.name ?? '')?.[1]
+  const autoStyle: BodyStyle = cls
+    ? cls === 'IC' ? 'ic' : cls === 'GT3' || cls === 'GTE' ? 'gt' : 'prototype'
+    : finArea > 0.04 || cabinW < 0.45 ? 'prototype' : /camaro|garage.?56|nascar/i.test(named) ? 'ic' : 'gt'
   const style = input.style ?? autoStyle
   // Closed bodies: GT and the Innovative Car.
   const gt = style !== 'prototype'

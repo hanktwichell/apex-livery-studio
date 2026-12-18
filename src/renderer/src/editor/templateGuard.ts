@@ -7,7 +7,17 @@ import { createCanvas, ctx2d } from '../doc/document'
 // series' own. They are locked the first time a template opens here, and the state they had then
 // is kept in the file, so the export check can say when one has been moved, changed or hidden.
 
-const PARTS: RegExp[] = [/number\s*(plates?|boards?)/i, /^levels\b/i, /^carbon\b/i, /class\s*stickers?/i, /car\s*stickers?/i, /display\s*panel/i]
+// Names as LMU's templates spell them, typos included ("Nimber Plates", "Dsiplay Panel"); the GTE
+// templates call the Levels layer "Albedo".
+const PARTS: RegExp[] = [
+  /n[ui]mber\s*(plates?|boards?)/i,
+  /^num\s*plates?\b/i,
+  /^(levels|albedo)\b/i,
+  /^carbon\b/i,
+  /\bclass\s*(stickers?|icons?)/i,
+  /\bcar\s*(stickers?|icons?)/i,
+  /d(is|si)play\s*panel/i,
+]
 
 export interface TemplateMark {
   /** Shown when the template was opened. */
@@ -27,8 +37,8 @@ export function isTemplatePart(name: string): boolean {
   return PARTS.some((p) => p.test(name.trim()))
 }
 
-/** The template parts with a path that names them; a matching group covers its children. */
-export function templateParts(doc: LiveryDocument): { path: string; layer: Layer }[] {
+/** Layers with a path that names them: the template parts only, or every layer. */
+function layerPaths(doc: LiveryDocument, partsOnly: boolean): { path: string; layer: Layer }[] {
   const out: { path: string; layer: Layer }[] = []
   const seen = new Map<string, number>()
   const visit = (g: GroupLayer, pre: string): void => {
@@ -38,12 +48,18 @@ export function templateParts(doc: LiveryDocument): { path: string; layer: Layer
       const n = (seen.get(base) ?? 0) + 1
       seen.set(base, n)
       const path = n > 1 ? `${base} #${n}` : base
-      if (isTemplatePart(l.name)) out.push({ path, layer: l })
-      else if (l.kind === 'group') visit(l, path)
+      const part = partsOnly && isTemplatePart(l.name)
+      if (part || !partsOnly) out.push({ path, layer: l })
+      if (!part && l.kind === 'group') visit(l, path)
     }
   }
   visit(doc.root, '')
   return out
+}
+
+/** The template parts with a path that names them; a matching group covers its children. */
+export function templateParts(doc: LiveryDocument): { path: string; layer: Layer }[] {
+  return layerPaths(doc, true)
 }
 
 function fnv(h: number, v: number): number {
@@ -116,7 +132,8 @@ export function markTemplate(doc: LiveryDocument): TemplateMarks {
 
 /** Template parts that differ from when the template was opened. */
 export function checkTemplate(doc: LiveryDocument, marks: TemplateMarks): TemplateIssue[] {
-  const now = new Map(templateParts(doc).map((p) => [p.path, p.layer]))
+  // Every layer, as files from earlier builds can mark a part's children by their own paths.
+  const now = new Map(layerPaths(doc, false).map((p) => [p.path, p.layer]))
   const issues: TemplateIssue[] = []
   for (const [path, m] of Object.entries(marks)) {
     const l = now.get(path)

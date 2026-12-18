@@ -4147,7 +4147,7 @@ export class Editor {
     if (!surf || !v || !m || !root || !surf.count) return null
     const edits = this.app?.carParts?.[surf.key]
     const mm = v.modelMatrix()
-    const key = `${mm.elements.map((x) => x.toFixed(4)).join(',')}|${edits?.style ?? ''}`
+    const key = `${mm.elements.map((x) => x.toFixed(4)).join(',')}|${edits?.style ?? ''}|${this.doc?.templateName ?? ''}`
     const moves = edits?.moves ?? {}
     const movesKey = JSON.stringify(moves)
     let c = this.partsCache
@@ -4159,7 +4159,7 @@ export class Editor {
         modelMatrix: mm,
         meshRanges: meshRanges(v.liveryMeshes(), m.uvChannel, (mesh) => `${mesh.name} ${v.originalMaterialName(mesh)}`.trim()),
         wheels: carBoxes(root, mm, tyres),
-        name: m.path ?? '',
+        name: [m.path ?? '', this.doc?.templateName ?? ''].join(' '),
         style: edits?.style
       })
       c = this.partsCache = { surf, key, base, moves: '', parts: base }
