@@ -336,6 +336,9 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             >
               Photo
             </button>
+            <button onClick={() => editor.openPhotoMode()} title="Pictures of the car to share: scenes, angles, depth of field, 4K PNG and contact sheet (Ctrl+Alt+P)">
+              Photo Mode
+            </button>
             <button onClick={() => void editor.screenshot3D()}>Screenshot</button>
             <span className="sep" />
             {popped ? (

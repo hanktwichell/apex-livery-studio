@@ -16,6 +16,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
+import { PhotoModeDialog } from './PhotoMode'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
@@ -1120,7 +1121,7 @@ function SharePackageDialog() {
         <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <label style={{ opacity: has3D ? 1 : 0.5 }}>
             <input type="checkbox" disabled={!has3D} checked={renders && has3D} onChange={(e) => setRenders(e.target.checked)} />
-            Car from 4 sides (PNG)
+            Car from 4 sides and a contact sheet (PNG, in your Photo Mode look)
           </label>
           <label>
             <input type="checkbox" checked={flat} onChange={(e) => setFlat(e.target.checked)} />
@@ -1912,6 +1913,8 @@ export function ExtraDialogs() {
       return <ApprovalSheetDialog />
     case 'share-package':
       return <SharePackageDialog />
+    case 'photo-mode':
+      return <PhotoModeDialog />
     case 'save-version':
       return <SaveVersionDialog />
     case 'compare':

@@ -6,9 +6,24 @@ import { Lighting } from './lighting'
 import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
 import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../editor/lmuCarbon'
 import { dollyDistance } from '../ui/photoTrace'
+import { angleDirection, DepthOfField, type StudioLook } from './photo'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
+
+/** One picture in Photo Mode: where the camera is and how the lens draws. */
+export interface PhotoShot {
+  /** Degrees around the car from the nose toward its right side, and above the ground. */
+  yaw: number
+  pitch: number
+  /** Vertical field of view in degrees. */
+  fov: number
+  /** 1 fits the car with a margin; more is closer. */
+  fill: number
+  /** Depth of field strength, 0 to 1. */
+  dof: number
+  sharpCar: boolean
+}
 
 export interface PartInfo {
   key: string
@@ -114,6 +129,7 @@ export class Viewer {
     this.renderer.domElement.style.width = '100%'
     this.renderer.domElement.style.height = '100%'
     container.appendChild(this.renderer.domElement)
+    canvas.addEventListener('webglcontextlost', () => this.contextLosses++)
 
     // Studio or the Circuit de la Sarthe, with exposure metered like the game's.
     this.lighting = new Lighting(this.renderer, this.scene)
@@ -171,6 +187,7 @@ export class Viewer {
     this.resizeObserver.disconnect()
     this.controls.dispose()
     this.lighting.dispose()
+    this.dof?.dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
@@ -524,25 +541,32 @@ export class Viewer {
     // The viewer expects the front of the car to face +x. Loaded models are
     // usually -z forward (glTF); the user can rotate them in the parts panel.
     const d = new THREE.Vector3(...dirs[view]).normalize()
-    let r = this.radius * 2.25
-    if (!this.bounds.isEmpty()) {
-      const up0 = Math.abs(d.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)
-      const right = new THREE.Vector3().crossVectors(up0, d).normalize()
-      const up = new THREE.Vector3().crossVectors(d, right).normalize()
-      const b = this.bounds
-      const p = new THREE.Vector3()
-      r = 0
-      for (let i = 0; i < 8; i++) {
-        p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c)
-        const z = p.dot(d)
-        r = Math.max(r, z + Math.abs(p.dot(right)) / th, z + Math.abs(p.dot(up)) / tv)
-      }
-      r *= 1.08
-    }
+    const r = this.fitDistance(d, tv, th)
     this.camera.position.copy(c).addScaledVector(d, r)
     this.controls.target.copy(c)
     this.controls.update()
     this.requestRender()
+  }
+
+  /**
+   * How far from the center along d the camera has to be for every corner of the model's box
+   * to be inside the view, with a margin. tv and th are the tangents of half the field of view.
+   */
+  private fitDistance(d: THREE.Vector3, tv: number, th: number): number {
+    const c = this.center
+    if (this.bounds.isEmpty()) return this.radius * 2.25
+    const up0 = Math.abs(d.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)
+    const right = new THREE.Vector3().crossVectors(up0, d).normalize()
+    const up = new THREE.Vector3().crossVectors(d, right).normalize()
+    const b = this.bounds
+    const p = new THREE.Vector3()
+    let r = 0
+    for (let i = 0; i < 8; i++) {
+      p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(c)
+      const z = p.dot(d)
+      r = Math.max(r, z + Math.abs(p.dot(right)) / th, z + Math.abs(p.dot(up)) / tv)
+    }
+    return r * 1.08
   }
 
   /** Turns the model 90 degrees at a time: around Y to face it forward, X or Z to stand it up. */
@@ -698,6 +722,151 @@ export class Viewer {
       this.requestRender()
     }
     return out
+  }
+
+  // ---------------------------------------------------------------- photo mode
+
+  private photoSaved: { lighting: Lighting3D; compensation: number } | null = null
+  /** Times the graphics context was lost (a picture drawn across one is blank). */
+  private contextLosses = 0
+  private dof: DepthOfField | null = null
+
+  /** Sets Photo Mode's scene: a studio look, or the circuit's light. endPhoto() puts the view's own back. */
+  setPhotoScene(look: StudioLook | null, lighting: Lighting3D | null, exposureStops: number): void {
+    if (!this.photoSaved) this.photoSaved = { lighting: { ...this.lighting.settings }, compensation: this.lighting.compensation }
+    this.lighting.update(lighting ?? { mode: 'studio' })
+    this.lighting.setLook(look)
+    this.lighting.compensation = this.photoSaved.compensation * 2 ** exposureStops
+    this.requestRender()
+  }
+
+  /** Changes only the exposure of the photo scene. */
+  setPhotoExposure(exposureStops: number): void {
+    if (!this.photoSaved) return
+    this.lighting.compensation = this.photoSaved.compensation * 2 ** exposureStops
+    this.requestRender()
+  }
+
+  get inPhotoMode(): boolean {
+    return !!this.photoSaved
+  }
+
+  endPhoto(): void {
+    const s = this.photoSaved
+    if (!s) return
+    this.photoSaved = null
+    this.lighting.update(s.lighting)
+    this.lighting.setLook(null)
+    this.lighting.compensation = s.compensation
+    this.requestRender()
+  }
+
+  /** The largest picture the graphics card can draw in one go. */
+  maxPhotoSize(): number {
+    const caps = this.renderer.capabilities
+    const gl = this.renderer.getContext()
+    const rb = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number
+    const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array
+    return Math.min(caps.maxTextureSize, rb, vp[0], vp[1])
+  }
+
+  /**
+   * Renders the car for Photo Mode at width x height: the camera from the shot, the turntable
+   * at rest, no paint cursor, selection or region preview, and depth of field when asked.
+   * The user's camera and view are left as they were.
+   */
+  renderPhoto(shots: PhotoShot[], width: number, height: number): HTMLCanvasElement[] {
+    const max = this.maxPhotoSize()
+    if (width > max || height > max) throw new Error(`This graphics card draws pictures up to ${max} pixels across. Pick a smaller size.`)
+    const oldSize = this.renderer.getSize(new THREE.Vector2())
+    const oldRatio = this.renderer.getPixelRatio()
+    const oldAspect = this.camera.aspect
+    const oldFov = this.camera.fov
+    const oldPos = this.camera.position.clone()
+    const oldQuat = this.camera.quaternion.clone()
+    const oldSpin = this.modelRoot.rotation.y
+    const u = liveryUniforms(this.liveryMaterial)
+    const oldRegion = u.showRegion.value
+    const oldCursor = u.cursorOn.value
+    const oldSel = u.selOn.value
+    u.showRegion.value = 0
+    u.cursorOn.value = 0
+    u.selOn.value = 0
+    this.modelRoot.rotation.y = 0
+    this.modelRoot.updateMatrixWorld(true)
+    this.lighting.flush()
+    const out: HTMLCanvasElement[] = []
+    const losses = this.contextLosses
+    try {
+      this.renderer.setPixelRatio(1)
+      this.renderer.setSize(width, height, false)
+      this.camera.aspect = width / height
+      for (const shot of shots) {
+        this.camera.fov = Math.min(90, Math.max(4, shot.fov))
+        this.camera.updateProjectionMatrix()
+        const tv = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)
+        const d = angleDirection(shot.yaw, shot.pitch)
+        const r = this.fitDistance(d, tv, tv * this.camera.aspect) / Math.max(0.2, shot.fill)
+        this.camera.position.copy(this.center).addScaledVector(d, r)
+        this.camera.up.set(0, 1, 0)
+        this.camera.lookAt(this.center)
+        this.camera.updateMatrixWorld()
+        this.lighting.settle(this.camera)
+        this.renderer.render(this.scene, this.camera)
+        const c = document.createElement('canvas')
+        c.width = width
+        c.height = height
+        // Kept in memory rather than on the graphics card, so a big picture can't be lost
+        // when the card runs short of memory.
+        const g = c.getContext('2d', { willReadFrequently: true })!
+        g.drawImage(this.renderer.domElement, 0, 0)
+        if (shot.dof > 0.001) {
+          this.renderer.getContext().finish()
+          this.dof ??= new DepthOfField()
+          this.dof.apply(this.renderer, this.scene, this.camera, c, this.focusRange(d, r, shot.sharpCar), shot.dof)
+        }
+        if (this.renderer.getContext().isContextLost() || this.contextLosses !== losses) throw new Error('The graphics card stopped while drawing the picture. Try a smaller size or less blur.')
+        out.push(c)
+      }
+    } finally {
+      // Big buffers go back to the graphics card at once; a second 4K picture can fail on a
+      // card short of memory if they are kept.
+      if (width * height > 2560 * 1440) this.dof?.release()
+      this.renderer.setPixelRatio(oldRatio)
+      this.renderer.setSize(oldSize.x, oldSize.y, false)
+      this.camera.fov = oldFov
+      this.camera.aspect = oldAspect
+      this.camera.updateProjectionMatrix()
+      this.camera.position.copy(oldPos)
+      this.camera.quaternion.copy(oldQuat)
+      this.modelRoot.rotation.y = oldSpin
+      u.showRegion.value = oldRegion
+      u.cursorOn.value = oldCursor
+      u.selOn.value = oldSel
+      this.requestRender()
+    }
+    return out
+  }
+
+  /**
+   * Copies the picture on the WebGL canvas into a 2D context. The pictures are opaque, so a
+   * copy with no alpha means the browser's snapshot of a big canvas failed while the card was
+   * still busy; the pixels are then read back directly.
+   */
+  /** The depths that stay sharp: the car's nearest and farthest points, or its center. */
+  private focusRange(d: THREE.Vector3, r: number, wholeCar: boolean): { near: number; far: number } {
+    if (!wholeCar || this.bounds.isEmpty()) return { near: r, far: r }
+    const b = this.bounds
+    const p = new THREE.Vector3()
+    let near = Infinity
+    let far = 0
+    for (let i = 0; i < 8; i++) {
+      p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).sub(this.center)
+      const z = r - p.dot(d)
+      near = Math.min(near, z)
+      far = Math.max(far, z)
+    }
+    return { near: Math.max(this.camera.near, near), far }
   }
 
   screenshot(width = 2560, height = 1440): string {

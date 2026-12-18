@@ -172,12 +172,24 @@ The update is one step to undo. The new template's parts become the reference fo
 
 **File > Export Approval Sheet** renders the car from the sides you pick, adds the flat livery, and puts a header on top with the title, car, version, date, designer and a line of notes. It saves one PNG (3840 x 2160 or 1920 x 1080) to send for sign-off. The version is the newest saved version's name, or goes up by one each time (v3, then v4), and the designer and views are remembered.
 
+## Photo Mode
+
+**View > Photo Mode** (Ctrl+Alt+P, Cmd+Option+P on a Mac), or **Photo Mode** on the 3D view's bar, takes pictures of the car to share. It works the same for LMU, iRacing and ACC files, with any car model loaded in the 3D view.
+
+- **Scene**: Studio, Garage, White Studio, Gradient (two colors you pick), and Sunset, Track Day and Night at Le Mans. The 3D view shows the scene while the window is open and goes back to its own light when it closes.
+- **Camera**: 3/4 front, low 3/4 front, front, both sides, 3/4 rear, rear and top, or drag the picture to move around the car and scroll to zoom. Lenses from 24 mm to 135 mm, and exposure in stops.
+- **Depth of field**: blurs what is in front of and behind the car. "Keep the whole car sharp" is on by default; turned off, only the middle of the car is in focus.
+- **Save PNG** at 4K (3840 x 2160), 2560 x 1440, 1920 x 1080, square or 4:5 portrait.
+- **Save Contact Sheet**: four angles you pick in one PNG, 3840 or 1920 wide, with the livery name, car, game, designer and date under them.
+
+The settings are remembered, and the Share Package uses them for its pictures.
+
 ## Share package
 
 **File > Export Share Package (.zip)** puts everything someone else needs in one zip: for a team owner who uploads the team's livery to LMU, or for posting a livery for download.
 
 - The livery and region map as LMU reads them (for iRacing, the paint and spec map, with the steps to rename them to a customer or team ID).
-- Pictures of the car from the front, rear and both sides (with a car model in the 3D view), and the flat livery as a PNG.
+- Pictures of the car from the front, rear and both sides plus a contact sheet (with a car model in the 3D view), in your Photo Mode scene, lens and depth of field, and the flat livery as a PNG.
 - Optionally the layered .psd, for someone who will edit the livery.
 - A README.txt with the car, designer, date and notes, where the files go, and what racing the livery online needs (the team owner uploads it with RaceControl Pro or Pro+, assigns it to a lineup, and it shows only in sessions registered for before the server started).
 
@@ -295,7 +307,7 @@ On macOS use Cmd where this page says Ctrl.
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .pdf, .ai | Yes (the first page as a new image at 300 ppi, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
-| 3D view | | .png screenshot, 3840 x 2160; approval sheet .png; comparison .png |
+| 3D view | | .png screenshot, 3840 x 2160; Photo Mode .png up to 3840 x 2160 and contact sheet; approval sheet .png; comparison .png |
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
 | Zones .json | Zones tab > Import... | Zones tab > Export... |

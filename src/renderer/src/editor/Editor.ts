@@ -3,7 +3,7 @@ import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, GroupLayer, Layer, LayerSource, PixelLayer, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccLibraryCar, AppSettings, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -39,6 +39,8 @@ import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
 import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
+import { cleanPhotoSettings, composeContactSheet, contactLayout, isLightLook, lensFov, photoAngle, photoScene, photoSize, sceneLook, type ContactCaption } from '../three/photo'
+import type { PhotoShot } from '../three/Viewer'
 import type { Viewer, PartInfo, CameraView } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
@@ -112,6 +114,7 @@ export type DialogId =
   | 'canvas-size'
   | 'approval-sheet'
   | 'share-package'
+  | 'photo-mode'
   | 'roster'
   | 'save-version'
   | 'compare'
@@ -3673,8 +3676,19 @@ export class Editor {
           { id: 'left', file: 'left' },
           { id: 'right', file: 'right' }
         ]
-        const renders = v.renderViews(views.map((x) => x.id), 1920, 1080)
-        for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+        // The pictures use Photo Mode's look (scene, lens, depth of field), plus a contact sheet.
+        const ph = this.photo
+        const own = !v.inPhotoMode
+        if (own) this.applyPhotoScene(ph)
+        try {
+          const renders = v.renderPhoto(views.map((x) => this.photoShot(ph, x.id)), 1920, 1080)
+          renders.forEach(assertDrawn)
+          for (let i = 0; i < renders.length; i++) entries.push({ name: `preview/${name}_${views[i].file}.png`, data: await encodeCanvas(renders[i], 'png') })
+          const sheet = this.renderContactSheet({ ...ph, sheetWidth: 3840, caption: true })
+          if (sheet) entries.push({ name: `preview/${name}_contact_sheet.png`, data: await encodeCanvas(sheet, 'png') })
+        } finally {
+          if (own) v.endPhoto()
+        }
       }
       if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
       if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
@@ -3683,6 +3697,116 @@ export class Editor {
       await window.api.writeFile(path, await writeZip(entries))
       await this.saveAppSettings({ sharePackage: { designer: o.designer, psd: o.psd, flat: o.flat, renders: o.renders } })
       this.toast(`Saved ${baseName(path)}.zip with ${entries.length} files`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- photo mode
+
+  /** Photo Mode's settings (saved when the window closes and with each picture). */
+  get photo(): PhotoSettings {
+    return cleanPhotoSettings(this.app?.photoMode)
+  }
+
+  openPhotoMode(): void {
+    if (!this.doc) return
+    if (!this.viewer?.modelObject) {
+      this.toast('Open the 3D view (2D + 3D or 3D) with a car model to take pictures of it.', 'error', 6000)
+      return
+    }
+    this.commitTransform()
+    this.dialog = 'photo-mode'
+    this.emit()
+  }
+
+  /** Puts Photo Mode's scene (lighting, backdrop, exposure) on the 3D view. */
+  applyPhotoScene(s: PhotoSettings): void {
+    this.viewer?.setPhotoScene(sceneLook(s), photoScene(s.scene).lighting ?? null, s.exposure)
+  }
+
+  photoShot(s: PhotoSettings, angle?: string): PhotoShot {
+    const a = angle ? photoAngle(angle) : null
+    const pitch = a ? a.pitch : s.pitch
+    // Seen from above, the ground is as far away as the car, so depth of field fades out
+    // between 45 and 75 degrees (it only smeared the ground around the car).
+    const dof = s.dof * Math.min(1, Math.max(0, (75 - pitch) / 30))
+    return { yaw: a ? a.yaw : s.yaw, pitch, fov: lensFov(s.lens), fill: s.fill, dof, sharpCar: s.sharpCar }
+  }
+
+  /** A picture with the current settings, for Photo Mode's preview. */
+  renderPhotoPreview(s: PhotoSettings, width: number, height: number): HTMLCanvasElement | null {
+    const v = this.viewer
+    if (!v?.modelObject) return null
+    this.flush3D()
+    return v.renderPhoto([this.photoShot(s)], width, height)[0]
+  }
+
+  /** Leaves Photo Mode: the 3D view's own light comes back and the settings are kept. */
+  async closePhotoMode(s: PhotoSettings): Promise<void> {
+    this.viewer?.endPhoto()
+    if (this.dialog === 'photo-mode') this.dialog = null
+    this.emit()
+    await this.saveAppSettings({ photoMode: s })
+  }
+
+  private photoCaption(): ContactCaption {
+    const game = this.doc?.game === 'iracing' ? 'iRacing' : this.doc?.game === 'acc' ? 'Assetto Corsa Competizione' : this.doc?.game === 'lmu' ? 'Le Mans Ultimate' : ''
+    const designer = this.app?.sharePackage?.designer || this.app?.approvalSheet?.designer || ''
+    return {
+      title: this.lmuDefaultName().replace(/_+/g, ' '),
+      subtitle: [(this.model?.path ? carForModel(this.model.path)?.name : null) ?? this.shareCarName(), game].filter(Boolean).join('  |  '),
+      right: [designer && `Design: ${designer}`, today()].filter(Boolean).join('  |  ')
+    }
+  }
+
+  /** Renders the four contact sheet angles and puts them in one image. */
+  renderContactSheet(s: PhotoSettings): HTMLCanvasElement | null {
+    const v = this.viewer
+    if (!v?.modelObject) return null
+    this.flush3D()
+    const L = contactLayout(s.sheetWidth, s.caption)
+    const tiles = v.renderPhoto(s.sheetAngles.map((a) => this.photoShot(s, a)), L.tileW, L.tileH)
+    tiles.forEach(assertDrawn)
+    return composeContactSheet(L, tiles, s.caption ? this.photoCaption() : null, isLightLook(sceneLook(s)))
+  }
+
+  /** Saves the picture Photo Mode shows as a PNG. */
+  async exportPhoto(s: PhotoSettings): Promise<boolean> {
+    const v = this.viewer
+    if (!v?.modelObject) return false
+    const { w, h } = photoSize(s.size)
+    const path = await window.api.saveDialog(`${this.lmuDefaultName()}_${photoScene(s.scene).id}.png`, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run(`Rendering ${w} x ${h}...`, async () => {
+      this.commitTransform()
+      this.compositeNow()
+      this.flush3D()
+      const [c] = v.renderPhoto([this.photoShot(s)], w, h)
+      assertDrawn(c)
+      await window.api.writeFile(path, await encodeCanvas(c, 'png'))
+      await this.saveAppSettings({ photoMode: s })
+      this.toast(`Saved ${baseName(path)}.png`, 'ok')
+      ok = true
+    })
+    return ok
+  }
+
+  /** Saves four angles in one PNG. */
+  async exportContactSheet(s: PhotoSettings): Promise<boolean> {
+    if (!this.viewer?.modelObject) return false
+    const path = await window.api.saveDialog(`${this.lmuDefaultName()}_contact_sheet.png`, [{ name: 'PNG', extensions: ['png'] }], this.app?.exportFolder ?? undefined)
+    if (!path) return false
+    let ok = false
+    await this.run('Rendering the contact sheet...', async () => {
+      this.commitTransform()
+      this.compositeNow()
+      const sheet = this.renderContactSheet(s)
+      if (!sheet) return
+      await window.api.writeFile(path, await encodeCanvas(sheet, 'png'))
+      await this.saveAppSettings({ photoMode: s })
+      this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
     })
     return ok
@@ -4219,6 +4343,9 @@ export class Editor {
       const m = await loadModel(path)
       const flipY = profile?.flipV ? !m.flipY : m.flipY
       if (profile?.rotation) m.object.rotation.set(...profile.rotation)
+      // The bundled cars are modelled nose to +z. The viewer's views and the mirror tools expect
+      // the nose at +x (the width along z), so they are turned to face that way.
+      else if (this.fleet.some((car) => car.path === path)) m.object.rotation.set(0, Math.PI / 2, 0)
       this.applyModel(m.object, flipY, (profile?.uvChannel ?? 0) as 0 | 1, baseName(path), path, m.format, profile?.parts)
       for (const w of m.warnings) this.toast(w, 'error', 6000)
       await this.saveAppSettings({ lastModelPath: path })
@@ -6194,6 +6321,8 @@ export class Editor {
         return this.updateTemplateDialog()
       case 'compare-versions':
         return this.openCompare()
+      case 'photo-mode':
+        return this.openPhotoMode()
       case 'approval-sheet':
       case 'share-package':
       case 'roster':
@@ -6276,4 +6405,11 @@ function alignDelta(edge: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bo
 export function swatchBytes(path: string, g: SwatchGroup): Uint8Array {
   const ext = extOf(path)
   return ext === 'aco' ? writeAco(g) : ext === 'gpl' ? writeGpl(g) : writeAse([g])
+}
+
+/** Photo Mode pictures are opaque; an empty one means the graphics card reset while drawing. */
+function assertDrawn(c: HTMLCanvasElement): void {
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  const a = [g.getImageData(0, 0, 1, 1).data[3], g.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3], g.getImageData(c.width - 1, c.height - 1, 1, 1).data[3]]
+  if (a.every((x) => x === 0)) throw new Error('The graphics card stopped while drawing the picture. Try a smaller size or less blur.')
 }
