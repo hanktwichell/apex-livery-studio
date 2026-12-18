@@ -238,6 +238,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
 
   const v = editor.viewer
   const m = editor.model
+  const choices = m ? [] : editor.modelChoices()
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
       <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} onContextMenu={(e) => e.preventDefault()} />
@@ -253,6 +254,15 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
         <div className="no-model">
           <div className="box">
             <b>{editor.doc ? 'No Car Model' : '3D Preview'}</b>
+            {choices.length > 0 && (
+              <select aria-label="Car model" value="" onChange={(e) => void editor.pickCarModel(e.target.value)} style={{ display: 'block', margin: '10px auto', maxWidth: '100%' }}
+                title="Loads the car, and with a file open, opens it with this file's template from now on">
+                <option value="" disabled>Choose a car...</option>
+                {choices.map((c) => (
+                  <option key={c.path} value={c.path}>{c.label}</option>
+                ))}
+              </select>
+            )}
             <button onClick={() => void editor.loadModelDialog()} title="A car whose UVs match the template. Link to Template in the Car panel opens it with the template from then on">
               Load Car Model...
             </button>
