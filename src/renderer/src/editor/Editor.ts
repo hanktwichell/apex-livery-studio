@@ -5107,9 +5107,9 @@ export class Editor {
     const made = makePixelLayer(`${patternLabel(layer.name, index)} (${colors.join(' ')})`, this.carPatternCanvas(layer, colors), 0, 0)
     this.structural('Add Car Pattern', () => {
       const list = doc.root.children
-      // Above the bottom layer (the base paint), under the rest of the design.
-      const at = list.length && !list[0].role && list[0].visible ? 1 : 0
-      list.splice(at, 0, made)
+      // Above the lowest layer that shows (the base paint), under the rest of the design.
+      const base = list.findIndex((l) => l.visible && !l.role)
+      list.splice(base + 1, 0, made)
       this.activeId = made.id
     })
     this.toast(`Added ${made.name} above the base layer.`, 'ok', 4000)
