@@ -5,7 +5,7 @@ import type { AdjustmentLayer, Layer, LayerSource, PixelLayer, TextData, TextOut
 import { BLEND_MODES, blendLabel } from '../doc/blend'
 import { describeAdjustment } from '../doc/adjustments'
 import { toHex, parseColor } from '../editor/pixels'
-import { FONTS } from '../editor/text'
+import { FontSelect } from './FontSelect'
 import { finishName, finishOptions, sameRgb } from '../editor/finish'
 import { numberToken } from '../editor/numbers'
 import { NumField } from './Toolbars'
@@ -314,11 +314,7 @@ function LayerProperties() {
       <div className="layer-props text-edit" style={{ display: 'block' }}>
         <textarea defaultValue={t.text} key={a.id} onChange={(e) => editor.setText(a, { text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
         <div className="row">
-          <select value={t.font} onChange={(e) => editor.setText(a, { font: e.target.value })}>
-            {[...new Set([t.font, ...FONTS])].map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
+          <FontSelect value={t.font} onChange={(f) => editor.setText(a, { font: f })} />
           <input type="number" value={t.size} min={4} max={2000} onChange={(e) => editor.setText(a, { size: Math.max(4, +e.target.value) })} />
           <input type="color" value={t.color} onChange={(e) => editor.setText(a, { color: e.target.value })} />
         </div>
@@ -366,11 +362,7 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
         </button>
       </div>
       <div className="row">
-        <select value={t.font} onChange={(e) => set({ font: e.target.value })}>
-          {[...new Set([t.font, ...FONTS])].map((f) => (
-            <option key={f}>{f}</option>
-          ))}
-        </select>
+        <FontSelect value={t.font} onChange={(f) => set({ font: f })} />
         <input type="number" value={t.size} min={4} max={4000} title="Size (px)" onChange={(e) => set({ size: Math.max(4, +e.target.value) })} />
         <input type="color" value={t.color} title="Fill" onChange={(e) => set({ color: e.target.value })} />
       </div>
