@@ -1,4 +1,5 @@
 import { bundledAssets } from './bundled'
+import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
@@ -693,6 +694,9 @@ function registerIpc(): void {
     return existsSync(guess) ? guess : null
   })
   ipcMain.handle('app:documents', () => app.getPath('documents'))
+  ipcMain.handle('fonts:list', () => listImportedFonts())
+  ipcMain.handle('fonts:import', () => importFonts(mainWindow))
+  ipcMain.handle('fonts:showFolder', () => showFontsFolder())
 
   ipcMain.handle('shell:showItem', (_e, path: string) => shell.showItemInFolder(path))
   ipcMain.handle('shell:openPath', (_e, path: string) => shell.openPath(path))
@@ -812,6 +816,7 @@ if (!gotLock) {
     loadSettings(app.getPath('userData'))
     const argFile = process.argv.slice(1).find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))
     if (argFile) pendingOpenPath = argFile
+    allowLocalFonts()
     registerIpc()
     buildMenu()
     createWindow()
