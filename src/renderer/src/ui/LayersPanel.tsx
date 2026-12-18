@@ -304,7 +304,7 @@ function LayerProperties() {
             <button className="ghost" onClick={() => editor.setLogoWrap(a, !src.decal)} title={src.decal ? 'Place it flat on the texture, as it is now in 2D' : "Wrap it to the car's shape around its center"}>
               {src.decal ? 'Flatten' : 'Wrap to car'}
             </button>
-            <button className="ghost" onClick={() => editor.mirrorLogo(a)} title="A copy on the other side of the car, reading the right way round">
+            <button className="ghost" onClick={(e) => editor.mirrorToOtherSide(a, e.shiftKey)} title="A copy on the other side of the car, reading the right way round. Shift-click for a mirror image.">
               Other side
             </button>
           </>

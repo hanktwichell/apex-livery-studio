@@ -609,6 +609,8 @@ export type MenuCommand =
   | 'toggle-symmetry'
   | 'mirror-left-to-right'
   | 'mirror-right-to-left'
+  | 'mirror-other-side'
+  | 'mirror-other-side-flipped'
   | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'

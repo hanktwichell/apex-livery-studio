@@ -319,6 +319,14 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             >
               Place on car
             </button>
+            {editor.canMirrorToOtherSide(editor.activeLayer) && (
+              <button
+                onClick={(e) => editor.mirrorToOtherSide(editor.activeLayer, e.shiftKey)}
+                title="Copy the selected layer (logo, text, number, shape or group) to the same place on the other side of the car, reading the right way round. Shift-click for a mirror image (Layer menu)."
+              >
+                Other side
+              </button>
+            )}
             <button
               className={turntable ? 'on' : ''}
               onClick={() => {
@@ -413,7 +421,7 @@ function PlaceBar() {
         <>
           <NumField label="W" value={width.value} unit={width.unit} digits={1} width={52} onSet={(v) => editor.setLogoWidth(logo, v)} title="Width of the selected logo" />
           <NumField label="Angle" value={logo.source!.xf.rot} unit="°" digits={1} width={44} onSet={(v) => editor.adjustLogo(logo, { angle: v }, 'Turn Logo')} />
-          <button onClick={() => editor.mirrorLogo(logo)} title="A copy on the other side of the car, reading the right way round">
+          <button onClick={(e) => editor.mirrorToOtherSide(logo, e.shiftKey)} title="A copy on the other side of the car, reading the right way round. Shift-click for a mirror image.">
             Mirror to other side
           </button>
         </>

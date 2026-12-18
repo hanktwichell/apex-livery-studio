@@ -6346,13 +6346,13 @@ export class Editor {
   }
 
   /** The 3D frame of a layer's logo: its own when wrapped, else read off the surface under it. */
-  private frameOfLayer(surf: Surface, s: LayerSource): { frame: Frame; hit: SurfaceHit } | null {
+  private frameOfLayer(surf: Surface, s: LayerSource, reach = 16): { frame: Frame; hit: SurfaceHit } | null {
     if (s.decal && s.decal.model === surf.key) {
       const f = frameOf(s.decal)
       const hit = surf.locate(s.xf.tx, s.xf.ty, f.origin, 64)
       return hit ? { frame: f, hit } : null
     }
-    const hit = surf.locate(s.xf.tx, s.xf.ty, undefined, 16)
+    const hit = surf.locate(s.xf.tx, s.xf.ty, undefined, reach)
     if (!hit) return null
     const m = xfMatrix(s.xf, s.width, s.height)
     const r = frameFromXf(surf, hit, s.width, s.height, m)
@@ -6386,26 +6386,98 @@ export class Editor {
 
   /** A copy of a logo on the other side of the car, reading the right way round there. */
   mirrorLogo(layer: PixelLayer): void {
+    this.mirrorToOtherSide(layer)
+  }
+
+  /** True when the layer can be copied to the other side of the car (a model is loaded). */
+  canMirrorToOtherSide(layer: Layer | null): boolean {
+    if (!layer || !this.viewer?.modelObject || layer.role || this.isTemplatePart(layer)) return false
+    if (layer.kind === 'pixel') return true
+    if (layer.kind === 'group') return layer.children.some((c) => this.canMirrorToOtherSide(c))
+    return false
+  }
+
+  /**
+   * Layer > Mirror to Other Side: a copy of a logo, text, number, shape or group placed at its
+   * twin on the other side of the car, found through the 3D model, so it lands on the matching
+   * panel wherever the template put it. By default the copy reads the right way round (text is
+   * not reversed); with `flip` it is a true mirror image. Text and numbers stay editable.
+   */
+  mirrorToOtherSide(layer: Layer | null = this.activeLayer, flip = false): void {
     const doc = this.doc
     const v = this.viewer
-    if (!doc || !v) return
+    if (!doc || !v || !layer) return
     this.commitTransform()
-    const s = this.sourceOf(layer)
-    if (!s) return this.toast('The layer is empty.', 'error')
     const surf = this.decalSurface()
-    if (!surf) return this.toast('Load the car model to mirror logos across it.', 'error')
-    const fh = this.frameOfLayer(surf, s)
-    if (!fh) return this.toast('The logo\'s center is not on the car\'s livery area.', 'error')
-    const m = mirrorFrame(surf, fh.frame, v.modelMatrix())
-    if (!m) return this.toast('No livery surface on the other side.', 'error')
+    if (!surf) return this.toast('Load the car model to mirror layers across it.', 'error')
+    const mm = v.modelMatrix()
+    const tally = { made: 0, center: 0, off: 0, skipped: 0 }
+    const label = flip ? 'Mirror Image to Other Side' : 'Mirror to Other Side'
+    const suffix = flip ? ' (other side, mirrored)' : ' (other side)'
+    const copyOf = (l: Layer): Layer | null => {
+      if (l.kind === 'group') {
+        const children = l.children.map(copyOf).filter((c): c is Layer => !!c)
+        if (!children.length) return null
+        return { ...l, id: newLayerId(), name: `${l.name}${suffix}`, children, mask: undefined, psdExtra: undefined }
+      }
+      if (l.kind !== 'pixel' || l.role) {
+        tally.skipped++
+        return null
+      }
+      const r = this.mirroredPixelLayer(l, surf, mm, flip, suffix)
+      if (r === 'center') tally.center++
+      else if (r === 'off') tally.off++
+      else if (r) {
+        tally.made++
+        return r
+      }
+      return null
+    }
+    const copy = copyOf(layer)
+    if (!copy) {
+      if (tally.center) return this.toast('This sits on the car\'s center line, so its other side is itself. Move it off the center line first.', 'error', 5000)
+      if (tally.off) return this.toast('Its center is not on the car\'s livery area, or there is no livery surface on the other side.', 'error', 5000)
+      return this.toast('Nothing in this layer can be mirrored to the other side.', 'error')
+    }
+    if (copy.kind === 'pixel') this.insertLogoLayer(copy, label)
+    else {
+      this.structural(label, () => {
+        doc.insertAbove(copy, layer)
+        this.activeId = copy.id
+        this.editMask = false
+      })
+      for (const { layer: l } of doc.walk()) if (l.kind === 'pixel') doc.changed('pixels', l)
+    }
+    const left = tally.center + tally.off + tally.skipped
+    if (left) this.toast(`Mirrored ${tally.made} of ${tally.made + left} layers. ${tally.center ? `${tally.center} on the center line, ` : ''}${tally.off ? `${tally.off} off the livery area, ` : ''}${tally.skipped ? `${tally.skipped} fill, adjustment or template layers, ` : ''}left out.`.replace(', left out.', ' left out.'), 'info', 6000)
+  }
+
+  /** One pixel layer copied to its twin place on the other side of the car. */
+  private mirroredPixelLayer(layer: PixelLayer, surf: Surface, mm: THREE.Matrix4, flip: boolean, suffix: string): PixelLayer | 'center' | 'off' | null {
+    const doc = this.doc!
+    let s = this.sourceOf(layer)
+    // Type keeps its whole canvas as the original, so editing the copy's text sets it in place.
+    if (layer.textData && !layer.source && layer.canvas.width && layer.canvas.height) {
+      const w = layer.canvas.width
+      const h = layer.canvas.height
+      s = { kind: 'raster', image: layer.canvas, width: w, height: h, xf: { tx: layer.x + w / 2, ty: layer.y + h / 2, sx: 1, sy: 1, rot: 0, skew: 0 }, placed: false }
+    }
+    if (!s) return null
+    // A center that falls in a gap between panels (type set wide of its panel, say) takes the
+    // nearest point of the livery within a quarter of the layer's size.
+    const fh = this.frameOfLayer(surf, s) ?? this.frameOfLayer(surf, s, Math.max(16, 0.25 * Math.min(Math.abs(s.width * s.xf.sx), Math.abs(s.height * s.xf.sy))))
+    if (!fh) return 'off'
+    const m = mirrorFrame(surf, fh.frame, mm, { flip })
+    if (!m) return 'off'
+    if (m.onCenter) return 'center'
     const { frame: mf, hit } = m
     const xf = descriptorXf(surf, hit, mf, s.width, s.height)
     const next: LayerSource = { ...s, xf }
     if (s.decal) next.decal = { ...this.newDecal(mf, surf.key, xf), depth: s.decal.depth, maxAngle: s.decal.maxAngle }
     else delete next.decal
-    const copy: PixelLayer = { ...layer, id: newLayerId(), name: `${layer.name} (other side)`, canvas: createCanvas(1, 1), psdExtra: undefined, mask: undefined, textData: undefined }
+    const copy: PixelLayer = { ...layer, id: newLayerId(), name: `${layer.name}${suffix}`.slice(0, 80), canvas: createCanvas(1, 1), psdExtra: undefined, mask: undefined, textData: layer.textData ? { ...layer.textData } : undefined }
     renderInto(copy, next, doc)
-    this.insertLogoLayer(copy, 'Mirror to Other Side')
+    return copy
   }
 
   /** A filled shape in the foreground color, as an SVG logo. */
@@ -7484,6 +7556,10 @@ export class Editor {
         return void this.mirrorSide('right')
       case 'mirror-right-to-left':
         return void this.mirrorSide('left')
+      case 'mirror-other-side':
+        return this.mirrorToOtherSide()
+      case 'mirror-other-side-flipped':
+        return this.mirrorToOtherSide(this.activeLayer, true)
       case 'pop-out-3d':
         return this.setView3DWindow(!this.view3DWindow)
       case 'export-image':
