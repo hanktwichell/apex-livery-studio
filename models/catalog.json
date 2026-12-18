@@ -1,0 +1,1523 @@
+[
+  {
+    "name": "ADESS AD25",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "LMP3",
+    "template": "Template_LMP3_ADESS_AD25.psd",
+    "vehicleFolder": "ADESS_AD25_2026",
+    "genString": "AP",
+    "sourceDefinition": "397_26_AD25.veh",
+    "code": "studio-00",
+    "source": "ADESS_AD25_2026__AD25",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 286366,
+    "paintTriangles": 43688,
+    "sourceSha256": "35645cbfee45eb1eea568e1b93d0320ad0623ae1958d33c7d5c3f43a9637772a",
+    "sourceGLBX": "780639badaa5e40144cffcc91462bbbd4010ec8703b7bf3d7c5fa5f9be7e6e99",
+    "glbSha256": "35645cbfee45eb1eea568e1b93d0320ad0623ae1958d33c7d5c3f43a9637772a",
+    "wire": "triangles",
+    "file": "ADESS_AD25_2026__AD25.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Alpine A424",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_AlpineA424.psd",
+    "vehicleFolder": "Alpine_A424_2024",
+    "genString": "AAN1",
+    "sourceDefinition": "397_24_Alpine.veh",
+    "code": "studio-01",
+    "source": "Alpine_A424_2024__A424__GS_AAN1",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 398239,
+    "paintTriangles": 71214,
+    "sourceSha256": "320dc1b9023b940af38a19c37f977aaf384999a4216f6fd35b5c6df52f91dff3",
+    "sourceGLBX": "9c408c8ae54a5b39fe1726b873f692a8f786a32821d63b5f735a73701ccbf37c",
+    "glbSha256": "a4324988ce65353e0268aa6c868c0de5d1b2b7db263eebff69294282b9f937e8",
+    "wire": "triangles",
+    "file": "Alpine_A424_2024__A424__GS_AAN1.glb",
+    "paintMaterialIndices": [
+      0
+    ],
+    "embeddedPaint": null,
+    "alignment": "rim assembly"
+  },
+  {
+    "name": "Alpine A424",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "Hypercar",
+    "template": "Template_HYPER_AlpineA424.psd",
+    "vehicleFolder": "Alpine_A424_2024",
+    "genString": "ABN1",
+    "sourceDefinition": "397_25_Alpine.veh",
+    "code": "studio-02",
+    "source": "Alpine_A424_2024__A424__GS_BBB1",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 398767,
+    "paintTriangles": 71214,
+    "sourceSha256": "407f173beddb3ae7a38ffbcdac8f3425a5ecc7474a76df65c292605fd0f4dccc",
+    "sourceGLBX": "9c19d9617096c41ea1c696a0345d40bb15cbd7b8793edf109cf0a3f79db8ba2f",
+    "glbSha256": "dff72e8e54d71cd6fa6e88aa3132739988d3ca6150fa54db752fde80d66432af",
+    "wire": "triangles",
+    "file": "Alpine_A424_2024__A424__GS_BBB1.glb",
+    "paintMaterialIndices": [
+      0
+    ],
+    "embeddedPaint": null,
+    "alignment": "rim assembly"
+  },
+  {
+    "name": "Aston Martin Valkyrie",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "Hypercar",
+    "template": "Template_HYPER_AstonMartinValkyrie.psd",
+    "vehicleFolder": "Aston_Martin_Valkyrie_2025",
+    "genString": "A9",
+    "sourceDefinition": "397_26_AMValk.veh",
+    "code": "valkyrie",
+    "source": "Aston_Martin_Valkyrie_2025__AMRValkyrieLMH",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 370113,
+    "paintTriangles": 49926,
+    "sourceSha256": "1886e8d7902951e4072ccd073648353f1b433c8f5f9c652ecd6b7d85f0a23eb2",
+    "sourceGLBX": "07eb1427c3446df9866166c74b321524c99fabac0775a452dde8eb5ee60f19c0",
+    "glbSha256": "85ebfdd7baa93335447848fea3723725cb6f91056e2fb869129ba047d0afa302",
+    "wire": "template",
+    "file": "Aston_Martin_Valkyrie_2025__AMRValkyrieLMH.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": "XITE Valkyrie"
+  },
+  {
+    "name": "Aston Martin Vantage AMR GTE",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "GTE",
+    "template": "Template_GTE_AstonMartinVantage.psd",
+    "vehicleFolder": "Aston_Martin_Vantage_AMR_2023",
+    "genString": "CN",
+    "sourceDefinition": "397_23_AMV.veh",
+    "code": "studio-04",
+    "source": "Aston_Martin_Vantage_AMR_2023__AMV_GTE_lm",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 257259,
+    "paintTriangles": 38827,
+    "sourceSha256": "d5bce486d61d2e5ed2596288379a25df2f6df108024285754e5d84e900b147b6",
+    "sourceGLBX": "10891d94fd3729ed40cd25f588defa75afab339650324fc95ecec77a0d785bd9",
+    "glbSha256": "d5bce486d61d2e5ed2596288379a25df2f6df108024285754e5d84e900b147b6",
+    "wire": "triangles",
+    "file": "Aston_Martin_Vantage_AMR_2023__AMV_GTE_lm.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Aston Martin Vantage LMGT3 Evo",
+    "variant": "Custom livery \u00b7 ELMS",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_AstonMartinVantage_2025_ELMS.psd",
+    "vehicleFolder": "Vantage_AMR_GT3Evo_2024",
+    "genString": "GB",
+    "sourceDefinition": "397_26ELMS_AMV.veh",
+    "code": "studio-05",
+    "source": "Vantage_AMR_GT3Evo_2024__AMR_V_GT3_Evo_ELMS",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 342325,
+    "paintTriangles": 50134,
+    "sourceSha256": "61375e77c6565042c24008c4bf9ae2b1ddb247849ae2ef4b1fd3d5a0f4bc2880",
+    "sourceGLBX": "23991dee4c75aff1552a5dfd6e581bcc71c9505deafac0b0a0ae365d6ad96064",
+    "glbSha256": "61375e77c6565042c24008c4bf9ae2b1ddb247849ae2ef4b1fd3d5a0f4bc2880",
+    "wire": "triangles",
+    "file": "Vantage_AMR_GT3Evo_2024__AMR_V_GT3_Evo_ELMS.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Aston Martin Vantage LMGT3 Evo",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_AstonMartinVantage.psd",
+    "vehicleFolder": "Vantage_AMR_GT3Evo_2024",
+    "genString": "AA",
+    "sourceDefinition": "397_24_AMV.veh",
+    "code": "studio-06",
+    "source": "Vantage_AMR_GT3Evo_2024__AMR_V_GT3_Evo__GS_AA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 342987,
+    "paintTriangles": 50134,
+    "sourceSha256": "a957a53136b47a199b6ebb79bf0182431821c52e9144d007329a87e58a12b079",
+    "sourceGLBX": "fcebd80c6d0160eb88bcddefd7fe752263e727efbb8cff7c1a81b26060dc3503",
+    "glbSha256": "a957a53136b47a199b6ebb79bf0182431821c52e9144d007329a87e58a12b079",
+    "wire": "triangles",
+    "file": "Vantage_AMR_GT3Evo_2024__AMR_V_GT3_Evo__GS_AA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Aston Martin Vantage LMGT3 Evo",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_AstonMartinVantage_2025.psd",
+    "vehicleFolder": "Vantage_AMR_GT3Evo_2024",
+    "genString": "GB",
+    "sourceDefinition": "397_26_AMV.veh",
+    "code": "studio-07",
+    "source": "Vantage_AMR_GT3Evo_2024__AMR_V_GT3_Evo__GS_EB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 342797,
+    "paintTriangles": 50134,
+    "sourceSha256": "3957a770d6c56366aa5d674c2659fed874e40545b7e96ac0c710da9aa6b1a176",
+    "sourceGLBX": "e549ce2308699ebadda325fb9ded6d6cab1a143b619442bc25235d50c83f1ea6",
+    "glbSha256": "3957a770d6c56366aa5d674c2659fed874e40545b7e96ac0c710da9aa6b1a176",
+    "wire": "triangles",
+    "file": "Vantage_AMR_GT3Evo_2024__AMR_V_GT3_Evo__GS_EB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "BMW M Hybrid V8",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_BMWMHybrid.psd",
+    "vehicleFolder": "BMW_M_Hybrid_V8_2023",
+    "genString": "AXAA0A",
+    "sourceDefinition": "397_24_BMWMH.veh",
+    "code": "studio-08",
+    "source": "BMW_M_Hybrid_V8_2023__BMWMH__GS_AYBA0A",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 423145,
+    "paintTriangles": 59592,
+    "sourceSha256": "aff203108fc2327ff24cb82dc6e5e58aaa3c40d88d8d92e9e0e3bea5437d2851",
+    "sourceGLBX": "de8e43817d1d785c08fe008e6b4617194f3765511141e65789b85745f1ed4be2",
+    "glbSha256": "aff203108fc2327ff24cb82dc6e5e58aaa3c40d88d8d92e9e0e3bea5437d2851",
+    "wire": "triangles",
+    "file": "BMW_M_Hybrid_V8_2023__BMWMH__GS_AYBA0A.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "BMW M Hybrid V8",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "Hypercar",
+    "template": "Template_HYPER_BMWMHybrid_EVO.psd",
+    "vehicleFolder": "BMW_M_Hybrid_V8_2023",
+    "genString": "AWBB1C",
+    "sourceDefinition": "397_26_BMWMH.veh",
+    "code": "studio-09",
+    "source": "BMW_M_Hybrid_V8_2023__BMWMH__GS_AZBB1C",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 421305,
+    "paintTriangles": 57282,
+    "sourceSha256": "665ad116830dbf5f7cb0af038e2539982b0664d89d137d67873baf38328ba086",
+    "sourceGLBX": "eb61bf99a06c693794f1ee0801bcd048cbe67ad3c2cbf5373d87c2dd75867345",
+    "glbSha256": "665ad116830dbf5f7cb0af038e2539982b0664d89d137d67873baf38328ba086",
+    "wire": "triangles",
+    "file": "BMW_M_Hybrid_V8_2023__BMWMH__GS_AZBB1C.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "BMW M4 LMGT3",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_BMWM4LMGT3.psd",
+    "vehicleFolder": "BMW_M4_LMGT3_2023",
+    "genString": "BAA",
+    "sourceDefinition": "397_24_BMW.veh",
+    "code": "studio-10",
+    "source": "BMW_M4_LMGT3_2023__BMW_M4_GT3__GS_BAA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 470011,
+    "paintTriangles": 75259,
+    "sourceSha256": "bbdfb4f1542d85e72e03ffbb8cc3b9b91ed33f96037aef6eddfcedb01a1b8088",
+    "sourceGLBX": "933fa7a3b551cea68eaff85f3232a6d3cfb86aea40894214e98e1bcfcb74e29b",
+    "glbSha256": "e7097c5260856ed9935ff59ab65abf66fc6c780f47dd54268ba10a47b301485b",
+    "wire": "triangles",
+    "file": "BMW_M4_LMGT3_2023__BMW_M4_GT3__GS_BAA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "rim assembly"
+  },
+  {
+    "name": "BMW M4 LMGT3",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_BMWM4LMGT3_2025.psd",
+    "vehicleFolder": "BMW_M4_LMGT3_2023",
+    "genString": "GBA",
+    "sourceDefinition": "397_26_BMW.veh",
+    "code": "studio-11",
+    "source": "BMW_M4_LMGT3_2023__BMW_M4_GT3__GS_DBA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 463923,
+    "paintTriangles": 72137,
+    "sourceSha256": "c45ca3ac4c92a1d90c97fbd95ca113ed475e1324378a60d81fab0940135b06bf",
+    "sourceGLBX": "5b9506e63aa1d5054736f193341db0771c7557ac2a2ed09651ec6231e525ef25",
+    "glbSha256": "88c5c1b0b5c3322f63ed2b489fe4eb54a86717ee04da6b7bc337a9c2c6851462",
+    "wire": "triangles",
+    "file": "BMW_M4_LMGT3_2023__BMW_M4_GT3__GS_DBA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "rim assembly"
+  },
+  {
+    "name": "Cadillac V-Series.R",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_CadillacVSeries.psd",
+    "vehicleFolder": "Cadillac_V-lmdh_2023",
+    "genString": "A2A1B",
+    "sourceDefinition": "397_24_VLMDH.veh",
+    "code": "studio-12",
+    "source": "Cadillac_V-lmdh_2023__CadV__GS_A2A2B",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 471704,
+    "paintTriangles": 74360,
+    "sourceSha256": "f90c2be03e709c45dc72d4c3076ec6b9da65d4ba6e5b7729ad8abf55870769c4",
+    "sourceGLBX": "f7cdd7be3180de92e91594a5df45f7c854243d3eb471171d8cfc688604b42a9e",
+    "glbSha256": "124451a2983625d7087d9771d6afffcf158fb7d1f45b3c49d6b08ed03fbb146a",
+    "wire": "triangles",
+    "file": "Cadillac_V-lmdh_2023__CadV__GS_A2A2B.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "steering wheel"
+  },
+  {
+    "name": "Cadillac V-Series.R",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "Hypercar",
+    "template": "Template_HYPER_CadillacVSeries.psd",
+    "vehicleFolder": "Cadillac_V-lmdh_2023",
+    "genString": "A2B1B",
+    "sourceDefinition": "397_25_VLMDH.veh",
+    "code": "studio-13",
+    "source": "Cadillac_V-lmdh_2023__CadV__GS_B2B2B",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 468810,
+    "paintTriangles": 72208,
+    "sourceSha256": "fae2c078b13232adad3ea817d260f211439d47e7afa342231b2f0ef38a35a0be",
+    "sourceGLBX": "3c702d75e11aef836bd381defbcfd5cc0ffcb4b691bc39763c45b11a0aebccfc",
+    "glbSha256": "edd0a7e18cdcd5a0d9bba195cca83e269b227aad1ffe167f07d42e74b410a0bf",
+    "wire": "triangles",
+    "file": "Cadillac_V-lmdh_2023__CadV__GS_B2B2B.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "steering wheel"
+  },
+  {
+    "name": "Cadillac V-Series.R",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "Hypercar",
+    "template": "Template_HYPER_CadillacVSeries_EVO_2026.psd",
+    "vehicleFolder": "Cadillac_V-lmdh_2023",
+    "genString": "B2B1B",
+    "sourceDefinition": "397_26_VLMDH.veh",
+    "code": "studio-14",
+    "source": "Cadillac_V-lmdh_2023__CadV_EVO26",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 458759,
+    "paintTriangles": 69784,
+    "sourceSha256": "98fb1798706df9d815b8a7a033b8ef3d99b93fa8269532b41cd6e88bfa588b4d",
+    "sourceGLBX": "488cf9452d5386ed33e54a748a1b48db2bf5ff9e3c02cf8a89b3a4fd571396a6",
+    "glbSha256": "e0fccf7cc5acb98aca850c9efe66dd1ce4f2bd86230ccf8d844359378bd8934e",
+    "wire": "triangles",
+    "file": "Cadillac_V-lmdh_2023__CadV_EVO26.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "steering wheel"
+  },
+  {
+    "name": "Chevrolet Corvette C8.R",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "GTE",
+    "template": "Template_GTE_CorvetteC8R.psd",
+    "vehicleFolder": "Chevrolet_C8R_LM_2023",
+    "genString": "",
+    "sourceDefinition": "397_23_C8RGTE.veh",
+    "code": "studio-15",
+    "source": "Chevrolet_C8R_LM_2023__C8R_GTE_2020",
+    "paint": [
+      "WCCARBODY",
+      "WCCARBODY.001"
+    ],
+    "triangles": 285119,
+    "paintTriangles": 59015,
+    "sourceSha256": "6f6443221091d790bd7a9310ab2c5e851671d2483462f7469d711a514787b60b",
+    "sourceGLBX": "ca5e40ef1a089126be647e026dc2e9802ec838eb1ead4f3d9748c7ea89c24514",
+    "glbSha256": "6f6443221091d790bd7a9310ab2c5e851671d2483462f7469d711a514787b60b",
+    "wire": "triangles",
+    "file": "Chevrolet_C8R_LM_2023__C8R_GTE_2020.glb",
+    "paintMaterialIndices": [
+      1,
+      39
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Chevrolet Corvette Z06 GT3.R",
+    "variant": "Custom livery \u00b7 ELMS",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_CorvetteZ06LMGT3_2025_ELMS.psd",
+    "vehicleFolder": "Corvette_Z06GT3R_2023",
+    "genString": "BBB0A",
+    "sourceDefinition": "397_26ELMS_Z06GT3R.veh",
+    "code": "studio-16",
+    "source": "Corvette_Z06GT3R_2023__CCZ06GT3R24_ELMS__GS_BEB0A",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 368235,
+    "paintTriangles": 80471,
+    "sourceSha256": "df9451e9bac38b4c506ef426a148bb1c1f308561731f117237d6349eb6e9064a",
+    "sourceGLBX": "d9720ac607abb9567829d37b7fbe6d132b4790ac00a6c698dc2beb5bceffdf07",
+    "glbSha256": "df9451e9bac38b4c506ef426a148bb1c1f308561731f117237d6349eb6e9064a",
+    "wire": "triangles",
+    "file": "Corvette_Z06GT3R_2023__CCZ06GT3R24_ELMS__GS_BEB0A.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Chevrolet Corvette Z06 GT3.R",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_CorvetteZ06LMGT3_2025.psd",
+    "vehicleFolder": "Corvette_Z06GT3R_2023",
+    "genString": "BBB0A",
+    "sourceDefinition": "397_26_Z06GT3R1.veh",
+    "code": "corvette",
+    "source": "Corvette_Z06GT3R_2023__CCZ06GT3R24__GS_BCB0A",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 368475,
+    "paintTriangles": 80471,
+    "sourceSha256": "0a96d83cde196be920db27591c5811b9be4ce7da9de8f1a83c848aef6a15cdee",
+    "sourceGLBX": "5dcb72cabafaaa86360239f3bde975cefd3472b096736dc8256be95804b35430",
+    "glbSha256": "ca794b8b1ec4caa2985acb4da21c8f29870d81e37ab4b07d6b13977c815ecdec",
+    "wire": "template",
+    "file": "Corvette_Z06GT3R_2023__CCZ06GT3R24__GS_BCB0A.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": "Corvette reference"
+  },
+  {
+    "name": "Duqueine D09",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "LMP3",
+    "template": "Template_LMP3_Duqueine_D09.psd",
+    "vehicleFolder": "Duqueine_D09LMP3_2026",
+    "genString": "1",
+    "sourceDefinition": "397_26_D09P3.veh",
+    "code": "studio-18",
+    "source": "Duqueine_D09LMP3_2026__Duqueine_D09",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 237940,
+    "paintTriangles": 37707,
+    "sourceSha256": "e5f5f5f3bde02004fe07b265406ceb5d30ca4996c983563a27a5e5bc1cb26bea",
+    "sourceGLBX": "9be491c1c7ceb52d603f4aa8fbc1d918119d607101a4037e8786f2e210f2c7fd",
+    "glbSha256": "e5f5f5f3bde02004fe07b265406ceb5d30ca4996c983563a27a5e5bc1cb26bea",
+    "wire": "triangles",
+    "file": "Duqueine_D09LMP3_2026__Duqueine_D09.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 296 LMGT3",
+    "variant": "Custom body version 1 \u00b7 ELMS",
+    "year": 2025,
+    "category": "GT3",
+    "template": "Template_GT3_Ferrari296LMGT3_2025_ELMS.psd",
+    "vehicleFolder": "Ferrari_296GT3_2023",
+    "genString": "ACBAB",
+    "sourceDefinition": "397_25ELMS_296GT3.veh",
+    "code": "studio-19",
+    "source": "Ferrari_296GT3_2023__F296GT3_ELMS__GS_AEBAB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 352581,
+    "paintTriangles": 60021,
+    "sourceSha256": "4eb2c98be142b5fc47c638f07fc244abbb3277c61f41eb31eddd5341d37e8140",
+    "sourceGLBX": "788d71bc81d5b2801f254755c7341dbf8079e55fd60948d87c3ff3eadd04802b",
+    "glbSha256": "4eb2c98be142b5fc47c638f07fc244abbb3277c61f41eb31eddd5341d37e8140",
+    "wire": "triangles",
+    "file": "Ferrari_296GT3_2023__F296GT3_ELMS__GS_AEBAB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 296 LMGT3",
+    "variant": "Custom body version 2 \u00b7 ELMS",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_Ferrari296LMGT3_EVO_2026.psd",
+    "vehicleFolder": "Ferrari_296GT3_2023",
+    "genString": "ACBBB",
+    "sourceDefinition": "397_26ELMS_296GT3.veh",
+    "code": "studio-20",
+    "source": "Ferrari_296GT3_2023__F296GT3_ELMS__GS_ACBBB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 361118,
+    "paintTriangles": 67529,
+    "sourceSha256": "290ebbd8ce55345b13d9a38242a15beef8f2f89d40585cf76d1c920663124d9e",
+    "sourceGLBX": "f5dbf7125eabd4abd0277b5d40253f51ab0cfa11e894416ef61fe8ef8c8daf01",
+    "glbSha256": "290ebbd8ce55345b13d9a38242a15beef8f2f89d40585cf76d1c920663124d9e",
+    "wire": "triangles",
+    "file": "Ferrari_296GT3_2023__F296GT3_ELMS__GS_ACBBB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 296 LMGT3",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_Ferrari296LMGT3.psd",
+    "vehicleFolder": "Ferrari_296GT3_2023",
+    "genString": "AAAAA",
+    "sourceDefinition": "397_24_296GT3.veh",
+    "code": "studio-21",
+    "source": "Ferrari_296GT3_2023__F296GT3__GS_AAAAA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 353057,
+    "paintTriangles": 59777,
+    "sourceSha256": "00b3ed4963b6926ec3c1485c0322ec5848e72fbc85d95e3083717c3eab57ced4",
+    "sourceGLBX": "0b5a749d2bbbf9c3b784e17e1056cc33c4ba1087dd0d0c94bf7f3f8ceb36c853",
+    "glbSha256": "00b3ed4963b6926ec3c1485c0322ec5848e72fbc85d95e3083717c3eab57ced4",
+    "wire": "triangles",
+    "file": "Ferrari_296GT3_2023__F296GT3__GS_AAAAA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 296 LMGT3",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "GT3",
+    "template": "Template_GT3_Ferrari296LMGT3_2025.psd",
+    "vehicleFolder": "Ferrari_296GT3_2023",
+    "genString": "ACBAB",
+    "sourceDefinition": "397_25_296GT3.veh",
+    "code": "ferrari",
+    "source": "Ferrari_296GT3_2023__F296GT3__GS_AEBAB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 352797,
+    "paintTriangles": 60021,
+    "sourceSha256": "ea328cadd758116351d683d0963a3937f99eb96436a1d2a4f152075ccb57d93a",
+    "sourceGLBX": "5339223862354b722e3821d41148cb3624bfe699f8413ace30267b04c944f1f1",
+    "glbSha256": "204f42c6025d0c506063e26d9d8c47e9db51d8529786198cd443071e12d3e715",
+    "wire": "template",
+    "file": "Ferrari_296GT3_2023__F296GT3__GS_AEBAB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": "XITE Ferrari"
+  },
+  {
+    "name": "Ferrari 296 LMGT3",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_Ferrari296LMGT3_EVO_2026.psd",
+    "vehicleFolder": "Ferrari_296GT3_2023",
+    "genString": "ACCBC",
+    "sourceDefinition": "397_26_296GT3.veh",
+    "code": "studio-23",
+    "source": "Ferrari_296GT3_2023__F296GT3__GS_ALCBC",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 360240,
+    "paintTriangles": 67013,
+    "sourceSha256": "1b0f8156abf2fc0ac9b27645d86b30297f67152b43936bdd2247a9d4201d8b61",
+    "sourceGLBX": "2fa864b0ae53c93d71b621a22f60482d4182ad00b7ea69a70bb7448e74281fcf",
+    "glbSha256": "1b0f8156abf2fc0ac9b27645d86b30297f67152b43936bdd2247a9d4201d8b61",
+    "wire": "triangles",
+    "file": "Ferrari_296GT3_2023__F296GT3__GS_ALCBC.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 488 GTE",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "GTE",
+    "template": "Template_GTE_Ferrari488.psd",
+    "vehicleFolder": "Ferrari_488GTE_LM_2023",
+    "genString": "A",
+    "sourceDefinition": "397_23_488GTE.veh",
+    "code": "studio-24",
+    "source": "Ferrari_488GTE_LM_2023__F488GTE_lm",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 285491,
+    "paintTriangles": 40897,
+    "sourceSha256": "0be31d6a5887770ddaa8cf02362befaf0dd0b693ef547f76af760a7e3e4d82d7",
+    "sourceGLBX": "a60fcde76e5fb0158c69ae5a0818f13ecc3f84c867a0c3634ee5dc8cb4a3e121",
+    "glbSha256": "0be31d6a5887770ddaa8cf02362befaf0dd0b693ef547f76af760a7e3e4d82d7",
+    "wire": "triangles",
+    "file": "Ferrari_488GTE_LM_2023__F488GTE_lm.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 499P",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Ferrari499P.psd",
+    "vehicleFolder": "Ferrari_499P_2023",
+    "genString": "10130A0",
+    "sourceDefinition": "397_23_499P.veh",
+    "code": "studio-25",
+    "source": "Ferrari_499P_2023__F499P__GS_10240A0",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 398501,
+    "paintTriangles": 63758,
+    "sourceSha256": "1be0722ee21f895a1e96e6e62632df6feed7638b98d315f70f86431bb24e3b2b",
+    "sourceGLBX": "04e62f8c0fdba459c45637caa5d989de8389a530c92fc2936b68ddd8818f973b",
+    "glbSha256": "1be0722ee21f895a1e96e6e62632df6feed7638b98d315f70f86431bb24e3b2b",
+    "wire": "triangles",
+    "file": "Ferrari_499P_2023__F499P__GS_10240A0.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ferrari 499P",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Ferrari499P.psd",
+    "vehicleFolder": "Ferrari_499P_2023",
+    "genString": "11240A0",
+    "sourceDefinition": "397_24_499P.veh",
+    "code": "studio-26",
+    "source": "Ferrari_499P_2023__F499P__GS_11240A0",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 406289,
+    "paintTriangles": 64752,
+    "sourceSha256": "d2bf1a944816254d3bf643d6b1651871dc5250359d238004ea359868a9a2a8c6",
+    "sourceGLBX": "687f28a722a6d2060588c20029096562595316723f78ef5a8e6a4b438f2c1c62",
+    "glbSha256": "d2bf1a944816254d3bf643d6b1651871dc5250359d238004ea359868a9a2a8c6",
+    "wire": "triangles",
+    "file": "Ferrari_499P_2023__F499P__GS_11240A0.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ford Mustang LMGT3",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_FordMustangLMGT3.psd",
+    "vehicleFolder": "Ford_Mustang_GT3_2024",
+    "genString": "AACAA",
+    "sourceDefinition": "397_24_Mustang.veh",
+    "code": "studio-27",
+    "source": "Ford_Mustang_GT3_2024__Ford_Mustang_GT3__GS_AAAAA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 361187,
+    "paintTriangles": 69738,
+    "sourceSha256": "eb91eca9f43336caaab9d252f8e7b04e25b370911d6d3412f7ee1665f3cba3ec",
+    "sourceGLBX": "5d259d9858668e742bddf1cbc109cf6dbc66a5ccfa488661d98cf182780bd24b",
+    "glbSha256": "eb91eca9f43336caaab9d252f8e7b04e25b370911d6d3412f7ee1665f3cba3ec",
+    "wire": "triangles",
+    "file": "Ford_Mustang_GT3_2024__Ford_Mustang_GT3__GS_AAAAA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ford Mustang LMGT3",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "GT3",
+    "template": "Template_GT3_FordMustangLMGT3_2025.psd",
+    "vehicleFolder": "Ford_Mustang_GT3_2024",
+    "genString": "BBCCA",
+    "sourceDefinition": "397_25_Mustang.veh",
+    "code": "studio-28",
+    "source": "Ford_Mustang_GT3_2024__Ford_Mustang_GT3__GS_BBBCA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 366460,
+    "paintTriangles": 71877,
+    "sourceSha256": "709c6db96b0acbfe53114f10ef93e8b0350c9bdd2604020e8ffea2262254f4a2",
+    "sourceGLBX": "4caad8e80a448f8f7e7330fca8e89d8de51635419ba3a8e35e857400f5d79198",
+    "glbSha256": "709c6db96b0acbfe53114f10ef93e8b0350c9bdd2604020e8ffea2262254f4a2",
+    "wire": "triangles",
+    "file": "Ford_Mustang_GT3_2024__Ford_Mustang_GT3__GS_BBBCA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ford Mustang LMGT3",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_FordMustang_EVO_LMGT3.psd",
+    "vehicleFolder": "Ford_Mustang_GT3_2024",
+    "genString": "DBCBB",
+    "sourceDefinition": "397_26_Mustang.veh",
+    "code": "studio-29",
+    "source": "Ford_Mustang_GT3_2024__Ford_Mustang_GT3__GS_EBBBB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 352708,
+    "paintTriangles": 71373,
+    "sourceSha256": "6a2de61707938fd470b8557fd6d691be0148a75ec024bf33e620a3f23d4c0396",
+    "sourceGLBX": "dc23a642d8297cf8163f8af448a5956e5335d26064e063a31e8da571c3152e59",
+    "glbSha256": "6a2de61707938fd470b8557fd6d691be0148a75ec024bf33e620a3f23d4c0396",
+    "wire": "triangles",
+    "file": "Ford_Mustang_GT3_2024__Ford_Mustang_GT3__GS_EBBBB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Genesis GMR-001",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "Hypercar",
+    "template": "Template_HYPER_GenesisGMR001.psd",
+    "vehicleFolder": "Genesis_GMR001_2026",
+    "genString": "ABA",
+    "sourceDefinition": "397_26_GMR001.veh",
+    "code": "studio-30",
+    "source": "Genesis_GMR001_2026__GMR001",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 376878,
+    "paintTriangles": 74674,
+    "sourceSha256": "ef9f7ac786e2f35549f33f3580a20af5dfca31d8753442c13f1a6a83caa5b0fc",
+    "sourceGLBX": "142b9199cc4695b7c1ca7e58cf45980c4a4a95bde9f40dda52bad8a2c4ea5e67",
+    "glbSha256": "ef9f7ac786e2f35549f33f3580a20af5dfca31d8753442c13f1a6a83caa5b0fc",
+    "wire": "triangles",
+    "file": "Genesis_GMR001_2026__GMR001.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ginetta G61-LT-P3 Evo",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "LMP3",
+    "template": "Template_LMP3_Ginetta_G61Evo.psd",
+    "vehicleFolder": "Ginetta_G61Evo_2025",
+    "genString": "C",
+    "sourceDefinition": "397_26_G61LTP3Evo.veh",
+    "code": "studio-31",
+    "source": "Ginetta_G61Evo_2025__GG61LTP3Evo",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 260759,
+    "paintTriangles": 42197,
+    "sourceSha256": "bc1fb541aa1762d14b9138c3fc04ef9f2525b0e0adb5b1dcb0fe498e9684b288",
+    "sourceGLBX": "3890160973e0d26f7d8bcb13f8263dc802fbea52a6d65ac17dd251b42e079a51",
+    "glbSha256": "bc1fb541aa1762d14b9138c3fc04ef9f2525b0e0adb5b1dcb0fe498e9684b288",
+    "wire": "triangles",
+    "file": "Ginetta_G61Evo_2025__GG61LTP3Evo.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Glickenhaus SCG 007",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "Hypercar",
+    "template": "Template_HYPER_GlickenhausSCG007.psd",
+    "vehicleFolder": "SGC_007_2023",
+    "genString": "M",
+    "sourceDefinition": "397_23_Glick.veh",
+    "code": "studio-32",
+    "source": "SGC_007_2023__SGC007",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 451032,
+    "paintTriangles": 65551,
+    "sourceSha256": "29806867fa7f75ae964502518ae7c1c25912a2f3e8cd4c3db5298278c18b7c23",
+    "sourceGLBX": "3d776535af0020be59c06df7763873278d856790cceace83ddf7f04729e9ceb6",
+    "glbSha256": "f264fde566e6359e4985a5d0f7ac0d4b91f8f2a511cc492d8d8a34645bd9d884",
+    "wire": "triangles",
+    "file": "SGC_007_2023__SGC007.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "steering wheel"
+  },
+  {
+    "name": "Isotta Fraschini Tipo 6",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_IsottaFraschiniTipo6.psd",
+    "vehicleFolder": "Isotta_Tipo6_2024",
+    "genString": "2",
+    "sourceDefinition": "397_24_Isotta.veh",
+    "code": "studio-33",
+    "source": "Isotta_Tipo6_2024__IFTipo6",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 373881,
+    "paintTriangles": 58458,
+    "sourceSha256": "924f4813e2fc8d6507102a8d61dcdd678fcf739e8824fc117644eecc2461f6d9",
+    "sourceGLBX": "6388de78740cb08c5704f98998b7c58a2298b35acd900ca2b7ad0a980b55e8f3",
+    "glbSha256": "924f4813e2fc8d6507102a8d61dcdd678fcf739e8824fc117644eecc2461f6d9",
+    "wire": "triangles",
+    "file": "Isotta_Tipo6_2024__IFTipo6.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Lamborghini Huracan GT3 Evo2",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_LamborghiniHuracan.psd",
+    "vehicleFolder": "Lamborghini_Huracan_GT3_2024",
+    "genString": "AN",
+    "sourceDefinition": "397_24_Huracan.veh",
+    "code": "studio-34",
+    "source": "Lamborghini_Huracan_GT3_2024__Huracan_GT3_Evo2",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 339964,
+    "paintTriangles": 47973,
+    "sourceSha256": "ff3d6bebad896f42aa660286f659b2882122723462ed12e56113f364ff0142d4",
+    "sourceGLBX": "e03521387c1ef5ff0aaba7ff98f27e9783f16be51a1537495d59c38394345627",
+    "glbSha256": "ff3d6bebad896f42aa660286f659b2882122723462ed12e56113f364ff0142d4",
+    "wire": "triangles",
+    "file": "Lamborghini_Huracan_GT3_2024__Huracan_GT3_Evo2.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Lamborghini SC63",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_LamborghiniSC63.psd",
+    "vehicleFolder": "Lamborghini_SC63_2024",
+    "genString": "1",
+    "sourceDefinition": "397_24_SC63.veh",
+    "code": "studio-35",
+    "source": "Lamborghini_SC63_2024__SC63",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 380310,
+    "paintTriangles": 70189,
+    "sourceSha256": "1f9c258a78a1d4c11b7730883e28f783806ff40c152d5cddfb1819926474624c",
+    "sourceGLBX": "5205a273b6d90384799195d3164e9196df81b173b36b2fe465b9e80b7c423a9a",
+    "glbSha256": "1f9c258a78a1d4c11b7730883e28f783806ff40c152d5cddfb1819926474624c",
+    "wire": "triangles",
+    "file": "Lamborghini_SC63_2024__SC63.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Lexus RC F LMGT3",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_LexusRCF.psd",
+    "vehicleFolder": "LexusRCF_GT3_2024",
+    "genString": "AAAAA",
+    "sourceDefinition": "397_24_Lexus.veh",
+    "code": "studio-36",
+    "source": "LexusRCF_GT3_2024__Lexus_RCF_GT3",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 314732,
+    "paintTriangles": 53032,
+    "sourceSha256": "c5cbb4ff7f11e06722d3f01d55bf60c01ac03d61aed972af7b0e5b856cebd622",
+    "sourceGLBX": "aeec19d7efcbe2da52ee039f0b06b0e4f2072fad890d8e51e75ffa7ddc7c267c",
+    "glbSha256": "c5cbb4ff7f11e06722d3f01d55bf60c01ac03d61aed972af7b0e5b856cebd622",
+    "wire": "triangles",
+    "file": "LexusRCF_GT3_2024__Lexus_RCF_GT3.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Ligier JS P325",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "LMP3",
+    "template": "Template_LMP3_Ligier_JSP325.psd",
+    "vehicleFolder": "Ligier_JSP325_2025",
+    "genString": "A",
+    "sourceDefinition": "397_26_JSP325.veh",
+    "code": "studio-37",
+    "source": "Ligier_JSP325_2025__Ligier_JS_P325__GS_A",
+    "paint": [
+      "WCCARBODY",
+      "WCCARBODY.001"
+    ],
+    "triangles": 277735,
+    "paintTriangles": 45108,
+    "sourceSha256": "05af062f9a3341fef35f2a7f1534d10b5fd9f18c6458e7ea4e2ebd5d7b1175b3",
+    "sourceGLBX": "3dc0714d8922f6fd48db1f9ea88328a602fe7ace526bcc67cf8b9bb7611825fa",
+    "glbSha256": "05af062f9a3341fef35f2a7f1534d10b5fd9f18c6458e7ea4e2ebd5d7b1175b3",
+    "wire": "triangles",
+    "file": "Ligier_JSP325_2025__Ligier_JS_P325__GS_A.glb",
+    "paintMaterialIndices": [
+      1,
+      8
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "McLaren 720S GT3 Evo",
+    "variant": "Custom livery \u00b7 ELMS",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_McLaren720EVO_2025 _ELMS.psd",
+    "vehicleFolder": "McLaren_720sGT3Evo_2023",
+    "genString": "FC0",
+    "sourceDefinition": "397_26ELMS_McLaren.veh",
+    "code": "studio-38",
+    "source": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_GC0",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 353607,
+    "paintTriangles": 48991,
+    "sourceSha256": "0340d17e8ac93f47526715f4f1aa14f92d598571f1062de6a055d72aac72ae4e",
+    "sourceGLBX": "0441749ebfe5e7030022715c7eed579b9a5331eb660f9bf124dd81c9e1d3ba04",
+    "glbSha256": "0340d17e8ac93f47526715f4f1aa14f92d598571f1062de6a055d72aac72ae4e",
+    "wire": "triangles",
+    "file": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_GC0.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "McLaren 720S GT3 Evo",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_McLaren720EVO.psd",
+    "vehicleFolder": "McLaren_720sGT3Evo_2023",
+    "genString": "AA0",
+    "sourceDefinition": "397_24_McLaren.veh",
+    "code": "studio-39",
+    "source": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_AA0",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 353715,
+    "paintTriangles": 48991,
+    "sourceSha256": "69fff97325d62517c4738aa0cddcdbe08982de0225e858539f42cf615dcb4876",
+    "sourceGLBX": "496a17ad326e4566b2734ba4a83dbd08c9fe7cd9bb274d3218f88232f2ca5381",
+    "glbSha256": "69fff97325d62517c4738aa0cddcdbe08982de0225e858539f42cf615dcb4876",
+    "wire": "triangles",
+    "file": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_AA0.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "McLaren 720S GT3 Evo",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "GT3",
+    "template": "Template_GT3_McLaren720EVO_2025.psd",
+    "vehicleFolder": "McLaren_720sGT3Evo_2023",
+    "genString": "DB0",
+    "sourceDefinition": "397_25_McLaren.veh",
+    "code": "studio-40",
+    "source": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_DB0",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 353719,
+    "paintTriangles": 48991,
+    "sourceSha256": "196dbf2e9547a1ce4ba0fe8e429d4d0513dc9190a09a30859145b69830211b1b",
+    "sourceGLBX": "29976c8d8a6121ad96efca48d02a98d1c7c9548a1edd271812a0d923ce348de4",
+    "glbSha256": "196dbf2e9547a1ce4ba0fe8e429d4d0513dc9190a09a30859145b69830211b1b",
+    "wire": "triangles",
+    "file": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_DB0.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "McLaren 720S GT3 Evo",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_McLaren720EVO_2025.psd",
+    "vehicleFolder": "McLaren_720sGT3Evo_2023",
+    "genString": "DB1",
+    "sourceDefinition": "397_26_McLaren.veh",
+    "code": "studio-41",
+    "source": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_HB1",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 353737,
+    "paintTriangles": 48991,
+    "sourceSha256": "941a8bf1913060805f84c9f9aee9e23a4f3949ad5749b9991af1e12e0beabb23",
+    "sourceGLBX": "e2ecf06b4a6f7b4189e0a8ad19955e51cb96b28c64a0d9d0978a4c8c4cdee390",
+    "glbSha256": "941a8bf1913060805f84c9f9aee9e23a4f3949ad5749b9991af1e12e0beabb23",
+    "wire": "triangles",
+    "file": "McLaren_720sGT3Evo_2023__720SEVO_GT3__GS_HB1.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "McLaren 720S GT3 Evo G Challenge",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_McLaren720EVO_2025.psd",
+    "vehicleFolder": "McLaren_720sGChallenge_2026",
+    "genString": "DB0",
+    "sourceDefinition": "10_26_GCha17031780.veh",
+    "code": "studio-42",
+    "source": "McLaren_720sGChallenge_2026__720SEVO_GT3",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 353719,
+    "paintTriangles": 48991,
+    "sourceSha256": "196dbf2e9547a1ce4ba0fe8e429d4d0513dc9190a09a30859145b69830211b1b",
+    "sourceGLBX": "31e66df25ee61bb8d7ae91d3364479033a7cb9fc790103122e97b404177dedeb",
+    "glbSha256": "196dbf2e9547a1ce4ba0fe8e429d4d0513dc9190a09a30859145b69830211b1b",
+    "wire": "triangles",
+    "file": "McLaren_720sGChallenge_2026__720SEVO_GT3.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Mercedes-AMG LMGT3",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_MercedesAMG_2025.psd",
+    "vehicleFolder": "Mercedes_AMGGT3Evo_2025",
+    "genString": "BN1",
+    "sourceDefinition": "397_26_AMG.veh",
+    "code": "studio-43",
+    "source": "Mercedes_AMGGT3Evo_2025__MercGT3_GT3",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 314077,
+    "paintTriangles": 49020,
+    "sourceSha256": "1a9180ee7659c0096f68ac382172c8617329336a9a3bfc5c850ab2ce20e51bd8",
+    "sourceGLBX": "7dba3031304bc64547387909dcb5884101a5de78d3ec0b700f01b85913dd5355",
+    "glbSha256": "1a9180ee7659c0096f68ac382172c8617329336a9a3bfc5c850ab2ce20e51bd8",
+    "wire": "triangles",
+    "file": "Mercedes_AMGGT3Evo_2025__MercGT3_GT3.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "ORECA 07 ELMS",
+    "variant": "Custom livery \u00b7 ELMS",
+    "year": 2026,
+    "category": "LMP2",
+    "template": "Template_LMP2_Oreca07_ELMS_2025.psd",
+    "vehicleFolder": "Oreca_07_ELMS_2023",
+    "genString": "AF1HABCAA",
+    "sourceDefinition": "397_26ELMS_Oreca07.veh",
+    "code": "studio-44",
+    "source": "Oreca_07_ELMS_2023__Oreca_07ELMS__GS_AM1GABCAB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 326147,
+    "paintTriangles": 51020,
+    "sourceSha256": "29068d6029e1b18cf88895f812d2da791097e32f619a22ea3afa7e912a38a0fb",
+    "sourceGLBX": "262ca3293d617cc61a3283e7d65aa324eddf4a90b66c8ed33e800586d8f6ad26",
+    "glbSha256": "29068d6029e1b18cf88895f812d2da791097e32f619a22ea3afa7e912a38a0fb",
+    "wire": "triangles",
+    "file": "Oreca_07_ELMS_2023__Oreca_07ELMS__GS_AM1GABCAB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "ORECA 07 WEC / Le Mans",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "LMP2",
+    "template": "Template_LMP2_Oreca07.psd",
+    "vehicleFolder": "Oreca_07_LM_2023",
+    "genString": "AF1AAA",
+    "sourceDefinition": "397_24_Oreca07.veh",
+    "code": "studio-45",
+    "source": "Oreca_07_LM_2023__Oreca_07__GS_AM1AAA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 337272,
+    "paintTriangles": 50258,
+    "sourceSha256": "96b8088c16e4828044f82f8ef333f770d70f2f3a4db57ab98594760315ed744f",
+    "sourceGLBX": "e639a673482ec9c58086e4ceecad8907c7b7b9dab400ebf31c3be9ba93582e5e",
+    "glbSha256": "96b8088c16e4828044f82f8ef333f770d70f2f3a4db57ab98594760315ed744f",
+    "wire": "triangles",
+    "file": "Oreca_07_LM_2023__Oreca_07__GS_AM1AAA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "ORECA 07 WEC / Le Mans",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "LMP2",
+    "template": "Template_LMP2_Oreca07_2025.psd",
+    "vehicleFolder": "Oreca_07_LM_2023",
+    "genString": "AF1AEB",
+    "sourceDefinition": "397_26_Oreca07.veh",
+    "code": "studio-46",
+    "source": "Oreca_07_LM_2023__Oreca_07__GS_AF1ECB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 336719,
+    "paintTriangles": 49719,
+    "sourceSha256": "c4aec2348c1bc1b1e73996cf47c3dee406f20513a230b3fcf02aeeff43424e3d",
+    "sourceGLBX": "e64fb850517ed432ac4cb5307b6677ee1d1091eea5a0ea188f6c2c9c2261ad0d",
+    "glbSha256": "c4aec2348c1bc1b1e73996cf47c3dee406f20513a230b3fcf02aeeff43424e3d",
+    "wire": "triangles",
+    "file": "Oreca_07_LM_2023__Oreca_07__GS_AF1ECB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Peugeot 9X8 (2023)",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Peugeot9x8_2023.psd",
+    "vehicleFolder": "Peugeot_9x8_2023",
+    "genString": "942",
+    "sourceDefinition": "397_24_9x8.veh",
+    "code": "studio-47",
+    "source": "Peugeot_9x8_2023__P9x8",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 289719,
+    "paintTriangles": 43359,
+    "sourceSha256": "38ccc8778a9a884d7a52a3321bae1a42c4850c7e017c430d208ffa543d4237c0",
+    "sourceGLBX": "8a5acf6738d2f003868391c336cc376211e63d82dc61c2aee0d4bc53227447f2",
+    "glbSha256": "38ccc8778a9a884d7a52a3321bae1a42c4850c7e017c430d208ffa543d4237c0",
+    "wire": "triangles",
+    "file": "Peugeot_9x8_2023__P9x8.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Peugeot 9X8 (2024)",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Peugeot9x8_2024.psd",
+    "vehicleFolder": "Peugeot_9x8_2024",
+    "genString": "94AAA",
+    "sourceDefinition": "397_24_9x8W.veh",
+    "code": "studio-48",
+    "source": "Peugeot_9x8_2024__P9x8_2024",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 275201,
+    "paintTriangles": 41259,
+    "sourceSha256": "cf96dd827c6e1bd5b8256f3c22925c7b74b4415054319267e5c432378bf28878",
+    "sourceGLBX": "0254e83aaa1c85a555a7d8dbde7bdad8ecfdd36ad27b868134e2053a65c74616",
+    "glbSha256": "cf96dd827c6e1bd5b8256f3c22925c7b74b4415054319267e5c432378bf28878",
+    "wire": "triangles",
+    "file": "Peugeot_9x8_2024__P9x8_2024.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Porsche 911 GT3 R (992)",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "GT3",
+    "template": "Template_GT3_Porsche911LMGT3R.psd",
+    "vehicleFolder": "911GT3R_2024",
+    "genString": "WAAA",
+    "sourceDefinition": "397_24_911GT3R.veh",
+    "code": "studio-49",
+    "source": "911GT3R_2024__992GT3R-24",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 416984,
+    "paintTriangles": 62081,
+    "sourceSha256": "d7f2830053b498aa28bbc2502b84c54a01e3ac18aee7b2ec5574eb0a10015fa1",
+    "sourceGLBX": "6e810aa32266bf94de17a0a7f8eb092f1c57cebdc00e9f3daadc1edd679e901a",
+    "glbSha256": "d7f2830053b498aa28bbc2502b84c54a01e3ac18aee7b2ec5574eb0a10015fa1",
+    "wire": "triangles",
+    "file": "911GT3R_2024__992GT3R-24.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Porsche 911 GT3 R (992)",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "GT3",
+    "template": "Template_GT3_Porsche911LMGT3R_2026.psd",
+    "vehicleFolder": "911GT3R_2024",
+    "genString": "YBIB",
+    "sourceDefinition": "397_26_911GT3R.veh",
+    "code": "studio-50",
+    "source": "911GT3R_2024__992GT3R-26",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 424749,
+    "paintTriangles": 67178,
+    "sourceSha256": "24a7d4794fffc55a142be66c9bcfe748f8ef3801a43620c0f55af8f10889a8c4",
+    "sourceGLBX": "da31f0e8b97b9080891c9d32edf016ca90c132005ac46fa3f5c7293d0a89e3db",
+    "glbSha256": "24a7d4794fffc55a142be66c9bcfe748f8ef3801a43620c0f55af8f10889a8c4",
+    "wire": "triangles",
+    "file": "911GT3R_2024__992GT3R-26.glb",
+    "paintMaterialIndices": [
+      0
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Porsche 911 RSR-19",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "GTE",
+    "template": "Template_GTE_PorscheRSR.psd",
+    "vehicleFolder": "Porsche_911RSR-19_2023",
+    "genString": "C",
+    "sourceDefinition": "397_23_911GTE.veh",
+    "code": "studio-51",
+    "source": "Porsche_911RSR-19_2023__911_RSR19",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 338795,
+    "paintTriangles": 55359,
+    "sourceSha256": "b51d27bae7cd9dd0284d9729071a8c1bb455b63d7e84bb1c02cea67e8b3b942f",
+    "sourceGLBX": "13ffc6b67f994f9ffd8542ab2f6509a46ce6b54061003d32c60001b44c6fb189",
+    "glbSha256": "b51d27bae7cd9dd0284d9729071a8c1bb455b63d7e84bb1c02cea67e8b3b942f",
+    "wire": "triangles",
+    "file": "Porsche_911RSR-19_2023__911_RSR19.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Porsche 963",
+    "variant": "Custom livery",
+    "year": 2024,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Porsche963.psd",
+    "vehicleFolder": "Porsche_963_2023",
+    "genString": "B2EA",
+    "sourceDefinition": "397_24_963.veh",
+    "code": "studio-52",
+    "source": "Porsche_963_2023__P963__GS_G2HA",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 407448,
+    "paintTriangles": 58683,
+    "sourceSha256": "3faf830bec5fe20b8177828bec458e1d21d7a90efbde814ec2051b1c9fb4e052",
+    "sourceGLBX": "e5ef946898eb4c88cb764cafd7cbfa9b63b1935bd2d737160a1ba5ae8599c7e4",
+    "glbSha256": "3faf830bec5fe20b8177828bec458e1d21d7a90efbde814ec2051b1c9fb4e052",
+    "wire": "triangles",
+    "file": "Porsche_963_2023__P963__GS_G2HA.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Porsche 963",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Porsche963_2025.psd",
+    "vehicleFolder": "Porsche_963_2023",
+    "genString": "B2EB",
+    "sourceDefinition": "397_25_963.veh",
+    "code": "studio-53",
+    "source": "Porsche_963_2023__P963__GS_R2EB",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 405921,
+    "paintTriangles": 58974,
+    "sourceSha256": "e052987af0899306212a1545ba8e69e04d36d378108df5ecf40ec52246807a31",
+    "sourceGLBX": "cd8106ac6f475502126b26ffab50265c441a6c602ca9476063f1a077d6a43008",
+    "glbSha256": "e052987af0899306212a1545ba8e69e04d36d378108df5ecf40ec52246807a31",
+    "wire": "triangles",
+    "file": "Porsche_963_2023__P963__GS_R2EB.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Porsche 992S Pace Car",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "Pace Car",
+    "template": null,
+    "vehicleFolder": "992S_PC_2023",
+    "genString": "",
+    "sourceDefinition": "992S_PC.veh",
+    "code": "studio-54",
+    "source": "992S_PC_2023__992S_PC",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 191309,
+    "paintTriangles": 91712,
+    "sourceSha256": "86fc7c70f129db788f12a19722dd109b1c89f04d05bbc549e530ad71a80a3822",
+    "sourceGLBX": "80e3567fdb0bba773b8d882287e937575df469a5511eee2f70bff6483793dfc6",
+    "glbSha256": "86fc7c70f129db788f12a19722dd109b1c89f04d05bbc549e530ad71a80a3822",
+    "wire": "triangles",
+    "file": "992S_PC_2023__992S_PC.glb",
+    "paintMaterialIndices": [
+      0
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Toyota GR010 / TR010 Hybrid",
+    "variant": "Custom livery",
+    "year": 2025,
+    "category": "Hypercar",
+    "template": "Template_HYPER_ToyotaGR010_2025.psd",
+    "vehicleFolder": "Toyota_GR10_2023",
+    "genString": "2BBB",
+    "sourceDefinition": "397_25_GR010.veh",
+    "code": "studio-55",
+    "source": "Toyota_GR10_2023__GR10",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 295464,
+    "paintTriangles": 71564,
+    "sourceSha256": "7a2adf780fe57ff2b7cfdd2e4c93cc6b818fcfe8afa9c67be2bb09c04a406009",
+    "sourceGLBX": "d2384c067a894915172c7506166de157f92f131687ea268b6f5b8b2c6749479c",
+    "glbSha256": "7a2adf780fe57ff2b7cfdd2e4c93cc6b818fcfe8afa9c67be2bb09c04a406009",
+    "wire": "triangles",
+    "file": "Toyota_GR10_2023__GR10.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Toyota GR010 / TR010 Hybrid",
+    "variant": "Custom livery",
+    "year": 2026,
+    "category": "Hypercar",
+    "template": "Template_HYPER_ToyotaTR010_2026.psd",
+    "vehicleFolder": "Toyota_GR10_2023",
+    "genString": "2BBB",
+    "sourceDefinition": "397_26_GR010.veh",
+    "code": "studio-56",
+    "source": "Toyota_GR10_2023__GR10_26",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 322310,
+    "paintTriangles": 82019,
+    "sourceSha256": "200eef9b108b6a44e50f37552eed2b63d049f180531d56fc2ea879b33698f499",
+    "sourceGLBX": "ba00de1376632c90226d2f6b9abaed0a830e539d9a5d7d7d0570bdb2cd9daa41",
+    "glbSha256": "200eef9b108b6a44e50f37552eed2b63d049f180531d56fc2ea879b33698f499",
+    "wire": "triangles",
+    "file": "Toyota_GR10_2023__GR10_26.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null
+  },
+  {
+    "name": "Vanwall Vandervell 680",
+    "variant": "Custom livery",
+    "year": 2023,
+    "category": "Hypercar",
+    "template": "Template_HYPER_Vanwall680.psd",
+    "vehicleFolder": "Vandervell_680_2023",
+    "genString": "M",
+    "sourceDefinition": "397_23_Vanwall.veh",
+    "code": "studio-57",
+    "source": "Vandervell_680_2023__VW680",
+    "paint": [
+      "WCCARBODY"
+    ],
+    "triangles": 361342,
+    "paintTriangles": 79172,
+    "sourceSha256": "1a73b15ea0fb730749d03e314ba4288b4a1c2f4180d755385f4c70a2754cf244",
+    "sourceGLBX": "42e9f8241dca73dacbc800b3a6a25cc54fa2756b10a7787428b134e4443c4813",
+    "glbSha256": "eb7e193797a2a49394645111322c07df77fd3c9761627ee9008674bed9b34d29",
+    "wire": "triangles",
+    "file": "Vandervell_680_2023__VW680.glb",
+    "paintMaterialIndices": [
+      1
+    ],
+    "embeddedPaint": null,
+    "alignment": "steering wheel"
+  }
+]

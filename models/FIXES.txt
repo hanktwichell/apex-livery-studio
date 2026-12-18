@@ -1,0 +1,25 @@
+Opus handoff | Full replacement package | 58 GLBs | 9 corrected configurations
+
+Extract into a fresh directory. Use the included catalog.json and SHA256SUMS.
+All earlier rim and cockpit corrections are included. No overlays are needed.
+Filenames and IDs match the original package. The other 49 models are unchanged.
+Keep this package private. See README.txt for integration and provenance.
+
+studio-01  Alpine A424  2024  rim assembly
+  models/Alpine_A424_2024__A424__GS_AAN1.glb
+studio-02  Alpine A424  2025  rim assembly
+  models/Alpine_A424_2024__A424__GS_BBB1.glb
+studio-10  BMW M4 LMGT3  2024  rim assembly
+  models/BMW_M4_LMGT3_2023__BMW_M4_GT3__GS_BAA.glb
+studio-11  BMW M4 LMGT3  2026  rim assembly
+  models/BMW_M4_LMGT3_2023__BMW_M4_GT3__GS_DBA.glb
+studio-12  Cadillac V-Series.R  2024  steering wheel
+  models/Cadillac_V-lmdh_2023__CadV__GS_A2A2B.glb
+studio-13  Cadillac V-Series.R  2025  steering wheel
+  models/Cadillac_V-lmdh_2023__CadV__GS_B2B2B.glb
+studio-14  Cadillac V-Series.R  2026  steering wheel
+  models/Cadillac_V-lmdh_2023__CadV_EVO26.glb
+studio-32  Glickenhaus SCG 007  2023  steering wheel
+  models/SGC_007_2023__SGC007.glb
+studio-57  Vanwall Vandervell 680  2023  steering wheel
+  models/Vandervell_680_2023__VW680.glb
