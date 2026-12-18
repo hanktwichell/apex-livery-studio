@@ -7,6 +7,7 @@ import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
+import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
 import { listTemplates, templateThumbnail, saveTemplateThumbnail, addToLibrary, removeFromLibrary, libraryFolder } from './templates'
 import { cancelDownload, downloadsFolder, downloadTemplate, feedNameForHash, feedThumbnail, fileSha256, templateFeed } from './templateFeed'
 import type { AppSettings, FileFilter, LmuExportRequest, MenuCommand, PopupItem, TemplateEntry, TemplateSource } from '../shared/ipc'
@@ -255,10 +256,10 @@ function buildMenu(): void {
     {
       label: 'Help',
       submenu: [
-        item('About LMU Paint Booth', 'about'),
+        item('About Apex Livery Studio', 'about'),
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/le-mans-ultimate-paint-booth')
+          click: () => shell.openExternal('https://github.com/hanktwichell/apex-livery-studio')
         }
       ]
     }
@@ -274,7 +275,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     backgroundColor: '#16181c',
-    title: 'LMU Paint Booth',
+    title: 'Apex Livery Studio',
     icon: app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(__dirname, '../../resources/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -759,7 +760,7 @@ function registerIpc(): void {
     const src = app.isPackaged
       ? join(process.resourcesPath, 'photoshop-plugin')
       : join(__dirname, '../../resources/photoshop-plugin')
-    const dest = join(app.getPath('documents'), 'LMU Paint Booth', 'Photoshop Plugin')
+    const dest = join(app.getPath('documents'), 'Apex Livery Studio', 'Photoshop Plugin')
     await fsp.mkdir(dest, { recursive: true })
     await copyDir(src, dest)
     shell.openPath(dest)
@@ -786,6 +787,7 @@ function startLiveLink(): void {
   liveLink.start()
 }
 
+migrateLegacyUserData()
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -806,6 +808,7 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
+    migrateLegacyDocuments()
     loadSettings(app.getPath('userData'))
     const argFile = process.argv.slice(1).find((a) => /\.(psd|tga|png|jpe?g)$/i.test(a))
     if (argFile) pendingOpenPath = argFile

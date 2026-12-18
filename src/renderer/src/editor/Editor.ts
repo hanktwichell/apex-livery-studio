@@ -589,7 +589,7 @@ export class Editor {
 
   private updateTitle(): void {
     const d = this.doc
-    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - LMU Paint Booth` : 'LMU Paint Booth')
+    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - Apex Livery Studio` : 'Apex Livery Studio')
   }
 
   requestComposite(): void {
@@ -1876,7 +1876,7 @@ export class Editor {
     if (!doc || !this.zones.length) return
     const path = await window.api.saveDialog(`${baseName(doc.templateName ?? doc.name).replace(/\.[^.]+$/, '')} zones.json`, [{ name: 'Zones', extensions: ['json'] }])
     if (!path) return
-    const data = { app: 'LMU Paint Booth', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
+    const data = { app: 'Apex Livery Studio', kind: 'zones', template: doc.templateName ?? doc.name, width: doc.width, height: doc.height, zones: this.zones }
     const ok = await window.api.writeFile(path, new TextEncoder().encode(JSON.stringify(data, null, 2)))
     this.toast(ok ? `Saved ${baseName(path)}.` : `Could not save ${baseName(path)}.`, ok ? 'ok' : 'error')
   }
