@@ -60,7 +60,7 @@ With a car model loaded, logos and shapes can be placed and moved on the car its
 - **Place on car** (in the 3D view's toolbar) opens a bar with **Logo file...** and four shapes (Rectangle, Ellipse, Circle, Stripe, in the foreground color). Pick one, then click the car where it should go.
 - **Wrap** bends the logo over the bodywork, so it looks right from the side, across curves and seams between UV islands. **Flat** places it as a plain logo on the 2D texture, the way the 2D tools would, which can look stretched on a curved panel.
 - Drag a logo on the car to slide it over the body. **Ctrl + wheel** resizes the selected logo, **Shift + wheel** turns it. **W** sets its width in centimeters (in model units when the model's scale isn't clear) and **Angle** its angle. Right drag orbits while this mode is on.
-- **Mirror to other side** puts a copy on the other side of the car, the right way round to read there.
+- **Mirror to other side** puts a copy on the other side of the car, the right way round to read there. Shift-click it for a mirror image.
 - A wrapped logo is still a logo layer in 2D, marked **3D** in the Layers panel. Moving, turning, scaling or flipping it in 2D redraws it on the car from its original file, so edits in either view stay in step and never lose quality. In the Layers panel, **Flatten** turns it back into a plain logo and **Wrap to car** wraps a logo placed in 2D.
 - Undo works the same in both views: a drag on the car is one step, and a run of wheel steps is one step.
 - A wrapped logo is saved in the .psd as a smart object with its original file, plus the data needed to wrap it again here. Photoshop shows it as wrapped. If it is moved, turned or scaled in Photoshop, it is wrapped again at its new place when the file opens here.
@@ -73,6 +73,8 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 - **Symmetry: Car sides** (the Symmetry box in the brush options, or **Mirror** in the 3D toolbar) repeats every brush, eraser and bucket stroke at the matching spot on the other side, whether you paint in 2D or on the 3D car.
 - **Layer > Mirror Left Side to Right** and **Mirror Right Side to Left** copy the layer from one side onto the other side's panels in one step. With a selection, only the selected part is copied. Text and logos come out reversed, as in a mirror, so place those on each side instead.
 - Parts with no match on the other side are left as they are, and the app says how many.
+- **Layer > Copy Layer to Other Side** (Ctrl+Alt+D, or **Other side** in the 3D toolbar) puts a copy of the selected logo, text, number, shape or group at the same place on the other side of the car, found through the 3D model, so it lands on the matching panel wherever the template put it. The copy reads the right way round; text and numbers stay editable. **Copy Layer to Other Side, Mirror Image** (or Shift-click **Other side**) makes a true mirror image instead. Something that sits on the car's center line, such as a logo on the hood, is its own other side and is left alone. This works the same for LMU, iRacing and ACC files, with any car model.
+- The app finds which way the car's width runs from the model itself, so all of this works whichever way a model faces.
 
 ## Image editor
 

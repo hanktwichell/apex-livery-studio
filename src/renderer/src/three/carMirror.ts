@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { createCanvas, ctx2d } from '../doc/document'
 import type { Surface } from './decals'
+import { carWidth } from './carWidth'
 
-// The car's two sides, matched triangle by triangle. In the car's space the width runs along
-// z; each livery triangle is paired with the triangle at its mirror image across the center
+// The car's two sides, matched triangle by triangle. The car's space is turned here so its
+// width runs along z (see carWidth); each livery triangle is paired with the triangle at its mirror image across the center
 // line. A point on the texture then has a twin on the other side's panel, wherever the
 // template put that panel, and a whole side can be copied onto the other through the UVs.
 
@@ -38,7 +39,10 @@ export class CarMirror {
   ) {
     const n = surf.count
     const pos = surf.pos
-    const e = modelMatrix.elements
+    // Turned a quarter about the vertical when the car's width runs along x, so it runs along z.
+    const m = modelMatrix.clone()
+    if (carWidth(pos, modelMatrix).axis === 0) m.premultiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))
+    const e = m.elements
     const car = new Float32Array(pos.length)
     let z0 = Infinity
     let z1 = -Infinity

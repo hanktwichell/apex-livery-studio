@@ -13,6 +13,9 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   3D appears in the 2D file. You can design in 2D, in 3D, or both at once, and everything stays in sync.
 - Takes SVG, PDF, Illustrator and PNG logos, with precise tools for moving, scaling and turning them.
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
+- Copies a logo, text, number, shape or group to the same place on the other side of the car (Layer > Copy Layer to
+  Other Side, or Other side in the 3D view), reading the right way round, or as a mirror image. The car's width axis
+  is found from the model (`three/carWidth.ts`), so it works however the model is turned.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by
