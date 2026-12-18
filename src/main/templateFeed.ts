@@ -1,5 +1,5 @@
 import { app, net } from 'electron'
-import { createWriteStream, existsSync, mkdirSync, promises as fsp } from 'fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, promises as fsp } from 'fs'
 import { join } from 'path'
 import { createHash } from 'crypto'
 import { createGunzip } from 'zlib'
@@ -92,6 +92,23 @@ export async function templateFeed(): Promise<FeedTemplate[]> {
   }))
   if (fresh) fetched = { url, list }
   return list
+}
+
+/** The template in the list whose .psd has this SHA-256 (a renamed copy of it), if any. */
+export async function feedNameForHash(sha256: string): Promise<string | null> {
+  const h = sha256.toLowerCase()
+  return (await templateFeed()).find((t) => t.sha256 === h)?.name ?? null
+}
+
+/** A file's SHA-256 in hex, or null if it can't be read. */
+export async function fileSha256(path: string): Promise<string | null> {
+  try {
+    const hash = createHash('sha256')
+    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer)
+    return hash.digest('hex')
+  } catch {
+    return null
+  }
 }
 
 function thumbsFolder(): string {

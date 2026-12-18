@@ -35,6 +35,11 @@ export interface AppSettings {
   carParts?: Record<string, CarPartsEdits>
   fg: string
   bg: string
+  /**
+   * 3D models the user has loaded that are cars in the model catalog, by catalog id
+   * (CatalogCar.id): opening that car's template loads its model.
+   */
+  carModels?: Record<string, string>
   /** Model used last, kept loaded when a template has no linked model. */
   lastModelPath: string | null
   /** Game a new document is for when the file doesn't say. */
