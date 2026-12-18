@@ -322,7 +322,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             {editor.canMirrorToOtherSide(editor.activeLayer) && (
               <button
                 onClick={(e) => editor.mirrorToOtherSide(editor.activeLayer, e.shiftKey)}
-                title="Copy the selected layer (logo, text, number, shape or group) to the same place on the other side of the car, reading the right way round. Shift-click for a mirror image (Layer menu)."
+                title="Copy the selected layer to the other side of the car. Shift-click for a mirror image."
               >
                 Other side
               </button>

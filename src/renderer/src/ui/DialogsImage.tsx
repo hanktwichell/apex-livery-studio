@@ -290,10 +290,9 @@ function LiveryColorsDialog() {
       }
     >
       <p className="muted small" style={{ marginTop: 0 }}>
-        Each color changes in every layer that uses it (paint, logos, text and fills), keeping its shading and edges. {counts.used} layer
+        Changes each color in every layer that uses it. {counts.used} layer
         {counts.used === 1 ? '' : 's'}
-        {counts.skipped ? `; ${counts.skipped} locked or template layer${counts.skipped === 1 ? ' is' : 's are'} left as ${counts.skipped === 1 ? 'it is' : 'they are'}` : ''}. The
-        material map is not changed.
+        {counts.skipped ? `; ${counts.skipped} locked or template layer${counts.skipped === 1 ? '' : 's'} skipped` : ''}.
       </p>
       <div className="livery-colors">
         {colors.map((c) => (
@@ -383,7 +382,7 @@ function LiveryColorsDialog() {
             Keep black, white and grays
           </label>
           <p className="muted small" style={{ margin: 0 }}>
-            The most used colors take the palette&apos;s colors in order. Change any of them above afterward.
+            The most used colors take the palette&apos;s colors in order.
           </p>
         </fieldset>
       )}
