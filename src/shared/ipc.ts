@@ -72,6 +72,8 @@ export interface AppSettings {
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
   showZones?: boolean
+  /** Checks for a new version on start and every few hours (Help menu). Missing means on. */
+  checkForUpdates?: boolean
   /** Swatch groups shown in every file. */
   swatchLibrary?: SwatchGroupData[]
   /** Minutes between autosave copies of a changed file; 0 turns autosave off. Unset: 1. */

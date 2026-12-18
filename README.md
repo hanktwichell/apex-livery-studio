@@ -24,6 +24,12 @@ Builds for Windows and macOS are on the [Releases page](https://github.com/hankt
 xattr -cr "/Applications/Apex Livery Studio.app"
 ```
 
+**Updates**
+- The app checks for a new build when it starts and every few hours. **Help > Check for Updates...** checks now; **Help > Check for Updates Automatically** turns the automatic check off.
+- Windows installer: the new version downloads in the background, then the app asks to restart. If you choose Later, it installs the next time you quit.
+- macOS and the Windows portable exe: the app says a new version is out and opens its download page. Install it the same way as the first time. (A Mac app can only replace itself when it is signed with a paid Apple developer account.)
+- Builds older than the first one with this feature don't check, so install that one by hand.
+
 ## Quick start
 
 1. Start the app and pick a car under **Start from a template**. The gallery lists LMU's templates (the app finds them through Steam, in `...\steamapps\common\Le Mans Ultimate\Support\LiveryTemplates`), your iRacing templates and your own library. Search by name or filter by class. A template opens as a new, untitled file, so the template itself is never overwritten.
