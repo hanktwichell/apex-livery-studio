@@ -548,5 +548,57 @@
     "hex": "#FFFFFF"
    }
   ]
+ },
+ {
+  "brand": "Czinger",
+  "source": "https://www.czinger.com/assets/v3/logos/czinger-wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "brand": "Racing Bulls",
+  "source": "https://www.visacashapprb.com/_next/static/media/visacashapprb.2417cc46.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#112CD2"
+   },
+   {
+    "hex": "#A7A9AC"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00DA00"
+   }
+  ]
+ },
+ {
+  "brand": "DEX Imaging",
+  "source": "https://www.deximaging.com/_next/image?url=%2F_next%2Fstatic%2Fimmutable%2Fmedia%2Fdex-logo.38pa8yk6ji-z-.png&w=3840&q=75",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C2D"
+   }
+  ]
+ },
+ {
+  "brand": "Eight Sleep",
+  "source": "https://res.cloudinary.com/eightsleep/image/upload/v1761171870/Logo_White_xwtn4w.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEFEFE"
+   }
+  ]
  }
 ]
