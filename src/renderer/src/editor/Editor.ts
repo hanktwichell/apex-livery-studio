@@ -11,6 +11,7 @@ import { Selection, type SelShape, type SelMode, featherMask, growMask, borderMa
 import { FILTERS, filterById, defaultValues, filterMaskCanvas, type FilterDef, type FilterValues } from './filters'
 import { drawPattern, type PatternOptions } from './patterns'
 import { DEFAULT_SPEC, iracingFileNames } from '../iracing/spec'
+import { LiveScheduler, liveTarget } from '../iracing/livePreview'
 import { guessGame } from '../io/psdImport'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
@@ -315,6 +316,18 @@ export class Editor {
   private filterTimer: number | null = null
   private toastId = 0
   private followReloading = false
+  /** Live preview in iRacing: the paint is written to iRacing's paint folder as it changes. */
+  iracingLive = false
+  iracingLiveStatus: { time: string | null; where: string; error?: string; putBack?: number } | null = null
+  private liveGuardTimer: number | null = null
+  private liveGuardBusy = false
+  private liveScheduler = new LiveScheduler(
+    () => this.writeIracingLive(),
+    () => {
+      const d = this.doc
+      return d ? `${d.version}:${d.regionVersion}:${d.finishVersion}` : ''
+    }
+  )
 
   constructor() {
     this.texLivery = createCanvas(2048, 2048)
@@ -519,6 +532,8 @@ export class Editor {
     this.unsubDoc?.()
     // The file being closed was saved or its changes thrown away: not a lost change any more.
     if (this.doc && this.doc !== doc) void this.autosave.settle(this.doc)
+    // Live preview writes to one car's files: another file must not land there unasked.
+    if (this.doc !== doc && this.iracingLive) this.stopIracingLive('Live preview in iRacing is off: another file was opened.')
     this.doc = doc
     this.attachSize(doc)
     this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
@@ -669,6 +684,7 @@ export class Editor {
     } else if (finishDue) this.finishTimer = window.setTimeout(() => this.compositeNow(), 300)
     for (const fn of this.compositeListeners) fn()
     if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
+    if (this.iracingLive && (liveryChanged || regionChanged)) this.liveScheduler.poke()
     if (liveryChanged) this.sharpenVectors()
     this.updateTitle()
   }
@@ -5446,6 +5462,7 @@ export class Editor {
     if (!doc || doc.game === game) return
     const was = doc.game
     doc.game = game
+    if (game !== 'iracing' && this.iracingLive) this.stopIracingLive('Live preview in iRacing is off.')
     doc.regionVersion++
     this.lastRegion = -1
     this.lastFinish = -1
@@ -5550,6 +5567,119 @@ export class Editor {
       const where = names.inCarFolder ? `paint\\${s.carFolder.trim()}` : 'paint'
       this.toast(`Exported ${written.join(' and ')} to ${where} at ${fmtTime()}.`, 'ok', 6000)
     })
+  }
+
+  /** Turns live preview in iRacing on or off. */
+  async toggleIracingLive(): Promise<void> {
+    if (this.iracingLive) return this.stopIracingLive('Live preview in iRacing is off.')
+    const doc = this.doc
+    const a = this.app
+    if (!doc) return
+    if (doc.game !== 'iracing') return this.toast('Live preview works on iRacing paints. Switch this file to iRacing first.', 'error', 6000)
+    const s = this.iracingDefaults()
+    const folder = a?.iracingPaintFolder ?? (await window.api.iracingPaintFolder())
+    const t = liveTarget(s, { customer: a?.iracingCustomerId ?? '', team: a?.iracingTeamId ?? '' }, folder, iracingFileNames)
+    if (!t.ok || !a?.lastIracingExport) {
+      this.toast(`${t.ok ? 'Export to iRacing once first.' : t.reason} Then turn on live preview.`, 'info', 7000)
+      this.dialog = 'export-iracing'
+      this.emit()
+      return
+    }
+    this.commitTransform()
+    this.iracingLive = true
+    this.iracingLiveStatus = { time: null, where: t.where }
+    this.emit()
+    this.liveGuardTimer = window.setInterval(() => void this.liveGuardTick(), 3000)
+    await this.liveScheduler.flush(true)
+    if (!this.iracingLive) return
+    const st = this.iracingLiveStatus
+    if (st?.error) return
+    let msg = `Live preview in iRacing is on: ${t.paint}${t.spec ? ` and ${t.spec}` : ''} in ${t.where} update about a second after each change. iRacing's car viewer (Cars, 3D view) shows each new file. In a session, press Ctrl+R in the sim to reload paints.`
+    if (await window.api.tradingPaintsRunning()) {
+      msg += ' Trading Paints is running and can replace these files with your Trading Paints paint. Pause it or close it while you preview.'
+      this.toast(msg, 'error', 14000)
+    } else this.toast(msg, 'ok', 10000)
+  }
+
+  stopIracingLive(message?: string): void {
+    if (!this.iracingLive) return
+    this.iracingLive = false
+    this.liveScheduler.stop()
+    if (this.liveGuardTimer !== null) window.clearInterval(this.liveGuardTimer)
+    this.liveGuardTimer = null
+    this.iracingLiveStatus = null
+    if (message) this.toast(message, 'info', 4000)
+    this.emit()
+  }
+
+  /** The files live preview writes to now, or null. */
+  private liveFiles(): { folder: string; names: string[]; where: string } | null {
+    const a = this.app
+    const t = liveTarget(this.iracingDefaults(), { customer: a?.iracingCustomerId ?? '', team: a?.iracingTeamId ?? '' }, a?.iracingPaintFolder ?? null, iracingFileNames)
+    if (!t.ok) return null
+    return { folder: t.folder, names: t.spec ? [t.paint, t.spec] : [t.paint], where: t.where }
+  }
+
+  /**
+   * While live preview is on, the files are the app's: the Trading Paints downloader can put its
+   * paint back over them, and then the app writes the livery again.
+   */
+  private async liveGuardTick(): Promise<void> {
+    if (!this.iracingLive || this.liveGuardBusy || this.liveScheduler.busy) return
+    const f = this.liveFiles()
+    if (!f) return
+    this.liveGuardBusy = true
+    try {
+      const changed = await window.api.iracingLiveChanged(f.folder, f.names)
+      if (!changed.length || !this.iracingLive) return
+      await this.liveScheduler.flush(true)
+      const st = this.iracingLiveStatus
+      if (!st || st.error) return
+      st.putBack = (st.putBack ?? 0) + 1
+      if (st.putBack === 1) this.toast(`Something replaced ${changed.join(' and ')} in ${f.where} (usually the Trading Paints downloader). Put your livery back. Pause Trading Paints while you preview.`, 'info', 9000)
+      this.emit()
+    } finally {
+      this.liveGuardBusy = false
+    }
+  }
+
+  /** Puts back the paint that was in iRacing's folder before live preview replaced it. */
+  async restoreIracingPaint(): Promise<void> {
+    if (!this.doc || this.doc.game !== 'iracing') return this.toast('Open the iRacing paint whose files you want to restore.', 'info', 5000)
+    const f = this.liveFiles()
+    if (!f) return this.toast('Set up Export to iRacing first, so the app knows which files to restore.', 'info', 6000)
+    this.stopIracingLive()
+    const r = await window.api.iracingRestoreLive(f.folder, f.names)
+    if (r.error) return this.toast(`Couldn't restore: ${r.error}`, 'error', 8000)
+    if (!r.written.length) return this.toast(`No backup in ${f.where}\\Apex Livery Studio backup for these files.`, 'info', 6000)
+    this.toast(`Put back ${r.written.join(' and ')} in ${f.where}. Live preview is off.`, 'ok', 7000)
+  }
+
+  /** One live preview write: the current paint and spec map into the car's paint folder. */
+  private async writeIracingLive(): Promise<void> {
+    const doc = this.doc
+    const a = this.app
+    if (!doc || !this.iracingLive) return
+    const s = this.iracingDefaults()
+    const t = liveTarget(s, { customer: a?.iracingCustomerId ?? '', team: a?.iracingTeamId ?? '' }, a?.iracingPaintFolder ?? null, iracingFileNames)
+    if (!t.ok) {
+      this.stopIracingLive(`Live preview in iRacing stopped. ${t.reason}`)
+      return
+    }
+    this.compositeNow()
+    const bytes = this.iracingBytes(s.size, !!t.spec)
+    const files = [{ name: t.paint, data: bytes.paint }]
+    if (bytes.spec && t.spec) files.push({ name: t.spec, data: bytes.spec })
+    const r = await window.api.iracingWriteLive(t.folder, files)
+    if (!this.iracingLive) return
+    if (r.error) {
+      this.iracingLiveStatus = { time: null, where: t.where, error: r.error }
+      this.toast(`Live preview couldn't write to ${t.where}: ${r.error}`, 'error', 8000)
+    } else {
+      this.iracingLiveStatus = { time: fmtTime(), where: t.where, putBack: this.iracingLiveStatus?.putBack }
+      if (r.backups.length) this.toast(`Kept a copy of the ${r.backups.join(' and ')} that ${r.backups.length === 1 ? 'was' : 'were'} there in ${t.where}\\Apex Livery Studio backup. File > Restore iRacing Paint puts ${r.backups.length === 1 ? 'it' : 'them'} back.`, 'info', 8000)
+    }
+    this.emit()
   }
 
   async exportIracingQuick(): Promise<void> {
@@ -5760,6 +5890,10 @@ export class Editor {
         return this.emit()
       case 'export-iracing-quick':
         return this.exportIracingQuick()
+      case 'iracing-live':
+        return this.toggleIracingLive()
+      case 'iracing-restore':
+        return this.restoreIracingPaint()
       case 'new-from-template':
         this.dialog = 'templates'
         return this.emit()

@@ -25,7 +25,8 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
-- Makes iRacing liveries: paint, spec map and the file names iRacing reads.
+- Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
+  `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
 - Has a Livery Assistant (Layer menu, off by default in Settings): a livery described in words becomes normal layers

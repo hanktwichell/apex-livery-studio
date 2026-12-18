@@ -582,9 +582,18 @@ export function OptionsBar() {
           Export Image
         </button>
       ) : editor.doc?.game === 'iracing' ? (
-        <button className="primary" onClick={() => void editor.exportIracingQuick()} title="Write car_<id>.tga and the spec map to iRacing's paint folder (Ctrl+E)">
-          Export to iRacing
-        </button>
+        <>
+          <button
+            className={editor.iracingLive ? 'on' : ''}
+            onClick={() => void editor.toggleIracingLive()}
+            title="Write the paint and spec map to iRacing's paint folder about a second after each change, so iRacing's car viewer shows the livery as you work. Off when the app starts."
+          >
+            Live in iRacing
+          </button>
+          <button className="primary" onClick={() => void editor.exportIracingQuick()} title="Write car_<id>.tga and the spec map to iRacing's paint folder (Ctrl+E)">
+            Export to iRacing
+          </button>
+        </>
       ) : (
         <button className="primary" disabled={!editor.doc} onClick={() => void editor.exportLmuQuick()} title="Write the TGA files to LMU (Ctrl+E)">
           Export to LMU
@@ -634,6 +643,15 @@ export function StatusBar() {
         <span className={`dot${ls?.clients ? ' on' : ''}`} />
         Photoshop link {ls?.listening ? (ls.clients ? `connected (${ls.lastClientName ?? 'plugin'})` : `ready on port ${ls.port}`) : 'off'}
       </span>
+      {editor.iracingLive && editor.iracingLiveStatus && (
+        <span title={editor.iracingLiveStatus.error ?? ''}>
+          <span className={`dot${editor.iracingLiveStatus.error ? '' : ' on'}`} />
+          Live in iRacing: {editor.iracingLiveStatus.error ? "couldn't write" : editor.iracingLiveStatus.time ? `wrote ${editor.iracingLiveStatus.time}` : 'writing'}{editor.iracingLiveStatus.putBack ? `, put back ${editor.iracingLiveStatus.putBack}x` : ''} ({editor.iracingLiveStatus.where}){' '}
+          <a style={{ color: 'var(--text2)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => editor.stopIracingLive()}>
+            stop
+          </a>
+        </span>
+      )}
       {d?.game === 'image' ? null : d?.game === 'iracing' ? (
         <span>{editor.app?.iracingCustomerId ? `iRacing ID ${editor.app.iracingCustomerId}${editor.app.lastIracingExport?.carFolder ? ` → paint\\${editor.app.lastIracingExport.carFolder}` : ''}` : 'iRacing ID not set'}</span>
       ) : (
