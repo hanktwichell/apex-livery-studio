@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { alphaComponents, blockKind, detectMirrorAxis, findTemplateZones, fitToZone, offPaintFraction, pairTwins, twinRelation, blobGray } from '../src/renderer/src/editor/templateZones.ts'
-import { UNPINNED, homography, isConvexQuad, isUnpinned, pinnedCorners, project, type Quad } from '../src/renderer/src/editor/cornerPin.ts'
+import { UNPINNED, warpPixels, pinSourceSize, homography, isConvexQuad, isUnpinned, pinnedCorners, project, type Quad } from '../src/renderer/src/editor/cornerPin.ts'
 import { detectPalette, splitByPalette } from '../src/renderer/src/editor/separate.ts'
 import { OXIDE, weatherPixels, cleanTexture, textureKey, defaultTexture } from '../src/renderer/src/iracing/specTexture.ts'
 import { SPEC_PRESETS, clearToBlue } from '../src/renderer/src/iracing/spec.ts'
@@ -206,4 +206,35 @@ test('starter graphics: 40 SVGs with sizes', () => {
     assert.match(g.svg, /viewBox="[\d.\s]+"/, g.id)
     assert.ok(g.svg.trim().endsWith('</svg>'), g.id)
   }
+})
+
+test('corner pin: the warp has no seams inside and soft edges', () => {
+  const sw = 40
+  const sh = 20
+  const src = new Uint8ClampedArray(sw * sh * 4)
+  for (let i = 0; i < src.length; i += 4) {
+    src[i] = 200
+    src[i + 3] = 255
+  }
+  const q: Quad = [
+    [5, 5],
+    [95, 15],
+    [90, 45],
+    [8, 55]
+  ]
+  const out = new Uint8ClampedArray(100 * 60 * 4)
+  assert.ok(warpPixels(src, sw, sh, q, out, 100, 60))
+  // Every pixel well inside is fully opaque and keeps its color.
+  for (let y = 15; y < 40; y++)
+    for (let x = 20; x < 80; x++) {
+      assert.equal(out[(y * 100 + x) * 4 + 3], 255, `${x},${y}`)
+      assert.equal(out[(y * 100 + x) * 4], 200)
+    }
+  // Outside the quad stays empty.
+  assert.equal(out[(2 * 100 + 2) * 4 + 3], 0)
+  assert.equal(out[(58 * 100 + 98) * 4 + 3], 0)
+  // A crossed quad is refused.
+  assert.ok(!warpPixels(src, sw, sh, [q[0], q[2], q[1], q[3]], out, 100, 60))
+  const size = pinSourceSize(q, sw, sh, { w: 40, h: 20 })
+  assert.deepEqual(size, { w: 40, h: 20 })
 })

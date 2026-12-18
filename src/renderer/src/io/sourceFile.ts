@@ -1,7 +1,7 @@
 import type { LinkedFile, PlacedLayer } from 'ag-psd'
 import { createCanvas } from '../doc/document'
 import type { LayerSource, XForm } from '../doc/types'
-import { decompose, matrixFromCorners, xfMatrix, PSD_FILE_TYPE, rasterSource, sniffFile, svgSource } from '../editor/layerSource'
+import { decompose, gridXf, matrixFromCorners, xfMatrix, PSD_FILE_TYPE, rasterSource, sniffFile, svgSource } from '../editor/layerSource'
 import { decodeImage, extOf } from './files'
 import { isPdf, isPostScript, pdfSource, type PdfOptions } from './pdfLogo'
 
@@ -86,7 +86,8 @@ export async function placedSource(pl: PlacedLayer, files: LinkedFile[] | undefi
 export function pinFromQuad(q: number[], w: number, h: number, saved?: { pin: [number, number][]; xf: XForm }): { xf: XForm; pin: [number, number][] } | null {
   if (q.length < 8 || !(w > 0) || !(h > 0)) return null
   if (saved?.pin?.length === 4) {
-    const sm = xfMatrix(saved.xf, w, h)
+    // The same grid placement the pin was drawn and written with.
+    const sm = xfMatrix(gridXf(saved.xf, w, h), w, h)
     const tol = 0.05 + 1e-4 * Math.max(w, h)
     const fits = saved.pin.every(([u, v], k) => {
       const p = sm.transformPoint(new DOMPoint(u * w, v * h))
