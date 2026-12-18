@@ -1,5 +1,6 @@
 import type { BlendMode, LayerEffectsInfo, AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import type { FinishTexture } from '../iracing/specTexture'
+import type { StripeData } from '../editor/stripes'
 
 export type { BlendMode }
 
@@ -177,6 +178,8 @@ export interface PixelLayer extends LayerBase {
   textData?: TextData
   /** Present on placed logos and on layers that have been transformed. */
   source?: LayerSource
+  /** Present on layers made with Stripes and Two-Tone: editing draws them again from the car. */
+  stripes?: StripeData
 }
 
 export interface GroupLayer extends LayerBase {

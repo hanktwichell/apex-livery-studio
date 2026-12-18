@@ -3,6 +3,7 @@ import { LiveryDocument, createCanvas, ctx2d } from '../doc/document'
 import type { Layer, LayerMask, PixelLayer } from '../doc/types'
 import { corners, gridXf, sourceMatrix, sourcePinQuad } from '../editor/layerSource'
 import { sourceFileData } from './sourceFile'
+import type { StripeData } from '../editor/stripes'
 import { writeAppXmp, type PinSave, type SavedText } from './decalXmp'
 import type { Decal } from '../doc/types'
 
@@ -46,6 +47,7 @@ let nextTextId = 1
 /** Layer finishes by layer id, and the ids written so far (a duplicated layer carries its original's). */
 let finishes: Record<string, [number, number, number]> = {}
 let finishExtras: Record<string, { texture?: unknown; ghost?: boolean }> = {}
+let stripes: Record<string, StripeData> = {}
 const usedIds = new Set<number>()
 
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
@@ -179,6 +181,10 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
     finishes[out.id] = [...l.finish]
     if (l.finishTexture || l.ghost) finishExtras[out.id] = { ...(l.finishTexture ? { texture: { ...l.finishTexture } } : {}), ...(l.ghost ? { ghost: true } : {}) }
   }
+  if (l.kind === 'pixel' && l.stripes) {
+    if (typeof out.id !== 'number') out.id = nextTextId++
+    stripes[out.id] = { ...l.stripes }
+  }
   if (typeof out.id === 'number') usedIds.add(out.id)
   return out
 }
@@ -204,6 +210,7 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   texts = {}
   finishes = {}
   finishExtras = {}
+  stripes = {}
   usedIds.clear()
   let maxId = 0
   for (const { layer } of doc.walk()) {
@@ -221,12 +228,14 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     templateInfo: doc.templateName ? { name: doc.templateName, ...(doc.game === 'acc' ? { game: 'acc' } : {}) } : doc.game === 'acc' ? { name: doc.name, game: 'acc' } : undefined,
     finishes,
     finishExtras,
+    stripes,
     zones: doc.zones,
     swatches: doc.swatches
   })
   texts = {}
   finishes = {}
   finishExtras = {}
+  stripes = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata
   decals = {}

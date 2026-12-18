@@ -613,6 +613,7 @@ export type MenuCommand =
   | 'mirror-right-to-left'
   | 'mirror-other-side'
   | 'mirror-other-side-flipped'
+  | 'stripes'
   | 'pop-out-3d'
   | 'create-spec-map'
   | 'toggle-game'

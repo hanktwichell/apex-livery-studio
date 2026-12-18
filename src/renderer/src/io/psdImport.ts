@@ -233,6 +233,8 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
       if (tex) layer.finishTexture = tex
       if (x?.ghost === true) layer.ghost = true
     }
+    const st = typeof id === 'number' ? app.stripes?.[id] : undefined
+    if (st && layer.kind === 'pixel' && typeof st.layout === 'string') layer.stripes = st
   }
   // Type set here: text again where the layer is still the size it was saved at.
   if (app.texts) await loadFonts()
