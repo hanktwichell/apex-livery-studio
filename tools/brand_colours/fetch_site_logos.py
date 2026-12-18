@@ -33,7 +33,12 @@ _ATTR = re.compile(r'([\w:-]+)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)')
 
 
 class _Redirects(urllib.request.HTTPRedirectHandler):
-    # Python before 3.11 does not follow 308.
+    # Python before 3.11 does not follow 308; these requests are GETs, so it is safe to.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if code == 308:
+            code = 307
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
     def http_error_308(self, req, fp, code, msg, headers):
         return self.http_error_302(req, fp, code, msg, headers)
 

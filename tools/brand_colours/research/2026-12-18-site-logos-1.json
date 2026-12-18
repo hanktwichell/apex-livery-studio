@@ -10,19 +10,6 @@
   ]
  },
  {
-  "brand": "RUF",
-  "source": "https://www.ruf-automobile.de/",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#FFFFFF"
-   },
-   {
-    "hex": "#000000"
-   }
-  ]
- },
- {
   "brand": "Motorex",
   "source": "https://motorex.com/cache-buster-1797252654/favicon-theme-01/apple-touch-icon-152x152.png",
   "kind": "logo-file",
@@ -95,9 +82,6 @@
     "hex": "#FBB900"
    },
    {
-    "hex": "#E3000E"
-   },
-   {
     "hex": "#FFFFFF"
    }
   ]
@@ -119,9 +103,6 @@
   "colors": [
    {
     "hex": "#C8202F"
-   },
-   {
-    "hex": "#BDBEC0"
    },
    {
     "hex": "#000000"
@@ -262,28 +243,6 @@
   ]
  },
  {
-  "brand": "Alteryx",
-  "source": "https://www.alteryx.com/_astro/ask-alteryx-ai-logo.DRW2xiRx.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#FFFFFF"
-   },
-   {
-    "hex": "#0369D7"
-   },
-   {
-    "hex": "#00F2A2"
-   },
-   {
-    "hex": "#F569FF"
-   },
-   {
-    "hex": "#FFC500"
-   }
-  ]
- },
- {
   "brand": "Brillio",
   "source": "https://www.brillio.com/wp-content/themes/brillio/assets/images/logo/Brillio_Primary-Logo_Dark.svg",
   "kind": "logo-file",
@@ -379,29 +338,6 @@
   ]
  },
  {
-  "brand": "BingX",
-  "source": "https://bin.bb-os.com/base_nuxt/icon_chelsea.BGg_l1jS.png",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#FFFFFF"
-   }
-  ]
- },
- {
-  "brand": "Chase",
-  "source": "https://www.chase.com/content/dam/unified-assets/logo/other-logos/fdic/FDIC_logo_HP.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#32383E"
-   },
-   {
-    "hex": "#FFFFFF"
-   }
-  ]
- },
- {
   "brand": "Delaware Life",
   "source": "https://www.delawarelife.com/assets/imgs/svgs/delaware-lifelogo.svg",
   "kind": "logo-file",
@@ -411,39 +347,6 @@
    },
    {
     "hex": "#34CCAA"
-   }
-  ]
- },
- {
-  "brand": "gener8tor",
-  "source": "https://images.squarespace-cdn.com/content/v1/60e4724ea746166606f95abb/c65128bd-85c2-4c1e-8cd9-870affa0a148/gener8tor-logo-full.png?format=1500w",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#181320"
-   }
-  ]
- },
- {
-  "brand": "MoneyLion",
-  "source": "https://r2.moneylion.com/production-f40e9ac/_next/static/media/aiLogo.93eb9229.svg",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#000000"
-   },
-   {
-    "hex": "#FFFFFF"
-   }
-  ]
- },
- {
-  "brand": "Nu",
-  "source": "https://nubank.com.mx/_next/static/images/87c417da7fe627583f3acd2c2da42e84-el-pais.png",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#212020"
    }
   ]
  },
@@ -518,9 +421,6 @@
   "source": "https://cdn.prod.website-files.com/69711cf3574fa0d11b9f6317/69bc3c226d76a8870a134e36_Full%20Logo.svg",
   "kind": "logo-file",
   "colors": [
-   {
-    "hex": "#FBF9FF"
-   },
    {
     "hex": "#8000FF"
    }
@@ -610,22 +510,6 @@
    },
    {
     "hex": "#DC2223"
-   }
-  ]
- },
- {
-  "brand": "Best Friends Animal Society",
-  "source": "https://bestfriends.org/sites/default/files/styles/40_desktop/public/2026-07/awards_022426_white_0.png?h=5fd20b18&itok=YCcoPWp-",
-  "kind": "logo-file",
-  "colors": [
-   {
-    "hex": "#FFFFFF"
-   },
-   {
-    "hex": "#FEED01"
-   },
-   {
-    "hex": "#AF88F8"
    }
   ]
  },
