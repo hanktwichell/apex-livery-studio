@@ -43,6 +43,30 @@ The Le Mans Ultimate livery templates that Liveryhaus opens are made freely avai
 property of Studio 397 and their other owners, and are not covered by the Liveryhaus license.
 Le Mans Ultimate is a trademark of its owners.
 
+## Other trademarks
+
+Le Mans Ultimate, iRacing, Assetto Corsa Competizione, Adobe, Photoshop, Illustrator,
+Claude, Anthropic, OpenAI, Gemini, Ollama, LM Studio, Groq, OpenRouter, Trading Paints,
+GitHub, Windows and macOS, and all car makers', teams' and sponsors' names and logos, are
+trademarks of their respective owners. They are named only to say which products
+Liveryhaus works with. Liveryhaus is not affiliated with, endorsed by or sponsored by any
+of them.
+
+## Services the app can connect to
+
+Liveryhaus has no analytics, telemetry, session recording or accounts, and all its fonts
+are bundled with the app (nothing is loaded from Google Fonts or any other font service).
+It contacts other servers only for these features:
+
+- Update checks and template or stock content downloads: GitHub (github.com and
+  raw.githubusercontent.com), under GitHub's terms and privacy statement.
+- The Livery Assistant, only when you turn it on and pick an online provider: that
+  provider, with your own account or key, under its own terms and privacy policy.
+- Links you click, such as Trading Paints' upload page, open in your web browser.
+
+The Claude link is a server on your own computer (127.0.0.1) and is reached only by apps
+on that computer that hold its access token.
+
 ## Electron and Chromium
 
 The desktop app is built on Electron (MIT license, Copyright (c) Electron contributors and
@@ -52,7 +76,9 @@ install folder.
 
 ## Software libraries
 
-These libraries are compiled into the app. Their license texts follow.
+These libraries are compiled into the app. Their license texts follow. This list is made
+from the license files of the installed packages and must be regenerated whenever the
+app's dependencies change.
 
 | Library | Version | License |
 | --- | --- | --- |
