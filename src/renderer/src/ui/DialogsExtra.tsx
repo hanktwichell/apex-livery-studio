@@ -14,7 +14,7 @@ import { useEditor } from './useEditor'
 import { CompareDialog } from './CompareDialog'
 import { Icons } from './icons'
 import { TemplateUpdateDialog } from './TemplateUpdateDialog'
-import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, colorTitle, findBrands } from '../editor/brandColors'
+import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
 // Dialogs for the template library, iRacing export, filters, selection changes, pattern
 // layers and the grid.
@@ -770,7 +770,7 @@ function BrandColorsDialog() {
                   key={c.hex + c.name}
                   className="brand-chip"
                   style={{ background: c.hex }}
-                  title={colorTitle(c)}
+                  title={colorTitle(c, b)}
                   onClick={(e) => {
                     e.stopPropagation()
                     editor.setColor(e.ctrlKey || e.metaKey ? 'bg' : 'fg', c.hex)
@@ -779,9 +779,17 @@ function BrandColorsDialog() {
                 />
               ))}
             </div>
-            <a className="brand-src muted small" href={b.source} target="_blank" rel="noreferrer" title={`${SOURCE_LABEL[b.kind]}: ${b.source}`} onClick={(e) => e.stopPropagation()}>
-              {SOURCE_LABEL[b.kind]}
-            </a>
+            <div className="brand-srcs">
+              {brandSources(b).map((s, i, all) => {
+                const n = all.slice(0, i + 1).filter((x) => x.kind === s.kind).length
+                const label = SOURCE_LABEL[s.kind] + (n > 1 ? ` ${n}` : '')
+                return (
+                  <a key={s.url} className="brand-src muted small" href={s.url} target="_blank" rel="noreferrer" title={`${label}: ${s.url}`} onClick={(e) => e.stopPropagation()}>
+                    {label}
+                  </a>
+                )
+              })}
+            </div>
           </div>
         ))}
         {!list.length && <div className="muted small brand-none">No Matches</div>}

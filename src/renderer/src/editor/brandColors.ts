@@ -2,7 +2,7 @@ import { BRANDS } from './brandColorData'
 import { normHex, type Swatch } from './swatches'
 
 // Brand colours of motorsport manufacturers, sponsors and series, for the Brand Colours dialog.
-// Each brand's values come from one source, named in its entry:
+// Each brand names its source; a colour from another source names its own. The kinds:
 //   official   the brand's published guidelines or press kit
 //   logo-file  the flat colours of the brand's logo: its file on Wikimedia Commons, or the
 //              SVG Logos (CC0), theSVG (MIT), car-brand-logos (MIT), Car Logos Dataset (MIT)
@@ -14,6 +14,9 @@ export interface BrandColor {
   name: string
   hex: string
   pantone?: string
+  /** Where this colour came from, when it isn't the brand's source. */
+  source?: string
+  kind?: BrandSourceKind
 }
 
 export type BrandSourceKind = 'official' | 'logo-file' | 'reference'
@@ -110,6 +113,14 @@ export function brandSwatches(b: Brand): Swatch[] {
   return out
 }
 
-export function colorTitle(c: BrandColor): string {
-  return `${c.name}: ${c.hex.toUpperCase()}${c.pantone ? `, Pantone ${c.pantone}` : ''}`
+/** The brand's sources, its own first, then each other one its colours name. */
+export function brandSources(b: Brand): { url: string; kind: BrandSourceKind }[] {
+  const out = [{ url: b.source, kind: b.kind }]
+  for (const c of b.colors) if (c.source && !out.some((s) => s.url === c.source)) out.push({ url: c.source, kind: c.kind ?? 'reference' })
+  return out
+}
+
+export function colorTitle(c: BrandColor, b?: Brand): string {
+  const src = b && brandSources(b).length > 1 ? `\n${SOURCE_LABEL[c.kind ?? b.kind]}: ${c.source ?? b.source}` : ''
+  return `${c.name}: ${c.hex.toUpperCase()}${c.pantone ? `, Pantone ${c.pantone}` : ''}${src}`
 }
