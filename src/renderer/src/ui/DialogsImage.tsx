@@ -157,7 +157,7 @@ function ImageSizeDialog() {
       </div>
       {doc.game !== 'image' && (
         <p className="small" style={{ color: 'var(--warn, #e8a33d)' }}>
-          {doc.game === 'iracing' ? 'iRacing reads 2048 x 2048 paints.' : 'LMU reads square liveries (4096 or 2048).'}
+          {doc.game === 'iracing' ? 'iRacing reads 2048 x 2048 paints.' : doc.game === 'acc' ? 'ACC reads decals.png at 2048 or 4096 and sponsors.png at 4096.' : 'LMU reads square liveries (4096 or 2048).'}
         </p>
       )}
     </Modal>

@@ -152,7 +152,7 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
         )}
       </div>
       {fx && <span className="fx">fx</span>}
-      {layer.finish && editor.doc && editor.doc.game !== 'image' && (
+      {layer.finish && editor.doc && editor.doc.game !== 'image' && editor.doc.game !== 'acc' && (
         <span className="finish-chip" style={{ background: toHex(...layer.finish) }} title={`Finish: ${finishName(editor.doc.game, layer.finish, editor.regionFinishes)}`} />
       )}
       {layer.locked && <span style={{ width: 14, color: 'var(--text3)' }}>{Icons.lock}</span>}
@@ -435,7 +435,8 @@ function NumberProps({ layer, t }: { layer: PixelLayer; t: TextData }) {
 function FinishRow() {
   const doc = editor.doc
   const a = editor.activeLayer
-  if (!doc || doc.game === 'image') return null
+  // ACC sets one finish per file (decals.json), not per layer.
+  if (!doc || doc.game === 'image' || doc.game === 'acc') return null
   const can = !!a && !a.role && a.kind !== 'adjustment' && !doc.isInRegion(a)
   const options = finishOptions(doc.game, editor.regionFinishes)
   const cur = can ? a!.finish : undefined

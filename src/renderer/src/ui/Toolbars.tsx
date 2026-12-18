@@ -581,6 +581,10 @@ export function OptionsBar() {
         <button className="primary" onClick={() => void editor.exportQuick()} title="Save a flat PNG, JPG, WebP or TGA (Ctrl+E). File > Save keeps the layers as a .psd.">
           Export Image
         </button>
+      ) : editor.doc?.game === 'acc' ? (
+        <button className="primary" onClick={() => void editor.exportQuick()} title="Save the livery as a PNG for ACC's Customs\Liveries folder, such as decals.png (Ctrl+E)">
+          Export PNG for ACC
+        </button>
       ) : editor.doc?.game === 'iracing' ? (
         <>
           <button
@@ -616,8 +620,8 @@ export function StatusBar() {
   return (
     <div className="status">
       {d && (
-        <button className={`game-chip ${d.game}`} onClick={() => void editor.command('toggle-game')} title="What this file is for: an LMU livery, an iRacing paint or a plain image. Click to switch.">
-          {d.game === 'iracing' ? 'iRacing' : d.game === 'image' ? 'Image' : 'LMU'}
+        <button className={`game-chip ${d.game}`} onClick={() => void editor.command('toggle-game')} title="What this file is for: an LMU livery, an iRacing paint, an ACC livery or a plain image. Click to switch.">
+          {d.game === 'iracing' ? 'iRacing' : d.game === 'image' ? 'Image' : d.game === 'acc' ? 'ACC' : 'LMU'}
         </button>
       )}
       <span>{d ? `${d.name}  ${d.width} x ${d.height}` : 'No document'}</span>
@@ -652,7 +656,7 @@ export function StatusBar() {
           </a>
         </span>
       )}
-      {d?.game === 'image' ? null : d?.game === 'iracing' ? (
+      {d?.game === 'image' || d?.game === 'acc' ? null : d?.game === 'iracing' ? (
         <span>{editor.app?.iracingCustomerId ? `iRacing ID ${editor.app.iracingCustomerId}${editor.app.lastIracingExport?.carFolder ? ` → paint\\${editor.app.lastIracingExport.carFolder}` : ''}` : 'iRacing ID not set'}</span>
       ) : (
         <span>{editor.app?.exportFolder ? `Export: ${editor.app.lastExportName ?? ''} → ${editor.app.exportFolder}` : 'Export folder not set'}</span>
