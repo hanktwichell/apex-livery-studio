@@ -13,8 +13,8 @@ import type { TemplateProgress } from '../shared/ipc'
 // downloads the first time it is opened, into Documents/LMU Paint Booth/LMU Templates, which
 // the gallery then reads like the game's own template folder.
 
-/** The template list. LMU_TEMPLATE_FEED overrides it. */
-const FEED_URL = ''
+/** The template list (github.com/hanktwichell/lmu-livery-templates). LMU_TEMPLATE_FEED overrides it. */
+const FEED_URL = 'https://raw.githubusercontent.com/hanktwichell/lmu-livery-templates/main/templates/templates.json'
 
 export interface FeedTemplate {
   /** File name without extension, as the gallery shows it. */
