@@ -1,0 +1,142 @@
+Monster Energy: monsterenergy.com returns 403 (bot block) on all attempts
+Busch Light: no Busch Light logo asset on official Anheuser-Busch/busch.com sites
+NAPA Auto Parts: napaonline.com 403 bot block
+Haas Automation: haascnc.com 403 bot block
+Keystone Light: keystonelight.com 403 bot block
+Kaulig Racing: official site behind Cloudflare challenge (403)
+Jordan Brand: nike.com/jordan and jordan.com expose only photos; Jumpman logo not exposed as asset
+Wix Filters: wixfilters.com returns 406
+WIX Filters: wixfilters.com returns 406 (same company as Wix Filters)
+Tenneco: tenneco.com unreachable from this network
+SKF: skf.com is JS-rendered; no logo asset reachable (only favicon)
+Marriott: marriott.com 403 bot block; no Bonvoy logo asset reachable
+World of Hyatt: world.hyatt.com 403 bot block
+PUBG Mobile: pubgmobile.com page exposes no logo asset (JS-rendered)
+StopTech: stoptech.com unreachable
+Stilo: stilo.it returns 520; stilo.com is unrelated
+Stand 21: stand21.com 403 bot block
+Termignoni: termignoni.it/.com unreachable
+Rizoma: official site behind Cloudflare challenge (403)
+Meguiar's: official site behind Cloudflare block
+Beta Tools: official site behind Cloudflare challenge
+Optima: official site is a JS-rendered Salesforce app; logo not in served HTML
+Odyssey Battery: official site returns 403
+Velo: official site age-gated, no logo exposed in served HTML
+Carvana: official site behind Cloudflare challenge
+Cabela's: official site (cabelas.com/basspro.com) blocked; empty/403 response
+Meijer: official site returns 403
+Porsche Penske Motorsport: no dedicated official site reachable (porsche.com 403/401; penskeracing.com only has a photo)
+ECR Engines: official site behind Cloudflare challenge
+Haas Tooling: official site (haascnc.com) behind Cloudflare challenge
+Moët Hennessy: moethennessy.com is LVMH-corporate; no separate Moët Hennessy logo
+Chivas Regal: official site chivas.com behind Cloudflare block
+Sting Energy: official site (stingenergy.com) returns 403
+Tradie Energy: official site not reachable (tradie.co is empty)
+Yamalube: yamalube.com unreachable; yamaha-motor.com pages expose no Yamalube logo asset
+Pro Honda: official site prohonda.com unreachable/403
+BK8: official site bk8.com 403
+Prima Assicurazioni: official site prima.it behind Cloudflare challenge
+Mission Winnow: brand site offline; defunct PMI brand, no official asset
+Financial Times: ft.com security verification / 403
+Diesel: official site returns 403
+13 Autosport: only parked-domain placeholder site
+75 Express: domain parked/for sale; company unidentifiable
+AJ Foyt Wines: Foyt Wine Collective (foytwine.com) identified but its logo image URL 404s; no other logo asset
+ARP: arp-bolts.com blocked by Cloudflare 403
+Abel Construction: company unidentifiable; site unreachable
+Akkodis ASP: team entry (Akkodis-backed ASP team); no separate official site
+Albins: could not identify company via search
+Aluma: could not confirm which Aluma sponsors IndyCar (aluma.com is Aluma Systems, unverified match)
+Arrow Exhausts: arrow.it unreachable; arrow-racing.com exposes no logo
+Ault Blockchain: no logo asset on ault.com (text-only wordmark png for different $AULT brand); unconfirmed match
+Bitnile: bitnile.com returns 503
+Blue Core: could not identify company
+Bonk Motorsport: site in maintenance mode, no logo
+Camozzi: camozzi.com blocked by Cloudflare 403; camozzi.ru unreachable
+Capstone: could not identify sponsor company via search
+Car Blanche: could not identify company (carblanche.com is unrelated YRB Racing)
+Cari Aman: could not identify; cariaman.com empty
+Cefla: cefla.com/.it unreachable
+Choice Privileges: choicehotels.com blocks automated fetch (403)
+ContiTech: continental-industry.com logo is JS-rendered, not extractable from HTML
+Dare Iced Coffee: dare.com.au blocks automated fetch (403)
+Dormer HVAC: no official site found via search/probe
+Dow: dow.com blocks automated fetch (403)
+DragonSpeed: dragonspeed.com still parked; no official team site found
+EAE: could not identify which EAE (no site confirmed)
+ESI Equipment: site blocked by Cloudflare challenge; unreachable
+EchoPark Automotive: echopark.com blocks automated fetch (403)
+Ecopol: unverified which Ecopol (ecopol.com is an Italian film maker, ecopol.es unreachable)
+Elk Grove: ambiguous (city/org); not identified
+Espacio: could not identify company
+Esperion: esperion.com blocks automated fetch (403)
+FGI: could not identify company
+FUEL by Franzia: no standalone official FUEL logo
+FIX Network: fixnetwork.com / fixauto.com return 520 error again
+FleetPride: official site blocks automated fetch (403)
+Flex-Box: could not identify which Flex-Box is meant
+Freem: identified as Free Minds SRL but official domain not found (freem.eu/freemracewear.com parked)
+G42: official site blocks automated fetch (403)
+Gamota Racing: official site not found (probed domains unreachable)
+Gander RV: site redirects to Camping World; no Gander-specific logo
+Gate.io: official site blocks automated fetch (403)
+Global Industrial: official site blocks automated fetch (403)
+Grizzly: grizzlynicotine site blocks bots (Pardon Our Interruption)
+Hartman: could not identify company
+HendrickCars.com: official site blocks automated fetch (403)
+Hofor Racing: official site not found
+Inception Racing: official site not found/unreachable
+JackPot City Casino: official site blocks automated fetch (403)
+Jockey: official site blocks automated fetch (403)
+KKraemer Racing: official site not found/unreachable
+Kelley Blue Book: official site blocks automated fetch (403)
+LEADER: could not identify which LEADER
+Libertex: official site blocks automated fetch (403)
+Lumi: could not identify which Lumi
+MGM Rewards: mgmresorts.com still fails (HTTP/2 internal error)
+Maplehurst: Cloudflare challenge / unreachable
+Matrix: could not identify which Matrix
+Max Kruse Racing: official site not found
+Modo Casino: modo.us is the company but only a 1200x630 promo banner (with button/text) is available; no clean logo file
+MoneyLion: Cloudflare challenge blocks official site
+Mooney: mooney.it returns 403 Access Denied
+Mr Umami: mrumami site not connected (Wix error); brand dropped from team
+Myers Riley: could not identify company
+NMC: could not identify which NMC
+Nurtec: nurtec.com has no logo asset (only photos)
+Objective Racing: no official site found
+One Heart: Astra Honda slogan, not a standalone company
+Patriot Mobile: Cloudflare block
+Plusline Motorsport: no official site found (Plusline Racing Team, German NLS)
+PremiAir: official site unreachable; no site found
+R5 Turbo 3E: car model, not a company
+RS1: Porsche customer team; official site not found/reachable
+Raptor: ambiguous generic name
+RealTruck: site returns empty bot-challenge response
+Renazzo Motorsport: no reachable official site
+Ridgeline: ambiguous generic name
+SCT Motorsport: no official site found
+SOLO Energy: Asahi Beverages brand; no logo asset on official pages (only product photos)
+SR Motorsport by Schnitzelalm: no verified official site
+SRS Team Sorg Rennsport: no reachable official site
+Semakin Di Depan: campaign slogan, not a company
+Sexton Properties: sextonproperties.com blocks automated fetch (403)
+Shield Cleansers: official site gone (404); Digital Ally Shield brand
+Sima: ambiguous, no match found
+SkinCeuticals: site blocks automated access (403)
+Solomon Plumbing: Michigan plumbing company has no identifiable official site (solomonplumbing.com is unrelated Bruce Solomon)
+Spidi: site blocks automated access (403)
+Stephens: stephens.com blocks automated fetch (Cloudflare 403)
+Super.com: official site returns 403 to automated fetch
+Tower Motorsports: no official site found/reachable
+Unconventional Racing: new 2027 brand, no official site yet
+Vantage: Vantage Markets site (vantagemarkets.com) returns 403 to automated fetch
+Velocity Black: official site velocity.black returns 403
+Violet Defense: violetdefense.com unreachable (connection fails)
+Vislink: official site vislink.com returns 403
+WithU: WithU Energy (ex-RNF MotoGP sponsor); official site unreachable
+XMTrading: official site returns 403 to automated fetch
+Zoomex: official site returns 403 to automated fetch
+asBest Racing: no verified official site
+bLU cRU: Yamaha programme; no standalone logo asset on official pages (only combined team badge)
+ic! berlin: official site returns 403 to automated fetch

@@ -1,0 +1,1310 @@
+{
+"Michelin": [
+{
+"set": "thesvg",
+"slug": "michelin",
+"title": "Michelin",
+"license": "Public domain (logo not eligible for copyright). Trademark of Michelin.",
+"url": "https://www.michelin.com"
+}
+],
+"Shell": [
+{
+"set": "thesvg",
+"slug": "shell",
+"title": "Shell",
+"license": "CC0-1.0",
+"url": "https://en.wikipedia.org/wiki/File:Shell_logo.svg"
+}
+],
+"Red Bull": [
+{
+"set": "thesvg",
+"slug": "red-bull",
+"title": "Red Bull",
+"license": "CC0-1.0",
+"url": "https://www.redbull.com"
+}
+],
+"Puma": [
+{
+"set": "thesvg",
+"slug": "puma",
+"title": "Puma",
+"license": "CC0-1.0",
+"url": "https://us.puma.com"
+}
+],
+"Adidas": [
+{
+"set": "thesvg",
+"slug": "adidas",
+"title": "Adidas",
+"license": "CC0-1.0",
+"url": "https://www.adidas.com"
+}
+],
+"Oracle": [
+{
+"set": "thesvg",
+"slug": "oracle",
+"title": "Oracle",
+"license": "Fair Use",
+"url": "https://www.oracle.com"
+},
+{
+"set": "thesvg",
+"slug": "oracle-badge",
+"title": "Oracle",
+"license": "CC0-1.0",
+"url": "https://www.oracle.com"
+}
+],
+"HP": [
+{
+"set": "thesvg",
+"slug": "hp",
+"title": "HP",
+"license": "CC0-1.0",
+"url": "https://brandcentral.hp.com/us/en/elements/hp-logo.html"
+},
+{
+"set": "thesvg",
+"slug": "hp-badge",
+"title": "HP",
+"license": "CC0-1.0",
+"url": "https://brandcentral.hp.com/us/en/elements/hp-logo.html"
+}
+],
+"Mastercard": [
+{
+"set": "thesvg",
+"slug": "mastercard",
+"title": "MasterCard",
+"license": "CC0-1.0",
+"url": "https://www.mastercard.com/brandcenter/us/en/download-artwork.html"
+}
+],
+"Revolut": [
+{
+"set": "thesvg",
+"slug": "revolut",
+"title": "Revolut",
+"license": "CC0-1.0",
+"url": "https://developer.revolut.com/docs/resources/marketing-assets-guidelines/marketing-guidelines"
+}
+],
+"Atlassian": [
+{
+"set": "thesvg",
+"slug": "atlassian-badge",
+"title": "Atlassian",
+"license": "CC0-1.0",
+"url": "https://www.atlassian.com/"
+},
+{
+"set": "thesvg",
+"slug": "atlassian",
+"title": "Atlassian",
+"license": "CC0-1.0",
+"url": "https://www.atlassian.com/"
+}
+],
+"Visa": [
+{
+"set": "thesvg",
+"slug": "visa",
+"title": "Visa",
+"license": "CC0-1.0",
+"url": "https://merchantsignageeu.visa.com/product.asp?dptID=696"
+}
+],
+"Cash App": [
+{
+"set": "thesvg",
+"slug": "cash-app-badge",
+"title": "Cash App",
+"license": "CC0-1.0",
+"url": "https://cash.app"
+},
+{
+"set": "thesvg",
+"slug": "cash-app",
+"title": "Cash App",
+"license": "CC0-1.0",
+"url": "https://cash.app"
+}
+],
+"Stake": [
+{
+"set": "thesvg",
+"slug": "stake-badge",
+"title": "Stake",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"Kick": [
+{
+"set": "thesvg",
+"slug": "kick",
+"title": "Kick",
+"license": "CC0-1.0",
+"url": "https://kick.com/"
+}
+],
+"MoneyGram": [
+{
+"set": "thesvg",
+"slug": "moneygram",
+"title": "MoneyGram",
+"license": "CC0-1.0",
+"url": "https://moneygram.com"
+}
+],
+"Google": [
+{
+"set": "thesvg",
+"slug": "google",
+"title": "Google",
+"license": "CC0-1.0",
+"url": "https://www.google.com/"
+},
+{
+"set": "thesvg",
+"slug": "google-badge",
+"title": "Google",
+"license": "CC0-1.0",
+"url": "https://www.google.com/"
+},
+{
+"set": "iconify-logos",
+"slug": "google-icon",
+"title": "google-icon",
+"license": "CC0-1.0"
+}
+],
+"Google Chrome": [
+{
+"set": "thesvg",
+"slug": "google-chrome",
+"title": "Google Chrome",
+"license": "CC0-1.0",
+"url": "https://www.google.com/chrome"
+}
+],
+"Android": [
+{
+"set": "thesvg",
+"slug": "android",
+"title": "Android",
+"license": "CC-BY-3.0",
+"url": "https://www.android.com/"
+},
+{
+"set": "iconify-logos",
+"slug": "android-icon",
+"title": "android-icon",
+"license": "CC0-1.0"
+}
+],
+"OKX": [
+{
+"set": "thesvg",
+"slug": "okx",
+"title": "OKX",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:OKX_logo.svg"
+},
+{
+"set": "thesvg",
+"slug": "okx-badge",
+"title": "OKX",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:OKX_logo.svg"
+}
+],
+"Microsoft": [
+{
+"set": "thesvg",
+"slug": "microsoft-badge",
+"title": "Microsoft",
+"license": "CC0-1.0",
+"url": "https://www.microsoft.com/"
+},
+{
+"set": "thesvg",
+"slug": "microsoft",
+"title": "Microsoft",
+"license": "MIT",
+"url": "https://www.microsoft.com/"
+},
+{
+"set": "iconify-logos",
+"slug": "microsoft-icon",
+"title": "microsoft-icon",
+"license": "CC0-1.0"
+}
+],
+"DHL": [
+{
+"set": "thesvg",
+"slug": "dhl",
+"title": "DHL",
+"license": "CC0-1.0",
+"url": "https://www.dpdhl-brands.com/dhl/en/guides/design-basics/logo-and-claim.html"
+}
+],
+"Qatar Airways": [
+{
+"set": "thesvg",
+"slug": "qatar-airways",
+"title": "Qatar Airways",
+"license": "CC0-1.0",
+"url": "https://www.qatarairways.com/press-releases/en-WW/media_kits"
+}
+],
+"Heineken": [
+{
+"set": "thesvg",
+"slug": "heineken",
+"title": "Heineken",
+"license": "CC0-1.0",
+"url": "https://www.heineken.com"
+}
+],
+"Salesforce": [
+{
+"set": "thesvg",
+"slug": "salesforce-badge",
+"title": "Salesforce",
+"license": "CC0-1.0",
+"url": "https://www.salesforce.com"
+},
+{
+"set": "thesvg",
+"slug": "salesforce",
+"title": "Salesforce",
+"license": "MIT",
+"url": "https://www.salesforce.com"
+}
+],
+"Amazon Web Services": [
+{
+"set": "thesvg",
+"slug": "amazon-web-services",
+"title": "Amazon Web Services",
+"license": "MIT",
+"url": "https://aws.amazon.com/"
+},
+{
+"set": "thesvg",
+"slug": "amazon-web-services-badge",
+"title": "Amazon Web Services",
+"license": "CC0-1.0",
+"url": "https://aws.amazon.com/"
+}
+],
+"Lenovo": [
+{
+"set": "thesvg",
+"slug": "lenovo-badge",
+"title": "Lenovo",
+"license": "CC0-1.0",
+"url": "https://news.lenovo.com/press-kits/"
+},
+{
+"set": "thesvg",
+"slug": "lenovo",
+"title": "Lenovo",
+"license": "CC0-1.0",
+"url": "https://news.lenovo.com/press-kits/"
+}
+],
+"SAP": [
+{
+"set": "thesvg",
+"slug": "sap",
+"title": "SAP",
+"license": "CC0-1.0",
+"url": "https://www.sap.com"
+},
+{
+"set": "thesvg",
+"slug": "sap-badge",
+"title": "SAP",
+"license": "CC0-1.0",
+"url": "https://www.sap.com"
+}
+],
+"CrowdStrike": [
+{
+"set": "thesvg",
+"slug": "crowdstrike-badge",
+"title": "CrowdStrike",
+"license": "CC0-1.0",
+"url": "https://www.crowdstrike.com"
+},
+{
+"set": "thesvg",
+"slug": "crowdstrike",
+"title": "CrowdStrike",
+"license": "CC0-1.0",
+"url": "https://www.crowdstrike.com"
+}
+],
+"TeamViewer": [
+{
+"set": "thesvg",
+"slug": "teamviewer",
+"title": "TeamViewer",
+"license": "CC0-1.0",
+"url": "https://www.teamviewer.com"
+},
+{
+"set": "thesvg",
+"slug": "teamviewer-badge",
+"title": "TeamViewer",
+"license": "CC0-1.0",
+"url": "https://www.teamviewer.com"
+}
+],
+"AMD": [
+{
+"set": "thesvg",
+"slug": "amd",
+"title": "AMD",
+"license": "CC0-1.0",
+"url": "https://www.amd.com"
+}
+],
+"Snapdragon": [
+{
+"set": "thesvg",
+"slug": "snapdragon",
+"title": "Snapdragon",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:Snapdragon_Logo.svg"
+}
+],
+"American Express": [
+{
+"set": "thesvg",
+"slug": "american-express",
+"title": "American Express",
+"license": "CC0-1.0",
+"url": "https://www.americanexpress.com"
+}
+],
+"Santander": [
+{
+"set": "thesvg",
+"slug": "santander",
+"title": "Santander",
+"license": "CC0-1.0",
+"url": "https://www.santander.com"
+}
+],
+"Kraken": [
+{
+"set": "thesvg",
+"slug": "kraken-badge",
+"title": "Kraken",
+"license": "CC0-1.0",
+"url": "https://www.kraken.com"
+},
+{
+"set": "thesvg",
+"slug": "kraken",
+"title": "Kraken",
+"license": "Fair Use",
+"url": "https://www.kraken.com"
+}
+],
+"Coinbase": [
+{
+"set": "thesvg",
+"slug": "coinbase-badge",
+"title": "Coinbase",
+"license": "CC0-1.0",
+"url": "https://www.coinbase.com/"
+},
+{
+"set": "thesvg",
+"slug": "coinbase",
+"title": "Coinbase",
+"license": "CC0-1.0",
+"url": "https://www.coinbase.com/"
+}
+],
+"Accenture": [
+{
+"set": "thesvg",
+"slug": "accenture",
+"title": "Accenture",
+"license": "CC0-1.0",
+"url": "https://www.accenture.com"
+}
+],
+"Iveco": [
+{
+"set": "thesvg",
+"slug": "iveco",
+"title": "IVECO",
+"license": "CC0-1.0",
+"url": "https://www.iveco.com/global/welcome"
+}
+],
+"Coca-Cola": [
+{
+"set": "thesvg",
+"slug": "coca-cola",
+"title": "Coca-Cola",
+"license": "CC0-1.0",
+"url": "https://www.coca-cola.com"
+}
+],
+"Craftsman": [
+{
+"set": "thesvg",
+"slug": "craftsman",
+"title": "Craftsman",
+"license": "CC0-1.0",
+"url": "https://www.craftsman.com"
+}
+],
+"Prime Video": [
+{
+"set": "thesvg",
+"slug": "prime-video",
+"title": "Prime video",
+"license": "MIT",
+"url": "https://primevideo.com/"
+}
+],
+"Yahoo!": [
+{
+"set": "thesvg",
+"slug": "yahoo-badge",
+"title": "Yahoo",
+"license": "CC0-1.0",
+"url": ""
+},
+{
+"set": "iconify-logos",
+"slug": "yahoo",
+"title": "yahoo",
+"license": "CC0-1.0"
+}
+],
+"Robinhood": [
+{
+"set": "thesvg",
+"slug": "robinhood",
+"title": "Robinhood",
+"license": "CC0-1.0",
+"url": "https://press.robinhood.com"
+},
+{
+"set": "thesvg",
+"slug": "robinhood-badge",
+"title": "Robinhood",
+"license": "CC0-1.0",
+"url": "https://press.robinhood.com"
+}
+],
+"Wendy's": [
+{
+"set": "thesvg",
+"slug": "wendys",
+"title": "Wendy's",
+"license": "Fair Use",
+"url": "https://www.wendys.com"
+}
+],
+"Kroger": [
+{
+"set": "thesvg",
+"slug": "kroger",
+"title": "Kroger",
+"license": "Fair Use",
+"url": "https://www.kroger.com"
+}
+],
+"Siemens": [
+{
+"set": "thesvg",
+"slug": "siemens",
+"title": "Siemens",
+"license": "CC0-1.0",
+"url": "https://siemens.com"
+}
+],
+"Cisco": [
+{
+"set": "thesvg",
+"slug": "cisco",
+"title": "Cisco",
+"license": "CC0-1.0",
+"url": "https://www.cisco.com/"
+},
+{
+"set": "thesvg",
+"slug": "cisco-badge",
+"title": "Cisco",
+"license": "CC0-1.0",
+"url": "https://www.cisco.com/"
+}
+],
+"Honda": [
+{
+"set": "thesvg",
+"slug": "honda",
+"title": "Honda",
+"license": "CC0-1.0",
+"url": "https://www.honda.ie"
+}
+],
+"Chevrolet": [
+{
+"set": "thesvg",
+"slug": "chevrolet",
+"title": "Chevrolet",
+"license": "CC0-1.0",
+"url": "https://www.chevrolet.com/content/dam/chevrolet/na/us/english/index/shopping-tools/download-catalog/02-pdf/2019-chevrolet-corvette-catalog.pdf"
+}
+],
+"Bridgestone": [
+{
+"set": "thesvg",
+"slug": "bridgestone",
+"title": "Bridgestone",
+"license": "Public domain (logo not eligible for copyright). Trademark of Bridgestone.",
+"url": "https://www.bridgestone.com"
+}
+],
+"TotalEnergies": [
+{
+"set": "thesvg",
+"slug": "totalenergies-badge",
+"title": "TotalEnergies",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"Bosch": [
+{
+"set": "thesvg",
+"slug": "bosch",
+"title": "Bosch",
+"license": "CC0-1.0",
+"url": "https://www.bosch.de"
+}
+],
+"PepsiCo": [
+{
+"set": "thesvg",
+"slug": "pepsico",
+"title": "PepsiCo",
+"license": "Fair Use",
+"url": "https://www.pepsico.com"
+}
+],
+"LG Energy Solution": [
+{
+"set": "thesvg",
+"slug": "lg-energy-solution",
+"title": "LG Energy Solution",
+"license": "CC0-1.0",
+"url": "https://www.lgensol.com"
+}
+],
+"Paramount+": [
+{
+"set": "thesvg",
+"slug": "paramount",
+"title": "Paramount+",
+"license": "Fair Use",
+"url": "https://www.paramountplus.com"
+}
+],
+"McDonald's": [
+{
+"set": "thesvg",
+"slug": "mcdonald-s",
+"title": "McDonald's",
+"license": "CC0-1.0",
+"url": "https://www.mcdonalds.com/gb/en-gb/newsroom.html"
+},
+{
+"set": "thesvg",
+"slug": "mcdonalds",
+"title": "McDonald's",
+"license": "Fair Use",
+"url": "https://www.mcdonalds.com"
+}
+],
+"WhatsApp": [
+{
+"set": "thesvg",
+"slug": "whatsapp",
+"title": "WhatsApp",
+"license": "brand-use",
+"url": "https://web.whatsapp.com"
+},
+{
+"set": "iconify-logos",
+"slug": "whatsapp-icon",
+"title": "whatsapp-icon",
+"license": "CC0-1.0"
+}
+],
+"Nasdaq": [
+{
+"set": "thesvg",
+"slug": "nasdaq",
+"title": "Nasdaq",
+"license": "brand-use",
+"url": "https://commons.wikimedia.org/wiki/File:NASDAQ_Logo.svg"
+}
+],
+"Yeti": [
+{
+"set": "thesvg",
+"slug": "yeti",
+"title": "Yeti",
+"license": "CC0-1.0",
+"url": "https://www.yeti.com"
+}
+],
+"Philips": [
+{
+"set": "thesvg",
+"slug": "philips-badge",
+"title": "Philips",
+"license": "CC0-1.0",
+"url": ""
+},
+{
+"set": "thesvg",
+"slug": "philips",
+"title": "Philips",
+"license": "Public domain (logo not eligible for copyright). Trademark of Philips.",
+"url": "https://www.philips.com"
+}
+],
+"NetApp": [
+{
+"set": "thesvg",
+"slug": "netapp",
+"title": "NetApp",
+"license": "CC0-1.0",
+"url": "https://www.netapp.com"
+}
+],
+"Barclays": [
+{
+"set": "thesvg",
+"slug": "barclays",
+"title": "Barclays",
+"license": "CC0-1.0",
+"url": "https://home.barclays"
+}
+],
+"Dynatrace": [
+{
+"set": "thesvg",
+"slug": "dynatrace",
+"title": "Dynatrace",
+"license": "CC0-1.0",
+"url": "https://www.dynatrace.com/company/press-kit/"
+},
+{
+"set": "iconify-logos",
+"slug": "dynatrace-icon",
+"title": "dynatrace-icon",
+"license": "CC0-1.0"
+}
+],
+"Audi": [
+{
+"set": "thesvg",
+"slug": "audi",
+"title": "Audi",
+"license": "CC0-1.0",
+"url": "https://www.audi.com/ci/en/intro/basics/rings.html"
+}
+],
+"ElevenLabs": [
+{
+"set": "thesvg",
+"slug": "elevenlabs",
+"title": "ElevenLabs",
+"license": "CC0-1.0",
+"url": "https://elevenlabs.io/brand"
+},
+{
+"set": "iconify-logos",
+"slug": "elevenlabs-icon",
+"title": "elevenlabs-icon",
+"license": "CC0-1.0"
+}
+],
+"General Motors": [
+{
+"set": "thesvg",
+"slug": "general-motors",
+"title": "General Motors",
+"license": "CC0-1.0",
+"url": "https://www.gm.com"
+}
+],
+"DoorDash": [
+{
+"set": "thesvg",
+"slug": "doordash",
+"title": "DoorDash",
+"license": "CC0-1.0",
+"url": "https://www.doordash.com/about/"
+}
+],
+"John Deere": [
+{
+"set": "thesvg",
+"slug": "john-deere",
+"title": "John Deere",
+"license": "CC0-1.0",
+"url": "https://en.wikipedia.org/wiki/File:John_Deere_logo.svg"
+}
+],
+"Lexus": [
+{
+"set": "thesvg",
+"slug": "lexus",
+"title": "Lexus",
+"license": "CC0-1.0",
+"url": "https://www.lexus.com"
+}
+],
+"Porsche": [
+{
+"set": "thesvg",
+"slug": "porsche",
+"title": "Porsche",
+"license": "CC0-1.0",
+"url": "https://www.porsche.com"
+}
+],
+"Cadillac": [
+{
+"set": "thesvg",
+"slug": "cadillac",
+"title": "Cadillac",
+"license": "CC0-1.0",
+"url": "https://www.cadillac.com"
+}
+],
+"T-Mobile": [
+{
+"set": "thesvg",
+"slug": "t-mobile-badge",
+"title": "T-Mobile",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"IBM": [
+{
+"set": "thesvg",
+"slug": "ibm-badge",
+"title": "IBM",
+"license": "CC0-1.0",
+"url": "https://www.ibm.com"
+},
+{
+"set": "thesvg",
+"slug": "ibm",
+"title": "IBM",
+"license": "MIT",
+"url": "https://www.ibm.com"
+}
+],
+"BingX": [
+{
+"set": "thesvg",
+"slug": "bingx-badge",
+"title": "BingX",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"WHOOP": [
+{
+"set": "thesvg",
+"slug": "whoop",
+"title": "Whoop",
+"license": "Trademark",
+"url": "https://www.whoop.com/"
+}
+],
+"AT&T": [
+{
+"set": "thesvg",
+"slug": "atandt",
+"title": "AT&T",
+"license": "CC0-1.0",
+"url": "https://www.att.com"
+}
+],
+"Ford": [
+{
+"set": "thesvg",
+"slug": "ford",
+"title": "Ford",
+"license": "CC0-1.0",
+"url": "https://secure.ford.com/brochures/"
+}
+],
+"Splunk": [
+{
+"set": "thesvg",
+"slug": "splunk",
+"title": "Splunk",
+"license": "CC0-1.0",
+"url": "https://www.splunk.com"
+}
+],
+"TikTok": [
+{
+"set": "thesvg",
+"slug": "tiktok",
+"title": "TikTok",
+"license": "CC0-1.0",
+"url": "https://www.tiktok.com"
+},
+{
+"set": "thesvg",
+"slug": "tiktok-badge",
+"title": "TikTok",
+"license": "CC0-1.0",
+"url": "https://www.tiktok.com"
+},
+{
+"set": "iconify-logos",
+"slug": "tiktok-icon",
+"title": "tiktok-icon",
+"license": "CC0-1.0"
+}
+],
+"ServiceNow": [
+{
+"set": "thesvg",
+"slug": "servicenow",
+"title": "ServiceNow",
+"license": "Trademark",
+"url": "https://www.servicenow.com"
+}
+],
+"Arm": [
+{
+"set": "thesvg",
+"slug": "arm",
+"title": "Arm",
+"license": "CC0-1.0",
+"url": "https://www.arm.com"
+}
+],
+"Boeing": [
+{
+"set": "thesvg",
+"slug": "boeing",
+"title": "Boeing",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:Boeing_full_logo.svg"
+}
+],
+"Claude": [
+{
+"set": "thesvg",
+"slug": "claude",
+"title": "Claude",
+"license": "CC0-1.0",
+"url": "https://claude.ai"
+},
+{
+"set": "iconify-logos",
+"slug": "claude-icon",
+"title": "claude-icon",
+"license": "CC0-1.0"
+}
+],
+"FedEx": [
+{
+"set": "thesvg",
+"slug": "fedex",
+"title": "FedEx",
+"license": "CC0-1.0",
+"url": "https://newsroom.fedex.com"
+}
+],
+"Caterpillar": [
+{
+"set": "thesvg",
+"slug": "caterpillar",
+"title": "Caterpillar",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:Caterpillar_logo.svg"
+}
+],
+"OpenAI": [
+{
+"set": "thesvg",
+"slug": "openai",
+"title": "OpenAI",
+"license": "brand-use",
+"url": "https://openai.com/"
+},
+{
+"set": "iconify-logos",
+"slug": "openai-icon",
+"title": "openai-icon",
+"license": "CC0-1.0"
+}
+],
+"KFC": [
+{
+"set": "thesvg",
+"slug": "kfc",
+"title": "KFC",
+"license": "Trademark",
+"url": "https://global.kfc.com/media-assets"
+}
+],
+"BMW": [
+{
+"set": "thesvg",
+"slug": "bmw",
+"title": "BMW",
+"license": "CC0-1.0",
+"url": "https://bmw.com"
+}
+],
+"Powerade": [
+{
+"set": "thesvg",
+"slug": "powerade",
+"title": "Powerade",
+"license": "CC0-1.0",
+"url": "https://www.powerade.com"
+}
+],
+"3M": [
+{
+"set": "thesvg",
+"slug": "3m",
+"title": "3M",
+"license": "CC0-1.0",
+"url": "https://www.3m.com"
+}
+],
+"Nestlé": [
+{
+"set": "thesvg",
+"slug": "nestle",
+"title": "Nestlé",
+"license": "Public domain (logo not eligible for copyright). Trademark of Nestlé.",
+"url": "https://www.nestle.com"
+}
+],
+"PwC": [
+{
+"set": "thesvg",
+"slug": "pwc",
+"title": "PwC",
+"license": "Public domain (logo not eligible for copyright). Trademark of PwC.",
+"url": "https://www.pwc.com"
+}
+],
+"Hewlett Packard Enterprise": [
+{
+"set": "thesvg",
+"slug": "hewlett-packard-enterprise-badge",
+"title": "Hewlett Packard Enterprise",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"Meta AI": [
+{
+"set": "thesvg",
+"slug": "metaai",
+"title": "MetaAI",
+"license": "MIT",
+"url": "https://meta.ai"
+},
+{
+"set": "iconify-logos",
+"slug": "meta-ai",
+"title": "meta-ai",
+"license": "CC0-1.0"
+}
+],
+"Confluent": [
+{
+"set": "thesvg",
+"slug": "confluent",
+"title": "Confluent",
+"license": "Fair Use",
+"url": "https://www.confluent.io"
+}
+],
+"Nexo": [
+{
+"set": "thesvg",
+"slug": "nexo-badge",
+"title": "Nexo",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"Verizon": [
+{
+"set": "thesvg",
+"slug": "verizon",
+"title": "Verizon",
+"license": "CC0-1.0",
+"url": "https://www.verizondigitalmedia.com/about/logo-usage/"
+}
+],
+"M&M's": [
+{
+"set": "thesvg",
+"slug": "mms",
+"title": "M&M's",
+"license": "CC0-1.0",
+"url": "https://www.mms.com"
+}
+],
+"eBay": [
+{
+"set": "thesvg",
+"slug": "ebay-badge",
+"title": "eBay",
+"license": "CC0-1.0",
+"url": "https://www.ebay.com"
+},
+{
+"set": "thesvg",
+"slug": "ebay",
+"title": "eBay",
+"license": "CC0-1.0",
+"url": "https://www.ebay.com"
+}
+],
+"Hero MotoCorp": [
+{
+"set": "thesvg",
+"slug": "hero-motocorp",
+"title": "Hero MotoCorp",
+"license": "CC0-1.0",
+"url": "https://www.heromotocorp.com"
+}
+],
+"Telstra": [
+{
+"set": "thesvg",
+"slug": "telstra",
+"title": "Telstra",
+"license": "CC0-1.0",
+"url": "https://www.telstra.com.au"
+}
+],
+"Mountain Dew": [
+{
+"set": "thesvg",
+"slug": "mountain-dew",
+"title": "Mountain Dew",
+"license": "CC0-1.0",
+"url": "https://www.mountaindew.com"
+}
+],
+"Panasonic": [
+{
+"set": "thesvg",
+"slug": "panasonic",
+"title": "Panasonic",
+"license": "CC0-1.0",
+"url": "https://www.panasonic.com"
+}
+],
+"Kit Kat": [
+{
+"set": "thesvg",
+"slug": "kit-kat",
+"title": "KitKat",
+"license": "CC0-1.0",
+"url": "https://www.kitkat.com"
+}
+],
+"Standard Chartered": [
+{
+"set": "thesvg",
+"slug": "standard-chartered",
+"title": "Standard Chartered",
+"license": "CC0-1.0",
+"url": "https://www.sc.com"
+}
+],
+"Bitdefender": [
+{
+"set": "thesvg",
+"slug": "bitdefender-badge",
+"title": "Bitdefender",
+"license": "CC0-1.0",
+"url": "https://brand.bitdefender.com"
+},
+{
+"set": "thesvg",
+"slug": "bitdefender",
+"title": "Bitdefender",
+"license": "CC0-1.0",
+"url": "https://brand.bitdefender.com"
+}
+],
+"Ansys": [
+{
+"set": "thesvg",
+"slug": "ansys",
+"title": "Ansys",
+"license": "CC0-1.0",
+"url": "https://www.ansys.com/about-ansys/brand"
+}
+],
+"1Password": [
+{
+"set": "thesvg",
+"slug": "1password",
+"title": "1Password",
+"license": "CC0-1.0",
+"url": "https://1password.com"
+},
+{
+"set": "thesvg",
+"slug": "1password-badge",
+"title": "1Password",
+"license": "CC0-1.0",
+"url": "https://1password.com"
+}
+],
+"Alteryx": [
+{
+"set": "thesvg",
+"slug": "alteryx",
+"title": "Alteryx",
+"license": "Trademark",
+"url": "https://www.alteryx.com/"
+}
+],
+"Hilton": [
+{
+"set": "thesvg",
+"slug": "hilton",
+"title": "Hilton",
+"license": "CC0-1.0",
+"url": "https://www.hilton.com"
+}
+],
+"CoreWeave": [
+{
+"set": "iconify-logos",
+"slug": "coreweave",
+"title": "coreweave",
+"license": "CC0-1.0"
+},
+{
+"set": "iconify-logos",
+"slug": "coreweave-icon",
+"title": "coreweave-icon",
+"license": "CC0-1.0"
+}
+],
+"NinjaOne": [
+{
+"set": "thesvg",
+"slug": "ninjaone-badge",
+"title": "NinjaOne",
+"license": "CC0-1.0",
+"url": ""
+}
+],
+"GoPro": [
+{
+"set": "thesvg",
+"slug": "gopro",
+"title": "GoPro",
+"license": "Public domain (logo not eligible for copyright). Trademark of GoPro.",
+"url": "https://gopro.com"
+}
+],
+"GoDaddy": [
+{
+"set": "thesvg",
+"slug": "godaddy-badge",
+"title": "GoDaddy",
+"license": "CC0-1.0",
+"url": "https://www.godaddy.com/"
+},
+{
+"set": "thesvg",
+"slug": "godaddy",
+"title": "GoDaddy",
+"license": "CC0-1.0",
+"url": "https://www.godaddy.com/"
+}
+],
+"Hitachi": [
+{
+"set": "thesvg",
+"slug": "hitachi",
+"title": "Hitachi",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:Hitachi_inspire_the_next-Logo.svg"
+}
+],
+"Jio": [
+{
+"set": "thesvg",
+"slug": "jio",
+"title": "Jio",
+"license": "CC0-1.0",
+"url": "https://commons.wikimedia.org/wiki/File:Reliance_Jio_Logo.svg"
+}
+],
+"Toyota": [
+{
+"set": "thesvg",
+"slug": "toyota",
+"title": "Toyota",
+"license": "CC0-1.0",
+"url": "https://www.toyota.com/brandguidelines/logo/"
+}
+],
+"Ferrari": [
+{
+"set": "thesvg",
+"slug": "ferrari",
+"title": "Ferrari",
+"license": "CC0-1.0",
+"url": "https://www.ferrari.com"
+}
+],
+"Aston Martin": [
+{
+"set": "thesvg",
+"slug": "aston-martin",
+"title": "Aston Martin",
+"license": "CC0-1.0",
+"url": "https://www.astonmartin.com"
+}
+]
+}

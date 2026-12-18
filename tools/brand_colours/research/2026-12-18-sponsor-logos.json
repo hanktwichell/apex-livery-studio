@@ -1,0 +1,9072 @@
+[
+ {
+  "brand": "12B Sports",
+  "source": "https://12bsports.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "1Password",
+  "source": "https://commons.wikimedia.org/wiki/File:1Password_wordmark_blue_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1A285F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "23XI Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:23XI_racing_logo_%282023%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E92429"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "3D Systems",
+  "source": "https://commons.wikimedia.org/wiki/File:3D_Systems_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3A3A3C"
+   },
+   {
+    "hex": "#6D6E71"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "3M",
+  "source": "https://commons.wikimedia.org/wiki/File:3M_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "AAA",
+  "source": "https://commons.wikimedia.org/wiki/File:American-Automobile-Association-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A357E"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FD000D"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "ABC Supply",
+  "source": "https://en.wikipedia.org/wiki/File:ABC_Supply_Co._Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005DAA"
+   },
+   {
+    "hex": "#D31245"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "ADAC",
+  "source": "https://commons.wikimedia.org/wiki/File:ADAC-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231E1F"
+   },
+   {
+    "hex": "#FFCF00"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "AES Indiana",
+  "source": "https://commons.wikimedia.org/wiki/File:IPL_Rball_4-color_process.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#013147"
+   },
+   {
+    "hex": "#84C547"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "AF Corse",
+  "source": "https://commons.wikimedia.org/wiki/File:AFCorseLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00841C"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "AF Corse USA",
+  "source": "https://afcorse.it/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#009033"
+   },
+   {
+    "hex": "#E5303E"
+   },
+   {
+    "hex": "#E20011"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "AGV",
+  "source": "https://commons.wikimedia.org/wiki/File:Agv_motorsports_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#141111"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0DAA4C"
+   },
+   {
+    "hex": "#ED1C24"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "AMD",
+  "source": "https://commons.wikimedia.org/wiki/File:AMD_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#ED1C24"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "AMR",
+  "source": "https://en.wikipedia.org/wiki/File:AmericanMedicalResponseLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#105DA8"
+   },
+   {
+    "hex": "#CE1F41"
+   },
+   {
+    "hex": "#5A5B5D"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "AO Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:AORacingLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "AP Racing",
+  "source": "https://apracing.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002664"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "AT&T",
+  "source": "https://commons.wikimedia.org/wiki/File:AT%26T_logo_2016.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A8E0"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "AWS",
+  "source": "https://commons.wikimedia.org/wiki/File:Amazon_Web_Services_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#252F3E"
+   },
+   {
+    "hex": "#FF9900"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Aaron's",
+  "source": "https://commons.wikimedia.org/wiki/File:Aaron%27s%2C_Inc._logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#264392"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Accenture",
+  "source": "https://commons.wikimedia.org/wiki/File:Accenture.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A100FF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Acerbis",
+  "source": "https://commons.wikimedia.org/wiki/File:Acerbis_brand_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D1D1B"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Acronis",
+  "source": "https://commons.wikimedia.org/wiki/File:Acronis-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0D2345"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Acura Meyer Shank Racing",
+  "source": "https://meyershankracing.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#040707"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Adidas",
+  "source": "https://commons.wikimedia.org/wiki/File:Adidas_2022_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Advance Auto Parts",
+  "source": "https://commons.wikimedia.org/wiki/File:AAP_Logo_STK_2C.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFCF00"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#CE0E2D"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "AdventHealth",
+  "source": "https://commons.wikimedia.org/wiki/File:AdventHealth_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005C95"
+   },
+   {
+    "hex": "#9098A1"
+   },
+   {
+    "hex": "#1BA8E1"
+   },
+   {
+    "hex": "#82C342"
+   },
+   {
+    "hex": "#005D56"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "Aggreko",
+  "source": "https://commons.wikimedia.org/wiki/File:Aggreko_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F58426"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Airtasker",
+  "source": "https://commons.wikimedia.org/wiki/File:Airtasker-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A65FC"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Akebono",
+  "source": "https://commons.wikimedia.org/wiki/File:Akebono_logo_p.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#005EAE"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Akkodis",
+  "source": "https://www.akkodis.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FFB81C"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Akrapovič",
+  "source": "https://www.akrapovic.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C00020"
+   },
+   {
+    "hex": "#161615"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "AkzoNobel-Sikkens",
+  "source": "https://www.sikkens.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Alani Nu",
+  "source": "https://www.alaninu.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#45C4B3"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Alcon",
+  "source": "https://alconusa.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#7C868B"
+   },
+   {
+    "hex": "#007BBE"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Aleph",
+  "source": "https://aleph.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#211261"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Allwyn",
+  "source": "https://www.allwyn.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#27E2CC"
+   },
+   {
+    "hex": "#1D4757"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Ally Financial",
+  "source": "https://commons.wikimedia.org/wiki/File:Ally_Financial.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#481149"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "AlphaTheta",
+  "source": "https://commons.wikimedia.org/wiki/File:Pioneer_DJ_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B20932"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Alpine Endurance Team",
+  "source": "https://en.wikipedia.org/wiki/File:AlpineEnduranceTeamLogo.jpeg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Alpinestars",
+  "source": "https://commons.wikimedia.org/wiki/File:Alpinestars_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Alsco",
+  "source": "https://commons.wikimedia.org/wiki/File:Alsco_Uniforms_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#047940"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Alteryx",
+  "source": "https://commons.wikimedia.org/wiki/File:Alteryx_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0093D0"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Ambipar",
+  "source": "https://ambipar.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "American Express",
+  "source": "https://commons.wikimedia.org/wiki/File:American_Express_logo_%282018%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#016FD0"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#2E77BC"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "American Legion",
+  "source": "https://legion.org/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00467F"
+   },
+   {
+    "hex": "#B9121C"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Ampol",
+  "source": "https://en.wikipedia.org/wiki/File:Ampol_%28logo%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00538E"
+   },
+   {
+    "hex": "#ED1A2D"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Android",
+  "source": "https://commons.wikimedia.org/wiki/File:Android_2023_3D_logo_and_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#229A4E"
+   },
+   {
+    "hex": "#90CA9E"
+   },
+   {
+    "hex": "#0E2010"
+   },
+   {
+    "hex": "#050208"
+   },
+   {
+    "hex": "#3B9261"
+   },
+   {
+    "hex": "#7FA186"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Anduril",
+  "source": "https://www.anduril.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Anheuser-Busch",
+  "source": "https://commons.wikimedia.org/wiki/File:Anheuser-Busch_InBev_-_logo_%28Belgium%2C_2022-%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#110F0D"
+   },
+   {
+    "hex": "#CD9F28"
+   },
+   {
+    "hex": "#ECD80B"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Ansys",
+  "source": "https://commons.wikimedia.org/wiki/File:Ansys_logo_%282019%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFB71B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Aon",
+  "source": "https://commons.wikimedia.org/wiki/File:Aon_Corporation_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB0017"
+   },
+   {
+    "hex": "#F8BEC4"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Arai",
+  "source": "https://commons.wikimedia.org/wiki/File:Arai_Helmet_company_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#211E1E"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Aramco",
+  "source": "https://commons.wikimedia.org/wiki/File:Saudi_aramco_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFF000"
+   },
+   {
+    "hex": "#59595E"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Arctic Wolf",
+  "source": "https://en.wikipedia.org/wiki/File:Arctic_Wolf_Networks_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#121C42"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Arm",
+  "source": "https://commons.wikimedia.org/wiki/File:Arm_logo_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#333E48"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#0091BD"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Armstrong",
+  "source": "https://commons.wikimedia.org/wiki/File:Armstrong_Flooring_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Arrow Electronics",
+  "source": "https://commons.wikimedia.org/wiki/File:Arrow_Electronics_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Aruba.it",
+  "source": "https://www.aruba.it/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E35205"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Ashurst",
+  "source": "https://www.ashurst.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00F2B6"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Aston Martin",
+  "source": "https://thesvg.org/icon/aston-martin",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#006847"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Athletic Propulsion Labs",
+  "source": "https://www.athleticpropulsionlabs.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Atlas Air",
+  "source": "https://commons.wikimedia.org/wiki/File:Atlas_Air_Worldwide_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002663"
+   },
+   {
+    "hex": "#FFB608"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Atlassian",
+  "source": "https://commons.wikimedia.org/wiki/File:Atlassian-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0052CC"
+   },
+   {
+    "hex": "#2684FF"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Audi",
+  "source": "https://commons.wikimedia.org/wiki/File:Audi-Logo_2016.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#BB0A30"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Auto-Owners Insurance",
+  "source": "https://www.auto-owners.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00426A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "AutoNation",
+  "source": "https://commons.wikimedia.org/wiki/File:AutoNation_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB80A8"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Autotrader",
+  "source": "https://commons.wikimedia.org/wiki/File:Autotrader_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#062665"
+   },
+   {
+    "hex": "#F99D1C"
+   },
+   {
+    "hex": "#F26522"
+   },
+   {
+    "hex": "#CDCECF"
+   },
+   {
+    "hex": "#A0A1A3"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "AvaTrade",
+  "source": "https://commons.wikimedia.org/wiki/File:AvaTrade-Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#101820"
+   },
+   {
+    "hex": "#4C62FD"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Avery Dennison",
+  "source": "https://commons.wikimedia.org/wiki/File:Avery_Dennison_logo_red.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EF2E31"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Axalta",
+  "source": "https://en.wikipedia.org/wiki/File:Axalta_Coating_Systems_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D8212F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "BASF",
+  "source": "https://commons.wikimedia.org/wiki/File:BASF-Logo_bw.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "BBS",
+  "source": "https://commons.wikimedia.org/wiki/File:BBS_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C60A1B"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "BLAHST",
+  "source": "https://blahst.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "BMW",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_BMW_Group_2021.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#6F6F6F"
+   },
+   {
+    "hex": "#0066B1"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "BMW M",
+  "source": "https://commons.wikimedia.org/wiki/File:BMW_M_Grey-Colour_RGB.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FFDD00"
+   },
+   {
+    "hex": "#51AEE2"
+   },
+   {
+    "hex": "#0066B1"
+   },
+   {
+    "hex": "#003D78"
+   },
+   {
+    "hex": "#E22718"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "BNY",
+  "source": "https://commons.wikimedia.org/wiki/File:BNY_Mellon.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B07E25"
+   },
+   {
+    "hex": "#A7A5A6"
+   },
+   {
+    "hex": "#A49668"
+   },
+   {
+    "hex": "#4F4C4D"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "BWT",
+  "source": "https://commons.wikimedia.org/wiki/File:BWT_Logo_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF88BD"
+   },
+   {
+    "hex": "#00174B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Barclays",
+  "source": "https://commons.wikimedia.org/wiki/File:Barclays_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00AEEF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Barilla",
+  "source": "https://commons.wikimedia.org/wiki/File:Barilla_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00337B"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Battery World",
+  "source": "https://www.batteryworld.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FDB829"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Beaurepaires",
+  "source": "https://commons.wikimedia.org/wiki/File:Beaurepaires_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F26925"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Bed Bath & Beyond",
+  "source": "https://commons.wikimedia.org/wiki/File:Bed_Bath_%26_Beyond_logo_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1A4E8A"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Bell Helmets",
+  "source": "https://commons.wikimedia.org/wiki/File:Bell_Helmets_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#D52F33"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Bennett Transportation",
+  "source": "https://www.bennettig.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003B71"
+   },
+   {
+    "hex": "#0071CE"
+   },
+   {
+    "hex": "#00AEEF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "BetMGM",
+  "source": "https://www.betmgm.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#232323"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#C0A971"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "BetterUp",
+  "source": "https://en.wikipedia.org/wiki/File:BetterUp_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Betway",
+  "source": "https://commons.wikimedia.org/wiki/File:Betway_Logo_%28black%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Betting"
+ },
+ {
+  "brand": "Bilstein",
+  "source": "https://commons.wikimedia.org/wiki/File:BILSTEIN_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0094D8"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FFDC00"
+   },
+   {
+    "hex": "#1D1D1B"
+   },
+   {
+    "hex": "#6AC1E8"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "BingX",
+  "source": "https://thesvg.org/icon/bingx-badge",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2A54FF"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Biohaven",
+  "source": "https://www.biohavenpharma.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002A61"
+   },
+   {
+    "hex": "#58BD2B"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "Bitdefender",
+  "source": "https://commons.wikimedia.org/wiki/File:BitdefenderLogoBlue.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#006EFF"
+   },
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#ED1C24"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Bitget",
+  "source": "https://commons.wikimedia.org/wiki/File:Bitget-token-new-bgb-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1B1B1B"
+   },
+   {
+    "hex": "#00F0FF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Bob's Discount Furniture",
+  "source": "https://commons.wikimedia.org/wiki/File:Bob%27s_Discount_Furniture_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCFDFD"
+   },
+   {
+    "hex": "#DB291D"
+   },
+   {
+    "hex": "#75787D"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "BodyArmor",
+  "source": "https://en.wikipedia.org/wiki/File:BodyArmor_wordmark_%282025%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Boeing",
+  "source": "https://commons.wikimedia.org/wiki/File:Boeing_full_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0033A1"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Boost Mobile",
+  "source": "https://commons.wikimedia.org/wiki/File:Boost_Mobile_%28United_States%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#141424"
+   },
+   {
+    "hex": "#FC5404"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "BorgWarner",
+  "source": "https://commons.wikimedia.org/wiki/File:BorgWarner_Logo_Dark_Blue_%281%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#051729"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Bosch",
+  "source": "https://commons.wikimedia.org/wiki/File:Bosch-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED0007"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Brembo",
+  "source": "https://commons.wikimedia.org/wiki/File:Brembo_logo_%282022%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E53138"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Bridgestone",
+  "source": "https://commons.wikimedia.org/wiki/File:Bridgestone_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231815"
+   },
+   {
+    "hex": "#E60012"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Brillio",
+  "source": "https://en.wikipedia.org/wiki/File:Brillio_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#2CC84D"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "British American Tobacco",
+  "source": "https://commons.wikimedia.org/wiki/File:Bat_logo20.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#24336B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "Bryan Herta Autosport",
+  "source": "http://www.bryanhertaautosport.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E4211C"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Bryant",
+  "source": "https://www.bryant.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C2E"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "BuildSubmarines.com",
+  "source": "https://www.buildsubmarines.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#50AD9A"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Bundaberg Rum",
+  "source": "https://www.bundabergrum.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E11931"
+   },
+   {
+    "hex": "#FFCF31"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Businessolver",
+  "source": "https://www.businessolver.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00205B"
+   },
+   {
+    "hex": "#FF8200"
+   },
+   {
+    "hex": "#FFBB24"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "CEVA Logistics",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_CEVA_Logistics_%282023%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D2546"
+   },
+   {
+    "hex": "#FF0000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "CFMOTO",
+  "source": "https://commons.wikimedia.org/wiki/File:CFMOTO_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "CNBC",
+  "source": "https://commons.wikimedia.org/wiki/File:CNBC_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#001E5A"
+   },
+   {
+    "hex": "#0076FF"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Cadillac",
+  "source": "https://thesvg.org/icon/cadillac",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Cadillac Hertz Team JOTA",
+  "source": "https://jotasport.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Came",
+  "source": "https://www.came.com/us/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#1A1918"
+   },
+   {
+    "hex": "#00B0ED"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Camping World",
+  "source": "https://commons.wikimedia.org/wiki/File:Camping_World_3.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#021739"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Capgemini",
+  "source": "https://commons.wikimedia.org/wiki/File:Capgemini_201x_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#12ABDB"
+   },
+   {
+    "hex": "#0070AD"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Carlsberg",
+  "source": "https://commons.wikimedia.org/wiki/File:Carlsberg_Group.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00321E"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Carlyle",
+  "source": "https://commons.wikimedia.org/wiki/File:The_Carlyle_Group_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00538E"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Carrera",
+  "source": "https://www.carreraworld.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CD0000"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Casey's",
+  "source": "https://commons.wikimedia.org/wiki/File:Casey%27s_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FB0303"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Cash App",
+  "source": "https://commons.wikimedia.org/wiki/File:Square_Cash_app_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00D632"
+   },
+   {
+    "hex": "#00C244"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Castore",
+  "source": "https://en.wikipedia.org/wiki/File:Castore_brand_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Castrol",
+  "source": "https://commons.wikimedia.org/wiki/File:Castrol_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#009343"
+   },
+   {
+    "hex": "#F00023"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Caterpillar",
+  "source": "https://commons.wikimedia.org/wiki/File:Caterpillar_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFC400"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Celsius",
+  "source": "https://commons.wikimedia.org/wiki/File:Celsius_Energy_Drink_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#040707"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Cepsa",
+  "source": "https://commons.wikimedia.org/wiki/File:Moeve_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#047DBA"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Champion Spark Plugs",
+  "source": "https://www.championautoparts.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#ED1B2E"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Chemical Guys",
+  "source": "https://www.chemicalguys.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Chevrolet",
+  "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_simple_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#141414"
+   },
+   {
+    "hex": "#CD9834"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Chiko",
+  "source": "https://chiko.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EC1C2D"
+   },
+   {
+    "hex": "#FEFEFE"
+   },
+   {
+    "hex": "#FAA929"
+   },
+   {
+    "hex": "#FCD69A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Chumba Casino",
+  "source": "https://www.chumbacasino.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#007AFF"
+   },
+   {
+    "hex": "#FFBC00"
+   },
+   {
+    "hex": "#F46606"
+   },
+   {
+    "hex": "#BA00FF"
+   },
+   {
+    "hex": "#E50047"
+   },
+   {
+    "hex": "#08AC4B"
+   },
+   {
+    "hex": "#00AD25"
+   }
+  ],
+  "category": "Betting"
+ },
+ {
+  "brand": "Circle K",
+  "source": "https://commons.wikimedia.org/wiki/File:Circle_K_logo_2015.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EE2E24"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#F99B2A"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Cisco",
+  "source": "https://commons.wikimedia.org/wiki/File:Cisco_logo_blue_2016.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#049FD9"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Clarios",
+  "source": "https://www.clarios.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Claro",
+  "source": "https://www.claro.com.br/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Claude",
+  "source": "https://thesvg.org/icon/claude",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D97757"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Coca-Cola",
+  "source": "https://commons.wikimedia.org/wiki/File:Coca-Cola_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E61D2B"
+   },
+   {
+    "hex": "#F40009"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Coinbase",
+  "source": "https://commons.wikimedia.org/wiki/File:Coinbase.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0052FF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Columbia Bank",
+  "source": "https://en.wikipedia.org/wiki/File:Umpqua_Bank_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#046268"
+   },
+   {
+    "hex": "#E1BA24"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Columbia Sportswear",
+  "source": "https://commons.wikimedia.org/wiki/File:Columbia_Sportswear_Co_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1987C7"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Comcast",
+  "source": "https://commons.wikimedia.org/wiki/File:Comcast.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Cometic",
+  "source": "https://www.cometic.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#040707"
+   },
+   {
+    "hex": "#90908F"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Confluent",
+  "source": "https://en.wikipedia.org/wiki/File:Confluent%2C_Inc._logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#173361"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Confremar",
+  "source": "https://www.confremar.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F0FAFD"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Conquest Racing",
+  "source": "https://en.wikipedia.org/wiki/File:ConquestRacingLogo.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Consumer Cellular",
+  "source": "https://commons.wikimedia.org/wiki/File:Consumer_Cellular_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F26532"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Continental",
+  "source": "https://commons.wikimedia.org/wiki/File:Continental_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Coors Light",
+  "source": "https://commons.wikimedia.org/wiki/File:Coors_Light_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CBC8C7"
+   },
+   {
+    "hex": "#757373"
+   },
+   {
+    "hex": "#C2112F"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Core Scientific",
+  "source": "https://commons.wikimedia.org/wiki/File:Core_Scientific_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003970"
+   },
+   {
+    "hex": "#3498DB"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "CoreWeave",
+  "source": "https://commons.wikimedia.org/wiki/File:CoreWeave_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2741E7"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Corvette Racing",
+  "source": "https://corvetteracing.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#E3211C"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Cosworth",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Cosworth.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E7E7E7"
+   },
+   {
+    "hex": "#005A9C"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Craftsman",
+  "source": "https://thesvg.org/icon/craftsman",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D6001C"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "CrowdStrike",
+  "source": "https://commons.wikimedia.org/wiki/File:CrowdStrike_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FC0000"
+   },
+   {
+    "hex": "#EC3824"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Crypto.com",
+  "source": "https://en.wikipedia.org/wiki/File:Crypto.com_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#03316C"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Cupra",
+  "source": "https://commons.wikimedia.org/wiki/File:Cupra.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Curb-Agajanian",
+  "source": "https://en.wikipedia.org/wiki/File:Curb_Racing_logo.gif",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "DAMAC",
+  "source": "https://commons.wikimedia.org/wiki/File:Damac_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D1D1B"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "DEX Imaging",
+  "source": "https://www.deximaging.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C2D"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "DHL",
+  "source": "https://commons.wikimedia.org/wiki/File:DHL_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FECC00"
+   },
+   {
+    "hex": "#D50029"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "DMG Mori",
+  "source": "https://us.dmgmori.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "DP World",
+  "source": "https://commons.wikimedia.org/wiki/File:DP_World_2021_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F0F18"
+   },
+   {
+    "hex": "#5EB77D"
+   },
+   {
+    "hex": "#E72F64"
+   },
+   {
+    "hex": "#68102F"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "DXC Technology",
+  "source": "https://commons.wikimedia.org/wiki/File:DXC-Logo-2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFB87E"
+   },
+   {
+    "hex": "#FF7E51"
+   },
+   {
+    "hex": "#B88A99"
+   },
+   {
+    "hex": "#6399F0"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "DXDT Racing",
+  "source": "https://en.wikipedia.org/wiki/File:DXDT_Racing_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1947BA"
+   },
+   {
+    "hex": "#09B189"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Daiko",
+  "source": "https://daikowelding.com/en",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Dainese",
+  "source": "https://commons.wikimedia.org/wiki/File:DAINESE_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E3000F"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Dale Coyne Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:Dale_Coyne_Racing_with_Vasser_Sullivan_Logo_%28cropped%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Dallara",
+  "source": "https://commons.wikimedia.org/wiki/File:Dallara_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FDC300"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Darktrace",
+  "source": "https://en.wikipedia.org/wiki/File:Darktrace_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Dayco",
+  "source": "https://commons.wikimedia.org/wiki/File:Dayco-Tagline-Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0985C7"
+   },
+   {
+    "hex": "#636974"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "DeWalt",
+  "source": "https://commons.wikimedia.org/wiki/File:DeWalt_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FEBD18"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Delaware Life",
+  "source": "https://www.delawarelife.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A0D42"
+   },
+   {
+    "hex": "#34CCAA"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Dell Technologies",
+  "source": "https://commons.wikimedia.org/wiki/File:Dell_Technologies_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#808080"
+   },
+   {
+    "hex": "#007DB8"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Deloitte",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_Deloitte.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F0B0B"
+   },
+   {
+    "hex": "#86BC24"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Delphi",
+  "source": "https://en.wikipedia.org/wiki/File:Logo_of_company_Delphi_Technologies%2C_LLC_as_of_Nov_2018.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Denso",
+  "source": "https://commons.wikimedia.org/wiki/File:Denso.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E2001A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Dent Wizard",
+  "source": "https://www.dentwizard.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#77787B"
+   },
+   {
+    "hex": "#F7F5C6"
+   },
+   {
+    "hex": "#023F87"
+   },
+   {
+    "hex": "#FAC8C1"
+   },
+   {
+    "hex": "#4E7FBC"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Direct Supply",
+  "source": "https://en.wikipedia.org/wiki/File:Dslogo1.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003478"
+   },
+   {
+    "hex": "#0076DD"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Discount Tire",
+  "source": "https://www.discounttire.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C24"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Dollar Tree",
+  "source": "https://commons.wikimedia.org/wiki/File:Dollar_Tree_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#00954C"
+   },
+   {
+    "hex": "#6FBE4A"
+   },
+   {
+    "hex": "#629234"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "DoorDash",
+  "source": "https://commons.wikimedia.org/wiki/File:DoorDash_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF3008"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Dr Pepper",
+  "source": "https://www.drpepper.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#862633"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "DraftKings",
+  "source": "https://en.wikipedia.org/wiki/File:DraftKings_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#61B510"
+   },
+   {
+    "hex": "#010101"
+   },
+   {
+    "hex": "#F7760D"
+   }
+  ],
+  "category": "Betting"
+ },
+ {
+  "brand": "Duracell",
+  "source": "https://commons.wikimedia.org/wiki/File:Duracell_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#110F0F"
+   },
+   {
+    "hex": "#00ADEF"
+   },
+   {
+    "hex": "#2A3E92"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Dynatrace",
+  "source": "https://en.wikipedia.org/wiki/File:Dynatrace_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#1496FF"
+   },
+   {
+    "hex": "#B4DC00"
+   },
+   {
+    "hex": "#6F2DA8"
+   },
+   {
+    "hex": "#73BE28"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "ENEOS",
+  "source": "https://commons.wikimedia.org/wiki/File:ENEOS_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231815"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#EC6C00"
+   },
+   {
+    "hex": "#DA3912"
+   },
+   {
+    "hex": "#C80723"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Einhell",
+  "source": "https://commons.wikimedia.org/wiki/File:Einhell_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#D50C1F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Elemis",
+  "source": "https://www.elemis.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#111415"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "ElevenLabs",
+  "source": "https://commons.wikimedia.org/wiki/File:ElevenLabs_Logo_03.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Elf",
+  "source": "https://commons.wikimedia.org/wiki/File:Elf_brand_textlogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Energizer",
+  "source": "https://energizer.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#221F20"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Eni",
+  "source": "https://commons.wikimedia.org/wiki/File:Eni_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FAB600"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Esso",
+  "source": "https://commons.wikimedia.org/wiki/File:Esso_textlogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DA0013"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0E52A5"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Estrella Galicia",
+  "source": "https://commons.wikimedia.org/wiki/File:Estrella_Galicia_escudo_color_vectorial_HDJR.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FDFFFC"
+   },
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#B77E25"
+   },
+   {
+    "hex": "#FFD700"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Eurodatacar",
+  "source": "https://eurodatacar.fr/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D1D1B"
+   },
+   {
+    "hex": "#41628C"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#DDDC00"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Exide",
+  "source": "https://commons.wikimedia.org/wiki/File:Exide_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0B3D91"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Extreme Networks",
+  "source": "https://commons.wikimedia.org/wiki/File:Extreme_Networks_logo_-_new.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#472E8D"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "ExxonMobil",
+  "source": "https://commons.wikimedia.org/wiki/File:Exxon_Mobil_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1B2D"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "FICO",
+  "source": "https://commons.wikimedia.org/wiki/File:FICO_logo_blue_2019.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#13619E"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "FK Performance Motorsport",
+  "source": "https://fk-performance.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#CECDCD"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Falken Tire",
+  "source": "https://commons.wikimedia.org/wiki/File:Falken_Tire_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00458D"
+   },
+   {
+    "hex": "#E60044"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Fanatec",
+  "source": "https://www.fanatec.com/eu-en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Fassi",
+  "source": "https://www.fassi.com/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E10B17"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Fastenal",
+  "source": "https://commons.wikimedia.org/wiki/File:Fastenal_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1A64B7"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "FedEx",
+  "source": "https://commons.wikimedia.org/wiki/File:FedEx_Corporation_-_2016_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF6600"
+   },
+   {
+    "hex": "#652C8F"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Ferrari",
+  "source": "https://commons.wikimedia.org/wiki/File:Ferrari_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FF2800"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Fifth Third Bank",
+  "source": "https://commons.wikimedia.org/wiki/File:Fifth_Third_Bank_logo_%282023%2C_horizontal%2C_color_with_white_wordmark%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#26D07C"
+   },
+   {
+    "hex": "#1D4094"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Firestone",
+  "source": "https://commons.wikimedia.org/wiki/File:Firestone.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EC1E2F"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Flexjet",
+  "source": "https://commons.wikimedia.org/wiki/File:Flexjet_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#9D958C"
+   },
+   {
+    "hex": "#96262C"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Ford",
+  "source": "https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#064A93"
+   },
+   {
+    "hex": "#00095B"
+   },
+   {
+    "hex": "#00274E"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Frecciarossa",
+  "source": "https://en.wikipedia.org/wiki/File:Logomi_r.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0362AC"
+   },
+   {
+    "hex": "#6BBA52"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Free Bird Southern Spring Water",
+  "source": "https://drinkfreebird.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#BF3537"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Freeway Insurance",
+  "source": "https://commons.wikimedia.org/wiki/File:Freeway-Insurance-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0047BB"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#78BE21"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Fuchs",
+  "source": "https://commons.wikimedia.org/wiki/File:FUCHS_Logo-Claim_Color_sRGB.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#004E9E"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Furygan",
+  "source": "https://www.furygan.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "FxPro",
+  "source": "https://commons.wikimedia.org/wiki/File:FxPro_General_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C24"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "G.H. Mumm",
+  "source": "https://www.mumm.com/en-ww/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DC0032"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "GIVI",
+  "source": "https://www.givi.it/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E00C19"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Gainbridge",
+  "source": "https://gainbridge.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FDCF00"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Gallagher",
+  "source": "https://en.wikipedia.org/wiki/File:Arthur_J._Gallagher_%26_Co._logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#8FC3EA"
+   },
+   {
+    "hex": "#002A44"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Garrett Motion",
+  "source": "https://commons.wikimedia.org/wiki/File:Garett_Advancing_Motion_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E72625"
+   },
+   {
+    "hex": "#4C4F54"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Gates Corporation",
+  "source": "https://en.wikipedia.org/wiki/File:GatesCorporation_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Gatorade",
+  "source": "https://commons.wikimedia.org/wiki/File:Gatorade_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#F9B63E"
+   },
+   {
+    "hex": "#EF3C42"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "GearWrench",
+  "source": "https://www.gearwrench.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB8900"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Geico",
+  "source": "https://commons.wikimedia.org/wiki/File:Geico_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#104293"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "General Motors",
+  "source": "https://commons.wikimedia.org/wiki/File:General_motors_logo_with_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0372CF"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Genesys",
+  "source": "https://commons.wikimedia.org/wiki/File:GEN_id_color_rgb.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#4E5054"
+   },
+   {
+    "hex": "#FF4F1F"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "GetSpeed",
+  "source": "https://getspeed.de/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FF6600"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Gilles Tooling",
+  "source": "https://www.gillestooling.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002A58"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Gillette",
+  "source": "https://commons.wikimedia.org/wiki/File:Gillette.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#F6BB60"
+   },
+   {
+    "hex": "#031A46"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "Girard-Perregaux",
+  "source": "https://commons.wikimedia.org/wiki/File:GP_logo_Ponts_Noir.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Watches"
+ },
+ {
+  "brand": "Glasurit",
+  "source": "https://www.glasurit.com/en-int",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1E398F"
+   },
+   {
+    "hex": "#FBB900"
+   },
+   {
+    "hex": "#E3000E"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Glenfiddich",
+  "source": "https://commons.wikimedia.org/wiki/File:Glenfiddich_Text_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Globant",
+  "source": "https://commons.wikimedia.org/wiki/File:Globant_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BFD732"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "GoDaddy",
+  "source": "https://commons.wikimedia.org/wiki/File:GoDaddy_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1BDBDB"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "GoPro",
+  "source": "https://commons.wikimedia.org/wiki/File:GoPro.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00ADEF"
+   },
+   {
+    "hex": "#005BAA"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Good Ranchers",
+  "source": "https://www.goodranchers.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C13730"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Good Sam",
+  "source": "https://en.wikipedia.org/wiki/File:Good_Sam_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#23410A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Goodyear",
+  "source": "https://corporate.goodyear.com/us/en.html",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FBBD00"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Google",
+  "source": "https://commons.wikimedia.org/wiki/File:Google_2026_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3186FF"
+   },
+   {
+    "hex": "#FC413D"
+   },
+   {
+    "hex": "#FFBE00"
+   },
+   {
+    "hex": "#00AF57"
+   },
+   {
+    "hex": "#28BF3C"
+   },
+   {
+    "hex": "#67C30F"
+   },
+   {
+    "hex": "#A2C600"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Google Chrome",
+  "source": "https://commons.wikimedia.org/wiki/File:Google_Chrome_icon_%28February_2022%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D93025"
+   },
+   {
+    "hex": "#FCC934"
+   },
+   {
+    "hex": "#1E8E3E"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#1A73E8"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Grainger",
+  "source": "https://commons.wikimedia.org/wiki/File:W._W._Grainger_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1B2D"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Group 1001",
+  "source": "https://en.wikipedia.org/wiki/File:Group_1001_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#434449"
+   },
+   {
+    "hex": "#A5654B"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Grove Racing",
+  "source": "https://en.wikipedia.org/wiki/File:Grove_Racing_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FC0404"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Gucci",
+  "source": "https://commons.wikimedia.org/wiki/File:1960s_Gucci_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Gulf",
+  "source": "https://commons.wikimedia.org/wiki/File:Gulf_Oil_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002876"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FF6319"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "H. Moser & Cie",
+  "source": "https://h-moser.com/en",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "HJC",
+  "source": "https://commons.wikimedia.org/wiki/File:HJC_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D1D3D4"
+   },
+   {
+    "hex": "#231916"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "HP",
+  "source": "https://commons.wikimedia.org/wiki/File:HP_logo_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#024AD8"
+   },
+   {
+    "hex": "#0096D6"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "HRC",
+  "source": "https://commons.wikimedia.org/wiki/File:Honda_Racing_logo_%282022%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#212C56"
+   },
+   {
+    "hex": "#CC1517"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Hahn Air",
+  "source": "http://www.hahnair.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Hankook",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Hankook_Tire_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#9A9B9C"
+   },
+   {
+    "hex": "#EC6608"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Hard Rock Casino Tejon",
+  "source": "https://casino.hardrock.com/tejon",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Hardee's",
+  "source": "https://commons.wikimedia.org/wiki/File:Hardee_brand_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F0C640"
+   },
+   {
+    "hex": "#272526"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Haupt Racing Team",
+  "source": "https://en.wikipedia.org/wiki/File:Haupt_Racing_Team_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E42326"
+   },
+   {
+    "hex": "#FEFEFE"
+   },
+   {
+    "hex": "#3A4247"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Hawk Performance",
+  "source": "https://www.hawkperformance.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#111111"
+   },
+   {
+    "hex": "#CC0000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Heart of Racing",
+  "source": "https://en.wikipedia.org/wiki/File:TheHeartOfRacingLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Heineken",
+  "source": "https://commons.wikimedia.org/wiki/File:Heineken_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A650"
+   },
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#B1B3B5"
+   },
+   {
+    "hex": "#EC1C24"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Hendrickson",
+  "source": "https://commons.wikimedia.org/wiki/File:Hendrickson_International_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A30B35"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Henkel",
+  "source": "https://commons.wikimedia.org/wiki/File:Henkel-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#EC1B23"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Hero MotoCorp",
+  "source": "https://commons.wikimedia.org/wiki/File:Hero_MotoCorp.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D9241C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Hertz",
+  "source": "https://commons.wikimedia.org/wiki/File:Hertz_Car_Rental_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#58595B"
+   },
+   {
+    "hex": "#FFD100"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Hewland",
+  "source": "https://commons.wikimedia.org/wiki/File:Hewland-logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Hewlett Packard Enterprise",
+  "source": "https://commons.wikimedia.org/wiki/File:Hewlett_Packard_Enterprise_logo_2025_expanded.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#292D3A"
+   },
+   {
+    "hex": "#01A982"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Hexagon",
+  "source": "https://commons.wikimedia.org/wiki/File:Hexagon_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#7EC9D5"
+   },
+   {
+    "hex": "#B3DF60"
+   },
+   {
+    "hex": "#3499BE"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Hilton",
+  "source": "https://commons.wikimedia.org/wiki/File:Hilton_Worldwide_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#003E7E"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Hitachi",
+  "source": "https://commons.wikimedia.org/wiki/File:Hitachi_2025_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#E60027"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Holinger",
+  "source": "https://holinger.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Honda",
+  "source": "https://commons.wikimedia.org/wiki/File:Honda_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CC0000"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Hugo Boss",
+  "source": "https://commons.wikimedia.org/wiki/File:Hugo_Boss_logo_2021.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Hunt Brothers Pizza",
+  "source": "https://commons.wikimedia.org/wiki/File:Hunt_Brothers_Pizza_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#007F46"
+   },
+   {
+    "hex": "#ED192D"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Huski Chocolate",
+  "source": "https://huskichocolate.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DB2C27"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Hy-Vee",
+  "source": "https://commons.wikimedia.org/wiki/File:Hy-Vee_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E2231A"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "IBM",
+  "source": "https://commons.wikimedia.org/wiki/File:IBM_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1F70C1"
+   },
+   {
+    "hex": "#0F62FE"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "IWC Schaffhausen",
+  "source": "https://commons.wikimedia.org/wiki/File:International_Watch_Company_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#191817"
+   }
+  ],
+  "category": "Watches"
+ },
+ {
+  "brand": "IXON",
+  "source": "https://www.ixon.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D1D1B"
+   },
+   {
+    "hex": "#FF5100"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Idemitsu",
+  "source": "https://commons.wikimedia.org/wiki/File:Idemitsu_Kosan_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#727171"
+   },
+   {
+    "hex": "#D8032D"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Ineos",
+  "source": "https://commons.wikimedia.org/wiki/File:INEOS_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00083B"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Infobip",
+  "source": "https://commons.wikimedia.org/wiki/File:Infobip.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#36393B"
+   },
+   {
+    "hex": "#FF5A00"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Intersport Racing",
+  "source": "http://www.intersportracing.com",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#406FF0"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Invicta",
+  "source": "https://commons.wikimedia.org/wiki/File:Invicta_italy_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E51616"
+   },
+   {
+    "hex": "#00285C"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Iron Dames",
+  "source": "https://en.wikipedia.org/wiki/File:IronDamesLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E6007E"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Iron Lynx",
+  "source": "https://en.wikipedia.org/wiki/File:Iron_Lynx_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Iveco",
+  "source": "https://commons.wikimedia.org/wiki/File:Iveco_Logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#1554FF"
+   },
+   {
+    "hex": "#0034BF"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "JCB",
+  "source": "https://commons.wikimedia.org/wiki/File:JCB_%28J.C._Bamford_Excavators_Limited%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCAF26"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "JDC-Miller MotorSports",
+  "source": "https://en.wikipedia.org/wiki/File:JDC_Miller_Motorsports_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Jack Daniel's",
+  "source": "https://en.wikipedia.org/wiki/File:Jack_Daniels_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Java House",
+  "source": "https://en.wikipedia.org/wiki/File:Java_House_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B3282D"
+   },
+   {
+    "hex": "#513628"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "JigSpace",
+  "source": "https://www.jig.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F1D58"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Jim Beam",
+  "source": "http://www.jimbeam.com",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEFEFE"
+   },
+   {
+    "hex": "#CD9300"
+   },
+   {
+    "hex": "#AA2328"
+   },
+   {
+    "hex": "#3C3C3C"
+   },
+   {
+    "hex": "#E9C8C9"
+   },
+   {
+    "hex": "#C05B5E"
+   },
+   {
+    "hex": "#D79799"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Jio",
+  "source": "https://thesvg.org/icon/jio",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A2885"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Joe Gibbs Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:Joe_Gibbs_Racing_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#6F6F6F"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "John Deere",
+  "source": "https://commons.wikimedia.org/wiki/File:John_Deere_text_only.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#247218"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "K&N",
+  "source": "https://commons.wikimedia.org/wiki/File:K%26N_Plain_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF6E00"
+   },
+   {
+    "hex": "#D70000"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "KAUST",
+  "source": "https://www.kaust.edu.sa/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F7944A"
+   },
+   {
+    "hex": "#FFBF0F"
+   },
+   {
+    "hex": "#BDCC29"
+   },
+   {
+    "hex": "#00AB9E"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "KFC",
+  "source": "https://commons.wikimedia.org/wiki/File:KFC_2026_%28wordmark%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F5002B"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "KROWN",
+  "source": "https://krown.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FDCE07"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "KW Suspensions",
+  "source": "https://www.kwsuspensions.com/us-en",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FBBA00"
+   },
+   {
+    "hex": "#702283"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Keeper Security",
+  "source": "https://www.keepersecurity.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFC700"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Kick",
+  "source": "https://thesvg.org/icon/kick",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Kimoa",
+  "source": "https://commons.wikimedia.org/wiki/File:Kimoa.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1C1C1B"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "King's Hawaiian",
+  "source": "https://kingshawaiian.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Kiska",
+  "source": "https://kiska.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Kit Kat",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_the_KitKat.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BB1122"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#ED1D24"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Kohler",
+  "source": "https://commons.wikimedia.org/wiki/File:Kohler_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Komatsu",
+  "source": "https://commons.wikimedia.org/wiki/File:Komatsu_company_logos.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#140A9A"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Kraken",
+  "source": "https://thesvg.org/icon/kraken-badge",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#5741D9"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Kroger",
+  "source": "https://commons.wikimedia.org/wiki/File:Kroger_logo_%281961-2019%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0468B3"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#21409A"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Kubota",
+  "source": "https://commons.wikimedia.org/wiki/File:Kubota-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00B09B"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "LG Energy Solution",
+  "source": "https://commons.wikimedia.org/wiki/File:LG_Energy_Solution_logo_EN.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#706F6F"
+   },
+   {
+    "hex": "#AD002A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "LLumar",
+  "source": "https://llumar.com/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#DC2223"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "LOSCH",
+  "source": "https://losch.lu/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#061F31"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "LVMH",
+  "source": "https://commons.wikimedia.org/wiki/File:LVMH_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Las Vegas",
+  "source": "https://commons.wikimedia.org/wiki/File:Las_Vegas_Convention_and_Visitors_Authority_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Las Vegas CVA",
+  "source": "https://www.lvcva.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Legacy Motor Club",
+  "source": "https://commons.wikimedia.org/wiki/File:Legacy_Motor_Club_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B09D6D"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Leidos",
+  "source": "https://commons.wikimedia.org/wiki/File:Leidos_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#901588"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Lenovo",
+  "source": "https://commons.wikimedia.org/wiki/File:Lenovo_logo_%282015_onwards%29_2.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E1140A"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "LeoVince",
+  "source": "https://www.leovince.com/en-ca",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Lexus",
+  "source": "https://commons.wikimedia.org/wiki/File:Lexus.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Liberty National",
+  "source": "https://home.globelifeinsurance.com/libertynational/home",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00558C"
+   },
+   {
+    "hex": "#319B42"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#474C55"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Liberty University",
+  "source": "https://commons.wikimedia.org/wiki/File:Liberty_flames_text_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0A254E"
+   },
+   {
+    "hex": "#C8102E"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "LifeLock",
+  "source": "https://commons.wikimedia.org/wiki/File:LifeLock_by_Norton_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#242424"
+   },
+   {
+    "hex": "#FFE01A"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Ligier",
+  "source": "https://commons.wikimedia.org/wiki/File:Ligier2017.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#58585A"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Lincoln Electric",
+  "source": "https://commons.wikimedia.org/wiki/File:Lincoln_Electric_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B21124"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231815"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Liqui Moly",
+  "source": "https://commons.wikimedia.org/wiki/File:Liqui-moly.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#D9261C"
+   },
+   {
+    "hex": "#00458F"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Loctite",
+  "source": "https://commons.wikimedia.org/wiki/File:Loctite-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Louis Vuitton",
+  "source": "https://commons.wikimedia.org/wiki/File:Louis_Vuitton_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Love's",
+  "source": "https://commons.wikimedia.org/wiki/File:Love%27s_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#ED1D24"
+   },
+   {
+    "hex": "#F58220"
+   },
+   {
+    "hex": "#FFE100"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Lucas Oil",
+  "source": "https://www.lucasoil.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "M&M's",
+  "source": "https://commons.wikimedia.org/wiki/File:M%26M%27s_2022.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#592411"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "MIVV",
+  "source": "https://www.mivv.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E2001A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "MSC Cruises",
+  "source": "https://commons.wikimedia.org/wiki/File:MSC_Cruises_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000033"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Ma'aden",
+  "source": "https://commons.wikimedia.org/wiki/File:Ma%27aden.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003E33"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#D3A02E"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Mac Tools",
+  "source": "https://commons.wikimedia.org/wiki/File:MAC_Tools_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FD1929"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Mahle",
+  "source": "https://commons.wikimedia.org/wiki/File:Mahle.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1E2A63"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Mammoet",
+  "source": "https://commons.wikimedia.org/wiki/File:Mammoet-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A7A9AC"
+   },
+   {
+    "hex": "#ED1C24"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Manthey",
+  "source": "https://en.wikipedia.org/wiki/File:MantheyLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#D5001C"
+   },
+   {
+    "hex": "#2B2B2B"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Marina Bay Sands",
+  "source": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#B3965A"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Mars",
+  "source": "https://commons.wikimedia.org/wiki/File:Mars_Incorporated_2019_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0000A0"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Marsh",
+  "source": "https://commons.wikimedia.org/wiki/File:MarshMcLennan_h_rgb_c.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002C77"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Martin's Potato Rolls",
+  "source": "https://potatorolls.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C61D23"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FFDA00"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Mastercard",
+  "source": "https://commons.wikimedia.org/wiki/File:Mastercard_2019_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB001B"
+   },
+   {
+    "hex": "#F79E1B"
+   },
+   {
+    "hex": "#FF5F00"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Matco Tools",
+  "source": "https://www.matcotools.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#2A67AB"
+   },
+   {
+    "hex": "#DB4633"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Matt Stone Racing",
+  "source": "https://en.wikipedia.org/wiki/File:Matt_Stone_Racing_Logo_2021.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#353535"
+   },
+   {
+    "hex": "#D0D0D0"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Maui Jim",
+  "source": "https://commons.wikimedia.org/wiki/File:Maui_Jim_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "McDonald's",
+  "source": "https://commons.wikimedia.org/wiki/File:McDonald%27s_with_slogan_2020.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFBC0D"
+   },
+   {
+    "hex": "#DB0007"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Mechanix Wear",
+  "source": "https://en.wikipedia.org/wiki/File:Mechanix_Wear_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFF200"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Medallia",
+  "source": "https://en.wikipedia.org/wiki/File:Medallia_logo_update.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0D0F10"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Menards",
+  "source": "https://commons.wikimedia.org/wiki/File:Menards_Stripe_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFF200"
+   },
+   {
+    "hex": "#F58220"
+   },
+   {
+    "hex": "#ED1C24"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Mercedes-AMG",
+  "source": "https://commons.wikimedia.org/wiki/File:Amgdp_4c_p_s.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Meta AI",
+  "source": "https://commons.wikimedia.org/wiki/File:Meta_AI_Logo_%282026%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#3235FF"
+   },
+   {
+    "hex": "#EC35FF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#AA63FF"
+   },
+   {
+    "hex": "#F277FF"
+   },
+   {
+    "hex": "#0050E2"
+   },
+   {
+    "hex": "#FF97E3"
+   },
+   {
+    "hex": "#00DDF4"
+   },
+   {
+    "hex": "#23F8CC"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Mi-Jack",
+  "source": "https://mi-jack.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#EF202F"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Michelin",
+  "source": "https://commons.wikimedia.org/wiki/File:Michelin_Wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#27509B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Microsoft",
+  "source": "https://commons.wikimedia.org/wiki/File:Microsoft_logo_%282012%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#737373"
+   },
+   {
+    "hex": "#F25022"
+   },
+   {
+    "hex": "#7FBA00"
+   },
+   {
+    "hex": "#00A4EF"
+   },
+   {
+    "hex": "#FFB900"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Middy's Electrical",
+  "source": "https://www.middys.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#27337B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Miller Electric",
+  "source": "https://commons.wikimedia.org/wiki/File:Miller_Electric_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#006BAE"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Milwaukee Tool",
+  "source": "https://commons.wikimedia.org/wiki/File:Milwaukee_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C92A28"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Mobilize",
+  "source": "https://commons.wikimedia.org/wiki/File:Brand-logo-mobilize.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#F84300"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "MoneyGram",
+  "source": "https://commons.wikimedia.org/wiki/File:MoneyGram_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#DF2127"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Morgan & Morgan",
+  "source": "https://commons.wikimedia.org/wiki/File:Morgan_%26_Morgan_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCEB09"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Morrison Foerster",
+  "source": "https://commons.wikimedia.org/wiki/File:Morrison_and_Foerster_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Mothers",
+  "source": "https://mothers.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CE1126"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Motorcraft",
+  "source": "https://commons.wikimedia.org/wiki/File:Motorcraft_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#E32726"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Motul",
+  "source": "https://commons.wikimedia.org/wiki/File:Motul_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED252F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Mountain Dew",
+  "source": "https://commons.wikimedia.org/wiki/File:Mountain_Dew_2025_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CB203C"
+   },
+   {
+    "hex": "#064724"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#F5E32C"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Mous",
+  "source": "https://www.mous.co/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Muehlner Motorsports",
+  "source": "https://www.muehlner-motorsports-america.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Multimatic",
+  "source": "https://en.wikipedia.org/wiki/File:Multimatic_Corporate_Logo_BLACK.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "NEFT Vodka",
+  "source": "https://neftvodka.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "NGK",
+  "source": "https://commons.wikimedia.org/wiki/File:Niterra_logo%282023%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#636466"
+   },
+   {
+    "hex": "#007B84"
+   },
+   {
+    "hex": "#FCAF16"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "NOS Energy Drink",
+  "source": "https://commons.wikimedia.org/wiki/File:NOS_Energy_Drink_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#F47836"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "NTN",
+  "source": "https://commons.wikimedia.org/wiki/File:NTN_Corporation_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0081CC"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "NTT Data",
+  "source": "https://commons.wikimedia.org/wiki/File:NTT-Data-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#6485C1"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Nasdaq",
+  "source": "https://commons.wikimedia.org/wiki/File:NASDAQ_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0996C7"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Neat",
+  "source": "https://neat.no",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#333333"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Nesquik",
+  "source": "https://commons.wikimedia.org/wiki/File:Nesquik_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000D7C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Nestlé",
+  "source": "https://commons.wikimedia.org/wiki/File:Nestl%C3%A9_textlogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#939CA1"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "NetApp",
+  "source": "https://commons.wikimedia.org/wiki/File:NetApp_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#0077C0"
+   },
+   {
+    "hex": "#0067C5"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "New Era",
+  "source": "https://commons.wikimedia.org/wiki/File:New_Era_Cap.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Nexo",
+  "source": "https://thesvg.org/icon/nexo-badge",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2853C3"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "NinjaOne",
+  "source": "https://en.wikipedia.org/wiki/File:NinjaOne_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#008AB6"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#053856"
+   },
+   {
+    "hex": "#04FF88"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Nolan",
+  "source": "https://commons.wikimedia.org/wiki/File:Nolan_-_logo_%28Italy%2C_1980%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1D1D1B"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Norton",
+  "source": "https://commons.wikimedia.org/wiki/File:Gen_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0400F5"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Nouryon",
+  "source": "https://www.nouryon.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Nu",
+  "source": "https://commons.wikimedia.org/wiki/File:Nubank_logo_2021.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#820AD1"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Nulon",
+  "source": "https://www.nulon.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#C92127"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Nuveen",
+  "source": "https://commons.wikimedia.org/wiki/File:Nuveen.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#08262C"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "O'Reilly Auto Parts",
+  "source": "https://commons.wikimedia.org/wiki/File:O%27Reilly_Auto_Parts_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#009D57"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#2B1100"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "OKX",
+  "source": "https://commons.wikimedia.org/wiki/File:OKX_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "OMP Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:Omp_racing_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#606060"
+   },
+   {
+    "hex": "#8D8D8D"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Oakberry",
+  "source": "https://oakberry.com",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCF4F4"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "Oakley",
+  "source": "https://commons.wikimedia.org/wiki/File:Oakley_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Offerpad",
+  "source": "https://www.offerpad.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1B6775"
+   },
+   {
+    "hex": "#EA711E"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Ogio",
+  "source": "https://au.ogio.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "OhioHealth",
+  "source": "https://en.wikipedia.org/wiki/File:OhioHealth_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0073AE"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "Old Spice",
+  "source": "https://commons.wikimedia.org/wiki/File:Old_Spice_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A30A27"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "OpenAI",
+  "source": "https://commons.wikimedia.org/wiki/File:OpenAI_logo_2025_%28wordmark%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Optus",
+  "source": "https://commons.wikimedia.org/wiki/File:Optus_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3CA6AD"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Oracle",
+  "source": "https://commons.wikimedia.org/wiki/File:Oracle_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C74634"
+   },
+   {
+    "hex": "#EE0004"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Oreca",
+  "source": "https://commons.wikimedia.org/wiki/File:Oreca_logo_%282024%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#113053"
+   },
+   {
+    "hex": "#FF7800"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Orlen",
+  "source": "https://commons.wikimedia.org/wiki/File:Orlen_wordmark_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E10226"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Overstock",
+  "source": "https://commons.wikimedia.org/wiki/File:Overstock_logo_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D90023"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "PNC Bank",
+  "source": "https://commons.wikimedia.org/wiki/File:PNClogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0069AA"
+   },
+   {
+    "hex": "#F58025"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "PPG",
+  "source": "https://commons.wikimedia.org/wiki/File:PPG_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0272A6"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Pagid",
+  "source": "https://www.pagid.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#006AB6"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#C6C8CA"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Panasonic",
+  "source": "https://commons.wikimedia.org/wiki/File:Panasonic_Group_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0041C0"
+   },
+   {
+    "hex": "#0049AB"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Pankl",
+  "source": "https://pankl.com/de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#009FE3"
+   },
+   {
+    "hex": "#1D1D1B"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Paramount+",
+  "source": "https://commons.wikimedia.org/wiki/File:Paramount_Plus.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0064FF"
+   },
+   {
+    "hex": "#4D4D4D"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Parts Plus",
+  "source": "https://partsplus.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#D92D27"
+   },
+   {
+    "hex": "#F9A13A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Paulaner",
+  "source": "https://en.wikipedia.org/wiki/File:Projet_bi%C3%A8re_logo_v2.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#8A6C65"
+   },
+   {
+    "hex": "#E0932B"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Pennzoil",
+  "source": "https://commons.wikimedia.org/wiki/File:Pennzoil_textlogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "PeopleReady",
+  "source": "https://www.peopleready.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0E253E"
+   },
+   {
+    "hex": "#F7941F"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Pepe Jeans",
+  "source": "https://commons.wikimedia.org/wiki/File:Pepe-Jeans-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1A1A1A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Pepperstone",
+  "source": "https://pepperstone.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0165FA"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "PepsiCo",
+  "source": "https://commons.wikimedia.org/wiki/File:PepsiCo_%282025%2C_wordmark%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#03345A"
+   },
+   {
+    "hex": "#28458E"
+   },
+   {
+    "hex": "#0096D6"
+   },
+   {
+    "hex": "#EB7B30"
+   },
+   {
+    "hex": "#00984A"
+   },
+   {
+    "hex": "#DF002C"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Perk",
+  "source": "https://www.perk.com",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#14140F"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Pertamina",
+  "source": "https://commons.wikimedia.org/wiki/File:Pertamina_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#082313"
+   },
+   {
+    "hex": "#006CB8"
+   },
+   {
+    "hex": "#ACC42A"
+   },
+   {
+    "hex": "#ED1B2F"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Petron",
+  "source": "https://en.wikipedia.org/wiki/File:San_Miguel_Corporation_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#30302C"
+   },
+   {
+    "hex": "#E8412C"
+   },
+   {
+    "hex": "#FCD719"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Petronas",
+  "source": "https://commons.wikimedia.org/wiki/File:PETRONAS-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00A19B"
+   },
+   {
+    "hex": "#3D3935"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Peugeot TotalEnergies",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Peugeot_Sport.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BFDD0B"
+   },
+   {
+    "hex": "#A7A8A9"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Philips",
+  "source": "https://commons.wikimedia.org/wiki/File:Philips_shield_%282013%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0B5ED8"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Piaggio",
+  "source": "https://commons.wikimedia.org/wiki/File:Piaggio_Group_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#004F9E"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00B4DC"
+   },
+   {
+    "hex": "#008FC8"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Pilot Flying J",
+  "source": "https://en.wikipedia.org/wiki/File:Pilot_Flying_J_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CF0A2C"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Piquadro",
+  "source": "https://www.piquadro.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Pirelli",
+  "source": "https://commons.wikimedia.org/wiki/File:Pirelli_-_logo_full_%28Italy%2C_1997%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C24"
+   },
+   {
+    "hex": "#FEE102"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Pit Boss",
+  "source": "https://www.pitboss-grills.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Pit Viper",
+  "source": "https://www.pitviper.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Porsche",
+  "source": "https://thesvg.org/icon/porsche",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B12B28"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Powerade",
+  "source": "https://commons.wikimedia.org/wiki/File:Powerade-logo-2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Prime Hydration",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Prime_Hydration.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Prime Video",
+  "source": "https://commons.wikimedia.org/wiki/File:Prime_Video_logo_%282024%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0779FF"
+   },
+   {
+    "hex": "#00A8E1"
+   },
+   {
+    "hex": "#232F3E"
+   },
+   {
+    "hex": "#D1EFFA"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Progressive",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_the_Progressive_Corporation.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2480FE"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Prosecco DOC",
+  "source": "https://www.prosecco.wine/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#BE9D41"
+   },
+   {
+    "hex": "#3AAA35"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E30613"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Proton Competition",
+  "source": "https://commons.wikimedia.org/wiki/File:ProtonCompetitionLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Public.com",
+  "source": "https://commons.wikimedia.org/wiki/File:Public_Logo.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#01379B"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Puma",
+  "source": "https://commons.wikimedia.org/wiki/File:Puma-logo-%28text%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#242B2F"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "PwC",
+  "source": "https://commons.wikimedia.org/wiki/File:PwC_Company_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FD5108"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Qatar Airways",
+  "source": "https://commons.wikimedia.org/wiki/File:Qatar_Airways_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#505967"
+   },
+   {
+    "hex": "#5C0632"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Quad Lock",
+  "source": "https://www.quadlockcase.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005EB8"
+   },
+   {
+    "hex": "#221F20"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Quick Lane",
+  "source": "https://en.wikipedia.org/wiki/File:Ford_logo_flat.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#064A93"
+   },
+   {
+    "hex": "#00095B"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "QuintEvents",
+  "source": "https://quint.co/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#082340"
+   },
+   {
+    "hex": "#7FB3E1"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Quirónsalud",
+  "source": "https://www.quironsalud.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00B1A8"
+   },
+   {
+    "hex": "#4B4F54"
+   },
+   {
+    "hex": "#DF3D52"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "R&J Batteries",
+  "source": "https://www.rjbatt.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C24"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#C0151B"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "RFK Racing",
+  "source": "https://en.wikipedia.org/wiki/File:RFK_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#010000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "ROKT",
+  "source": "https://www.rokt.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "ROKiT",
+  "source": "https://www.rokit.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Randstad",
+  "source": "https://commons.wikimedia.org/wiki/File:Randstad_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#007CC5"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Ray-Ban",
+  "source": "https://commons.wikimedia.org/wiki/File:Ray-Ban_logo_2.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#20201D"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#C20016"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Rebel Bourbon",
+  "source": "https://rebelbourbon.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "RebelDot",
+  "source": "https://www.rebeldot.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFD000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Recaro",
+  "source": "https://commons.wikimedia.org/wiki/File:Recaro_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Red Bull",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_of_Red_bull.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D2003C"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Repco",
+  "source": "https://en.wikipedia.org/wiki/File:Repco_%28Logo%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EE1B2C"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Repsol",
+  "source": "https://commons.wikimedia.org/wiki/File:Repsol_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D9D9D9"
+   },
+   {
+    "hex": "#FF7816"
+   },
+   {
+    "hex": "#FFEC89"
+   },
+   {
+    "hex": "#001E37"
+   },
+   {
+    "hex": "#FF4E4E"
+   },
+   {
+    "hex": "#B70B00"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "ReserveBar",
+  "source": "https://www.reservebar.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#B59048"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Rev'It",
+  "source": "https://revitsport.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Revolut",
+  "source": "https://commons.wikimedia.org/wiki/File:Revolut_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Rheem",
+  "source": "https://commons.wikimedia.org/wiki/File:Rheem_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E4002B"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Ribbiot",
+  "source": "https://www.ribbiot.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#3CD39C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Ricardo",
+  "source": "https://commons.wikimedia.org/wiki/File:Ricardo_%28Unternehmen%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#A7A9AC"
+   },
+   {
+    "hex": "#006BB7"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Richard Mille",
+  "source": "https://commons.wikimedia.org/wiki/File:Richard_Mille_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Watches"
+ },
+ {
+  "brand": "Riello UPS",
+  "source": "https://www.riello-ups.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00257A"
+   },
+   {
+    "hex": "#E00034"
+   },
+   {
+    "hex": "#75A1C9"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Ring Racing",
+  "source": "https://ring-racing.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FEF41D"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Robinhood",
+  "source": "https://commons.wikimedia.org/wiki/File:Robinhood_Markets_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1C180D"
+   },
+   {
+    "hex": "#CCFF00"
+   },
+   {
+    "hex": "#00C805"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Rockstar",
+  "source": "https://commons.wikimedia.org/wiki/File:Rockstar_drinkbrank_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#CE9B43"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Roland",
+  "source": "https://commons.wikimedia.org/wiki/File:Roland_Corporation_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF5A00"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Rolex",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_da_Rolex.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005E37"
+   },
+   {
+    "hex": "#A27418"
+   }
+  ],
+  "category": "Watches"
+ },
+ {
+  "brand": "Root Insurance",
+  "source": "https://commons.wikimedia.org/wiki/File:Root_Logo_Full_Black_Vertical.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Roto-Rooter",
+  "source": "https://commons.wikimedia.org/wiki/File:Roto-Rooter_Color.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2F246C"
+   },
+   {
+    "hex": "#ED1B2E"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Rowe",
+  "source": "https://commons.wikimedia.org/wiki/File:Rowe_Mineral%C3%B6lwerk_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E4170F"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Royal Purple",
+  "source": "https://en.wikipedia.org/wiki/File:Royal_purple_logo_fair_use.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#333399"
+   },
+   {
+    "hex": "#FFCC33"
+   },
+   {
+    "hex": "#333333"
+   },
+   {
+    "hex": "#666666"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#666633"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Rush Truck Centers",
+  "source": "https://en.wikipedia.org/wiki/File:Rush_Enterprises_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EAB020"
+   },
+   {
+    "hex": "#FEFEFE"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "S.Pellegrino",
+  "source": "https://commons.wikimedia.org/wiki/File:Sanpelegrino.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#062251"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E40520"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "SAP",
+  "source": "https://commons.wikimedia.org/wiki/File:SAP_2011_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#00B1EB"
+   },
+   {
+    "hex": "#007FC4"
+   },
+   {
+    "hex": "#0FAAFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "SC-Project",
+  "source": "https://sc-project.com/it/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E30613"
+   },
+   {
+    "hex": "#E6E6E6"
+   },
+   {
+    "hex": "#079539"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "SCCA",
+  "source": "https://commons.wikimedia.org/wiki/File:Sports_Car_Club_of_America_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DA291C"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "SIA",
+  "source": "https://commons.wikimedia.org/wiki/File:Singapore_Airlines_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00266B"
+   },
+   {
+    "hex": "#FF9F00"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Sabelt",
+  "source": "https://commons.wikimedia.org/wiki/File:Sabelt_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFEF00"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Sachs",
+  "source": "https://commons.wikimedia.org/wiki/File:ZF_Sachs_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2954A2"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Sadev",
+  "source": "https://sadev-tm.com/en",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F6F6F6"
+   },
+   {
+    "hex": "#5DC5F1"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Safelite",
+  "source": "https://en.wikipedia.org/wiki/File:Safelite_Perkspot_LogoUpdate.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DC2127"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Salesforce",
+  "source": "https://commons.wikimedia.org/wiki/File:Salesforce.com_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFE"
+   },
+   {
+    "hex": "#00A1E0"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Santander",
+  "source": "https://commons.wikimedia.org/wiki/File:Banco_Santander_Logotipo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EA1D25"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Schmickler Performance",
+  "source": "https://www.schmickler-performance.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0C306F"
+   },
+   {
+    "hex": "#BEA254"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Schroth",
+  "source": "https://www.schroth.com/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEFEFE"
+   },
+   {
+    "hex": "#FFDC0A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Schubert Motorsport",
+  "source": "https://en.wikipedia.org/wiki/File:Schubert_Motorsport_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#F8C05A"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Schuberth",
+  "source": "https://commons.wikimedia.org/wiki/File:Schuberth-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EF7D00"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "ServiceNow",
+  "source": "https://commons.wikimedia.org/wiki/File:ServiceNow_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#293E40"
+   },
+   {
+    "hex": "#81B5A1"
+   },
+   {
+    "hex": "#62D84E"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Shamir",
+  "source": "https://shamir.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#5A595B"
+   },
+   {
+    "hex": "#E40612"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Shark Helmets",
+  "source": "https://www.shark-helmets.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#102235"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Sheetz",
+  "source": "https://commons.wikimedia.org/wiki/File:Sheetz_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#F9A721"
+   },
+   {
+    "hex": "#BFBEBE"
+   },
+   {
+    "hex": "#960A2C"
+   },
+   {
+    "hex": "#FBC76E"
+   },
+   {
+    "hex": "#B5DC17"
+   },
+   {
+    "hex": "#D41042"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Shell",
+  "source": "https://commons.wikimedia.org/wiki/File:Shell_wordmark_2019.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DD1D21"
+   },
+   {
+    "hex": "#FFD500"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Sherrin Rentals",
+  "source": "https://www.sherrinrentals.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#222222"
+   },
+   {
+    "hex": "#EE1D23"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Sherwin-Williams",
+  "source": "https://commons.wikimedia.org/wiki/File:Sherwin-Williams_wordmark.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0067B1"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Shopify Rebellion",
+  "source": "https://commons.wikimedia.org/wiki/File:Shopify_Rebellion_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Siemens",
+  "source": "https://commons.wikimedia.org/wiki/File:Siemens_AG_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#009999"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Signify",
+  "source": "https://commons.wikimedia.org/wiki/File:Signify_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00E487"
+   },
+   {
+    "hex": "#1ECBD0"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Sika",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Sika_AG.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FAB500"
+   },
+   {
+    "hex": "#11110C"
+   },
+   {
+    "hex": "#E61E0A"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Sikkens",
+  "source": "https://www.sikkens.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Sinopec",
+  "source": "https://en.wikipedia.org/wiki/File:Sinopec_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231815"
+   },
+   {
+    "hex": "#E50012"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "SiriusXM",
+  "source": "https://commons.wikimedia.org/wiki/File:Sirius_XM_logo_2023.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0000EB"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Skip Barber",
+  "source": "https://commons.wikimedia.org/wiki/File:Skip_Barber_Racing_School_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EC2028"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Sky Italia",
+  "source": "https://commons.wikimedia.org/wiki/File:SKY_Basic_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#221E1F"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "SmartStop",
+  "source": "https://smartstopselfstorage.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#007EC3"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Smithfield",
+  "source": "https://commons.wikimedia.org/wiki/File:Smithfield_Foods_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Smyrlis Racing",
+  "source": "https://www.smyrlis-racing.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EBC50A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Snap-on",
+  "source": "https://commons.wikimedia.org/wiki/File:Snap-on_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Snapdragon",
+  "source": "https://commons.wikimedia.org/wiki/File:Snapdragon_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#C33139"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Snowy River Caravans",
+  "source": "https://snowyrivercaravans.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#49BAA8"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Solera",
+  "source": "https://en.wikipedia.org/wiki/File:Solera_Logo_CMYK-master.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2E2F78"
+   },
+   {
+    "hex": "#692C82"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Sonax",
+  "source": "https://www.sonax.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Sparco",
+  "source": "https://commons.wikimedia.org/wiki/File:SPARCO_COMPANY_LOGO.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#071689"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#545EAD"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Speedway",
+  "source": "https://commons.wikimedia.org/wiki/File:Speedway_LLC_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EB174A"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Speedy Cash",
+  "source": "https://www.speedycash.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1A4C34"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E1251B"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Spies Hecker",
+  "source": "https://www.spieshecker.com/corporate/en_GB.html",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E3051E"
+   },
+   {
+    "hex": "#1D1D1B"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Splenda",
+  "source": "https://en.wikipedia.org/wiki/File:Splenda_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FEF2A7"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#285398"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Splunk",
+  "source": "https://commons.wikimedia.org/wiki/File:Splunk_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0C1724"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Sport Clips",
+  "source": "https://www.sportclips.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#D92424"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#BDBDBD"
+   },
+   {
+    "hex": "#6F6F6F"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Stake",
+  "source": "https://thesvg.org/icon/stake-badge",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#141414"
+   },
+   {
+    "hex": "#F9F9F9"
+   }
+  ],
+  "category": "Betting"
+ },
+ {
+  "brand": "Standard Chartered",
+  "source": "https://commons.wikimedia.org/wiki/File:Standard_Chartered_%282021%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#38D200"
+   },
+   {
+    "hex": "#0473EA"
+   },
+   {
+    "hex": "#525355"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Stanley",
+  "source": "https://commons.wikimedia.org/wiki/File:Stanley_Black_%26_Decker_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFD20A"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Student.com",
+  "source": "https://www.student.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#242529"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Suburban Propane",
+  "source": "https://www.suburbanpropane.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E41E2D"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "SunTek",
+  "source": "https://suntekfilms.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003E7B"
+   },
+   {
+    "hex": "#E50019"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Sunoco",
+  "source": "https://commons.wikimedia.org/wiki/File:Sunoco_1954_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000080"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#D40000"
+   },
+   {
+    "hex": "#FFFF00"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Suomy",
+  "source": "https://www.suomy.com/en/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FF5100"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "SuperFile",
+  "source": "https://superfile.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Supercheap Auto",
+  "source": "https://commons.wikimedia.org/wiki/File:SCA_Primary_Logo_Positive_%28RGB%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D70000"
+   },
+   {
+    "hex": "#FFD200"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "T-Mobile",
+  "source": "https://commons.wikimedia.org/wiki/File:T-Mobile_US_Logo_2022_RGB_Magenta_on_Transparent.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E20074"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "TAG Heuer",
+  "source": "https://commons.wikimedia.org/wiki/File:TAG_Heuer_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#008C5C"
+   },
+   {
+    "hex": "#EB192E"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "TDS Racing",
+  "source": "https://en.wikipedia.org/wiki/File:TDSRacingLogo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "TWG AI",
+  "source": "https://twg.ai/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F7FF4D"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "TWG Motorsports",
+  "source": "https://commons.wikimedia.org/wiki/File:TWG_Motorsports_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Tata Communications",
+  "source": "https://commons.wikimedia.org/wiki/File:Tata_Comm_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#4E84C4"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Team 18",
+  "source": "https://team18.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#9A9A9A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Team Joos Sportwagentechnik",
+  "source": "https://joos-sportwagentechnik.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#E30613"
+   },
+   {
+    "hex": "#1A1A18"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Team Penske",
+  "source": "https://commons.wikimedia.org/wiki/File:Team_Penske_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#CF102D"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Team WRT",
+  "source": "https://en.wikipedia.org/wiki/File:Logo_WRT_Black-on-White.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "TeamViewer",
+  "source": "https://commons.wikimedia.org/wiki/File:TeamViewer_logo_new.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#050A52"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#0D8DE8"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Technogym",
+  "source": "https://commons.wikimedia.org/wiki/File:Technogym_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F4E116"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Telstra",
+  "source": "https://commons.wikimedia.org/wiki/File:Telstra_logo_%28horizontal_variant%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#001E82"
+   },
+   {
+    "hex": "#0099F8"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "The Venetian Resort",
+  "source": "https://en.wikipedia.org/wiki/File:Venetian_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#352320"
+   }
+  ],
+  "category": "Betting"
+ },
+ {
+  "brand": "Thor Industries",
+  "source": "https://en.wikipedia.org/wiki/File:Thor_Industries_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#282423"
+   },
+   {
+    "hex": "#425332"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "TikTok",
+  "source": "https://commons.wikimedia.org/wiki/File:Tiktok_logo_text.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#25F4EE"
+   },
+   {
+    "hex": "#FE2C55"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Timken",
+  "source": "https://www.timken.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF8300"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Tissot",
+  "source": "https://commons.wikimedia.org/wiki/File:Tissot_Logo_%282023%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#030405"
+   },
+   {
+    "hex": "#E51C21"
+   }
+  ],
+  "category": "Watches"
+ },
+ {
+  "brand": "TitleMax",
+  "source": "https://commons.wikimedia.org/wiki/File:TitleMax_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#ED1C2E"
+   },
+   {
+    "hex": "#00539B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Tommy Hilfiger",
+  "source": "https://commons.wikimedia.org/wiki/File:Tommy_hilfig_vectorlogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D61233"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#02154E"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "TotalEnergies",
+  "source": "https://commons.wikimedia.org/wiki/File:TotalEnergies_wordmark_%282021-present%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Toyo Tires",
+  "source": "https://commons.wikimedia.org/wiki/File:Toyo_Tire_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1969BC"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Toyota",
+  "source": "https://commons.wikimedia.org/wiki/File:Toyota.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#EB0A1E"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Toyota Gazoo Racing",
+  "source": "https://commons.wikimedia.org/wiki/File:Toyota_Gazoo_Racing_stacked_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#090909"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FF0000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Toyota Racing Development",
+  "source": "https://en.wikipedia.org/wiki/File:Trd_logoRACE.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#ED1B2E"
+   },
+   {
+    "hex": "#252223"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Trackhouse Racing",
+  "source": "https://en.wikipedia.org/wiki/File:Trackhouse-Primary-Logo-Black.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Trak Racer",
+  "source": "https://trakracer.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#CD272D"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "TravisMathew",
+  "source": "https://travismathew.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#090C0F"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Tricorp",
+  "source": "https://www.tricorp.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Apparel"
+ },
+ {
+  "brand": "Triumph",
+  "source": "https://commons.wikimedia.org/wiki/File:Triumph_logo-actual.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Manufacturers"
+ },
+ {
+  "brand": "Truck Assist",
+  "source": "https://www.truckassist.com.au/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#2B3C47"
+   },
+   {
+    "hex": "#F37321"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Tudor",
+  "source": "https://commons.wikimedia.org/wiki/File:Tudor_%28Uhrenmarke%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#BE0100"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Watches"
+ },
+ {
+  "brand": "Tumi",
+  "source": "https://commons.wikimedia.org/wiki/File:Tumi-Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#BE0031"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Turtle Wax",
+  "source": "https://www.turtlewax.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#241F21"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Turtlebox",
+  "source": "https://turtleboxaudio.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FC4715"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "UBS",
+  "source": "https://commons.wikimedia.org/wiki/File:UBS_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#E60000"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "UKG",
+  "source": "https://commons.wikimedia.org/wiki/File:UKG_%28Ultimate_Kronos_Group%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#005857"
+   },
+   {
+    "hex": "#2CD5C4"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Uline",
+  "source": "https://commons.wikimedia.org/wiki/File:Uline_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#003366"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "UniCredit",
+  "source": "https://commons.wikimedia.org/wiki/File:Unicredit_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#E2001A"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "UniFirst",
+  "source": "https://unifirst.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00B194"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "UnipolSai",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_Unipol_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F3250"
+   },
+   {
+    "hex": "#BE0F19"
+   },
+   {
+    "hex": "#329646"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "United Autosports",
+  "source": "https://unitedautosports.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#041841"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#94151B"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "United Rentals",
+  "source": "https://commons.wikimedia.org/wiki/File:United_Rentals_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#F6BB60"
+   },
+   {
+    "hex": "#88898C"
+   },
+   {
+    "hex": "#0068B2"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Uralkali",
+  "source": "https://commons.wikimedia.org/wiki/File:Uralkali_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#006A51"
+   },
+   {
+    "hex": "#EE3224"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "VAST Data",
+  "source": "https://commons.wikimedia.org/wiki/File:VAST_Data_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0F0F0F"
+   },
+   {
+    "hex": "#29B8FF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "VP Racing Fuels",
+  "source": "https://vpracingfuels.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#EA0029"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#0047BA"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Valeo",
+  "source": "https://commons.wikimedia.org/wiki/File:Valeo_Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#4E6B7C"
+   },
+   {
+    "hex": "#82E600"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Valvoline",
+  "source": "https://commons.wikimedia.org/wiki/File:Valvoline_company_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#002169"
+   },
+   {
+    "hex": "#E1251B"
+   },
+   {
+    "hex": "#0082CA"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "Varta",
+  "source": "https://commons.wikimedia.org/wiki/File:Varta-Logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#10238C"
+   },
+   {
+    "hex": "#FFC907"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Vasser Sullivan Racing",
+  "source": "https://en.wikipedia.org/wiki/File:Dale_Coyne_Racing_with_Vasser_Sullivan_Logo_%28cropped%29.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Vellamo Water",
+  "source": "https://vellamo.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Drinks"
+ },
+ {
+  "brand": "Verizon",
+  "source": "https://commons.wikimedia.org/wiki/File:Verizon_2024.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F50A23"
+   },
+   {
+    "hex": "#F5FF1E"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Visa",
+  "source": "https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_%282021%E2%80%93present%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#1434CB"
+   },
+   {
+    "hex": "#1A1F71"
+   }
+  ],
+  "category": "Finance and Insurance"
+ },
+ {
+  "brand": "Visit Qatar",
+  "source": "https://visitqatar.com/intl-en/homepage",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00627B"
+   },
+   {
+    "hex": "#C7711B"
+   },
+   {
+    "hex": "#7D002A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "WHOOP",
+  "source": "https://en.wikipedia.org/wiki/File:WHOOP_Logo_Black.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "WIMNA",
+  "source": "https://wimna.org/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#01838C"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "WP Suspension",
+  "source": "https://commons.wikimedia.org/wiki/File:WP_Suspension_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FCFCFC"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#D40F26"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "WRS",
+  "source": "https://www.wrs.it/it/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Wabash",
+  "source": "https://www.onewabash.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#007CF5"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Walkenhorst Motorsport",
+  "source": "https://walkenhorst-motorsport.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Wawa",
+  "source": "https://en.wikipedia.org/wiki/File:Wawa_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#AB1B2C"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Wayne Taylor Racing",
+  "source": "https://en.wikipedia.org/wiki/File:Wayne_Taylor_Racing_Logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Wendy's",
+  "source": "https://commons.wikimedia.org/wiki/File:Wendy%27s_logo_black.jpg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#080808"
+   },
+   {
+    "hex": "#DD1438"
+   }
+  ],
+  "category": "Food"
+ },
+ {
+  "brand": "WhatsApp",
+  "source": "https://commons.wikimedia.org/wiki/File:WhatsApp_Logo_green.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#25D366"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Wilkinson Sword",
+  "source": "https://commons.wikimedia.org/wiki/File:Wilkinson_Sword_text_only.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Health and Beauty"
+ },
+ {
+  "brand": "Winchester",
+  "source": "https://commons.wikimedia.org/wiki/File:Winchester-logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#231F20"
+   },
+   {
+    "hex": "#ED1C24"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Winward Racing",
+  "source": "https://en.wikipedia.org/wiki/File:Winward_Racing_logo.png",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#092C74"
+   },
+   {
+    "hex": "#0971CE"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Worldwide Express",
+  "source": "https://www.wwex.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#15A3E2"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Wright Motorsports",
+  "source": "https://www.wrightmotorsports.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E2211C"
+   }
+  ],
+  "category": "Teams"
+ },
+ {
+  "brand": "Wyndham Rewards",
+  "source": "https://www.wyndhamhotels.com/wyndham-rewards",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Travel"
+ },
+ {
+  "brand": "Würth",
+  "source": "https://commons.wikimedia.org/wiki/File:W%C3%BCrth_Group_Logo_2010.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#CC0000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Xerox",
+  "source": "https://commons.wikimedia.org/wiki/File:Xerox_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#D40E2A"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "Xfinity",
+  "source": "https://commons.wikimedia.org/wiki/File:Xfinity_2025.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#6138F6"
+   }
+  ],
+  "category": "Telecoms and Media"
+ },
+ {
+  "brand": "Xtrac",
+  "source": "https://www.xtrac.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#035553"
+   },
+   {
+    "hex": "#FFD036"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Yahoo",
+  "source": "https://commons.wikimedia.org/wiki/File:Yahoo%21_%282019%29.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#7D2EFF"
+   },
+   {
+    "hex": "#FFFFFF"
+   }
+  ],
+  "category": "Tech"
+ },
+ {
+  "brand": "Yeti",
+  "source": "https://thesvg.org/icon/yeti",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#00263C"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Yokohama",
+  "source": "https://commons.wikimedia.org/wiki/File:Yokohama_%28Unternehmen%29_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#DE2027"
+   },
+   {
+    "hex": "#231F20"
+   }
+  ],
+  "category": "Tires"
+ },
+ {
+  "brand": "Yoshimura",
+  "source": "https://www.yoshimura-jp.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#C50018"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Yuasa",
+  "source": "https://commons.wikimedia.org/wiki/File:Logo_GS_Yuasa.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F0831E"
+   },
+   {
+    "hex": "#007851"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Yugo",
+  "source": "https://yugo.com",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#3F2D51"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#FE544A"
+   },
+   {
+    "hex": "#FF8C9C"
+   },
+   {
+    "hex": "#4FE0BE"
+   },
+   {
+    "hex": "#2A41EA"
+   },
+   {
+    "hex": "#FFC543"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "ZF",
+  "source": "https://commons.wikimedia.org/wiki/File:ZF_logo_STD_Blue_3CC.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0057B7"
+   },
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "ZYN",
+  "source": "https://www.zyn.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#009DD1"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "Zimmermann",
+  "source": "https://www.zimmermann.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#E30613"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "Zoox",
+  "source": "https://commons.wikimedia.org/wiki/File:Zoox_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#000000"
+   }
+  ],
+  "category": "Industry and Services"
+ },
+ {
+  "brand": "askROI",
+  "source": "https://askroi.com/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#27102A"
+   }
+  ],
+  "category": "Other Sponsors"
+ },
+ {
+  "brand": "bp",
+  "source": "https://commons.wikimedia.org/wiki/File:Bp_textlogo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#109A2E"
+   }
+  ],
+  "category": "Fuel and Oil"
+ },
+ {
+  "brand": "eBay",
+  "source": "https://commons.wikimedia.org/wiki/File:EBay_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#0968F6"
+   },
+   {
+    "hex": "#92C821"
+   },
+   {
+    "hex": "#F02D2D"
+   },
+   {
+    "hex": "#FFBD14"
+   },
+   {
+    "hex": "#FFFFFF"
+   },
+   {
+    "hex": "#000000"
+   },
+   {
+    "hex": "#0064D2"
+   }
+  ],
+  "category": "Logistics and Retail"
+ },
+ {
+  "brand": "Öhlins",
+  "source": "https://commons.wikimedia.org/wiki/File:Oehlins_logo.svg",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#F8B017"
+   },
+   {
+    "hex": "#1966BA"
+   }
+  ],
+  "category": "Parts and Tools"
+ },
+ {
+  "brand": "équipe vitesse",
+  "source": "https://equipe-vitesse.de/",
+  "kind": "logo-file",
+  "colors": [
+   {
+    "hex": "#FF0000"
+   },
+   {
+    "hex": "#808080"
+   }
+  ],
+  "category": "Other Sponsors"
+ }
+]
