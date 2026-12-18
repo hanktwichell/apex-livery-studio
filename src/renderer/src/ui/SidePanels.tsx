@@ -197,6 +197,9 @@ export function ColorPanel() {
         >
           Brands...
         </button>
+        <button onClick={() => void editor.openLogoLibrary()} title="Logo and Palette Library: saved logos and palettes by company">
+          Library...
+        </button>
         <button onClick={() => void editor.importSwatches()} title="Import Swatches (.ase, .aco, .gpl)">
           Import...
         </button>
