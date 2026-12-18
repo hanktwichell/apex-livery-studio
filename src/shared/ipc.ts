@@ -61,6 +61,8 @@ export interface AppSettings {
   pixelGrid: boolean
   /** The approval sheet's last settings. */
   approvalSheet?: ApprovalSheetSettings
+  /** The share package's last settings. */
+  sharePackage?: SharePackageSettings
   /** Zones per template (by zoneKey: template name and size). */
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
@@ -120,6 +122,13 @@ export interface ApprovalSheetSettings {
   views: string[]
   texture: boolean
   height: 1080 | 2160
+}
+
+export interface SharePackageSettings {
+  designer: string
+  psd: boolean
+  flat: boolean
+  renders: boolean
 }
 
 /** What a document is for: an LMU livery, an iRacing paint, or a plain image (standalone editing). */
@@ -237,6 +246,7 @@ export type MenuCommand =
   | 'merge-down'
   | 'screenshot-3d'
   | 'approval-sheet'
+  | 'share-package'
   | 'roster'
   | 'save-version'
   | 'compare-versions'
