@@ -4,8 +4,6 @@ A livery editor for Le Mans Ultimate, with an iRacing side. Edit the 2D livery t
 
 **File > New Image** opens a blank canvas of any size for general image editing, exported as .png, .jpg, .webp, .tga or a layered .psd.
 
-Built as a proof of concept with Studio 397's permission, for the LMU livery community.
-
 ## See it in action
 
 [![Liveryhaus demo: a Porsche 963 livery made in 60 seconds](docs/demo/apex-livery-studio-demo-poster.jpg)](docs/demo/apex-livery-studio-demo.mp4)
