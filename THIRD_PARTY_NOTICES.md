@@ -12,11 +12,15 @@ full copyright notice and license text ships next to it, in the app's `fonts` fo
 
 | Font | Copyright |
 | --- | --- |
-| Alfa Slab One | Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl / info@jmsole.cl), with Reserved Font Name "Alfa Slab". |
-| Anton | Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git) |
+| Alfa Slab One | Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl / info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+ |
+| Anton | Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+ |
 | Bebas Neue | Copyright © 2010 by Dharma Type. |
-| Bungee | Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee) |
-| Racing Sans One | Copyright (c) 2012, Pablo Impallari (www.impallari.com/impallari@gmail.com),Rodrigo Fuenzalida (www.rfuenzalida.com/hello@rfuenzalida.com), with Reserved Font Name Racing Sans. |
+| Bungee | Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+ |
+| Racing Sans One | Copyright (c) 2012, Pablo Impallari (www.impallari.com/impallari@gmail.com),Rodrigo Fuenzalida (www.rfuenzalida.com/hello@rfuenzalida.com), with Reserved Font Name Racing Sans.
+ |
 | Russo One | Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo" |
 | Saira Condensed | Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira". |
 
@@ -32,6 +36,13 @@ The built-in logo library (`resources/brand-logos`) contains logos that are trad
 their respective owners, included only so painters can identify and place them on liveries.
 Their inclusion does not imply any affiliation with or endorsement by those owners. The source
 and license recorded for each logo file is in `resources/brand-logos/index.json`.
+
+## Le Mans Ultimate livery templates
+
+The Le Mans Ultimate livery templates that Liveryhaus opens, or that come with test builds,
+are made freely available, unencrypted, by Studio 397 for painters to use. They remain the
+property of Studio 397 and their other owners, and are not covered by the Liveryhaus license.
+Le Mans Ultimate is a trademark of its owners.
 
 ## Electron and Chromium
 
