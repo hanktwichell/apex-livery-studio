@@ -7,6 +7,7 @@ import { ImageDialogs } from './DialogsImage'
 import { AssistantLinkDialog, AssistantSettings, LiveryAssistantDialog } from './AssistantDialogs'
 import type { AppSettings } from '../../../shared/ipc'
 import type { Game } from '../../../shared/ipc'
+import { RELEASE_STAGE } from '../../../shared/releaseStage'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -506,7 +507,7 @@ function AboutDialog() {
   return (
     <Modal title="Apex Livery Studio" onClose={close} foot={<button onClick={close}>Close</button>}>
       <p>
-        Version {info?.version ?? ''} beta ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
+        Version {info?.version ?? ''}{RELEASE_STAGE ? ` ${RELEASE_STAGE}` : ''} ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
       </p>
       <p>
         Opens and saves layered .psd files, and exports the livery and region map as .tga for LMU, plus .png, .jpg and .webp. Built with Electron, three.js and ag-psd.
