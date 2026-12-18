@@ -113,9 +113,16 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   a signed file in userData, and works offline for 180 days after the last check. `editor.requirePro(feature)` gates
   only 3D painting and placing, Photo Mode, Team Set and Livery Assistant with the Claude link (the owner's list; Stripes,
   Race Numbers, Livery Colors, Copy to Other Side and Update Template stay free), and opens the Unlock Pro prompt. Exporting is never gated. The paywall is
-  off (`STORE.paywallEnabled = false`) until the owner says to turn it on. Test with `tools/license-mock/server.mjs`
+  off (`STORE.paywallEnabled = false`) until the owner says to turn it on, and alpha and beta builds never paywall
+  anything whatever that switch says (`paywallForStage`, keyed on `RELEASE_STAGE`); only the full release can. Test with `tools/license-mock/server.mjs`
   and the LIVERYHAUS_LICENSE_API / LIVERYHAUS_ORG_ID / LIVERYHAUS_BENEFIT_ID / LIVERYHAUS_PAYWALL env vars, which only
   work when running from source.
+- Watermarks exported livery files from alpha and beta builds (`editor/watermark.ts`, `watermarkCore.ts`, keyed on
+  `RELEASE_STAGE`): game files, image exports, share package textures and Team Set files get "LIVERYHAUS ALPHA" (or
+  BETA) tiled across them. The app view, Live preview in iRacing and pictures (Photo Mode, screenshots, sheets, share renders) stay clean so
+  demos look right. The full release exports clean files. Never watermark saves (.psd, autosave, versions), region
+  maps or spec maps, and always stamp a copy, never `liveryCanvas` (`scaledCanvas` returns its input when the size
+  already matches).
 - Runs on Windows and macOS.
 
 ## Rules from the owner

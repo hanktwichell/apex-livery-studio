@@ -11,8 +11,8 @@
  */
 export const STORE = {
   /**
-   * Turns the paywall on. Keep this false until Hank says to switch it on: while it is false
-   * every feature works for everyone, so current alpha and beta users keep full access.
+   * Turns the paywall on for the full release. Keep this false until Hank says to switch it on.
+   * Alpha and beta builds ignore it and never paywall anything (src/shared/releaseStage.ts).
    */
   paywallEnabled: false,
   /** The Polar organization's ID (Settings > General, "Organization ID"). Needed to check keys. */

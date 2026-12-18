@@ -22,6 +22,7 @@ import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, typ
 import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
+import { watermarkTexture } from './watermark'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
@@ -5689,7 +5690,7 @@ export class Editor {
 
   /** The livery and region map as LMU reads them, from the current composite. */
   private lmuBytes(size: number, snap: boolean): { livery: Uint8Array; region: Uint8Array | null } {
-    const livery = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 32, opaque: true })
+    const livery = writeTga(canvasRgba(watermarkTexture(scaledCanvas(this.liveryCanvas, size, size))), { bits: 32, opaque: true })
     let region: Uint8Array | null = null
     if (this.hasRegion) {
       const img = canvasRgba(scaledCanvas(this.regionCanvas, size, size))
@@ -5737,8 +5738,8 @@ export class Editor {
       if (which === 'region') {
         src = scaledCanvas(this.regionCanvas, size, size)
       } else if (which === 'view') {
-        src = scaledCanvas(this.viewComposite(), size, Math.round((size * doc.height) / doc.width))
-      } else src = scaledCanvas(this.liveryCanvas, size, Math.round((size * doc.height) / doc.width))
+        src = watermarkTexture(scaledCanvas(this.viewComposite(), size, Math.round((size * doc.height) / doc.width)))
+      } else src = watermarkTexture(scaledCanvas(this.liveryCanvas, size, Math.round((size * doc.height) / doc.width)))
       let bytes: Uint8Array
       if (which === 'region' && format === 'tga') bytes = writeTga(quantizeRegion(canvasRgba(src)), { bits: 32, opaque: true })
       else bytes = await encodeCanvas(src, format, quality)
@@ -5828,7 +5829,7 @@ export class Editor {
     let hasRegion = false
     let hasSpec = false
     if (game === 'acc') {
-      entries.push({ name: `${name}/decals.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png') })
+      entries.push({ name: `${name}/decals.png`, data: await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, o.size, o.size)), 'png') })
     } else if (game === 'iracing') {
       const b = this.iracingBytes(o.size, true)
       entries.push({ name: `${name}.tga`, data: b.paint })
@@ -5866,7 +5867,7 @@ export class Editor {
         if (own) v.endPhoto()
       }
     }
-    if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
+    if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width))), 'png') })
     if (o.psd) entries.push({ name: `${name}.psd`, data: this.withBaseDesign(() => exportPsd(doc, this.viewComposite())) })
     const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
     entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
@@ -6445,7 +6446,7 @@ export class Editor {
           this.compositeNow()
           if (o.target === 'acc') {
             const dir = joinPath(folder, j.name)
-            await window.api.writeFile(joinPath(dir, 'decals.png'), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            await window.api.writeFile(joinPath(dir, 'decals.png'), await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, o.size, o.size)), 'png'))
             written.push(`${j.name}/decals.png`)
           } else if (o.target === 'lmu') {
             const b = this.lmuBytes(o.size, o.snap)
@@ -6454,7 +6455,7 @@ export class Editor {
           } else if (o.target === 'iracing') {
             written.push(...(await this.writeIracingFiles(folder, o.iracing!, j.name)))
           } else {
-            await window.api.writeFile(joinPath(folder, `${j.name}.png`), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
+            await window.api.writeFile(joinPath(folder, `${j.name}.png`), await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, o.size, o.size)), 'png'))
             written.push(`${j.name}.png`)
           }
           if (sheetPath && v) {
@@ -9080,8 +9081,10 @@ export class Editor {
   }
 
   /** The paint and spec map as iRacing reads them (24-bit TGAs), from the current composite. */
-  private iracingBytes(size: number, withSpec: boolean): { paint: Uint8Array; spec: Uint8Array | null } {
-    const paint = writeTga(canvasRgba(scaledCanvas(this.liveryCanvas, size, size)), { bits: 24 })
+  /** mark: false for Live preview in iRacing, which is the editor's own view in the sim, not an export. */
+  private iracingBytes(size: number, withSpec: boolean, mark = true): { paint: Uint8Array; spec: Uint8Array | null } {
+    const flat = scaledCanvas(this.liveryCanvas, size, size)
+    const paint = writeTga(canvasRgba(mark ? watermarkTexture(flat) : flat), { bits: 24 })
     if (!withSpec) return { paint, spec: null }
     const spec = createCanvas(size, size)
     const g = ctx2d(spec)
@@ -9298,7 +9301,7 @@ export class Editor {
       return
     }
     this.compositeNow()
-    const bytes = this.iracingBytes(s.size, !!t.spec)
+    const bytes = this.iracingBytes(s.size, !!t.spec, false)
     const files = [{ name: t.paint, data: bytes.paint }]
     if (bytes.spec && t.spec) files.push({ name: t.spec, data: bytes.spec })
     const r = await window.api.iracingWriteLive(t.folder, files)
