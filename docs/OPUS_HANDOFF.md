@@ -1,4 +1,4 @@
-# Opus handoff for Apex Studio
+# Opus handoff for Apex Livery Studio
 
 ## Desktop app
 

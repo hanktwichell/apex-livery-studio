@@ -10,7 +10,7 @@ import type { TemplateProgress } from '../shared/ipc'
 
 // LMU's livery templates for computers without the game (macOS above all), from a template
 // list on the web that gives each template's file, download, sizes and checksum. A template
-// downloads the first time it is opened, into Documents/Apex Studio/LMU Templates, which
+// downloads the first time it is opened, into Documents/Apex Livery Studio/LMU Templates, which
 // the gallery then reads like the game's own template folder.
 
 /** The template list (github.com/hanktwichell/lmu-livery-templates). LMU_TEMPLATE_FEED overrides it. */
@@ -31,7 +31,7 @@ export interface FeedTemplate {
 }
 
 export function downloadsFolder(): string {
-  const dir = join(app.getPath('documents'), 'Apex Studio', 'LMU Templates')
+  const dir = join(app.getPath('documents'), 'Apex Livery Studio', 'LMU Templates')
   mkdirSync(dir, { recursive: true })
   return dir
 }

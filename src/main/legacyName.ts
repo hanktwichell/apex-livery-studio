@@ -1,13 +1,15 @@
-// The app was called "LMU Paint Booth" before it became Apex Studio. Electron names the
+// The app was called "LMU Paint Booth", then briefly "Apex Studio" (beta 74), before it became
+// Apex Livery Studio. Electron names the
 // settings folder after the product, and the app keeps its library under Documents, so
 // both folders moved with the rename. This carries a user's settings, template library,
 // downloaded LMU templates and Photoshop plugin over from the old folders the first time
-// Apex Studio starts. Anything already in the new folder is left alone.
+// Apex Livery Studio starts. Anything already in the new folder is left alone.
 import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
-const LEGACY_NAME = 'LMU Paint Booth'
+// Newest first, so the most recent settings win when both old folders exist.
+const LEGACY_NAMES = ['Apex Studio', 'LMU Paint Booth']
 
 function moveContents(from: string, to: string): boolean {
   if (from === to || !existsSync(from)) return false
@@ -48,15 +50,19 @@ function rewriteSavedPaths(from: string, to: string): void {
 // Call before anything touches userData (the single-instance lock writes there).
 export function migrateLegacyUserData(): void {
   const to = app.getPath('userData')
-  const from = join(app.getPath('appData'), LEGACY_NAME)
-  if (!existsSync(from)) return
-  mkdirSync(join(to, '..'), { recursive: true })
-  moveContents(from, to)
+  for (const name of LEGACY_NAMES) {
+    const from = join(app.getPath('appData'), name)
+    if (!existsSync(from)) continue
+    mkdirSync(join(to, '..'), { recursive: true })
+    moveContents(from, to)
+  }
 }
 
 export function migrateLegacyDocuments(): void {
   const docs = app.getPath('documents')
-  const from = join(docs, LEGACY_NAME)
   const to = join(docs, app.getName())
-  if (moveContents(from, to)) rewriteSavedPaths(from, to)
+  for (const name of LEGACY_NAMES) {
+    const from = join(docs, name)
+    if (moveContents(from, to)) rewriteSavedPaths(from, to)
+  }
 }

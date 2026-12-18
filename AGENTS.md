@@ -1,4 +1,4 @@
-# Apex Studio
+# Apex Livery Studio
 
 A desktop livery editor for Le Mans Ultimate, with an iRacing side, that also works as a standalone photo editor. It
 is built like Photoshop, with a live 3D view of the car next to the 2D file being edited.

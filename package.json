@@ -1,6 +1,6 @@
 {
   "name": "lmu-paint-booth",
-  "productName": "Apex Studio",
+  "productName": "Apex Livery Studio",
   "version": "0.1.0",
   "description": "Livery editor for Le Mans Ultimate with a live 3D preview",
   "main": "./out/main/index.js",
@@ -41,8 +41,8 @@
   "build": {
     "appId": "com.lmupaintbooth.app",
     "afterPack": "./scripts/private-beta.cjs",
-    "productName": "Apex Studio",
-    "artifactName": "Apex-Studio-${version}-${os}-${arch}.${ext}",
+    "productName": "Apex Livery Studio",
+    "artifactName": "Apex-Livery-Studio-${version}-${os}-${arch}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -87,14 +87,14 @@
       "icon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "Apex-Studio-${version}-portable.${ext}"
+      "artifactName": "Apex-Livery-Studio-${version}-portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "createDesktopShortcut": true,
-      "shortcutName": "Apex Studio"
+      "shortcutName": "Apex Livery Studio"
     },
     "mac": {
       "target": [
@@ -120,7 +120,7 @@
       "gatekeeperAssess": false
     },
     "dmg": {
-      "title": "Apex Studio ${version}"
+      "title": "Apex Livery Studio ${version}"
     },
     "linux": {
       "target": [

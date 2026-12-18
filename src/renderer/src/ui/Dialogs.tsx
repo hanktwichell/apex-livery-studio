@@ -486,7 +486,7 @@ function AboutDialog() {
     void window.api.appInfo().then(setInfo)
   }, [])
   return (
-    <Modal title="Apex Studio" onClose={close} foot={<button onClick={close}>Close</button>}>
+    <Modal title="Apex Livery Studio" onClose={close} foot={<button onClick={close}>Close</button>}>
       <p>
         Version {info?.version ?? ''} beta ({info?.platform ?? ''}). A livery editor for Le Mans Ultimate that shows the car in 3D while you edit the 2D template.
       </p>
@@ -530,7 +530,7 @@ function LiveLinkDialog() {
       <div className="section-title">Option 2: Photoshop plugin (experimental)</div>
       <ol>
         <li>Install the plugin: click below, then load the folder in Adobe's UXP Developer Tool (Add Plugin, pick manifest.json, Load).</li>
-        <li>Open the "Apex Studio" panel in Photoshop (Plugins menu) and press Connect.</li>
+        <li>Open the "Apex Livery Studio" panel in Photoshop (Plugins menu) and press Connect.</li>
         <li>With Auto on, the panel sends the livery and the Region group each time the document changes.</li>
       </ol>
       <div className="row">
@@ -575,7 +575,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="inner">
-        <h1>Apex Studio</h1>
+        <h1>Apex Livery Studio</h1>
         <div className="sub">Paint on the 2D template and see it on the car as you go. Pick a template to start, or open your own file.</div>
         <div className="section-title">Start from a template</div>
         <TemplateGallery limitHeight />
