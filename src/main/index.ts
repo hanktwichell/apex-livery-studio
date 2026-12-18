@@ -87,6 +87,7 @@ function buildMenu(): void {
         item('Install Photoshop Live Link Plugin...', 'install-ps-plugin'),
         { type: 'separator' },
         item('Place Logo or Image (SVG, PDF, AI, PNG, JPG, PSD)...', 'import-image', 'CmdOrCtrl+Shift+P'),
+        item('Place SVG as Shapes...', 'place-svg-shapes'),
         item('Logo and Palette Library...', 'logo-library', 'CmdOrCtrl+Alt+L'),
         item('Load 3D Car Model...', 'import-model', 'CmdOrCtrl+Shift+M'),
         { type: 'separator' },
@@ -138,6 +139,7 @@ function buildMenu(): void {
         item('Trim Transparent Edges', 'trim'),
         { type: 'separator' },
         item('Livery Colors...', 'livery-colors', 'CmdOrCtrl+Alt+K'),
+        item('Factory Paint Colors...', 'car-paints'),
         { type: 'separator' },
         {
           label: 'Rotate Canvas',
@@ -207,6 +209,7 @@ function buildMenu(): void {
             item('Replace Contents...', 'logo-replace'),
             item('Change SVG Colors...', 'logo-colors'),
             item('Sharpen Logo...', 'logo-sharpen'),
+            item('Make Shapes Editable', 'make-shapes-editable'),
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
         },

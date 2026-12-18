@@ -1,3 +1,4 @@
+import type { AccMaterial } from '../editor/carPaints'
 import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
 import type { Zone } from '../editor/zones'
@@ -71,6 +72,8 @@ export class LiveryDocument {
   zones?: Zone[]
   /** Brand swatch groups kept with the file. */
   swatches?: SwatchGroup[]
+  /** ACC: the material written to decals.json or sponsors.json next to the exported PNG. */
+  accMaterial?: AccMaterial
   private listeners = new Set<(kind: ChangeKind) => void>()
 
   constructor(

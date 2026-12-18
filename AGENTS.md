@@ -27,6 +27,14 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   layout was redrawn, the paint is carried through the old and new 3D cars (`editor/uvTransfer.ts`: old UV to 3D point
   to new UV), for any game's models.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
+- Has a Pen tool (P, `ui/penTool.ts`, `editor/vectorPath.ts`): click for corners, drag for curves, click the first point
+  to close. A shape is a placed SVG layer whose markup is only path elements with absolute M, L, C and Z, and the
+  anchors are read back from each path's d, so it saves in the PSD as a smart object and moves, scales and wraps like
+  any logo. With the Pen tool on such a layer its points and handles can be dragged, added (click a line), removed
+  (Delete) or switched between corner and curve (Alt-click), and its fill and stroke changed. File > Place SVG as
+  Shapes (`editor/svgShapes.ts`) and Layer > Logo > Make Shapes Editable bring an SVG's shapes in the same form;
+  gradients, pictures, type, masks and clipping that cuts something off are refused with a message. Logo tracing
+  writes the same form.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has Race Numbers on Car (Layer menu, `editor/raceNumbers.ts`, `ui/RaceNumbersDialog.tsx`): one number placed in one step
@@ -44,6 +52,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   placed from the antialiasing and square corners put back. Fully offline, no DOM in the tracer (unit tested in Node).
   The layer keeps its place, turn, corner pin and wrap on the car, so it works the same for LMU, iRacing and ACC. Its
   SVGs are the form the pen tool reads and edits: path elements directly under the root, absolute M, L, C and Z.
+- Has Factory Paint Colors (Image menu, Car Paints... in Swatches, `editor/carPaints.ts`, `ui/CarPaintsDialog.tsx`): real
+  factory paints by make (900+, 23 makes) with paint codes and a source page each, made by `tools/car_paints` (its README). Painting one
+  sets the finish its type needs: iRacing's spec map preset, LMU's region (only black can be metallic; matte and
+  satin go in blue, chrome in green) and that region's material in the 3D view, or ACC's file material, written to
+  decals.json or sponsors.json by Export PNG. With a selection the paint goes on a new fill layer masked to it.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a Logo and Palette Library (File menu, `ui/LogoLibraryDialog.tsx`): saved logos sorted by company with a
   file per variant in Documents/Liveryhaus/Logos (`src/main/logoLibrary.ts`), built-in logos in

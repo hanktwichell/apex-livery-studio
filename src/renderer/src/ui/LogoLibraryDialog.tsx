@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { editor } from '../editor/Editor'
+import { paintSwatches } from '../editor/carPaints'
+import { CAR_PAINTS } from '../editor/carPaintList'
 import { BRANDS, brandSwatches, colorTitle } from '../editor/brandColors'
 import { findCompanies, libraryCompanies, looseGroups, type LibraryCompany } from '../editor/logoLibrary'
 import type { SwatchGroup } from '../editor/swatches'
@@ -219,6 +221,7 @@ function CompanyView({ c, hasDoc, picked, setPicked }: { c: LibraryCompany; hasD
     if (n?.trim()) await editor.saveLayerLogo(c.name, n.trim())
   }
   const brandColors = c.brand ? brandSwatches(c.brand) : []
+  const paints = CAR_PAINTS.filter((p) => p.make.toLowerCase() === c.name.toLowerCase())
 
   return (
     <>
@@ -290,7 +293,27 @@ function CompanyView({ c, hasDoc, picked, setPicked }: { c: LibraryCompany; hasD
           </div>
         </div>
       )}
-      {!c.palettes.length && !c.brand && <div className="muted small">No palettes for {c.name} yet.</div>}
+      {paints.length > 0 && (
+        <div className="lib-palette">
+          <div className="lib-palette-name">
+            <span>Factory Paints</span>
+            <span className="muted small">Built in</span>
+          </div>
+          <Chips colors={paintSwatches(paints)} />
+          <div className="lib-palette-acts">
+            <button className="ghost" onClick={() => editor.addPaintSwatches(paints, 'library')} title="Save to your library">
+              Save
+            </button>
+            <button className="ghost" disabled={!hasDoc} onClick={() => editor.addPaintSwatches(paints, 'file')}>
+              Add to File
+            </button>
+            <button className="ghost" onClick={() => void editor.command('car-paints')} title="Factory Paint Colors">
+              Open...
+            </button>
+          </div>
+        </div>
+      )}
+      {!c.palettes.length && !c.brand && !paints.length && <div className="muted small">No palettes for {c.name} yet.</div>}
       <div className="row lib-actions">
         <button onClick={() => void editor.importCompanyPalette(c.name)} title="Import Swatches (.ase, .aco, .gpl)">
           Import Palette...
