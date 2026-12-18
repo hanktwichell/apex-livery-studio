@@ -9,6 +9,7 @@ import { normHex, type Swatch } from './swatches'
 //              or VectorLogoZone sets
 //   reference  a colour reference site checked against a second one, the Simple Icons set
 //              (CC0) or theSVG, brandcolors.net, or the F1 team colours in FastF1 (MIT)
+//   site-icon  the flat colours of the icon of the brand's website (from icons.duckduckgo.com)
 
 export interface BrandColor {
   name: string
@@ -19,7 +20,7 @@ export interface BrandColor {
   kind?: BrandSourceKind
 }
 
-export type BrandSourceKind = 'official' | 'logo-file' | 'reference'
+export type BrandSourceKind = 'official' | 'logo-file' | 'reference' | 'site-icon'
 
 export interface Brand {
   name: string
@@ -74,7 +75,8 @@ export const BRAND_SERIES = Object.keys(SERIES_LABEL).filter((k) => BRANDS.some(
 export const SOURCE_LABEL: Record<BrandSourceKind, string> = {
   official: 'Brand Guidelines',
   'logo-file': 'Logo File',
-  reference: 'Colour Reference'
+  reference: 'Colour Reference',
+  'site-icon': 'Site Icon'
 }
 
 export { BRANDS }
