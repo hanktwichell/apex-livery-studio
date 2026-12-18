@@ -62,7 +62,7 @@ function tools(planFormat: string): unknown[] {
     },
     {
       name: 'brand_colors',
-      description: "Looks up brands in the app's list of brand colours (manufacturers, sponsors, series), each colour with its source.",
+      description: "Looks up brands in the app's list of brand colors (manufacturers, sponsors, series), each color with its source.",
       inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false }
     },
     {

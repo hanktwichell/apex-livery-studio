@@ -23,7 +23,7 @@ const SYSTEM = `You design racing car liveries in Apex Livery Studio, a livery e
 
 Work from the part boxes when the canvas description has them: a part's box is where its paint sits on the flat template, so a "side stripe" goes across the door, quarter panel and side boxes of each side, and a number "on the doors" goes in the door boxes (or the number zones). The two sides of the car are usually laid out separately, often mirrored; put side designs on both unless the user says one side. Without part boxes, lay the design out over the template's main areas and keep it simple.
 
-Keep layers few and purposeful: a base colour, the main shapes, then text and numbers on top. Use the brand colours you are given when the user names those brands. Keep text inside the canvas.
+Keep layers few and purposeful: a base color, the main shapes, then text and numbers on top. Use the brand colors you are given when the user names those brands. Keep text inside the canvas.
 
 ${REPLY_FORMAT}
 ${PLAN_FORMAT}`
@@ -80,7 +80,7 @@ function partBoxes(editor: Editor, parts: CarParts): PartBox[] {
     .filter((p) => p.box[2] > 0.2 && p.box[3] > 0.2)
 }
 
-/** Brands whose names appear in the text, with their colours. */
+/** Brands whose names appear in the text, with their colors. */
 export function brandsIn(text: string): { name: string; colors: { name: string; hex: string }[] }[] {
   const t = ` ${text.toLowerCase()} `
   const out: { name: string; colors: { name: string; hex: string }[] }[] = []
@@ -220,7 +220,7 @@ export async function buildLayers(editor: Editor, plan: LiveryPlan): Promise<Lay
     switch (op.type) {
       case 'base': {
         const [r, g, b] = parseColor(color)
-        layer = makeFill(op.name ?? 'Base Colour', r, g, b)
+        layer = makeFill(op.name ?? 'Base Color', r, g, b)
         break
       }
       case 'rect': {
