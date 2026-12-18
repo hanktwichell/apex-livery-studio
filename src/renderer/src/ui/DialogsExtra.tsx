@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
+import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
 import { createCanvas } from '../doc/document'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { IracingExportSettings, IracingPaintKind, StockLivery, StockPackProgress, TemplateEntry, TemplateProgress, TemplateSource } from '../../../shared/ipc'
@@ -1681,7 +1682,10 @@ function PatternDialog() {
   const [fg, setFg] = useState(editor.fg)
   const [bg, setBg] = useState(editor.bg)
   const [transparent, setTransparent] = useState(false)
-  const o = useMemo<PatternOptions>(() => ({ id, scale, angle, fg, bg: transparent ? null : bg }), [id, scale, angle, fg, bg, transparent])
+  // Redraws the preview once LMU's carbon texture has loaded.
+  const [carbonReady, setCarbonReady] = useState(() => !!lmuCarbonImage())
+  useEffect(() => whenLmuCarbonReady(() => setCarbonReady(true)), [])
+  const o = useMemo<PatternOptions>(() => ({ id, scale, angle, fg, bg: transparent ? null : bg }), [id, scale, angle, fg, bg, transparent, carbonReady])
   const def = PATTERNS.find((p) => p.id === id)!
   return (
     <Modal
