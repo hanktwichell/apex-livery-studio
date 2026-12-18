@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
 import type {
+  AccLibraryCar,
   AiChatRequest,
   AiChatResult,
   AiKeyStatus,
@@ -85,6 +86,13 @@ const api = {
   addTemplate: (path: string): Promise<string> => ipcRenderer.invoke('templates:add', path),
   removeTemplate: (path: string): Promise<boolean> => ipcRenderer.invoke('templates:remove', path),
   libraryFolder: (): Promise<string> => ipcRenderer.invoke('templates:library'),
+  /** ACC: the cars, and the templates and models the user imported for them. */
+  accLibrary: (): Promise<AccLibraryCar[]> => ipcRenderer.invoke('acc:list'),
+  accImportTemplate: (modelType: number, path: string): Promise<string> => ipcRenderer.invoke('acc:importTemplate', modelType, path),
+  accImportModel: (modelType: number, path: string): Promise<{ path: string; missing: string[] }> =>
+    ipcRenderer.invoke('acc:importModel', modelType, path),
+  accRemove: (modelType: number, what: 'template' | 'model'): Promise<void> => ipcRenderer.invoke('acc:remove', modelType, what),
+  accFolder: (): Promise<string> => ipcRenderer.invoke('acc:folder'),
   /** The stock livery pack: the list, pictures, one livery, the whole pack, or a copy from a folder. */
   stockLiveries: (): Promise<StockLivery[]> => ipcRenderer.invoke('stock:list'),
   stockThumb: (id: string): Promise<string | null> => ipcRenderer.invoke('stock:thumb', id),
@@ -103,6 +111,12 @@ const api = {
   fileSha256: (path: string): Promise<string | null> => ipcRenderer.invoke('fs:sha256', path),
   feedThumb: (name: string): Promise<string | null> => ipcRenderer.invoke('templates:feedThumb', name),
   iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
+  iracingWriteLive: (folder: string, files: { name: string; data: Uint8Array }[]): Promise<{ written: string[]; backups: string[]; error?: string }> =>
+    ipcRenderer.invoke('iracing:writeLive', folder, files),
+  tradingPaintsRunning: (): Promise<boolean> => ipcRenderer.invoke('iracing:tradingPaints'),
+  iracingLiveChanged: (folder: string, names: string[]): Promise<string[]> => ipcRenderer.invoke('iracing:liveChanged', folder, names),
+  iracingRestoreLive: (folder: string, names: string[]): Promise<{ written: string[]; backups: string[]; error?: string }> =>
+    ipcRenderer.invoke('iracing:restoreLive', folder, names),
   documentsFolder: (): Promise<string> => ipcRenderer.invoke('app:documents'),
   /** Fonts the user imported into the app (kept in the app's own fonts folder). */
   importedFonts: (): Promise<{ file: string; data: Uint8Array }[]> => ipcRenderer.invoke('fonts:list'),

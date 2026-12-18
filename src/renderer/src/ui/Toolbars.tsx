@@ -581,10 +581,23 @@ export function OptionsBar() {
         <button className="primary" onClick={() => void editor.exportQuick()} title="Save a flat PNG, JPG, WebP or TGA (Ctrl+E). File > Save keeps the layers as a .psd.">
           Export Image
         </button>
-      ) : editor.doc?.game === 'iracing' ? (
-        <button className="primary" onClick={() => void editor.exportIracingQuick()} title="Write car_<id>.tga and the spec map to iRacing's paint folder (Ctrl+E)">
-          Export to iRacing
+      ) : editor.doc?.game === 'acc' ? (
+        <button className="primary" onClick={() => void editor.exportQuick()} title="Save the livery as a PNG for ACC's Customs\Liveries folder, such as decals.png (Ctrl+E)">
+          Export PNG for ACC
         </button>
+      ) : editor.doc?.game === 'iracing' ? (
+        <>
+          <button
+            className={editor.iracingLive ? 'on' : ''}
+            onClick={() => void editor.toggleIracingLive()}
+            title="Write the paint and spec map to iRacing's paint folder about a second after each change, so iRacing's car viewer shows the livery as you work. Off when the app starts."
+          >
+            Live in iRacing
+          </button>
+          <button className="primary" onClick={() => void editor.exportIracingQuick()} title="Write car_<id>.tga and the spec map to iRacing's paint folder (Ctrl+E)">
+            Export to iRacing
+          </button>
+        </>
       ) : (
         <button className="primary" disabled={!editor.doc} onClick={() => void editor.exportLmuQuick()} title="Write the TGA files to LMU (Ctrl+E)">
           Export to LMU
@@ -607,8 +620,8 @@ export function StatusBar() {
   return (
     <div className="status">
       {d && (
-        <button className={`game-chip ${d.game}`} onClick={() => void editor.command('toggle-game')} title="What this file is for: an LMU livery, an iRacing paint or a plain image. Click to switch.">
-          {d.game === 'iracing' ? 'iRacing' : d.game === 'image' ? 'Image' : 'LMU'}
+        <button className={`game-chip ${d.game}`} onClick={() => void editor.command('toggle-game')} title="What this file is for: an LMU livery, an iRacing paint, an ACC livery or a plain image. Click to switch.">
+          {d.game === 'iracing' ? 'iRacing' : d.game === 'image' ? 'Image' : d.game === 'acc' ? 'ACC' : 'LMU'}
         </button>
       )}
       <span>{d ? `${d.name}  ${d.width} x ${d.height}` : 'No document'}</span>
@@ -634,7 +647,16 @@ export function StatusBar() {
         <span className={`dot${ls?.clients ? ' on' : ''}`} />
         Photoshop link {ls?.listening ? (ls.clients ? `connected (${ls.lastClientName ?? 'plugin'})` : `ready on port ${ls.port}`) : 'off'}
       </span>
-      {d?.game === 'image' ? null : d?.game === 'iracing' ? (
+      {editor.iracingLive && editor.iracingLiveStatus && (
+        <span title={editor.iracingLiveStatus.error ?? ''}>
+          <span className={`dot${editor.iracingLiveStatus.error ? '' : ' on'}`} />
+          Live in iRacing: {editor.iracingLiveStatus.error ? "couldn't write" : editor.iracingLiveStatus.time ? `wrote ${editor.iracingLiveStatus.time}` : 'writing'}{editor.iracingLiveStatus.putBack ? `, put back ${editor.iracingLiveStatus.putBack}x` : ''} ({editor.iracingLiveStatus.where}){' '}
+          <a style={{ color: 'var(--text2)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => editor.stopIracingLive()}>
+            stop
+          </a>
+        </span>
+      )}
+      {d?.game === 'image' || d?.game === 'acc' ? null : d?.game === 'iracing' ? (
         <span>{editor.app?.iracingCustomerId ? `iRacing ID ${editor.app.iracingCustomerId}${editor.app.lastIracingExport?.carFolder ? ` → paint\\${editor.app.lastIracingExport.carFolder}` : ''}` : 'iRacing ID not set'}</span>
       ) : (
         <span>{editor.app?.exportFolder ? `Export: ${editor.app.lastExportName ?? ''} → ${editor.app.exportFolder}` : 'Export folder not set'}</span>

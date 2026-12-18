@@ -25,7 +25,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has brand swatch groups in the file or the app's library, read and written as .ase, .aco and .gpl, and taken from a logo layer.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
-- Makes iRacing liveries: paint, spec map and the file names iRacing reads.
+- Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
+  `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
+- Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
+  (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
+  Documents/Apex Livery Studio/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
+  download ACC templates or models: Kunos has not published them for reuse and the ACC EULA bars extracting them.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.
 - Has a Livery Assistant (Layer menu, off by default in Settings): a livery described in words becomes normal layers
@@ -58,7 +63,7 @@ Electron, electron-vite, React, TypeScript, three.js, ag-psd, electron-builder.
 - `resources/photoshop-plugin/`: a Photoshop plugin that sends the livery to the app.
 
 `npm run dev` runs the app, `npm run typecheck` checks types, `npm test` runs the tests in `tests/`, `npm run build` builds it. A push to `main` or a
-`claude/**` branch builds the Windows and macOS installers and publishes them as a `beta-<n>` pre-release.
+`claude/**` branch builds the Windows and macOS installers and publishes them as a `<stage>-<n>` pre-release, where `<stage>` comes from `src/shared/releaseStage.ts` (now `alpha`; the About box reads it too) and `<n>` is the workflow run number. Older releases are tagged `beta-<n>` and are left as they are. The README doesn't name the stage, so it needs no edit when the stage changes. Each build's version is `0.1.<n>` (set by the workflow, package.json stays 0.1.0). Builds from `main` also go into the `update-feed-<stage>` release that the in-app updater reads (`src/main/updater.ts`, `src/main/updateFeed.ts`): the Windows installer updates itself, macOS (not code signed) and the portable exe get a prompt that opens the download page.
 
 ## Private beta assets
 
