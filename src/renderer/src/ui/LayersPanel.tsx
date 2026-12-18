@@ -292,7 +292,7 @@ function LayerProperties() {
           </button>
         )}
         {src.kind === 'raster' && (
-          <button className="ghost" onClick={() => void editor.command('logo-sharpen')} title="Trace this picture into clean shapes in its colors, background removed">
+          <button className="ghost" onClick={() => void editor.command('logo-sharpen')} title="Trace the picture into shapes and remove its background (Sharpen Logo)">
             Sharpen
           </button>
         )}

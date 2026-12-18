@@ -153,7 +153,7 @@ function SharpenLogoDialog() {
       }
     >
       <p className="muted small" style={{ marginTop: 0 }}>
-        Traces the picture into shapes in its own colors, so it stays clean at any size on the car. The layer keeps its place and size.
+        Traces the picture into shapes in its own colors and removes the background. The layer keeps its place, size and angle.
       </p>
       <div className="sharpen-views">
         <div>
