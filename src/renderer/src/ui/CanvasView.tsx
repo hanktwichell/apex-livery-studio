@@ -51,10 +51,10 @@ function rectCorners(r: Rect): [number, number][] {
 /** Lines smart guides snap to, in document pixels. */
 type Guides = { x: number[]; y: number[] }
 
-/** How close (screen pixels) a box's edge or centre comes to a guide before it snaps. */
+/** How close (screen pixels) a box's edge or center comes to a guide before it snaps. */
 const GUIDE_SNAP = 6
 
-/** Transform handles, as fractions of the box from its centre. */
+/** Transform handles, as fractions of the box from its center. */
 const HANDLES: Record<string, [number, number]> = {
   tl: [-0.5, -0.5],
   t: [0, -0.5],
@@ -164,7 +164,7 @@ export default function CanvasView() {
       invalidate()
     }
 
-    /** Rotates or mirrors the view about its centre. */
+    /** Rotates or mirrors the view about its center. */
     const turn = (rot: number, flip: boolean): void => {
       const cx = wrap.clientWidth / 2
       const cy = wrap.clientHeight / 2
@@ -786,7 +786,7 @@ export default function CanvasView() {
       return [e.clientX - r.left, e.clientY - r.top]
     }
 
-    /** Snaps a moved box's edges and centre to the nearest guides (Ctrl: no snapping) and notes them for drawing. */
+    /** Snaps a moved box's edges and center to the nearest guides (Ctrl: no snapping) and notes them for drawing. */
     const guideSnap = (guides: Guides | null, box: Rect | null, mx: number, my: number, e: PointerEvent): { dx: number; dy: number } => {
       s.shown = { x: null, y: null }
       if (!guides || !box || e.ctrlKey || e.metaKey) return { dx: 0, dy: 0 }

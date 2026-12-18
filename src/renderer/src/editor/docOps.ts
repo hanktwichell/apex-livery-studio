@@ -215,7 +215,7 @@ export function cropToDocument(doc: LiveryDocument): void {
 
 /**
  * Canvas Size and Crop grow the canvas too: a bottom pixel layer that covered the old
- * canvas (a background) is filled out with a colour, as Photoshop does with its Background.
+ * canvas (a background) is filled out with a color, as Photoshop does with its Background.
  */
 export function extendBackground(doc: LiveryDocument, oldRect: Rect, color: string | null): void {
   if (!color) return

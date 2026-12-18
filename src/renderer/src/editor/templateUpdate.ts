@@ -138,7 +138,7 @@ export function sameLayers(pairs: [Layer, Layer][]): boolean[] {
     if (!out[c.i]) return
     const [ax, ay] = at(k * 2)
     const [bx, by] = at(k * 2 + 1)
-    // A mask's colour channels are not part of it (a PSD round trip turns white masks black).
+    // A mask's color channels are not part of it (a PSD round trip turns white masks black).
     const from = c.mask ? 3 : 0
     for (let y = 0; y < CELL && out[c.i]; y++) {
       let i = ((ay + y) * W + ax) * 4
@@ -221,7 +221,7 @@ export function islandMaskOf(doc: LiveryDocument): HTMLCanvasElement | null {
     const c = createCanvas(doc.width, doc.height)
     const g = ctx2d(c)
     if (layer.mask) {
-      // The mask shows the grey cover outside the UVs: the islands are where it is clear.
+      // The mask shows the gray cover outside the UVs: the islands are where it is clear.
       g.fillStyle = '#fff'
       g.fillRect(0, 0, doc.width, doc.height)
       g.globalCompositeOperation = 'destination-out'
@@ -498,7 +498,7 @@ export function remapTable(d: LayoutDiff): Int32Array {
   for (let i = 0; i < from.length; i++) {
     const nb = B[i]
     const o = nb ? d.offsets[Math.abs(nb)] : null
-    // A pixel inside a new part wins over the bleed of a neighbour.
+    // A pixel inside a new part wins over the bleed of a neighbor.
     if (o && !(nb < 0 && A[i] > 0 && !d.leaving[A[i]])) {
       const x = (i % w) - o.dx
       const y = Math.floor(i / w) - o.dy
@@ -568,7 +568,7 @@ const STATUS_COLOURS: Record<IslandMatch['status'], [number, number, number] | n
   new: [70, 150, 240]
 }
 
-/** The livery dimmed, with the new layout's parts coloured: moved, changed shape, new. */
+/** The livery dimmed, with the new layout's parts colored: moved, changed shape, new. */
 export function partsPreview(d: LayoutDiff, livery: HTMLCanvasElement, size: number): HTMLCanvasElement {
   const { w, h } = d.next
   const k = Math.min(1, size / Math.max(w, h))

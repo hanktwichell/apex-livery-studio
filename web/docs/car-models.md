@@ -40,5 +40,5 @@ Open the printed URL and drop the `.glb`, `customskin.tga` and `customskin_regio
 
 ## Limits
 
-- Region finishes are an approximation of LMU's paint shader: each region colour maps to a metalness, roughness and clearcoat preset that you pick per region. Exact in-game look still needs the showroom (RELOAD).
+- Region finishes are an approximation of LMU's paint shader: each region color maps to a metalness, roughness and clearcoat preset that you pick per region. Exact in-game look still needs the showroom (RELOAD).
 - `scripts/make-test-assets.py` builds a synthetic box car with a matching livery and region map for testing without game data.

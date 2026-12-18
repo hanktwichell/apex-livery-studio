@@ -60,7 +60,7 @@ export interface AppSettings {
   autoSelect: 'off' | 'layer' | 'group'
   /** Move tool: the active layer's box and handles, without Ctrl+T. */
   showTransformControls: boolean
-  /** Moving and scaling snap to the canvas, the selection and other layers' edges and centres. */
+  /** Moving and scaling snap to the canvas, the selection and other layers' edges and centers. */
   smartGuides: boolean
   /** Lines between pixels when zoomed in to 800% and more. */
   pixelGrid: boolean

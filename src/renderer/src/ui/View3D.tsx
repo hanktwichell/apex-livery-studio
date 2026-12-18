@@ -381,7 +381,7 @@ function PlaceBar() {
       <button onClick={() => void editor.armLogoFile()} title="Choose an SVG or image, then click the car (Shift + click places another)">
         Logo file...
       </button>
-      <button onClick={() => void editor.armShape('rect')} title="A rectangle in the foreground colour">
+      <button onClick={() => void editor.armShape('rect')} title="A rectangle in the foreground color">
         Rectangle
       </button>
       <button onClick={() => void editor.armShape('ellipse')}>Ellipse</button>

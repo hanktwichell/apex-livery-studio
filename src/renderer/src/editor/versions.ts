@@ -18,7 +18,7 @@ export interface LayerMark {
   b: string
   /** Position and size (pixel layers). */
   p?: string
-  /** Pixels, colour or settings; for a group, its children's. */
+  /** Pixels, color or settings; for a group, its children's. */
   h: string
   /** Mask. */
   m?: string
@@ -102,7 +102,7 @@ const hashCache = new WeakMap<Layer, { rev: number; canvas: HTMLCanvasElement | 
 function leafHashes(l: Layer): { h: string; m?: string } {
   const rev = layerRev(l)
   const canvas = l.kind === 'pixel' ? l.canvas : null
-  // Settings that change without a pixel edit (fill colour, adjustment, mask placement).
+  // Settings that change without a pixel edit (fill color, adjustment, mask placement).
   const key = `${l.kind === 'fill' ? `${l.color.r},${l.color.g},${l.color.b}` : l.kind === 'adjustment' ? JSON.stringify(l.adjustment) : ''}|${l.effects ? JSON.stringify(l.effects) : ''}|${l.mask ? `${l.mask.x},${l.mask.y},${l.mask.defaultColor},${l.mask.disabled ? 1 : 0}` : ''}`
   const hit = hashCache.get(l)
   if (hit && hit.rev === rev && hit.canvas === canvas && hit.mask === l.mask?.canvas && hit.key === key) return { h: hit.h, m: hit.m }
@@ -268,7 +268,7 @@ export function changeText(c: LayerChange): string {
 // ---------------------------------------------------------------- pixel difference
 
 export interface PixelDiff {
-  /** B in grey with the changed pixels marked. */
+  /** B in gray with the changed pixels marked. */
   image: HTMLCanvasElement
   changed: number
   total: number
@@ -297,8 +297,8 @@ export function pixelDiff(a: HTMLCanvasElement, b: HTMLCanvasElement): PixelDiff
     for (let x = 0; x < w; x++, i += 4) {
       const aa = A[i + 3]
       const ba = B[i + 3]
-      // Colour under full transparency is not part of the image; PNG and canvas round trips
-      // can move semi-transparent colours by a step.
+      // Color under full transparency is not part of the image; PNG and canvas round trips
+      // can move semi-transparent colors by a step.
       const d = aa === 0 && ba === 0 ? 0 : Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2]), Math.abs(aa - ba))
       if (d > 2) {
         changed++

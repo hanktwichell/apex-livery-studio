@@ -94,7 +94,7 @@ function buildMenu(): void {
         item('Copy Merged', 'copy-merged', 'CmdOrCtrl+Shift+C'),
         item('Paste', 'paste', 'CmdOrCtrl+V'),
         item('Clear', 'clear'),
-        item('Fill With Foreground Colour', 'fill-fg', 'Alt+Backspace'),
+        item('Fill With Foreground Color', 'fill-fg', 'Alt+Backspace'),
         { type: 'separator' },
         item('Free Transform', 'free-transform', 'CmdOrCtrl+T'),
         item('Flip Horizontal', 'flip-h'),
@@ -106,11 +106,11 @@ function buildMenu(): void {
           label: 'Align Layer',
           submenu: [
             item('Left Edges', 'align-left'),
-            item('Horizontal Centres', 'align-hcenter'),
+            item('Horizontal Centers', 'align-hcenter'),
             item('Right Edges', 'align-right'),
             { type: 'separator' },
             item('Top Edges', 'align-top'),
-            item('Vertical Centres', 'align-vcenter'),
+            item('Vertical Centers', 'align-vcenter'),
             item('Bottom Edges', 'align-bottom')
           ]
         }
@@ -169,14 +169,14 @@ function buildMenu(): void {
         item('Sharpen (Unsharp Mask)...', 'filter-sharpen'),
         item('Add Noise...', 'filter-noise'),
         item('Pixelate...', 'filter-pixelate'),
-        item('Colour to Alpha...', 'filter-color-to-alpha')
+        item('Color to Alpha...', 'filter-color-to-alpha')
       ]
     },
     {
       label: 'Layer',
       submenu: [
         item('New Layer', 'new-layer', 'CmdOrCtrl+Shift+N'),
-        item('New Fill Layer (Foreground Colour)', 'new-fill'),
+        item('New Fill Layer (Foreground Color)', 'new-fill'),
         item('New Group', 'new-group'),
         item('Group Layer', 'group-layer', 'CmdOrCtrl+G'),
         item('Duplicate Layer / Layer Via Copy', 'duplicate-layer', 'CmdOrCtrl+J'),
@@ -189,7 +189,7 @@ function buildMenu(): void {
           label: 'Logo',
           submenu: [
             item('Replace Contents...', 'logo-replace'),
-            item('Change SVG Colours...', 'logo-colors'),
+            item('Change SVG Colors...', 'logo-colors'),
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
         },
@@ -218,7 +218,7 @@ function buildMenu(): void {
         item('Deselect', 'deselect', 'CmdOrCtrl+D'),
         item('Inverse', 'invert-selection', 'CmdOrCtrl+Shift+I'),
         { type: 'separator' },
-        item('Colour Range (Whole Image)...', 'select-color-range'),
+        item('Color Range (Whole Image)...', 'select-color-range'),
         item('Layer Transparency (Alpha to Selection)', 'select-layer-alpha'),
         { type: 'separator' },
         item('Feather...', 'select-feather', 'Shift+F6'),

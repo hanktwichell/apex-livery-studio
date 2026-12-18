@@ -40,7 +40,7 @@ function hsvToHex(h: number, s: number, v: number): string {
   return toHex(Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255))
 }
 
-/** Saturation/value square and hue strip (GIMP's and Krita's colour selectors). */
+/** Saturation/value square and hue strip (GIMP's and Krita's color selectors). */
 function HsvPicker({ color, onChange }: { color: string; onChange: (c: string, done: boolean) => void }) {
   const [r, g, b] = parseColor(color)
   const [h0, s, v] = rgbToHsv(r, g, b)
@@ -150,7 +150,7 @@ export function ColorPanel() {
               R {r} G {g} B {b}
             </span>
           </div>
-          {editor.doc?.game !== 'image' && <div className="row small muted">{iracing ? 'Spec map finishes' : 'Region colours'}</div>}
+          {editor.doc?.game !== 'image' && <div className="row small muted">{iracing ? 'Spec map finishes' : 'Region colors'}</div>}
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {editor.doc?.game === 'image'
               ? null
@@ -185,7 +185,7 @@ export function ColorPanel() {
         <button onClick={() => editor.newSwatchGroup()} title={editor.doc ? 'New Swatch Group in This File' : 'New Swatch Group in the Library'}>
           New Group
         </button>
-        <button onClick={() => editor.addLayerColors(editor.doc ? 'file' : 'library')} disabled={editor.activeLayer?.kind !== 'pixel'} title="New Swatch Group from Layer Colours">
+        <button onClick={() => editor.addLayerColors(editor.doc ? 'file' : 'library')} disabled={editor.activeLayer?.kind !== 'pixel'} title="New Swatch Group from Layer Colors">
           From Layer
         </button>
         <button
@@ -193,7 +193,7 @@ export function ColorPanel() {
             editor.dialog = 'brand-colors'
             editor.emit()
           }}
-          title="Brand Colours"
+          title="Brand Colors"
         >
           Brands...
         </button>
@@ -205,7 +205,7 @@ export function ColorPanel() {
   )
 }
 
-/** One swatch group: click a colour for the foreground, Ctrl+click for the background, Alt+click to delete it. */
+/** One swatch group: click a color for the foreground, Ctrl+click for the background, Alt+click to delete it. */
 function SwatchGroupView({ place, g, use }: { place: SwatchPlace; g: SwatchGroup; use: (c: string) => void }) {
   const [open, setOpen] = useState(true)
   const rename = async (): Promise<void> => {
@@ -215,8 +215,8 @@ function SwatchGroupView({ place, g, use }: { place: SwatchPlace; g: SwatchGroup
   const groupMenu = async (e: React.MouseEvent): Promise<void> => {
     e.preventDefault()
     const pick = await window.api.popupMenu([
-      { id: 'add', label: 'New Swatch from Foreground Colour' },
-      { id: 'layer', label: 'Add Colours from Layer', enabled: editor.activeLayer?.kind === 'pixel' },
+      { id: 'add', label: 'New Swatch from Foreground Color' },
+      { id: 'layer', label: 'Add Colors from Layer', enabled: editor.activeLayer?.kind === 'pixel' },
       { type: 'separator' },
       { id: 'rename', label: 'Rename Group...' },
       { id: 'copy', label: place === 'file' ? 'Add to Library' : 'Add to File', enabled: place === 'file' || !!editor.doc },
@@ -235,7 +235,7 @@ function SwatchGroupView({ place, g, use }: { place: SwatchPlace; g: SwatchGroup
     e.preventDefault()
     const pick = await window.api.popupMenu([
       { id: 'rename', label: 'Rename Swatch...' },
-      { id: 'bg', label: 'Set Background Colour' },
+      { id: 'bg', label: 'Set Background Color' },
       { type: 'separator' },
       { id: 'delete', label: 'Delete Swatch' }
     ])
@@ -260,7 +260,7 @@ function SwatchGroupView({ place, g, use }: { place: SwatchPlace; g: SwatchGroup
             Library
           </span>
         )}
-        <button className="ghost" title="New Swatch from Foreground Colour" onClick={() => editor.addSwatch(place, g.id, toHex(...parseColor(editor.fg)))} onDoubleClick={(e) => e.stopPropagation()}>
+        <button className="ghost" title="New Swatch from Foreground Color" onClick={() => editor.addSwatch(place, g.id, toHex(...parseColor(editor.fg)))} onDoubleClick={(e) => e.stopPropagation()}>
           +
         </button>
         <button className="ghost" title="Group Options" onClick={(e) => void groupMenu(e)} onDoubleClick={(e) => e.stopPropagation()}>
@@ -349,7 +349,7 @@ function IracingMaterials() {
           </button>
         ))}
       </div>
-      <div className="section-title">Mix a finish (foreground colour)</div>
+      <div className="section-title">Mix a finish (foreground color)</div>
       {(
         [
           ['Metallic (R)', 0, r],
@@ -390,14 +390,14 @@ export function MaterialsPanel() {
   return (
     <div className="panel-body">
       <div className="section-title" style={{ marginTop: 0 }} title="<name>_region.tga tells LMU which finish each part of the livery gets. The finishes here are for the preview; the real ones are picked in LMU's showroom.">
-        Region Colours
+        Region Colors
       </div>
       {REGION_COLORS.map((c, i) => (
         <div key={c.key} className="region-row">
           <div
             className="chip-c"
             style={{ background: toHex(...c.rgb) }}
-            title="Use this colour and select its region layer"
+            title="Use this color and select its region layer"
             onClick={() => {
               editor.setColor('fg', toHex(...c.rgb))
               selectRegionLayer(i)
@@ -443,7 +443,7 @@ const ROLES: [PartRole, string][] = [
   ['livery', 'Livery'],
   ['original', 'Own material'],
   ['glass', 'Glass'],
-  ['tyre', 'Tyre'],
+  ['tyre', 'Tire'],
   ['rim', 'Rim'],
   ['black', 'Black trim'],
   ['hidden', 'Hidden']

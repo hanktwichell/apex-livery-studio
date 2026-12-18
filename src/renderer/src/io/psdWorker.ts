@@ -9,7 +9,7 @@ initializeCanvas(
 
 export interface WorkerLayerPixels {
   bitmap: number
-  /** Set when every pixel is the same opaque colour and the layer covers the document. */
+  /** Set when every pixel is the same opaque color and the layer covers the document. */
   uniform?: { r: number; g: number; b: number }
 }
 
@@ -67,7 +67,7 @@ ctx.onmessage = async (e: MessageEvent<ParseRequest>) => {
         if (mask && mask.imageData && mask.imageData.width > 0 && mask.imageData.height > 0) {
           const src = mask.imageData.data
           const n = mask.imageData.width * mask.imageData.height
-          // Masks arrive as grey RGB; the compositor wants the value in alpha.
+          // Masks arrive as gray RGB; the compositor wants the value in alpha.
           const alpha = new Uint8ClampedArray(n * 4)
           const stride = src.length / n
           for (let i = 0; i < n; i++) alpha[i * 4 + 3] = src[i * stride]

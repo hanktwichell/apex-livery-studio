@@ -1,5 +1,5 @@
 """Generate synthetic test assets for the 3D preview: a box "car" (.glb) with a
-labelled UV layout, a matching customskin.tga and customskin_region.tga.
+labeled UV layout, a matching customskin.tga and customskin_region.tga.
 
 No game data is used. Output goes to models/test/ (gitignored).
 
@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 OUT = Path(__file__).resolve().parent.parent / "models" / "test"
 SIZE = 2048
 
-# Body faces: name, centre, normal, u-axis, v-axis, half extents, UV rect (u0, v0, u1, v1).
+# Body faces: name, center, normal, u-axis, v-axis, half extents, UV rect (u0, v0, u1, v1).
 # u-axis x v-axis = normal, so corners wind counter-clockwise seen from outside.
 # UV rects use the glTF convention: v = 0 is the top row of the image.
 L, H, W = 2.3, 0.5, 1.0
@@ -122,11 +122,11 @@ def make_textures():
     skin = Image.new("RGB", (SIZE, SIZE), (25, 25, 30))
     region = Image.new("RGB", (SIZE, SIZE), (0, 0, 0))
     ds, dr = ImageDraw.Draw(skin), ImageDraw.Draw(region)
-    colours = {"top": (225, 6, 0), "left": (20, 90, 200), "right": (20, 160, 90),
+    colors = {"top": (225, 6, 0), "left": (20, 90, 200), "right": (20, 160, 90),
                "front": (240, 180, 0), "rear": (150, 60, 200), "bottom": (90, 90, 90)}
     for name, *_, r in FACES:
         x0, y0, x1, y1 = rect_px(r)
-        ds.rectangle((x0, y0, x1, y1), fill=colours[name])
+        ds.rectangle((x0, y0, x1, y1), fill=colors[name])
         ds.text(((x0 + x1) / 2, (y0 + y1) / 2), name.upper(), font=font(120), anchor="mm", fill=(255, 255, 255))
     # Side stripes: chrome (green) and matte (blue) bands, carbon (red) sills,
     # white sticker panels with a race number.

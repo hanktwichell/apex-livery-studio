@@ -16,7 +16,7 @@ export const FINISHES = {
   sticker: { label: 'Sticker', metal: 0.0, rough: 0.45, coat: 0.6 },
 };
 
-// LMU region map colours (customskin_region.tga). Pixels are classified by
+// LMU region map colors (customskin_region.tga). Pixels are classified by
 // thresholding each channel at 50%, so anti-aliased edges snap to a region.
 export const REGIONS = [
   { id: 'base', label: 'Base (Black)', bits: 0b000, finish: 'metallic' },
@@ -57,7 +57,7 @@ export async function decodeImage(file) {
   return canvas;
 }
 
-// The skin alpha is not colour; drop it so premultiplication cannot black out RGB.
+// The skin alpha is not color; drop it so premultiplication cannot black out RGB.
 function opaque(pixels) {
   for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
   return pixels;
@@ -124,7 +124,7 @@ export function carbonWeaveTexture(size = 512) {
   const cells = 4;
   const cs = size / cells;
   const rnd = seeded(29);
-  // Fibre streaks: brightness varies across each tow, constant along it.
+  // Fiber streaks: brightness varies across each tow, constant along it.
   const streak = Float32Array.from({ length: size }, () => 0.86 + rnd() * 0.28);
   const d = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -146,8 +146,8 @@ export function carbonWeaveTexture(size = 512) {
       if (len > 0.95) { nx *= 0.95 / len; ny *= 0.95 / len; }
       const gap = 1 - 0.45 * Math.max(0, (Math.abs(across) - 0.82) / 0.18);
       const ends = 0.85 + 0.15 * Math.sin(Math.PI * along);
-      const fibre = streak[warp ? y : x];
-      const albedo = 0.5 * fibre * gap * ends * (warp ? 1 : 0.93);
+      const fiber = streak[warp ? y : x];
+      const albedo = 0.5 * fiber * gap * ends * (warp ? 1 : 0.93);
       const p = (y * size + x) * 4;
       d[p] = Math.round((nx * 0.5 + 0.5) * 255);
       d[p + 1] = Math.round((ny * 0.5 + 0.5) * 255);
@@ -177,7 +177,7 @@ function seeded(seed) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-// Default texture before a livery is loaded: a labelled UV checker, so a new
+// Default texture before a livery is loaded: a labeled UV checker, so a new
 // model's UV layout can be judged at a glance.
 export function checkerCanvas(size = 2048, cells = 16) {
   const canvas = makeCanvas(size, size);

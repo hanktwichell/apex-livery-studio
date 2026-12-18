@@ -3,8 +3,8 @@ import type { Game } from '../doc/document'
 import { SPEC_PRESETS, describeSpec } from '../iracing/spec'
 import { FINISHES } from '../three/liveryMaterial'
 
-// Layer finishes: the colours a layer can write into the material map, named for the game.
-// LMU's five region colours carry the finish each previews with; iRacing's spec presets carry
+// Layer finishes: the colors a layer can write into the material map, named for the game.
+// LMU's five region colors carry the finish each previews with; iRacing's spec presets carry
 // their own names.
 
 export type Rgb = [number, number, number]

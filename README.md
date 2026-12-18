@@ -42,7 +42,7 @@ Choose a template with a linked model to preview your paint in 3D. You can also 
 - SVGs are redrawn from their vector shapes at the size shown. PDFs and Illustrator files are drawn from theirs at the size placed, and drawn again whenever the logo is scaled past that. PNGs and JPGs have their own pixel resolution as the limit.
 - A PDF logo shows its first page. An .ai file opens when it was saved with PDF content (Illustrator's Create PDF Compatible File, on by default); one saved without it can't be read here.
 - At 100% or a 90° turn a logo is a pixel copy. An unrotated logo's edges are drawn on pixel edges, and drag handles snap to whole pixels (Ctrl to place them freely).
-- **Layer > Logo > Change SVG Colours** lists an SVG's colours, most used first, and swaps them, previewed live on the canvas and the car.
+- **Layer > Logo > Change SVG Colors** lists an SVG's colors, most used first, and swaps them, previewed live on the canvas and the car.
 - **Layer > Logo > Replace Contents** puts a new file in the same place, size and angle.
 - Logos are saved in the .psd as Photoshop smart objects with the original file inside (SVG, PDF and AI files as vector smart objects), and open as logos again here or in Photoshop.
 - To paint on a logo, use Layer > Rasterize Layer / Logo, or add a mask.
@@ -51,9 +51,9 @@ Choose a template with a linked model to preview your paint in 3D. You can also 
 
 With a car model loaded, logos and shapes can be placed and moved on the car itself, and the 2D file follows.
 
-- **Place on car** (in the 3D view's toolbar) opens a bar with **Logo file...** and four shapes (Rectangle, Ellipse, Circle, Stripe, in the foreground colour). Pick one, then click the car where it should go.
+- **Place on car** (in the 3D view's toolbar) opens a bar with **Logo file...** and four shapes (Rectangle, Ellipse, Circle, Stripe, in the foreground color). Pick one, then click the car where it should go.
 - **Wrap** bends the logo over the bodywork, so it looks right from the side, across curves and seams between UV islands. **Flat** places it as a plain logo on the 2D texture, the way the 2D tools would, which can look stretched on a curved panel.
-- Drag a logo on the car to slide it over the body. **Ctrl + wheel** resizes the selected logo, **Shift + wheel** turns it. **W** sets its width in centimetres (in model units when the model's scale isn't clear) and **Angle** its angle. Right drag orbits while this mode is on.
+- Drag a logo on the car to slide it over the body. **Ctrl + wheel** resizes the selected logo, **Shift + wheel** turns it. **W** sets its width in centimeters (in model units when the model's scale isn't clear) and **Angle** its angle. Right drag orbits while this mode is on.
 - **Mirror to other side** puts a copy on the other side of the car, the right way round to read there.
 - A wrapped logo is still a logo layer in 2D, marked **3D** in the Layers panel. Moving, turning, scaling or flipping it in 2D redraws it on the car from its original file, so edits in either view stay in step and never lose quality. In the Layers panel, **Flatten** turns it back into a plain logo and **Wrap to car** wraps a logo placed in 2D.
 - Undo works the same in both views: a drag on the car is one step, and a run of wheel steps is one step.
@@ -70,15 +70,15 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 
 ## Image editor
 
-- **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a colour or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
-- **Image > Image Size** (Ctrl+Alt+I) in pixels or percent, **Canvas Size** (Ctrl+Alt+C) with an anchor and a colour for the new area, **Crop to Selection**, **Trim Transparent Edges**, **Rotate Canvas** (90°, 180°, flip). Logos and text are redrawn at the new size. Turning or flipping the canvas doesn't resample.
+- **File > New Image**: presets for HD, 4K, square, portrait, story, banner, A4 and Letter, or any size up to 16384 px a side, on white, black, a color or transparent. Opening a .png, .jpg or other image that isn't a livery also opens in image mode. The **LMU / iRacing / Image** chip at the bottom left switches modes.
+- **Image > Image Size** (Ctrl+Alt+I) in pixels or percent, **Canvas Size** (Ctrl+Alt+C) with an anchor and a color for the new area, **Crop to Selection**, **Trim Transparent Edges**, **Rotate Canvas** (90°, 180°, flip). Logos and text are redrawn at the new size. Turning or flipping the canvas doesn't resample.
 - **Crop tool** (C): drag a box, move it or drag its handles, pick a ratio (1:1, 4:3, 16:9 and others) or hold Shift to keep the current one, type exact values in the options bar, then press Enter or double-click. Esc resets. Dragging outside the canvas adds transparent space.
 - **File > Export Image** (Ctrl+Alt+Shift+E) writes .png, .jpg, .webp or .tga.
 
 ## Templates
 
 - **File > New From Template** (Ctrl+Alt+N) opens the same gallery as the start screen.
-- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Apex Livery Studio\Templates`). Use it for a base livery you reuse: team colours, sponsor layout, number plates. It shows under **My library**.
+- **File > Save as Template** keeps the open file, with all its layers, in your library (`Documents\Apex Livery Studio\Templates`). Use it for a base livery you reuse: team colors, sponsor layout, number plates. It shows under **My library**.
 - **Add...** in the gallery copies any .psd into your library. The folder button opens the library folder.
 - iRacing templates: point **Settings > iRacing > Templates** at the folder where you keep iRacing's paint templates (.psd). They open in iRacing mode.
 - Thumbnails come from the preview Photoshop saves in each .psd. A template without one gets a thumbnail the first time it is opened.
@@ -87,7 +87,7 @@ With a car model loaded, the app pairs each panel with its mirror image on the o
 
 Make a new iRacing paint with **File > New iRacing Paint** (2048 x 2048), open an iRacing template, or switch any open file with the **LMU / iRacing** button at the bottom left of the status bar.
 
-**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. A layer's **Finish** works here as for LMU's region map (see Materials above), with the same presets or the foreground colour; without a Spec map group, the rest of the car is gloss paint. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
+**Spec map.** iRacing reads the finish of each pixel from `car_spec_<ID>.tga`: red is how metallic, green how rough, blue the clear coat (0 none, 16 the shiniest, up to 255 dull). In iRacing mode the app keeps it in a **Spec map** group, the way LMU templates keep their Region group. **Layer > Create Spec Map Group (iRacing)** adds one, filled with gloss paint. The **Materials** tab then has finish presets (gloss, metallic, pearl, satin, matte, chrome, brushed metal, vinyl and more) and a metallic / roughness / clear coat mixer: pick one and paint in the Spec map group. A layer's **Finish** works here as for LMU's region map (see Materials above), with the same presets or the foreground color; without a Spec map group, the rest of the car is gloss paint. **Show spec map** (Ctrl+R) shows it in 2D, and the 3D view uses it for the car's finish.
 
 **Export to iRacing** (Ctrl+Alt+E, or Ctrl+E once set up) writes 24-bit TGAs, 2048 or 1024 square:
 
@@ -110,7 +110,7 @@ LMU's own car files are encrypted, so the app doesn't read them and ships with n
 
 - Formats: `.glb` / `.gltf` (best), `.fbx`, `.obj`.
 - Load it with **File > Load 3D Car Model** (Ctrl+Shift+M), or drop the file on the window.
-- In the **Car** tab, check that each part has the right role (Livery, Glass, Tyre, Rim, Black trim, Hidden, or its own material), then press **Link to template**. From then on the model opens automatically with that template.
+- In the **Car** tab, check that each part has the right role (Livery, Glass, Tire, Rim, Black trim, Hidden, or its own material), then press **Link to template**. From then on the model opens automatically with that template.
 - If the livery shows upside down on the car, tick **Flip** under Texture V. If the car lies on its side, use the rotate buttons.
 - **Add Wire and Mask layers from model** draws a UV wireframe layer and an export mask from the model, for templates that lack them.
 
@@ -120,24 +120,24 @@ Until a template has a model, the 3D pane shows a notice instead of a car with t
 
 The region map tells LMU which finish each area gets:
 
-| Colour | LMU's use |
+| Color | LMU's use |
 | --- | --- |
 | Black | Base paint. The only region where metallic and flake paints can be set in game |
-| Red | Carbon (shows carbon whatever the livery colour is) |
+| Red | Carbon (shows carbon whatever the livery color is) |
 | Green | Chrome, sticker or wrap |
 | Blue | Chrome, sticker or wrap |
 | White | Logos and number plates |
 
-The app reads the template's **Region** group as the region map. The **Materials** tab sets which finish each colour previews with in 3D (gloss, metallic, flake, satin, matte, chrome, brushed metal, carbon, vinyl, sticker); the real finish is still picked in LMU. **Show region map** (Ctrl+R) shows the map in 2D and on the car. On export the region map is snapped to the five pure colours, as LMU expects.
+The app reads the template's **Region** group as the region map. The **Materials** tab sets which finish each color previews with in 3D (gloss, metallic, flake, satin, matte, chrome, brushed metal, carbon, vinyl, sticker); the real finish is still picked in LMU. **Show region map** (Ctrl+R) shows the map in 2D and on the car. On export the region map is snapped to the five pure colors, as LMU expects.
 
-**Layer finishes.** Instead of painting the Region group to match, give a layer a **Finish** in the Layers panel: a chrome stripe, a white sponsor sticker. The layer then writes that colour into the region map wherever it shows, on top of the Region group. A layer above it in Normal mode with no finish covers it there (a logo on the stripe goes back to the Region group's colour), while Multiply, Screen and other blend modes don't. A finish on a group covers everything in it, and a layer clipped to another can have its own. The **Materials** tab lists the layers with one. While you paint, the map catches up a moment after you stop. A file with layer finishes needs no Region group. The finishes are saved in the .psd; other programs ignore them.
+**Layer finishes.** Instead of painting the Region group to match, give a layer a **Finish** in the Layers panel: a chrome stripe, a white sponsor sticker. The layer then writes that color into the region map wherever it shows, on top of the Region group. A layer above it in Normal mode with no finish covers it there (a logo on the stripe goes back to the Region group's color), while Multiply, Screen and other blend modes don't. A finish on a group covers everything in it, and a layer clipped to another can have its own. The **Materials** tab lists the layers with one. While you paint, the map catches up a moment after you stop. A file with layer finishes needs no Region group. The finishes are saved in the .psd; other programs ignore them.
 
 ## Before you export
 
 The LMU and iRacing export windows list what to look at before the files go out:
 
 - Transparent areas on the car. Transparent paint exports as black in the sim, and the check counts only the parts of the texture the car uses.
-- LMU: no Region group, or a region map with colours between the five LMU reads. Snapping fixes the second.
+- LMU: no Region group, or a region map with colors between the five LMU reads. Snapping fixes the second.
 - LMU: changes to the template's own parts (see below).
 - Logos wrapped on the car that need wrapping again.
 - Where others see the paint: iRacing's 2048 paint textures and Shader Quality settings, Trading Paints; LMU's driver line-up and RaceControl Pro.
@@ -175,7 +175,7 @@ The update is one step to undo. The new template's parts become the reference fo
 
 ## Versions
 
-**File > Save Version** (Ctrl+Alt+S, Cmd+Option+S on a Mac) saves the file and keeps a copy of it under a name: v1, v2, "Gulf colours", "sent to the team". The copies go in a folder named after the file, beside it (`Porsche 911 versions` next to `Porsche 911.psd`), each one as a PSD you can open anywhere, with its flat livery and material map as PNGs.
+**File > Save Version** (Ctrl+Alt+S, Cmd+Option+S on a Mac) saves the file and keeps a copy of it under a name: v1, v2, "Gulf colors", "sent to the team". The copies go in a folder named after the file, beside it (`Porsche 911 versions` next to `Porsche 911.psd`), each one as a PSD you can open anywhere, with its flat livery and material map as PNGs.
 
 The **Versions** tab lists them with a picture of the car. Pick one to:
 
@@ -189,19 +189,19 @@ The approval sheet takes the newest version's name. Save As to a new name starts
 
 The **Number** tool (Shift+T, with the Type tool) puts a race number where you click.
 
-- Pick a style and a font in the options bar first: Plain, One Outline, Two Outlines, or Three Outlines with a shadow. The fill takes the foreground colour and the outlines alternate the background and foreground colours.
+- Pick a style and a font in the options bar first: Plain, One Outline, Two Outlines, or Three Outlines with a shadow. The fill takes the foreground color and the outlines alternate the background and foreground colors.
 - The number stays editable in the layer properties: the digits, font, size and fill, **Slant**, **Width**, **Track** (space between the digits), up to four outlines (numbered from the inside out) and a hard **Shadow** with its offset.
 - Outlines keep an even width all round, also on slanted and stretched numbers, and stay that way when the layer is turned or scaled.
-- **Roster** puts the roster's number column in place of the digits (`{number}`), so each car in a [roster set](#roster-sets) gets its own number. A number stays centred where it was placed, however many digits it has.
+- **Roster** puts the roster's number column in place of the digits (`{number}`), so each car in a [roster set](#roster-sets) gets its own number. A number stays centered where it was placed, however many digits it has.
 - Seven fonts come with the app for numbers and lettering: Saira Condensed Black, Anton, Bebas Neue, Racing Sans One, Russo One, Alfa Slab One and Bungee, all under the SIL Open Font License (the license files are in the app's `fonts` folder). The Type tool can use them too.
 - In the .psd, a number is a pixel layer for Photoshop and stays editable when the file is opened here again.
 
 ## Zones
 
-Zones mark the parts of a template kept for something: the number boards, a windshield banner, the series' decals, or areas where nothing may go. They show over the 2D view in colour and are not part of the export. Open the **Zones** tab beside Layers.
+Zones mark the parts of a template kept for something: the number boards, a windshield banner, the series' decals, or areas where nothing may go. They show over the 2D view in color and are not part of the export. Open the **Zones** tab beside Layers.
 
 - **Number**, **Sponsor** and **Keep Clear** make a zone over the selection, or in the middle of the template when there is none. While the Zones tab is open, drag a zone to move it and drag its handles to resize it, or type its position and size.
-- Clicking inside a number zone with the **Number** tool puts a number sized to fill the zone and centred in it. **Fill Number Zones** puts one in each number zone that has none, as one step.
+- Clicking inside a number zone with the **Number** tool puts a number sized to fill the zone and centered in it. **Fill Number Zones** puts one in each number zone that has none, as one step.
 - A number zone can carry a series' rules: **Min Height** for the digits (outlines not counted) and **Min Contrast** between the digits and their first outline, or the paint under them when they have none. 4.5:1 is the WCAG figure for text; the default is 3:1.
 - **Check** tests the livery against the zones: a number layer in each number zone, the height and contrast rules, and no logo, text or number in a Keep Clear zone. The export window runs the same checks.
 - **Save for Template** keeps the zones for the template, and every new file from it starts with them. **Export...** saves them as a .json file for a league or team to share, and **Import...** loads one, scaled to the template's size.
@@ -209,14 +209,14 @@ Zones mark the parts of a template kept for something: the number boards, a wind
 
 ## Brand swatches
 
-The Colour tab keeps named groups of colours under the basic swatches: a sponsor's or team's colours, a series' palette.
+The Color tab keeps named groups of colors under the basic swatches: a sponsor's or team's colors, a series' palette.
 
-- **New Group** makes an empty group in the file. **From Layer** makes one from the selected layer's colours: an SVG logo's own values, exactly, or the main colours of a PNG or other pixel layer.
-- Click a swatch for the foreground colour, Ctrl+click (Cmd+click) for the background, Alt+click to delete it, and double-click to name it. **+** on a group adds the foreground colour. Double-click a group's name to rename it.
-- Right-click a group, or click its **...** button, to add the selected layer's colours, export it, or delete it. **Add to Library** keeps a copy in the app, shown in every file; **Add to File** copies a library group into the open file.
-- File groups are saved in the .psd. **Import...** reads Adobe Swatch Exchange (.ase, from Photoshop, Illustrator, InDesign and Affinity), Photoshop swatches (.aco) and GIMP and Krita palettes (.gpl). CMYK and Lab colours become their nearest RGB. **Export Swatches...** writes any of the three.
-- **Brands...** opens Brand Colours, a built-in list of manufacturers', sponsors' and series' colours. Search by name, colour or hex, or pick a category or a series (the brands that sponsored WEC, Formula 1, NASCAR Cup, IndyCar or MotoGP in 2026). Click a colour for the foreground (Ctrl+click for the background); select brands (Ctrl and Shift for more than one) and choose **Add to File** or **Add to Library**, or double-click a brand to add it to the file. Each brand becomes a swatch group, with Pantone references in the names where the brand publishes them.
-- Each brand's sources are linked beside it, and each colour's tooltip names its own. A brand's palette combines its sources, from the best down, leaving out another source's value for a colour it already has. The sources: the brand's own guidelines; the flat colours of its logo, from its file on Wikimedia Commons or the [SVG Logos](https://github.com/gilbarbara/logos), [theSVG](https://thesvg.org), [car-brand-logos](https://github.com/vehiclespecs/brand-logos), [Car Logos Dataset](https://github.com/filippofilip95/car-logos-dataset) and [VectorLogoZone](https://www.vectorlogo.zone) sets; or a colour reference ([Simple Icons](https://simpleicons.org), [brandcolors.net](https://brandcolors.net), the F1 team colours in [FastF1](https://github.com/theOehrly/Fast-F1), or a reference site checked against a second one); or, for brands with none of those, the icon of the brand's own website (through DuckDuckGo's icon service). The series sponsors come from the 2026 season's Wikipedia articles, team and series announcements, and [Behind the Jersey](https://github.com/Behind-the-Jersey/data) (CC BY 4.0). Brand names are used only to identify the colours; the trademarks belong to their owners.
+- **New Group** makes an empty group in the file. **From Layer** makes one from the selected layer's colors: an SVG logo's own values, exactly, or the main colors of a PNG or other pixel layer.
+- Click a swatch for the foreground color, Ctrl+click (Cmd+click) for the background, Alt+click to delete it, and double-click to name it. **+** on a group adds the foreground color. Double-click a group's name to rename it.
+- Right-click a group, or click its **...** button, to add the selected layer's colors, export it, or delete it. **Add to Library** keeps a copy in the app, shown in every file; **Add to File** copies a library group into the open file.
+- File groups are saved in the .psd. **Import...** reads Adobe Swatch Exchange (.ase, from Photoshop, Illustrator, InDesign and Affinity), Photoshop swatches (.aco) and GIMP and Krita palettes (.gpl). CMYK and Lab colors become their nearest RGB. **Export Swatches...** writes any of the three.
+- **Brands...** opens Brand Colors, a built-in list of manufacturers', sponsors' and series' colors. Search by name, color or hex, or pick a category or a series (the brands that sponsored WEC, Formula 1, NASCAR Cup, IndyCar or MotoGP in 2026). Click a color for the foreground (Ctrl+click for the background); select brands (Ctrl and Shift for more than one) and choose **Add to File** or **Add to Library**, or double-click a brand to add it to the file. Each brand becomes a swatch group, with Pantone references in the names where the brand publishes them.
+- Each brand's sources are linked beside it, and each color's tooltip names its own. A brand's palette combines its sources, from the best down, leaving out another source's value for a color it already has. The sources: the brand's own guidelines; the flat colors of its logo, from its file on Wikimedia Commons or the [SVG Logos](https://github.com/gilbarbara/logos), [theSVG](https://thesvg.org), [car-brand-logos](https://github.com/vehiclespecs/brand-logos), [Car Logos Dataset](https://github.com/filippofilip95/car-logos-dataset) and [VectorLogoZone](https://www.vectorlogo.zone) sets; or a color reference ([Simple Icons](https://simpleicons.org), [brandcolors.net](https://brandcolors.net), the F1 team colors in [FastF1](https://github.com/theOehrly/Fast-F1), or a reference site checked against a second one); or, for brands with none of those, the icon of the brand's own website (through DuckDuckGo's icon service). The series sponsors come from the 2026 season's Wikipedia articles, team and series announcements, and [Behind the Jersey](https://github.com/Behind-the-Jersey/data) (CC BY 4.0). Brand names are used only to identify the colors; the trademarks belong to their owners.
 
 ## Roster sets
 
@@ -244,7 +244,7 @@ Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and P
 - Brush size `[` `]`, hardness `Shift+[` `Shift+]`, opacity with the number keys. Pen pressure changes the size.
 - Paint directly on the car in 3D with the brush, eraser, bucket or eyedropper (Paint on car in the 3D toolbar).
 - Click a layer's mask thumbnail to paint on the mask (black hides, white shows).
-- **Move tool**: drag to move, Shift keeps to one axis, Alt+drag moves a copy, arrow keys nudge 1 px and Shift+arrows 10 px (a run of nudges is one undo step). **Auto-select** picks the layer or group under the pointer (Ctrl+click does it once when it's off). With **Transform controls** on, the layer's box has handles: dragging one starts Free Transform. **Smart guides** snap the layer's edges and centre to the canvas, the selection and other layers, shown in magenta; hold Ctrl to move freely. The align buttons (and Edit > Align Layer) line the layer up with the selection, or with the canvas when there is none.
+- **Move tool**: drag to move, Shift keeps to one axis, Alt+drag moves a copy, arrow keys nudge 1 px and Shift+arrows 10 px (a run of nudges is one undo step). **Auto-select** picks the layer or group under the pointer (Ctrl+click does it once when it's off). With **Transform controls** on, the layer's box has handles: dragging one starts Free Transform. **Smart guides** snap the layer's edges and center to the canvas, the selection and other layers, shown in magenta; hold Ctrl to move freely. The align buttons (and Edit > Align Layer) line the layer up with the selection, or with the canvas when there is none.
 - **Free Transform** (Ctrl+T) scales, rotates and skews: drag a corner (Shift unlocks the proportions, Alt scales about the pivot), drag outside the box to rotate (Shift in 15° steps), Ctrl+drag a side to skew. The options bar takes exact X, Y, W, H, scale, angle and skew, and simple sums such as `250/2`. W and H stay in proportion while the link is on.
 - **Pixel grid** (View > Pixel Grid): pixel edges drawn from 800% zoom up.
 - Undo and redo (Ctrl+Z, Ctrl+Y or Cmd+Shift+Z) cover painting, layer changes and transforms.
@@ -255,15 +255,15 @@ Move (V), Crop (C), Rectangular and Elliptical Marquee (M, Shift+M), Lasso and P
 
 - Every selection tool has New, Add, Subtract and Intersect in its options bar. Shift adds and Alt subtracts while you drag, as in Photoshop and GIMP.
 - Polygonal Lasso: click the corners; click the first point, double-click or press Enter to close; Backspace removes the last point, Esc cancels.
-- Magic Wand: pick by colour, with tolerance and Contiguous. **Sample: UV islands** selects a whole panel of the car in one click (from the template's mask layer, or from the 3D model's UVs). With Paint on car on, clicking the 3D car with the Magic Wand selects that panel, and the car is shaded outside the selection.
-- **Select > Colour Range** selects every pixel close to a colour, anywhere (GIMP's Select by Colour). **Layer Transparency** selects a layer's pixels.
+- Magic Wand: pick by color, with tolerance and Contiguous. **Sample: UV islands** selects a whole panel of the car in one click (from the template's mask layer, or from the 3D model's UVs). With Paint on car on, clicking the 3D car with the Magic Wand selects that panel, and the car is shaded outside the selection.
+- **Select > Color Range** selects every pixel close to a color, anywhere (GIMP's Select by Color). **Layer Transparency** selects a layer's pixels.
 - **Select > Feather, Grow, Shrink, Border, Smooth** change the selection's edge.
 
 ### Filters and adjustment layers
 
-- **Filter** menu: Gaussian Blur, Motion Blur, Sharpen (Unsharp Mask), Add Noise, Pixelate, Colour to Alpha, and under Adjustments Hue / Saturation (Ctrl+U), Brightness / Contrast, Levels (Ctrl+L), Colorize, Posterize, Threshold, Desaturate, Invert. Filters with settings preview live on the canvas and in 3D before you apply them. They work on the layer or mask being edited, inside the selection if there is one. **Repeat Last Filter** is Ctrl+Alt+F.
+- **Filter** menu: Gaussian Blur, Motion Blur, Sharpen (Unsharp Mask), Add Noise, Pixelate, Color to Alpha, and under Adjustments Hue / Saturation (Ctrl+U), Brightness / Contrast, Levels (Ctrl+L), Colorize, Posterize, Threshold, Desaturate, Invert. Filters with settings preview live on the canvas and in 3D before you apply them. They work on the layer or mask being edited, inside the selection if there is one. **Repeat Last Filter** is Ctrl+Alt+F.
 - **Layer > New Adjustment Layer**: Hue / Saturation, Brightness / Contrast, Levels, Invert. They change everything below them without touching the pixels, stay editable in the layer properties, and are saved in the .psd as Photoshop adjustment layers. A selection becomes the adjustment's mask.
-- **Layer > New Pattern Layer**: carbon fibre, honeycomb, checkers, diagonal stripes, pinstripes, polka dots, chevrons, camouflage, digital camo, grain and halftone fade, scaled, rotated and coloured, filling the selection or the whole template.
+- **Layer > New Pattern Layer**: carbon fiber, honeycomb, checkers, diagonal stripes, pinstripes, polka dots, chevrons, camouflage, digital camo, grain and halftone fade, scaled, rotated and colored, filling the selection or the whole template.
 
 ### Painting aids (from Krita and GIMP)
 
@@ -291,7 +291,7 @@ On macOS use Cmd where this page says Ctrl.
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
 | Zones .json | Zones tab > Import... | Zones tab > Export... |
-| Swatches .ase, .aco, .gpl | Colour tab > Import... | A swatch group's Export Swatches... |
+| Swatches .ase, .aco, .gpl | Color tab > Import... | A swatch group's Export Swatches... |
 
 ## Limits of the beta
 

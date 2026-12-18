@@ -75,7 +75,7 @@ export function luminance(rgb: [number, number, number]): number {
   return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2])
 }
 
-/** Contrast ratio between two colours, 1 to 21. */
+/** Contrast ratio between two colors, 1 to 21. */
 export function contrast(a: [number, number, number], b: [number, number, number]): number {
   const la = luminance(a)
   const lb = luminance(b)

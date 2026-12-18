@@ -25,7 +25,7 @@ export interface AppXmp {
   roster?: Roster
   /** The template file the livery was made on, or last updated to. */
   templateInfo?: { name: string }
-  /** Layer finishes (region or spec map colour) by layer id. */
+  /** Layer finishes (region or spec map color) by layer id. */
   finishes?: Record<string, [number, number, number]>
   /** Number, sponsor and keep-clear zones. */
   zones?: Zone[]

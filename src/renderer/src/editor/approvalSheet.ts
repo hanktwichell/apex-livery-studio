@@ -117,7 +117,7 @@ export function composeSheet(o: SheetOptions, renders: HTMLCanvasElement[], live
     g.fillStyle = t.flat ? '#26282d' : background
     g.fillRect(x, y, L.tileW, L.tileH)
     if (t.flat) {
-      // The flat livery, whole, centred in the tile.
+      // The flat livery, whole, centered in the tile.
       const k = Math.min(L.tileW / t.img.width, L.tileH / t.img.height) * 0.94
       const w = t.img.width * k
       const h = t.img.height * k

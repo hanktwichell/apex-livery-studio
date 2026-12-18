@@ -3,7 +3,7 @@ import type { Object3D, Mesh, MeshStandardMaterial } from 'three'
 const body = /^WCCARBODY(?:\.001)?$/
 
 // Preview settings for the fleet's generic material values. Keep each part's
-// colour, texture, alpha and normal maps, including those on transparent rims.
+// color, texture, alpha and normal maps, including those on transparent rims.
 const finishes: [RegExp, number, number][] = [
   [/GLASS|WINDOW|WINDSHIELD|LENS/, 0, 0.1],
   [/CARBON/, 0, 0.32],

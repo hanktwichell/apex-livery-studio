@@ -83,7 +83,7 @@ export interface CarSurface {
   auto: string
   /** Triangle indices into the Surface. */
   tris: Uint32Array
-  /** Square metres. */
+  /** Square meters. */
   area: number
   /** The mesh it comes from. */
   mesh: string
@@ -93,7 +93,7 @@ export interface CarFrame {
   /** Axle positions along the car, 0 rear to 1 front. */
   front: number
   rear: number
-  /** Wheel radius, metres. */
+  /** Wheel radius, meters. */
   wheel: number
   length: number
   /** Roof, windshield base, rear window base: fractions along the car. */
@@ -101,7 +101,7 @@ export interface CarFrame {
   roofRear: number
   cowl: number
   rearWindow: number
-  /** Heights above the ground, metres. */
+  /** Heights above the ground, meters. */
   roofY: number
   hoodY: number
   deckY: number
@@ -124,7 +124,7 @@ export interface CarPartsInput {
   modelMatrix: THREE.Matrix4
   /** Mesh name of each triangle range, in the Surface's order. */
   meshRanges: { name: string; start: number; count: number }[]
-  /** Tyre boxes in the car's space, for the axles; may be empty. */
+  /** Tire boxes in the car's space, for the axles; may be empty. */
   wheels: THREE.Box3[]
   /** The model's and the template's file names: LMU's template names carry the class. */
   name?: string
@@ -261,7 +261,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
   const rc = (rMin + rMax) / 2
   const halfW = Math.max(1e-6, (rMax - rMin) / 2)
 
-  // Axles from the tyres when there are any.
+  // Axles from the tires when there are any.
   let front = 0.79
   let rear = 0.21
   let wheel = 0.072 * L
@@ -349,7 +349,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
   }
   const topAt = (s: number, w: number): number => top[cell(s, w)]
 
-  // Centre line profile: roof, hood and deck heights, and where the cabin starts and ends.
+  // Center line profile: roof, hood and deck heights, and where the cabin starts and ends.
   const prof = new Float32Array(NS).fill(NaN)
   for (let i = 0; i < NS; i++) {
     let m = NaN
@@ -421,7 +421,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
   }
   let hoodW = 0.62
   {
-    // The fender crowns: the highest point either side of the centre near the front axle.
+    // The fender crowns: the highest point either side of the center near the front axle.
     let best = -Infinity
     let bestW = 0.8
     for (let j = 0; j < NW; j++) {
@@ -436,7 +436,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
     hoodW = Math.min(0.8, Math.max(0.4, bestW - 0.16))
   }
 
-  // Body style: prototypes have a narrow canopy and a fin on the centre line.
+  // Body style: prototypes have a narrow canopy and a fin on the center line.
   let finArea = 0
   for (let t = 0; t < n; t++)
     if (Math.abs(W[t]) < 0.08 && Math.abs(NR[t]) > 0.8 && H[t] > beltY && S[t] < roofRear + 0.02 && S[t] > rear - 0.1) finArea += area[t]
@@ -490,7 +490,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
     // Rear wing: at the back, well above the body.
     const bt = topAt(s, w)
     if (s < rear + 0.5 * rS && Number.isFinite(bt) && h > bt + 0.07) return 'rear-wing'
-    // Shark fin: upright on the centre line behind the cockpit.
+    // Shark fin: upright on the center line behind the cockpit.
     if (!gt && aw < 0.12 && Math.abs(NR[t]) > 0.7 && h > beltY && s < roofRear + 0.02 && s > rear - 0.1) return 'fin'
     // Mirrors: out past the cabin near the windshield base, above the body.
     if (s > cowl - 0.14 && s < cowl + 0.1 && aw > cabinW + 0.15 && h > beltY - 0.08 && h < roofY - 0.05 && Number.isFinite(bt) && h > bt + 0.04) return sided('mirror', t)
@@ -648,7 +648,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
         bestA = ar
       }
     if (bestA >= 0.7 * pieceArea || pieceArea < 0.012 * total) {
-      // A sided part on a piece centred on one side takes that side.
+      // A sided part on a piece centered on one side takes that side.
       const whole = best.includes(':') ? `${best.split(':')[0]}:${wSum >= 0 ? 'right' : 'left'}` : best
       for (const t of list) label[t] = whole
       surfaces.push({ key, part: whole, auto: whole, tris: Uint32Array.from(list), area: pieceArea, mesh: meshName(first) })
@@ -693,7 +693,7 @@ export function analyseCar(input: CarPartsInput): CarParts {
     }
   }
 
-  // Slivers left by a cut join the neighbour they share the most edge with.
+  // Slivers left by a cut join the neighbor they share the most edge with.
   const bySurface = new Int32Array(n).fill(-1)
   surfaces.forEach((sf, i) => sf.tris.forEach((t) => (bySurface[t] = i)))
   const keep = surfaces.map((sf) => sf.area >= total * 0.0004 || !sf.key.includes(':', sf.key.indexOf(':') + 1))

@@ -2,7 +2,7 @@ import type { Swatch, SwatchGroup } from '../editor/swatches'
 import { newSwatchId } from '../editor/swatches'
 
 // Swatch files: Adobe Swatch Exchange (.ase, Photoshop, Illustrator, InDesign, Affinity),
-// Photoshop's own swatches (.aco) and GIMP and Krita palettes (.gpl). Colours come in as sRGB
+// Photoshop's own swatches (.aco) and GIMP and Krita palettes (.gpl). Colors come in as sRGB
 // hex; CMYK is converted without a profile and Lab from D50, as Adobe stores it.
 
 const hex2 = (n: number): string => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')
@@ -138,7 +138,7 @@ export function writeAse(groups: SwatchGroup[]): Uint8Array {
       bytes.push(...cn)
       bytes.push(0x52, 0x47, 0x42, 0x20)
       for (const v of rgbOf(c.hex)) f32(v / 255)
-      // 2: a normal colour (not global or spot).
+      // 2: a normal color (not global or spot).
       u16(2)
     }
     u16(0xc002)
@@ -208,18 +208,18 @@ export function writeAco(g: SwatchGroup): Uint8Array {
   const bytes: number[] = []
   const u16 = (v: number): void => void bytes.push((v >> 8) & 255, v & 255)
   const u32 = (v: number): void => void bytes.push((v >>> 24) & 255, (v >> 16) & 255, (v >> 8) & 255, v & 255)
-  const colour = (hex: string): void => {
+  const color = (hex: string): void => {
     u16(0)
     for (const v of rgbOf(hex)) u16(v * 257)
     u16(0)
   }
   u16(1)
   u16(g.colors.length)
-  for (const c of g.colors) colour(c.hex)
+  for (const c of g.colors) color(c.hex)
   u16(2)
   u16(g.colors.length)
   for (const c of g.colors) {
-    colour(c.hex)
+    color(c.hex)
     const u = utf16(c.name ?? c.hex.toUpperCase())
     u32(u.length / 2 + 1)
     bytes.push(...u, 0, 0)
@@ -244,7 +244,7 @@ function readGpl(text: string, fileName: string): SwatchGroup[] {
     if (!m) continue
     const hex = toHex(+m[1], +m[2], +m[3])
     const label = m[4].trim()
-    // Untitled is what GIMP writes for a colour with no name.
+    // Untitled is what GIMP writes for a color with no name.
     colors.push(label && label !== 'Untitled' ? { hex, name: label.slice(0, 60) } : { hex })
   }
   return [group(name, colors)]

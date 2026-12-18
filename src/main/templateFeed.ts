@@ -177,7 +177,7 @@ const running = new Map<string, AbortController>()
 
 export class DownloadCancelled extends Error {
   constructor() {
-    super('cancelled')
+    super('canceled')
   }
 }
 

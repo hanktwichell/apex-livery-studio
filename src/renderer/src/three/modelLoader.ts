@@ -86,7 +86,7 @@ export async function loadModel(path: string): Promise<LoadedModel> {
     const { manager, revoke } = await blobManager(dir, [], warnings)
     const fbx = new FBXLoader(manager).parse(buffer, dir)
     revoke()
-    // FBX files are often in centimetres.
+    // FBX files are often in centimeters.
     const box = new THREE.Box3().setFromObject(fbx)
     const size = box.getSize(new THREE.Vector3())
     if (Math.max(size.x, size.y, size.z) > 50) fbx.scale.multiplyScalar(0.01)

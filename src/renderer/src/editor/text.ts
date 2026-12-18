@@ -161,7 +161,7 @@ function renderArc(t: TextData): HTMLCanvasElement {
  * Type with a slant, a width, outlines and a shadow. The glyphs are drawn slanted and stretched;
  * each outline is the area within its distance of them, so it keeps one width all round. The
  * outermost outline is drawn first, the type last. The box is the same for any text of the same
- * advance width, centred on it, so a number changed by the roster stays where it was.
+ * advance width, centered on it, so a number changed by the roster stays where it was.
  */
 function renderStyled(t: TextData): HTMLCanvasElement {
   const lines = (t.text || ' ').split('\n')
@@ -185,7 +185,7 @@ function renderStyled(t: TextData): HTMLCanvasElement {
   const oy = Math.max(0, -sy)
   const w = Math.min(16384, Math.ceil(st * maxW + pad * 2 + skewPad * 2 + Math.abs(sx)))
   const h = Math.min(16384, Math.ceil(H + pad * 2 + Math.abs(sy)))
-  // The type alone, in its own colour.
+  // The type alone, in its own color.
   const type = createCanvas(w, h)
   // Read back below when there are outlines or a shadow: kept in memory rather than on the GPU.
   const g = ctx2d(type, outlines.length > 0 || !!sh)
@@ -261,7 +261,7 @@ function addOutlines(
   const od = out.data
   for (let y = oy0; y < oy0 + oh; y++) {
     for (let x = ox0; x < ox0 + ow; x++) {
-      // Unpremultiplied colour and alpha, each layer laid over the ones behind it.
+      // Unpremultiplied color and alpha, each layer laid over the ones behind it.
       let ra = 0
       let rr = 0
       let rg = 0

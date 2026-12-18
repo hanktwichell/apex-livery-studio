@@ -70,12 +70,12 @@ test('letters keep their spacing along the arc', () => {
   const mids = [50, 150, 250]
   const g = arcLine(mids, 60, 300, 0, 100, 10)
   const R = arcRadius(60, 300)
-  // The chord between neighbours matches the arc length between them.
+  // The chord between neighbors matches the arc length between them.
   const chord = Math.hypot(g[1].x - g[0].x, g[1].y - g[0].y)
   close(chord, 2 * R * Math.sin(100 / (2 * R)), 1e-6)
 })
 
-test('later lines sit on circles further down, sharing the centre', () => {
+test('later lines sit on circles further down, sharing the center', () => {
   const up0 = arcLine([150], 90, 300, 0, 50, 10)[0]
   const up1 = arcLine([150], 90, 300, 1, 50, 10)[0]
   close(Math.hypot(up0.x, up0.y) - Math.hypot(up1.x, up1.y), 50)
@@ -86,7 +86,7 @@ test('later lines sit on circles further down, sharing the centre', () => {
   assert.ok(dn1.y > dn0.y)
 })
 
-test('a tight arc with many lines never goes through the centre', () => {
+test('a tight arc with many lines never goes through the center', () => {
   const g = arcLine([10], 360, 20, 10, 100, 30)[0]
   close(Math.hypot(g.x, g.y), 30)
 })

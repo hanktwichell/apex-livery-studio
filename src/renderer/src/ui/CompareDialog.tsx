@@ -11,7 +11,7 @@ import type { CameraView } from '../three/Viewer'
 type Mode = 'side' | 'swipe' | 'diff'
 type Show = 'flat' | CameraView
 
-/** Image pixels per screen pixel and the image point at the pane's centre; null fits the image. */
+/** Image pixels per screen pixel and the image point at the pane's center; null fits the image. */
 export interface View {
   k: number
   cx: number

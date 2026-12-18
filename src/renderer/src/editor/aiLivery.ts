@@ -132,7 +132,7 @@ function hex(c: string, fallback = '#ffffff'): string {
   }
 }
 
-/** A vector layer from SVG markup w x h px, centred on (cx, cy) and turned by rot degrees. */
+/** A vector layer from SVG markup w x h px, centered on (cx, cy) and turned by rot degrees. */
 async function vectorLayer(name: string, body: string, w: number, h: number, cx: number, cy: number, rot: number, editor: Editor): Promise<PixelLayer> {
   const W = Math.max(1, Math.round(w))
   const H = Math.max(1, Math.round(h))

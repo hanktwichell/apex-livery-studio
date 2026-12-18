@@ -1,10 +1,10 @@
 // A photo of a real car laid over the 3D view, to line the model up with and recreate its
-// livery. Positions are kept in units of the pane's height, measured from the pane's centre,
+// livery. Positions are kept in units of the pane's height, measured from the pane's center,
 // because the 3D view keeps its vertical field of view when the pane is resized: the car grows
-// and shrinks with the pane's height and stays centred, so the photo does too.
+// and shrinks with the pane's height and stays centered, so the photo does too.
 
 export interface TracePlacement {
-  /** Centre of the photo from the pane's centre, in pane heights (right and down are positive). */
+  /** Center of the photo from the pane's center, in pane heights (right and down are positive). */
   x: number
   y: number
   /** Height of the photo in pane heights. */
@@ -35,7 +35,7 @@ export function wrapAngle(deg: number): number {
   return a === -180 ? 180 : a
 }
 
-/** The photo fitted inside the pane, centred, at half opacity. */
+/** The photo fitted inside the pane, centered, at half opacity. */
 export function fitPlacement(photoW: number, photoH: number, paneW: number, paneH: number): TracePlacement {
   const aspect = photoW / Math.max(1, photoH)
   const paneAspect = paneW / Math.max(1, paneH)
@@ -44,7 +44,7 @@ export function fitPlacement(photoW: number, photoH: number, paneW: number, pane
   return { x: 0, y: 0, scale: clamp(scale, TRACE_MIN_SCALE, TRACE_MAX_SCALE), rot: 0, flip: false, opacity: 0.5 }
 }
 
-/** The photo's box on screen: centre and size in pixels, for a pane of the given size. */
+/** The photo's box on screen: center and size in pixels, for a pane of the given size. */
 export function screenBox(p: TracePlacement, photoW: number, photoH: number, paneW: number, paneH: number): { cx: number; cy: number; w: number; h: number } {
   const h = p.scale * paneH
   const w = (h * photoW) / Math.max(1, photoH)
@@ -69,7 +69,7 @@ export function moveBy(p: TracePlacement, dx: number, dy: number, paneH: number)
 export function zoomAt(p: TracePlacement, factor: number, px: number, py: number, paneW: number, paneH: number): TracePlacement {
   const scale = clamp(p.scale * factor, TRACE_MIN_SCALE, TRACE_MAX_SCALE)
   const k = scale / p.scale
-  // Pointer and photo centre in pane heights from the pane's centre.
+  // Pointer and photo center in pane heights from the pane's center.
   const ux = (px - paneW / 2) / paneH
   const uy = (py - paneH / 2) / paneH
   return { ...p, scale, x: ux + (p.x - ux) * k, y: uy + (p.y - uy) * k }

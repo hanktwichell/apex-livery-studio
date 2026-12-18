@@ -13,13 +13,13 @@ export interface BrushOptions {
   flow: number
   color: string
   erase: boolean
-  /** Painting a mask: the colour's brightness is the mask value. */
+  /** Painting a mask: the color's brightness is the mask value. */
   mask: boolean
   selection: Selection | null
   pressureSize: boolean
   /** Keep the layer's transparency: paint only where it has pixels (alpha lock). */
   lockAlpha?: boolean
-  /** Colour the eraser paints on an alpha-locked layer, as Photoshop does. */
+  /** Color the eraser paints on an alpha-locked layer, as Photoshop does. */
   eraseColor?: string
   /** Symmetry axes in document space: each dab is repeated mirrored across them. */
   mirrorX?: number | null

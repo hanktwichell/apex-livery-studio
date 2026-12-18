@@ -57,8 +57,8 @@ const SETTINGS_KEY = 'paint-booth.lighting';
 // exposure is compensation in stops on top of the automatic exposure.
 const DEFAULTS = { mode: 'showroom', time: 16, heading: 0, weather: 'light-clouds', exposure: 0 };
 
-// Exposure is metered off an 18% grey ball at the car, seen from the camera,
-// so the livery's own colours never change the exposure. KEY is the ball's
+// Exposure is metered off an 18% gray ball at the car, seen from the camera,
+// so the livery's own colors never change the exposure. KEY is the ball's
 // mean linear luminance after exposure; ADAPT is the adaptation time in s.
 const KEY = 0.16;
 const ADAPT = 0.6;
@@ -157,7 +157,7 @@ export class Lighting {
       return spot;
     });
 
-    // Light meter: a grey ball only the meter camera sees.
+    // Light meter: a gray ball only the meter camera sees.
     this.meterBall = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 16),
       new THREE.MeshStandardMaterial({ color: new THREE.Color().setScalar(0.18), roughness: 1, metalness: 0 }),
@@ -269,7 +269,7 @@ export class Lighting {
     const u = this.sky.material.uniforms;
     u.sunPosition.value.copy(this.sunDir);
     // Little haze under cloud, so the cloud deck, not blue haze, sets the
-    // colour of the light: overcast reads grey, as in the game.
+    // color of the light: overcast reads gray, as in the game.
     u.turbidity.value = lerp(2.5, 4, clouds);
     u.rayleigh.value = lerp(1.6, 1, clouds);
     u.mieCoefficient.value = lerp(0.005, 0.01, clouds);
@@ -339,7 +339,7 @@ export class Lighting {
     this.renderer.toneMappingExposure = 2 ** (this.logExposure + this.settings.exposure);
   }
 
-  // Mean linear luminance of the grey ball seen from the given direction.
+  // Mean linear luminance of the gray ball seen from the given direction.
   async meter(dir) {
     const { renderer, scene, meterCam: cam, meterBall: ball } = this;
     const d = ball.scale.x / Math.sin(degToRad(cam.fov / 2));
