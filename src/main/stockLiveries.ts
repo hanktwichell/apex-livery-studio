@@ -75,11 +75,22 @@ function cachedCatalog(): string {
 
 let catalog: CatalogEntry[] | null = null
 
+/** Reads the list again (after an asset pack import). */
+export function resetStockCatalog(): void {
+  catalog = null
+}
+
+/** The size and SHA-256 of each stock livery by its path in the pack (CAR/NAME.psd), from the list the app has. */
+export async function stockChecks(): Promise<Map<string, { psd: string; bytes: number; sha256: string }>> {
+  return new Map((await entries()).map((e) => [e.psd.toLowerCase(), { psd: e.psd, bytes: e.bytes, sha256: e.sha256 }]))
+}
+
 /** The bundled list; in a build without it (development), the list from the web, kept after the first fetch. */
 async function entries(): Promise<CatalogEntry[]> {
   if (catalog) return catalog
   let data: unknown = null
-  for (const file of [bundledCatalog(), cachedCatalog()]) {
+  // An asset pack import puts the list next to the liveries (Stock Liveries/catalog.json).
+  for (const file of [bundledCatalog(), join(stockFolder(), 'catalog.json'), cachedCatalog()]) {
     try {
       data = JSON.parse(await fsp.readFile(file, 'utf8'))
       break
@@ -155,6 +166,7 @@ export async function stockThumbnail(id: string): Promise<string | null> {
   try {
     const e = await find(id)
     let file = join(resourcesDir, ...e.preview.split('/'))
+    if (!existsSync(file)) file = join(stockFolder(), ...e.preview.split('/'))
     if (!existsSync(file)) {
       file = join(app.getPath('userData'), 'thumbs', `stock-${e.preview.slice(9)}`)
       if (!existsSync(file)) {

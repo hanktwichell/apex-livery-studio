@@ -43,6 +43,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   file per variant in Documents/Liveryhaus/Logos (`src/main/logoLibrary.ts`), built-in logos in
   `resources/brand-logos` (same layout, see its README), logo packs imported as a .zip or folder, and palettes tied
   to a company (library swatch groups with `company`) next to the company's built-in brand colors.
+- Has Import Pack (template gallery, File > Import Asset Packs..., `src/main/assetPacks.ts`, routes in
+  `assetPacksCore.ts`, zips streamed by `zipStream.ts`): one or more .zip parts (or folders) whose car models go to
+  Documents/Liveryhaus/Car Models, blank LMU templates to LMU Templates, stock liveries to Stock Liveries, ACC car
+  folders to ACC, other .psd files to Templates, and Logos/COMPANY/FILE plus company-palettes.json to the logo
+  library. Files with a checksum in their list are checked as they are written. `bundled.ts` lists the imported
+  models and templates after the bundled ones, so a build without bundled assets works after an import.
 - Has Stripes and Two-Tone (Layer menu, `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
   level and diagonal two-tone, hockey stick and chevron, worked out on the loaded 3D car (along its length, height and
   center line) and drawn into the template through the UVs as one layer that can be edited again (`PixelLayer.stripes`,
