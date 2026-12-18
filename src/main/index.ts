@@ -641,6 +641,11 @@ function registerIpc(): void {
   )
   ipcMain.handle('templates:cancelDownload', (_e, name: string) => cancelDownload(name))
   ipcMain.handle('templates:nameForHash', (_e, sha256: string) => feedNameForHash(sha256))
+  // Private betas carry the model pack in resources/fleet (see PR #11's afterPack hook).
+  ipcMain.handle('cars:bundledFolder', () => {
+    const dir = join(app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources'), 'fleet')
+    return existsSync(dir) ? dir : null
+  })
   ipcMain.handle('fs:sha256', (_e, path: string) => fileSha256(path))
   ipcMain.handle('templates:feedThumb', (_e, name: string) => feedThumbnail(name))
   ipcMain.handle('templates:thumb', (_e, path: string) => templateThumbnail(path))

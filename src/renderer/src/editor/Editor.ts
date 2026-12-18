@@ -268,6 +268,8 @@ export class Editor {
   toasts: Toast[] = []
   /** Templates whose "load its model once" hint was shown this run. */
   private carHintShown = new Set<string>()
+  /** The model pack inside the app (private betas), once asked for; null when there is none. */
+  private bundledCars: string | null | undefined = undefined
   followPath: string | null = null
   liveStatus: LiveLinkStatus | null = null
   liveDocName: string | null = null
@@ -2925,11 +2927,23 @@ export class Editor {
     const loaded = this.model?.path ? carForModel(this.model.path) : null
     if (loaded && cars.some((c) => c.id === loaded.id)) return
     if (this.model?.path && cars.some((c) => known[c.id] === this.model?.path)) return
+    // The user's own copies first, then the model pack inside a private beta.
+    if (this.model?.path && this.bundledCars && cars.some((c) => this.model?.path === joinPath(this.bundledCars as string, c.file))) return
     for (const c of cars) {
       const mp = known[c.id]
       if (mp && (await window.api.exists(mp))) {
         await this.loadModelPath(mp, undefined, `Loaded the ${carLabel(c)} model for this template.`)
         return
+      }
+    }
+    if (this.bundledCars === undefined) this.bundledCars = await window.api.bundledCarsFolder()
+    if (this.bundledCars) {
+      for (const c of cars) {
+        const mp = joinPath(this.bundledCars, c.file)
+        if (await window.api.exists(mp)) {
+          await this.loadModelPath(mp, undefined, `Loaded the ${carLabel(c)} model for this template.`)
+          return
+        }
       }
     }
     // Only for someone who has loaded catalog models before: they have the model pack.
@@ -2962,6 +2976,7 @@ export class Editor {
    */
   private async rememberCarModel(path: string): Promise<void> {
     if (!/\.(glb|gltf)$/i.test(path)) return
+    if (this.bundledCars && dirName(path) === this.bundledCars) return
     const app = this.app ?? (await window.api.getSettings())
     const known = { ...(app.carModels ?? {}) }
     let changed = false

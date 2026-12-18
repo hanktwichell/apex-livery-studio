@@ -67,6 +67,8 @@ const api = {
   cancelTemplateDownload: (name: string): Promise<void> => ipcRenderer.invoke('templates:cancelDownload', name),
   /** The template list's name for a .psd with this SHA-256, if it is one of them. */
   templateNameForHash: (sha256: string): Promise<string | null> => ipcRenderer.invoke('templates:nameForHash', sha256),
+  /** The model pack inside the app (private betas only), or null. */
+  bundledCarsFolder: (): Promise<string | null> => ipcRenderer.invoke('cars:bundledFolder'),
   fileSha256: (path: string): Promise<string | null> => ipcRenderer.invoke('fs:sha256', path),
   feedThumb: (name: string): Promise<string | null> => ipcRenderer.invoke('templates:feedThumb', name),
   iracingPaintFolder: (): Promise<string | null> => ipcRenderer.invoke('iracing:paintFolder'),
