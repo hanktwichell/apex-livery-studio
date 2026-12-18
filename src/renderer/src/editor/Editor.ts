@@ -276,6 +276,7 @@ export class Editor {
   liveDocName: string | null = null
   app: AppSettings | null = null
   regionFinishes: string[] = [...DEFAULT_REGION_FINISHES]
+  fleet: Awaited<ReturnType<typeof window.api.fleet>> = []
   model: ModelState | null = null
   viewer: Viewer | null = null
   cursorDoc: { x: number; y: number } | null = null
@@ -384,6 +385,7 @@ export class Editor {
   }
 
   async init(): Promise<void> {
+    this.fleet = await window.api.fleet()
     this.app = await window.api.getSettings()
     const a = this.app
     this.regionFinishes = a.regionFinishes?.length === 5 ? [...a.regionFinishes] : [...DEFAULT_REGION_FINISHES]
@@ -2991,6 +2993,22 @@ export class Editor {
     const p = Object.values(profiles).find((pr) => pr.templates.some((t) => templateKey(t) === key))
     if (p?.modelPath && (await window.api.exists(p.modelPath))) {
       if (this.model?.path !== p.modelPath) await this.loadModelPath(p.modelPath, p)
+      return
+    }
+    const matches = this.fleet.filter(car => car.template && templateKey(car.template) === key)
+    if (matches.length) {
+      if (!matches.some(car => car.path === this.model?.path)) await this.loadModelPath(matches[0].path)
+    } else if (this.fleet.some(car => car.path === this.model?.path)) {
+      this.viewer?.releaseModel()
+      this.pendingModel = null
+      this.model = null
+      this.emit()
+    }
+  }
+
+  async loadFleetCar(path: string): Promise<void> {
+    if (this.fleet.some(car => car.path === path)) {
+      await this.loadModelPath(path)
     }
   }
 

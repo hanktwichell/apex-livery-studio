@@ -58,6 +58,7 @@ const api = {
   listFiles: (folder: string, exts: string[]): Promise<{ path: string; name: string; size: number }[]> =>
     ipcRenderer.invoke('fs:list', folder, exts),
   listDirs: (folder: string): Promise<string[]> => ipcRenderer.invoke('fs:listDirs', folder),
+  fleet: (): Promise<{ path: string; label: string; template: string | null }[]> => ipcRenderer.invoke('fleet:list'),
   listTemplates: (): Promise<TemplateEntry[]> => ipcRenderer.invoke('templates:list'),
   templateThumb: (path: string): Promise<string | null> => ipcRenderer.invoke('templates:thumb', path),
   saveTemplateThumb: (path: string, png: Uint8Array): Promise<void> => ipcRenderer.invoke('templates:saveThumb', path, png),
