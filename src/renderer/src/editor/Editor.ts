@@ -6143,6 +6143,16 @@ export class Editor {
   async importIracingPaint(): Promise<void> {
     const doc = this.doc
     if (!doc) return
+    // LMU: the livery last exported for this file's game.
+    if (doc.game !== 'iracing') {
+      const a = this.app
+      if (doc.game !== 'lmu' || !a?.exportFolder || !a.lastExportName)
+        return this.toast(doc.game === 'lmu' ? 'Export to LMU once first, so the app knows which livery to read.' : 'This works for LMU and iRacing liveries.', 'info', 6000)
+      const name = `${a.lastExportName}.tga`
+      const p = joinPath(a.exportFolder, name)
+      if (!(await window.api.exists(p))) return this.toast(`There is no ${name} in ${a.exportFolder}.`, 'info', 6000)
+      return this.importPaintFile(p, `Exported livery (${name})`)
+    }
     const f = this.liveFiles()
     if (!f) {
       this.toast('Set up Export to iRacing first, so the app knows which car and ID to read.', 'info', 6000)
@@ -6151,14 +6161,20 @@ export class Editor {
     }
     const path = joinPath(f.folder, f.names[0])
     if (!(await window.api.exists(path))) return this.toast(`There is no ${f.names[0]} in ${f.where}.`, 'info', 6000)
+    return this.importPaintFile(path, `Current iRacing paint (${f.names[0]})`)
+  }
+
+  private async importPaintFile(path: string, label: string): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
     await this.run('Importing the current paint...', async () => {
       const file = await window.api.readFile(path)
       const img = readTga(file.data)
       let c = createCanvas(img.width, img.height)
       ctx2d(c).putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0)
       if (img.width !== doc.width || img.height !== doc.height) c = scaledCanvas(c, doc.width, doc.height)
-      this.newLayer(`Current iRacing paint (${f.names[0]})`, c, 0, 0, 'Import Current iRacing Paint')
-      this.toast(`Added ${f.names[0]} from ${f.where} as a layer.`, 'ok', 5000)
+      this.newLayer(label, c, 0, 0, 'Import Current Paint')
+      this.toast(`Added ${label} as a layer.`, 'ok', 5000)
     })
   }
 

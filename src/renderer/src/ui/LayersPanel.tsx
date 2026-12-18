@@ -470,7 +470,7 @@ function FinishRow() {
       {cur && <span className="finish-chip" style={{ background: toHex(...cur) }} />}
     </div>
   )
-  return cur && doc.game === 'iracing' && a ? (
+  return cur && (doc.game === 'iracing' || doc.game === 'lmu') && a ? (
     <>
       {row}
       <FinishTextureRow layer={a} />
@@ -483,44 +483,50 @@ function FinishRow() {
 /** iRacing: a texture in the finish, and ghost layers. */
 function FinishTextureRow({ layer }: { layer: Layer }) {
   const t = layer.finishTexture
+  // LMU's region map has five set finishes, so a texture can't vary it; a ghost layer works.
+  const textures = editor.doc?.game === 'iracing'
   return (
     <div className="layer-props" style={{ flexWrap: 'wrap' }}>
-      <span className="muted" title="Varies the metallic and roughness pixel by pixel. Seen in the spec map view, the 3D view and in iRacing.">
-        Texture
-      </span>
-      <select
-        value={t?.kind ?? 'none'}
-        onChange={(e) => editor.setFinishTexture(layer, e.target.value === 'none' ? undefined : defaultTexture(e.target.value as FinishTextureKind))}
-        style={{ flex: '1 1 auto', width: 'auto', minWidth: 0 }}
-      >
-        <option value="none">None</option>
-        {FINISH_TEXTURES.map((x) => (
-          <option key={x.kind} value={x.kind}>
-            {x.label}
-          </option>
-        ))}
-      </select>
-      {t && (
+      {textures && (
         <>
-          <label title="How strong the texture is">
-            Strength{' '}
-            <input type="range" min={0} max={100} value={t.contrast} onChange={(e) => editor.setFinishTexture(layer, { ...t, contrast: +e.target.value })} />
-          </label>
-          {t.kind !== 'flake' && (
-            <label title={t.kind === 'glitter' ? 'Chip size in pixels' : t.kind === 'brushed' ? 'Grain band height in pixels' : 'Weave cell size in pixels'}>
-              Size{' '}
-              <input type="range" min={t.kind === 'brushed' ? 1 : 2} max={t.kind === 'carbon' ? 64 : 16} value={t.scale} onChange={(e) => editor.setFinishTexture(layer, { ...t, scale: +e.target.value })} />
-            </label>
-          )}
-          {(t.kind === 'flake' || t.kind === 'glitter') && (
-            <label title="How much of the surface sparkles">
-              Amount{' '}
-              <input type="range" min={1} max={80} value={t.density} onChange={(e) => editor.setFinishTexture(layer, { ...t, density: +e.target.value })} />
-            </label>
+          <span className="muted" title="Varies the metallic and roughness pixel by pixel. Seen in the spec map view, the 3D view and in iRacing.">
+            Texture
+          </span>
+          <select
+            value={t?.kind ?? 'none'}
+            onChange={(e) => editor.setFinishTexture(layer, e.target.value === 'none' ? undefined : defaultTexture(e.target.value as FinishTextureKind))}
+            style={{ flex: '1 1 auto', width: 'auto', minWidth: 0 }}
+          >
+            <option value="none">None</option>
+            {FINISH_TEXTURES.map((x) => (
+              <option key={x.kind} value={x.kind}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+          {t && (
+            <>
+              <label title="How strong the texture is">
+                Strength{' '}
+                <input type="range" min={0} max={100} value={t.contrast} onChange={(e) => editor.setFinishTexture(layer, { ...t, contrast: +e.target.value })} />
+              </label>
+              {t.kind !== 'flake' && (
+                <label title={t.kind === 'glitter' ? 'Chip size in pixels' : t.kind === 'brushed' ? 'Grain band height in pixels' : 'Weave cell size in pixels'}>
+                  Size{' '}
+                  <input type="range" min={t.kind === 'brushed' ? 1 : 2} max={t.kind === 'carbon' ? 64 : 16} value={t.scale} onChange={(e) => editor.setFinishTexture(layer, { ...t, scale: +e.target.value })} />
+                </label>
+              )}
+              {(t.kind === 'flake' || t.kind === 'glitter') && (
+                <label title="How much of the surface sparkles">
+                  Amount{' '}
+                  <input type="range" min={1} max={80} value={t.density} onChange={(e) => editor.setFinishTexture(layer, { ...t, density: +e.target.value })} />
+                </label>
+              )}
+            </>
           )}
         </>
       )}
-      <label title="Leaves the layer out of the paint: it is seen only through its finish, in reflections. It still shows in the spec map view.">
+      <label title="Leaves the layer out of the paint: it is seen only through its finish, in reflections. It still shows in the spec or region map view.">
         <input type="checkbox" checked={!!layer.ghost} onChange={(e) => editor.setGhost(layer, e.target.checked)} /> Ghost
       </label>
     </div>
