@@ -1,7 +1,13 @@
 name: Build
 
-# Builds the Windows and macOS apps on every push to a claude/ or main branch,
-# and publishes them as a pre-release on GitHub.
+# Builds the Windows and macOS apps on every push to a claude/ or main branch, and publishes them
+# as a pre-release in the public hanktwichell/liveryhaus-distribution repo, so this repo can be
+# private. Runs on Hank's Mac (a self-hosted runner labeled liveryhaus-mac), which costs no
+# Actions minutes. Windows builds are cross-built on the Mac (electron-builder uses wine).
+#
+# Publishing to the other repo uses the runner's own gh sign-in, so no token is stored here.
+# Only push and manual runs start this workflow: never add a pull_request trigger, because a fork
+# could then run code on the Mac.
 
 on:
   push:
@@ -11,36 +17,33 @@ on:
 permissions:
   contents: write
 
+# One runner, so pushes queue. Only the newest waiting build of each branch is kept.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: --win
-          - os: macos-latest
-            target: --mac
-    runs-on: ${{ matrix.os }}
+    runs-on: [self-hosted, macOS, liveryhaus-mac]
+    timeout-minutes: 120
+    env:
+      DIST_REPO: hanktwichell/liveryhaus-distribution
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Each build gets its own version, 0.1.<run number>, so the app can tell that a newer build exists.
+      APP_VERSION: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npx electron-vite build
-      # Each build gets its own version, 0.1.<run number>, so the app can tell that a newer build exists.
-      # bash on every runner: PowerShell splits the -c.extraMetadata argument at the dot.
-      - run: npx electron-builder ${{ matrix.target }} --publish never --config.extraMetadata.version=0.1.${{ github.run_number }}
-        shell: bash
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - run: npx electron-builder --mac --publish never --config.extraMetadata.version=$APP_VERSION
+      - run: npx electron-builder --win --publish never --config.extraMetadata.version=$APP_VERSION
       # The app is ad-hoc signed. If any file in a dmg or zip no longer matches the signature (an
       # HFS+ dmg rewrote accented file names), macOS calls the download "damaged". Fail the build instead.
       - name: Check the Mac app's signature in each dmg and zip
-        if: matrix.os == 'macos-latest'
         run: |
           set -e
           for dmg in release/*.dmg; do
@@ -55,54 +58,27 @@ jobs:
             codesign --verify --deep --strict "$dir/Liveryhaus.app" && echo "signature OK: $zip"
             rm -rf "$dir"
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-${{ matrix.os }}
-          path: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-          if-no-files-found: error
-      # What the in-app updater reads: latest.yml (Windows installer) or latest-mac.yml, and the
-      # installer's block map for smaller downloads.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: feed-${{ matrix.os }}
-          path: |
-            release/latest*.yml
-            release/*.exe.blockmap
-          if-no-files-found: error
-
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: src/shared/releaseStage.ts
-          sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: app-*
-          path: artifacts
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: feed-*
-          path: feed
-          merge-multiple: true
+      - name: Collect the downloads and the update feed
+        run: |
+          set -e
+          rm -rf artifacts feed && mkdir artifacts feed
+          cp release/*.exe release/*.dmg release/*.zip artifacts/
+          # What the in-app updater reads: latest.yml (Windows installer) or latest-mac.yml, and the
+          # installer's block map for smaller downloads.
+          cp release/latest*.yml release/*.exe.blockmap feed/
+          ls -la artifacts feed
       - name: Publish pre-release
         id: publish
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GH_REPO: ${{ env.DIST_REPO }}
         run: |
+          set -euo pipefail
           version=$(echo "${{ github.sha }}" | cut -c1-7)
           # The stage (alpha, beta, or empty for a full release) is set in src/shared/releaseStage.ts.
           # Builds are tagged <stage>-<run number>. The run number only goes up, so a new stage's
           # numbers continue after the last one's and never reuse a tag (older builds are beta-<n>).
-          stage=$(sed -n "s/^export const RELEASE_STAGE[^=]*= '\([a-z]*\)'.*/\1/p" src/shared/releaseStage.ts)
           grep -q "^export const RELEASE_STAGE" src/shared/releaseStage.ts || { echo "RELEASE_STAGE not found"; exit 1; }
+          stage=$(sed -n "s/^export const RELEASE_STAGE[^=]*= '\([a-z]*\)'.*/\1/p" src/shared/releaseStage.ts)
           if [ -n "$stage" ]; then
             tag="${stage}-${{ github.run_number }}"
             label="${stage} ${{ github.run_number }}"
@@ -112,9 +88,8 @@ jobs:
             label="build ${{ github.run_number }}"
             kind="Build"
           fi
-          ls -la artifacts
+          # The tag points at the distribution repo's main; the app commit is named in the title and notes.
           gh release create "$tag" artifacts/* \
-            --target "${{ github.sha }}" \
             --prerelease \
             --title "Liveryhaus ${label} (${version})" \
             --notes "${kind} from ${{ github.ref_name }} at ${version}. Windows: Liveryhaus-*-win-x64.exe (installer) or *-portable.exe (no install). macOS: the -arm64 dmg for Apple silicon (M1 and later), -x64 for Intel. See the README for first-launch steps on macOS."
@@ -125,18 +100,20 @@ jobs:
       # release per stage, update-feed-<stage>, holding latest.yml, latest-mac.yml and the newest
       # Windows installer. A build also feeds every earlier stage, so alpha testers move on to the
       # beta and then the full release. Branch builds stay out of the feed.
+      #
+      # Builds before this change read the feed from this repo. While this repo is still public,
+      # the feed is written here too, so those installs find a build that reads the new address.
       - name: Update the in-app update feed
         if: github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.publish.outputs.tag }}
           LABEL: ${{ steps.publish.outputs.label }}
           STAGE: ${{ steps.publish.outputs.stage }}
+          LEGACY_REPO: ${{ github.event.repository.private == false && github.repository || '' }}
+          LEGACY_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ls -la feed
-          page="https://github.com/${GH_REPO}/releases/tag/${TAG}"
+          page="https://github.com/${DIST_REPO}/releases/tag/${TAG}"
           for f in feed/latest*.yml; do
             printf 'releaseName: %s\nreleasePage: %s\n' "$LABEL" "$page" >> "$f"
           done
@@ -148,11 +125,11 @@ jobs:
             beta) feeds="alpha beta" ;;
             *) feeds="alpha beta stable" ;;
           esac
-          for f in $feeds; do
-            ftag="update-feed-$f"
+          publish_feed() {
+            local ftag="update-feed-$1"
             if ! gh release view "$ftag" >/dev/null 2>&1; then
-              gh release create "$ftag" --target "${{ github.sha }}" --prerelease \
-                --title "Update feed ($f)" \
+              gh release create "$ftag" --prerelease \
+                --title "Update feed ($1)" \
                 --notes "Read by Liveryhaus to find updates. Download builds from the alpha-, beta- or build- releases instead."
             fi
             # The installer and block map first, then the .yml files that point at them.
@@ -163,7 +140,16 @@ jobs:
             gh release view "$ftag" --json assets --jq '.assets[].name' | { grep '\.exe$' || true; } | { grep -vxF "$installer" || true; } | while read -r old; do
               gh release delete-asset "$ftag" "$old" -y
             done
-            gh release view "$ftag" --json assets --jq '.assets[].name' | { grep '\.exe\.blockmap$' || true; } | sort -V | head -n -10 | while read -r old; do
+            gh release view "$ftag" --json assets --jq '.assets[].name' | { grep '\.exe\.blockmap$' || true; } | sort -V \
+              | awk '{a[NR]=$0} END {for (i = 1; i <= NR - 10; i++) print a[i]}' | while read -r old; do
               gh release delete-asset "$ftag" "$old" -y
             done
-          done
+          }
+          for f in $feeds; do GH_REPO="$DIST_REPO" publish_feed "$f"; done
+          if [ -n "$LEGACY_REPO" ]; then
+            for f in $feeds; do GH_REPO="$LEGACY_REPO" GH_TOKEN="$LEGACY_TOKEN" publish_feed "$f"; done
+          fi
+      # The Mac has little free disk, so nothing large is left behind.
+      - name: Clean up
+        if: always()
+        run: rm -rf release artifacts feed out

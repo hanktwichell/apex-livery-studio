@@ -6,7 +6,7 @@ test('each release stage reads its own feed', () => {
   assert.equal(feedTag('alpha'), 'update-feed-alpha')
   assert.equal(feedTag('beta'), 'update-feed-beta')
   assert.equal(feedTag(''), 'update-feed-stable')
-  assert.equal(feedUrl('alpha'), 'https://github.com/hanktwichell/liveryhaus/releases/download/update-feed-alpha/')
+  assert.equal(feedUrl('alpha'), 'https://github.com/hanktwichell/liveryhaus-distribution/releases/download/update-feed-alpha/')
 })
 
 test('only the Windows installer build installs updates itself', () => {
@@ -33,12 +33,12 @@ test('reads version and release page from a latest.yml', () => {
     'path: Liveryhaus-0.1.130-win-x64.exe',
     "releaseDate: '2026-12-18T09:00:00.000Z'",
     'releaseName: alpha 130',
-    'releasePage: https://github.com/hanktwichell/liveryhaus/releases/tag/alpha-130'
+    'releasePage: https://github.com/hanktwichell/liveryhaus-distribution/releases/tag/alpha-130'
   ].join('\n')
   assert.deepEqual(parseFeed(yml), {
     version: '0.1.130',
     releaseName: 'alpha 130',
-    releasePage: 'https://github.com/hanktwichell/liveryhaus/releases/tag/alpha-130'
+    releasePage: 'https://github.com/hanktwichell/liveryhaus-distribution/releases/tag/alpha-130'
   })
   assert.equal(parseFeed("version: '0.2.0'\r\n")?.version, '0.2.0')
   assert.equal(parseFeed('version: 0.2.0\nreleasePage: https://example.com/x')?.releasePage, null)

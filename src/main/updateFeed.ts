@@ -7,7 +7,8 @@
  * address. The Build workflow writes the feed; see .github/workflows/build.yml.
  */
 
-export const UPDATE_REPO = 'hanktwichell/liveryhaus'
+/** Builds and the update feed are published here, a public repo, so the app's own repo can be private. */
+export const UPDATE_REPO = 'hanktwichell/liveryhaus-distribution'
 
 /** Stage names, earliest first. A build of one stage also feeds every earlier stage. */
 export const STAGE_ORDER = ['alpha', 'beta', 'stable'] as const

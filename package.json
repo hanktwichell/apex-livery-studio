@@ -52,7 +52,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/hanktwichell/liveryhaus/releases/download/update-feed-alpha/"
+        "url": "https://github.com/hanktwichell/liveryhaus-distribution/releases/download/update-feed-alpha/"
       }
     ],
     "directories": {

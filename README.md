@@ -12,7 +12,7 @@ A 60 second demo recorded from the real app: pick the official Porsche 963 templ
 
 ## Download
 
-Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/liveryhaus/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
+Builds for Windows and macOS are on the [Releases page](https://github.com/hanktwichell/liveryhaus-distribution/releases) (the newest pre-release at the top). Pre-releases are tagged with the test stage and build number, such as `alpha-130`; builds before December 18, 2026 were tagged `beta-N`.
 
 **Windows 10/11 (64-bit)**
 - `Liveryhaus-<version>-win-x64.exe` installs the app (Start menu and desktop shortcut).

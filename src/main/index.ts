@@ -358,7 +358,7 @@ function buildMenu(): void {
         },
         {
           label: 'Project Page',
-          click: () => shell.openExternal('https://github.com/hanktwichell/liveryhaus')
+          click: () => shell.openExternal('https://hanktwichell.github.io/liveryhaus-distribution/')
         }
       ]
     }
