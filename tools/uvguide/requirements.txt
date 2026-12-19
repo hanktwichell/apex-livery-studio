@@ -1,0 +1,4 @@
+-r ../capture/requirements.txt
+scipy>=1.11
+scikit-image>=0.24
+trimesh>=4.4

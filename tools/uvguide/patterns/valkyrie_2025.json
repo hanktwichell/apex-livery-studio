@@ -1,0 +1,28 @@
+{
+  "thresholds": {
+    "64": {
+      "ink_components": 214,
+      "enclosed_voids": 42555,
+      "ink_pixels": 1170474
+    },
+    "180": {
+      "ink_components": 15809,
+      "enclosed_voids": 28615,
+      "ink_pixels": 998943
+    },
+    "128": {
+      "ink_components": 221,
+      "enclosed_voids": 42449,
+      "ink_pixels": 1164306
+    }
+  },
+  "candidate_strokes": 57827,
+  "junction_clusters": 25485,
+  "endpoints": 110,
+  "filled_components": 207,
+  "verified_mesh_edges": [],
+  "source": "Template_HYPER_AstonMartinValkyrie_UVW.png",
+  "sha256": "65fff080c94087bafb7975bc13b3b1521cd78685dbf93c8bf54022c8379a4c80",
+  "markers": 3506,
+  "groups_with_markers": 96
+}

@@ -1,0 +1,28 @@
+{
+  "thresholds": {
+    "64": {
+      "ink_components": 155,
+      "enclosed_voids": 76029,
+      "ink_pixels": 1354500
+    },
+    "180": {
+      "ink_components": 155,
+      "enclosed_voids": 76029,
+      "ink_pixels": 1354500
+    },
+    "128": {
+      "ink_components": 155,
+      "enclosed_voids": 76029,
+      "ink_pixels": 1354500
+    }
+  },
+  "candidate_strokes": 78287,
+  "junction_clusters": 31178,
+  "endpoints": 36,
+  "filled_components": 153,
+  "verified_mesh_edges": [],
+  "source": "Template_GT3_CorvetteZ06LMGT3_2025_UVW.png",
+  "sha256": "038e438be1730cf0b3f96f48c671ddca908d2402bd0a3a37fb8798dc056f4d04",
+  "markers": 3133,
+  "groups_with_markers": 114
+}

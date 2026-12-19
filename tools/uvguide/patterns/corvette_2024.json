@@ -1,0 +1,28 @@
+{
+  "thresholds": {
+    "64": {
+      "ink_components": 155,
+      "enclosed_voids": 75242,
+      "ink_pixels": 1350971
+    },
+    "180": {
+      "ink_components": 155,
+      "enclosed_voids": 75242,
+      "ink_pixels": 1350971
+    },
+    "128": {
+      "ink_components": 155,
+      "enclosed_voids": 75242,
+      "ink_pixels": 1350971
+    }
+  },
+  "candidate_strokes": 77911,
+  "junction_clusters": 31082,
+  "endpoints": 38,
+  "filled_components": 153,
+  "verified_mesh_edges": [],
+  "source": "Template_GT3_CorvetteZ06LMGT3_Body_UV.png",
+  "sha256": "5fc36b99681caee02f6a4a46aac15ebddd9839c17159e7e4f5ca63110f54f06b",
+  "markers": 3113,
+  "groups_with_markers": 113
+}
