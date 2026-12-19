@@ -91,7 +91,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has Livery Colors (Image menu, Ctrl+Alt+K, `editor/liveryColors.ts`): lists the colors of every shown, unlocked
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
   another everywhere at once, or recolors the livery from a palette (file, library or brand colors), previewed in
-  2D and 3D, as one undo step. Shading and antialiased edges move with their colors. Locked layers keep theirs.
+  2D and 3D, as one undo step. Shading and antialiased edges move with their colors, and so do gradients: a pixel
+  that is a changed color faded toward any gray (black, white or between) moves by that color's share, even where
+  the fade passes nearer another livery color (`mapColor`, `GRADIENT_TOLERANCE`; `fadeOf` folds fade shades into
+  their color in the list; `detailMask` counts dots, shaded patches and fade streaks of the paint as paint, not logos). With a selection, only the selected area changes (`Area`, `keepOutsideArea`), its
+  colors are the ones listed, and fills and logos or text only partly selected are left as they are. Locked layers keep theirs.
   The dialog's Paint only choice (the default) keeps logos and text: text layers and placed logos are left alone
   (`isLogoOrText` in Editor.ts; Pen tool, built-in shapes, starter graphics and stripes still change), and logos and
   lettering painted into a flat layer (stock liveries) are found by `detailMask` (small shapes in a shade of their own,

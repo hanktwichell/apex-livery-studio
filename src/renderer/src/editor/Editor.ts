@@ -58,7 +58,7 @@ import { sourceFileData, sourceFromFile } from '../io/sourceFile'
 import { extForType } from './logoLibrary'
 import { PAINT_TYPE_LABEL, accMaterialFor, accMaterialJson, accPreviewFinish, lmuRegionFor, paintLabel, paintSwatches, type AccMaterial, type CarPaint } from './carPaints'
 import { iracingSpecFor, regionIndex } from './carPaintList'
-import { ColorTally, detailMask, hexToRgb, makeColorMap, mapChanges, mapHex, mapPixels, mapPixelsHeld, paletteTargets, type ColorMap, type LiveryColor } from './liveryColors'
+import { allInArea, anyInArea, ColorTally, detailMask, hexToRgb, keepOutsideArea, makeColorMap, mapChanges, mapHex, mapPixels, mapPixelsHeld, onlyInArea, paletteTargets, type Area, type ColorMap, type LiveryColor } from './liveryColors'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
@@ -4952,33 +4952,67 @@ export class Editor {
   }
 
   /** Counts the colors of every design layer and opens a session that can swap them. */
-  beginLiveryColors(): LiveryColor[] | null {
+  beginLiveryColors(inSelection = false): LiveryColor[] | null {
     const doc = this.doc
     if (!doc) return null
     this.commitTransform()
     const { layers, skipped } = this.recolorLayers(doc)
+    const area = inSelection ? this.selectionArea() : null
     const tally = new ColorTally()
     const items: LiveryColorItem[] = []
+    // With a selection: fills (one color over the whole file) and logos or text only partly in
+    // it are left as they are, and said so.
+    let left = 0
     for (const l of layers) {
       if (l.kind === 'fill') {
+        if (area) {
+          left++
+          continue
+        }
         tally.addColor([l.color.r, l.color.g, l.color.b], l.id, doc.width * doc.height)
         items.push({ layer: l, fill: { ...l.color } })
         continue
       }
       const c = l.canvas
-      const data = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
+      let data: Uint8ClampedArray = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
+      if (area) {
+        if (!anyInArea(data, c.width, c.height, l.x, l.y, area)) continue
+        if ((l.textData || l.source) && !allInArea(data, c.width, c.height, l.x, l.y, area)) {
+          left++
+          continue
+        }
+        data = onlyInArea(data, c.width, c.height, l.x, l.y, area)
+      }
       tally.addPixels(data, l.id, Math.max(1, Math.floor((c.width * c.height) / 1_000_000)))
       items.push({ layer: l, snap: snapLayer(l) })
     }
     const colors = tally.colors()
     if (!colors.length) {
-      this.toast('No shown, unlocked layer has any color to change.', 'error')
+      this.toast(area ? 'Nothing in the selection has a color to change.' : 'No shown, unlocked layer has any color to change.', 'error')
       return null
     }
     // Which colors each layer has, so a swap only redraws the layers it touches.
     for (const it of items) it.colors = new Set(colors.flatMap((c, i) => (c.layers.includes(it.layer.id) ? [i] : [])))
-    this.liveryColors = { colors, items, skipped, seq: 0, changed: new Set() }
+    this.liveryColors = { colors, items, skipped, seq: 0, changed: new Set(), area, left }
     return colors
+  }
+
+  /** The selection as one byte a pixel (see Area), or null with none. */
+  private selectionArea(): Area | null {
+    const sel = this.selection
+    const doc = this.doc
+    if (!sel || !doc || sel.isEmpty()) return null
+    const m = sel.mask()
+    const d = m.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, doc.width, doc.height).data
+    const a = new Uint8Array(doc.width * doc.height)
+    for (let i = 0, p = 0; p < a.length; i += 4, p++) a[p] = d[i + 3]
+    return { a, w: doc.width, h: doc.height }
+  }
+
+  /** While Livery Colors is open on a selection: true, and how many layers it leaves as they are (fills, logos or text partly outside). */
+  get liveryColorArea(): { on: boolean; left: number } {
+    const s = this.liveryColors
+    return { on: !!s?.area, left: s?.left ?? 0 }
   }
 
   /** New colors for the livery's colors from a palette (see paletteTargets): the colors over 1% of the livery take it. */
@@ -5087,7 +5121,8 @@ export class Editor {
       }
     }
     it.pixels ??= imageRgba(snap.canvas)
-    const out = recolorCanvas(map, it.pixels, keep ? await this.heldDetails(it, 'held', it.pixels, keep) : null)
+    const area = this.liveryColors?.area ?? null
+    const out = recolorCanvas(map, it.pixels, keep ? await this.heldDetails(it, 'held', it.pixels, keep) : null, area ? { area, x: snap.x, y: snap.y } : null)
     return () => {
       reset()
       l.canvas = out
@@ -10873,7 +10908,8 @@ export class Editor {
         this.emit()
         return
       case 'livery-colors':
-        if (this.beginLiveryColors()) {
+        // With a selection, only the selected area changes.
+        if (this.beginLiveryColors(true)) {
           this.dialog = 'livery-colors'
           this.emit()
         }
@@ -11115,6 +11151,10 @@ interface LiveryColorsSession {
   seq: number
   /** Layers shown with swapped colors now. */
   changed: Set<LiveryColorItem>
+  /** The selection the swap stays inside, or null for the whole livery. */
+  area: Area | null
+  /** Layers left as they are because of the selection. */
+  left: number
 }
 
 function toHex6(r: number, g: number, b: number): string {
@@ -11128,10 +11168,11 @@ function imageRgba(img: HTMLCanvasElement | HTMLImageElement): ImageData {
   return g.getImageData(0, 0, c.width, c.height)
 }
 
-function recolorCanvas(map: ColorMap, src: ImageData, held: Uint32Array | null = null): HTMLCanvasElement {
+function recolorCanvas(map: ColorMap, src: ImageData, held: Uint32Array | null = null, inArea: { area: Area; x: number; y: number } | null = null): HTMLCanvasElement {
   const out = new ImageData(src.width, src.height)
   if (held) mapPixelsHeld(map, src.data, out.data, held)
   else mapPixels(map, src.data, out.data)
+  if (inArea) keepOutsideArea(src.data, out.data, src.width, src.height, inArea.x, inArea.y, inArea.area)
   const c = createCanvas(src.width, src.height)
   c.getContext('2d')!.putImageData(out, 0, 0)
   return c
