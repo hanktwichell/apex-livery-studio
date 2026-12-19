@@ -8,7 +8,8 @@ export interface HistoryEntry {
   bytes: number
 }
 
-const BUDGET = 1.6 * 1024 * 1024 * 1024
+/** Undo steps are kept within this much memory (mostly GPU memory: they hold canvases). */
+const BUDGET = 640 * 1024 * 1024
 const MAX_ENTRIES = 80
 
 export class History {
