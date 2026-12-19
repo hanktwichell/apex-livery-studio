@@ -129,6 +129,9 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   anything whatever that switch says (`paywallForStage`, keyed on `RELEASE_STAGE`); only the full release can. Test with `tools/license-mock/server.mjs`
   and the LIVERYHAUS_LICENSE_API / LIVERYHAUS_ORG_ID / LIVERYHAUS_BENEFIT_ID / LIVERYHAUS_PAYWALL env vars, which only
   work when running from source.
+- Alpha and beta builds stop running after `TEST_BUILD_LAST_DAY` in `src/shared/releaseStage.ts` (now 2027-01-15,
+  Hank's date): at launch they show where to download a newer build (`DOWNLOAD_PAGE`) and quit (`src/main/buildExpiry.ts`).
+  Move the date for each new test round. The full release never expires. LIVERYHAUS_TODAY fakes the date from source.
 - Runs on Windows and macOS.
 
 ## Rules from the owner
