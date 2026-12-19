@@ -80,7 +80,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Has Preset Design Elements and Shapes (Layer menu, formerly Stripes and Two-Tone; `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
   level and diagonal two-tone, hockey stick and chevron, worked out on the loaded 3D car (along its length, height and
   center line) and drawn into the template through the UVs as one layer that can be edited again (`PixelLayer.stripes`,
-  saved in the PSD's XMP). Needs a car loaded; works the same for LMU, iRacing and ACC.
+  saved in the PSD's XMP). Needs a car loaded; works the same for LMU, iRacing and ACC. The same menu item opens
+  `ui/PresetsDialog.tsx`: 95 shapes drawn in `editor/presetShapes.ts` (basic shapes, stars and bursts, arrows and
+  chevrons, design elements, gradients), each an SVG in two picked colors placed as an SVG logo, in 2D or by
+  clicking the 3D car. On LMU, a preset layer goes under the template's number boards and stickers
+  (`editor/overlayParts.ts`). Draw new presets from geometry; don't copy another game's artwork.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.

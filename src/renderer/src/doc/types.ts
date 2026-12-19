@@ -210,7 +210,7 @@ export interface Rect {
 export const REGION_COLORS = [
   { key: 'black', label: 'Black', rgb: [0, 0, 0] as [number, number, number], hint: 'Base paint (the only region that can be metallic/flake)' },
   { key: 'red', label: 'Red', rgb: [255, 0, 0] as [number, number, number], hint: 'Carbon (overrides the design under it)' },
-  { key: 'green', label: 'Green', rgb: [0, 255, 0] as [number, number, number], hint: 'Chrome, sticker or wrap finish' },
+  { key: 'green', label: 'Green', rgb: [0, 255, 0] as [number, number, number], hint: 'Sticker, chrome or wrap finish (number boards and class stickers in LMU templates)' },
   { key: 'blue', label: 'Blue', rgb: [0, 0, 255] as [number, number, number], hint: 'Chrome, sticker or wrap finish' },
   { key: 'white', label: 'White', rgb: [255, 255, 255] as [number, number, number], hint: 'Logos and number plates' }
 ] as const

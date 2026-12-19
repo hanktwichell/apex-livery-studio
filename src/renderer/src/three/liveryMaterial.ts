@@ -30,8 +30,12 @@ export const FINISHES: Finish[] = [
   { id: 'vinyl', label: 'Wrap vinyl (satin)', roughness: 0.5, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.3, flake: 0, carbon: 0 }
 ]
 
-/** Defaults by region: black, red, green, blue, white. */
-export const DEFAULT_REGION_FINISHES = ['gloss', 'carbon', 'chrome', 'vinyl', 'sticker']
+/**
+ * Defaults by region: black, red, green, blue, white. Green is a sticker: LMU's templates put the
+ * number boards, class stickers and FIA/ACO logos in the green region, and chrome there showed
+ * them nearly black in the 3D view.
+ */
+export const DEFAULT_REGION_FINISHES = ['gloss', 'carbon', 'sticker', 'vinyl', 'sticker']
 
 export function finishById(id: string): Finish {
   return FINISHES.find((f) => f.id === id) ?? FINISHES[0]

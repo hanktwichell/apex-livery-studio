@@ -2670,3 +2670,10 @@ input.team-cell-color {
   text-overflow: ellipsis;
   min-width: 0;
 }
+
+/* Preset Design Elements and Shapes: the picker. */
+.preset-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.preset-tabs button.on { background: var(--accent, #3b82f6); color: #fff; }
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 440px; overflow-y: auto; margin-top: 8px; }
+.preset-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; min-height: 104px; background: #6b6f76; text-align: center; }
+.preset-tile img { width: 76px; height: 64px; object-fit: contain; }
