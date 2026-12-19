@@ -325,15 +325,26 @@ label {
   width: 100%;
   height: 100%;
 }
+/* The car's name and status chips sit in the 3D view's lower right corner, clear of the view
+   buttons along the top. They rise above the Place on car and Photo bars when those are open. */
 .pane-tag {
   position: absolute;
-  top: 8px;
-  left: 10px;
+  bottom: 8px;
+  right: 10px;
+  max-width: calc(100% - 20px);
   display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap-reverse;
   gap: 6px;
   align-items: center;
   z-index: 3;
   pointer-events: none;
+}
+.pane-tag.raised {
+  bottom: 48px;
+}
+.pane-tag.raised2 {
+  bottom: 88px;
 }
 .pane-tag > * {
   pointer-events: auto;
@@ -362,7 +373,7 @@ label {
   justify-content: flex-end;
   gap: 4px;
   z-index: 3;
-  max-width: calc(100% - 140px);
+  max-width: calc(100% - 16px);
 }
 .toolbar3d button {
   background: rgba(30, 32, 36, 0.86);

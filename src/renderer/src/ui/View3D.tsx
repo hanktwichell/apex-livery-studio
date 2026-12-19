@@ -279,7 +279,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
       ) : (
         <>
           <TraceLayer />
-          <div className="pane-tag">
+          <div className={'pane-tag' + ((editor.place3D ? 1 : 0) + (tr.open ? 1 : 0) === 2 ? ' raised2' : editor.place3D || tr.open ? ' raised' : '')}>
             <span className="chip">{m.name}</span>
             {editor.regionView3D && <span className="chip warn">Region map</span>}
             {editor.sharpnessView && <span className="chip warn">Texture sharpness</span>}
