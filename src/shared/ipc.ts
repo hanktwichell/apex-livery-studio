@@ -23,6 +23,8 @@ export interface AppSettings {
   textureResolution3D: 1024 | 2048 | 4096
   /** Finish per region (black, red, green, blue, white) for the 3D preview. */
   regionFinishes: string[]
+  /** Set once the green region's default moved from chrome to sticker (see settings.ts). */
+  greenStickerDefault?: boolean
   exportSize: 4096 | 2048
   snapRegionColors: boolean
   layout: 'split' | '2d' | '3d'

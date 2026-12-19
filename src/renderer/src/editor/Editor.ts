@@ -19,6 +19,7 @@ import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
 import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction } from './templateZones'
 import { guessGame } from '../io/psdImport'
+import { sinkBelowOverlays } from './overlayParts'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
@@ -68,7 +69,7 @@ import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRa
 import { DEFAULT_REGION_FINISHES, finishById } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
 import { countKept, drawPanelLines, findPanelEdges, type PanelEdges, type PanelLineOptions, type PanelLineStyle } from '../three/panelLines'
-import { bakeStripes, defaultStripes, LAYOUTS, type CarMetrics, type StripeData, type StripeSurface } from './stripes'
+import { bakeStripes, defaultStripes, LAYOUTS, type CarMetrics, type StripeData, type StripeLayout, type StripeSurface } from './stripes'
 import { stripeSurface } from '../three/stripeSurface'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
@@ -76,6 +77,7 @@ import type { Decal, Rect, XForm } from '../doc/types'
 import { REGION_COLORS } from '../doc/types'
 import { detectPalette, splitByPalette } from './separate'
 import { STARTER_GRAPHICS } from './starterGraphics'
+import { presetShape } from './presetShapes'
 import { UNPINNED, isConvexQuad, isUnpinned, type Quad } from './cornerPin'
 import { cloneShape, fitShape, parseShapeSvg, shapeSvg, type VectorShape } from './vectorPath'
 import { svgToShape } from './svgShapes'
@@ -160,6 +162,7 @@ export type DialogId =
   | 'brand-colors'
   | 'logo-library'
   | 'stripes'
+  | 'presets'
   | 'layer-style'
   | 'livery-assistant'
   | 'assistant-link'
@@ -5468,7 +5471,7 @@ export class Editor {
    * the document if it is bigger); an SVG or PDF at its own size, scaled up to a quarter of the
    * document if it is small. With a selection, the logo is fitted into it.
    */
-  placeSource(src: LayerSource, name: string, opts: { at?: [number, number]; transform?: boolean; label?: string } = {}): PixelLayer | null {
+  placeSource(src: LayerSource, name: string, opts: { at?: [number, number]; transform?: boolean; label?: string; underOverlays?: boolean } = {}): PixelLayer | null {
     const doc = this.doc
     if (!doc) return null
     this.commitTransform()
@@ -5489,6 +5492,8 @@ export class Editor {
         const parent = doc.parentOf(ref) ?? doc.root
         parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
       } else doc.insertAbove(layer, ref)
+      // LMU's number boards and series stickers stay on top of a design element.
+      if (opts.underOverlays && doc.game === 'lmu') sinkBelowOverlays(doc.root, layer)
       this.activeId = layer.id
       this.editMask = false
     })
@@ -7546,7 +7551,7 @@ export class Editor {
   /** Width of a logo placed from the 3D view, as a share of the car's length. */
   placeWidth = 0.15
   /** A logo or shape waiting for a click on the car. */
-  placePending: { source: LayerSource; name: string } | null = null
+  placePending: { source: LayerSource; name: string; underOverlays?: boolean } | null = null
   private surfaceCache: { key: string; viewer: Viewer; surf: Surface } | null = null
   private carDrag: { layer: PixelLayer; before: LayerSnap; moved: boolean } | null = null
   private logoCoalesce: { layer: PixelLayer; label: string; time: number; after: LayerSnap; entry: HistoryEntry } | null = null
@@ -7724,7 +7729,7 @@ export class Editor {
 
   // ---------------------------------------------------------------- stripes and two-tone
 
-  /** The open Stripes and Two-Tone dialog: the layer it draws into, and how to put things back. */
+  /** The open Preset Design Elements and Shapes dialog: the layer it draws into, and how to put things back. */
   stripesSession: {
     layer: PixelLayer
     isNew: boolean
@@ -7744,11 +7749,11 @@ export class Editor {
     return stripeSurface(surf, parts, v.modelMatrix())
   }
 
-  /** Layer > Stripes and Two-Tone: a new layout, or the active stripes layer edited again. */
-  async openStripes(): Promise<void> {
+  /** Layer > Preset Design Elements and Shapes: a new layout, or the active stripes layer edited again. */
+  async openStripes(layout: StripeLayout = 'center'): Promise<void> {
     const doc = this.doc
     if (!doc || this.stripesSession) return
-    if (!this.model || !this.viewer?.modelObject) return this.toast('Stripes and Two-Tone needs the car loaded in the 3D view: the layouts follow its shape.', 'error', 6000)
+    if (!this.model || !this.viewer?.modelObject) return this.toast('Preset Design Elements and Shapes needs the car loaded in the 3D view: the layouts follow its shape.', 'error', 6000)
     this.commitTransform()
     let inputs: ReturnType<Editor['stripeInputs']> = null
     await this.run('Measuring the car...', async () => {
@@ -7760,7 +7765,7 @@ export class Editor {
     if (a && a.kind === 'pixel' && a.stripes) {
       this.stripesSession = { layer: a, isNew: false, before: snapLayer(a), data: a.stripes, surface, metrics, pending: null, drawing: false }
     } else {
-      const data = defaultStripes('center', /^#[0-9a-f]{6}$/i.test(this.fg) && this.fg.toLowerCase() !== '#ffffff' ? this.fg : '#d81f26')
+      const data = defaultStripes(layout, /^#[0-9a-f]{6}$/i.test(this.fg) && this.fg.toLowerCase() !== '#ffffff' ? this.fg : '#d81f26')
       const layer = makePixelLayer('Stripes', createCanvas(1, 1), 0, 0)
       if (doc.game === 'lmu') layer.finish = [0, 0, 0]
       // Shown while the dialog is open; added with its undo step on OK.
@@ -7783,6 +7788,8 @@ export class Editor {
         if (i < 0) i = list.findIndex((l) => fixed(l)) - 1
         list.splice(Math.max(0, i + 1), 0, layer)
       }
+      // LMU's number boards and series stickers stay on top of the design, in 2D and on the car.
+      if (doc.game === 'lmu') sinkBelowOverlays(doc.root, layer)
       doc.changed('structure', layer)
       this.stripesSession = { layer, isNew: true, before: null, data, surface, metrics, pending: null, drawing: false }
     }
@@ -8097,7 +8104,7 @@ export class Editor {
     return surf ? cmPerUnit(surf) : null
   }
 
-  private insertLogoLayer(layer: PixelLayer, label: string): void {
+  private insertLogoLayer(layer: PixelLayer, label: string, underOverlays = false): void {
     const doc = this.doc!
     this.structural(label, () => {
       const ref = this.insertionPoint()
@@ -8105,6 +8112,7 @@ export class Editor {
         const parent = doc.parentOf(ref) ?? doc.root
         parent.children.splice(parent.children.indexOf(ref) + 1, 0, layer)
       } else doc.insertAbove(layer, ref)
+      if (underOverlays && doc.game === 'lmu') sinkBelowOverlays(doc.root, layer)
       this.activeId = layer.id
       this.editMask = false
     })
@@ -8112,7 +8120,7 @@ export class Editor {
   }
 
   /** Places a logo where the car was clicked, upright as seen from the current view. */
-  placeOnCar(hit: SurfaceHit, src: LayerSource, name: string, wrap = this.placeWrap): PixelLayer | null {
+  placeOnCar(hit: SurfaceHit, src: LayerSource, name: string, wrap = this.placeWrap, underOverlays = false): PixelLayer | null {
     const doc = this.doc
     const v = this.viewer
     const surf = this.decalSurface()
@@ -8127,7 +8135,7 @@ export class Editor {
     const placed: LayerSource = { ...src, xf, placed: true, decal: wrap ? this.newDecal(f, surf.key, xf) : undefined }
     const layer = makePixelLayer(name || 'Logo', createCanvas(1, 1))
     renderInto(layer, placed, doc)
-    this.insertLogoLayer(layer, wrap ? 'Place on Car' : 'Place Flat on Car')
+    this.insertLogoLayer(layer, wrap ? 'Place on Car' : 'Place Flat on Car', underOverlays)
     return layer
   }
 
@@ -8654,6 +8662,43 @@ export class Editor {
     return { source: await svgSource(svg, `${name}.svg`), name }
   }
 
+  /**
+   * Layer > Preset Design Elements and Shapes: the picker of shapes, gradients and car layouts.
+   * With a car layout layer active, it opens that layout to edit instead.
+   */
+  openPresets(): void {
+    if (!this.doc) return
+    const a = this.activeLayer
+    if (a && a.kind === 'pixel' && a.stripes) return void this.openStripes()
+    this.dialog = 'presets'
+    this.emit()
+  }
+
+  /** Places a preset shape in colors a and b as an SVG logo, under LMU's number boards and stickers. */
+  async placePresetShape(id: string, a: string, b: string): Promise<void> {
+    const shape = presetShape(id)
+    const doc = this.doc
+    if (!shape || !doc) return
+    try {
+      const src = await svgSource(shape.svg(a, b), `${shape.name}.svg`)
+      this.placeSource(src, shape.name, { label: `Place ${shape.name}`, underOverlays: true })
+    } catch {
+      this.toast(`Couldn't draw "${shape.name}".`, 'error', 4000)
+    }
+  }
+
+  /** Arms a preset shape: the next click on the car places it (as the 3D view's Place on car does). */
+  async armPresetShape(id: string, a: string, b: string): Promise<void> {
+    const shape = presetShape(id)
+    if (!shape || !this.doc || !this.requirePro('paint-3d')) return
+    if (!this.model || !this.viewer?.modelObject) return this.toast('Load the car in the 3D view to place shapes on it.', 'error', 5000)
+    this.placePending = { source: await svgSource(shape.svg(a, b), `${shape.name}.svg`), name: shape.name, underOverlays: true }
+    this.place3D = true
+    this.paintOn3D = false
+    this.toast(`Click the car where the ${shape.name.toLowerCase()} goes.`, 'info', 4000)
+    this.emit()
+  }
+
   /** Places one of the starter graphics as an SVG logo, for any game. */
   async placeStarterGraphic(id: string): Promise<void> {
     const g = STARTER_GRAPHICS.find((x) => x.id === id)
@@ -8695,7 +8740,7 @@ export class Editor {
     if (!p) return false
     const hit = this.carHit(clientX, clientY)
     if (!hit) return false
-    this.placeOnCar(hit, p.source, p.name)
+    this.placeOnCar(hit, p.source, p.name, this.placeWrap, p.underOverlays)
     if (!keep) this.placePending = null
     this.emit()
     return true
@@ -9767,7 +9812,7 @@ export class Editor {
       case 'import-asset-packs':
         return this.importAssetPacks()
       case 'stripes':
-        return void this.openStripes()
+        return this.openPresets()
       case 'place-svg-shapes':
         return void this.placeSvgShapesDialog()
       case 'make-shapes-editable':

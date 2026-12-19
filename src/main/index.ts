@@ -247,7 +247,7 @@ function buildMenu(): void {
         item('Mirror Right Side to Left', 'mirror-right-to-left'),
         item('Copy Layer to Other Side', 'mirror-other-side', 'CmdOrCtrl+Alt+D'),
         item('Copy Layer to Other Side, Mirror Image', 'mirror-other-side-flipped'),
-        item('Stripes and Two-Tone...', 'stripes'),
+        item('Preset Design Elements and Shapes...', 'stripes'),
         { type: 'separator' },
         item('Bring Forward', 'bring-forward', 'CmdOrCtrl+]'),
         item('Send Backward', 'send-backward', 'CmdOrCtrl+['),

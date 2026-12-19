@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { StripesDialog } from './StripesDialog'
+import { PresetsDialog } from './PresetsDialog'
 import { CarPaintsDialog } from './CarPaintsDialog'
 import { LayerStyleDialog } from './LayerStyleDialog'
 import { filterById, type FilterValues } from '../editor/filters'
@@ -1956,6 +1957,8 @@ export function ExtraDialogs() {
       return <RaceNumbersDialog />
     case 'stripes':
       return <StripesDialog />
+    case 'presets':
+      return <PresetsDialog />
     case 'car-paints':
       return <CarPaintsDialog />
     case 'layer-style':

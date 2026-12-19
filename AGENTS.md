@@ -96,10 +96,14 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   folders to ACC, other .psd files to Templates, and Logos/COMPANY/FILE plus company-palettes.json to the logo
   library. Files with a checksum in their list are checked as they are written. `bundled.ts` lists the imported
   models and templates after the bundled ones, so a build without bundled assets works after an import.
-- Has Stripes and Two-Tone (Layer menu, `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
+- Has Preset Design Elements and Shapes (Layer menu, formerly Stripes and Two-Tone; `editor/stripes.ts`, `ui/StripesDialog.tsx`): center stripes, side stripes,
   level and diagonal two-tone, hockey stick and chevron, worked out on the loaded 3D car (along its length, height and
   center line) and drawn into the template through the UVs as one layer that can be edited again (`PixelLayer.stripes`,
-  saved in the PSD's XMP). Needs a car loaded; works the same for LMU, iRacing and ACC.
+  saved in the PSD's XMP). Needs a car loaded; works the same for LMU, iRacing and ACC. The same menu item opens
+  `ui/PresetsDialog.tsx`: 95 shapes drawn in `editor/presetShapes.ts` (basic shapes, stars and bursts, arrows and
+  chevrons, design elements, gradients), each an SVG in two picked colors placed as an SVG logo, in 2D or by
+  clicking the 3D car. On LMU, a preset layer goes under the template's number boards and stickers
+  (`editor/overlayParts.ts`). Draw new presets from geometry; don't copy another game's artwork.
 - Has a built-in list of brand colors (`brandColorData.ts`), each color with a named source; add brands and colors only with a source link, through `tools/brand_colours/` (its README).
 - Makes iRacing liveries: paint, spec map and the file names iRacing reads. Live in iRacing (`iracing/livePreview.ts`,
   `src/main/iracingLive.ts`) writes them to the paint folder after each change, with a backup of what was there.
@@ -123,7 +127,7 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   a one-time license sold through Polar (merchant of record). The app activates, checks and signs out keys through
   Polar's public customer-portal license API (no token; never add a Polar access token anywhere), keeps the result in
   a signed file in userData, and works offline for 180 days after the last check. `editor.requirePro(feature)` gates
-  only 3D painting and placing, Photo Mode, Team Set and Livery Assistant with the Claude link (the owner's list; Stripes,
+  only 3D painting and placing, Photo Mode, Team Set and Livery Assistant with the Claude link (the owner's list; Preset Design Elements and Shapes,
   Race Numbers, Livery Colors, Copy to Other Side and Update Template stay free), and opens the Unlock Pro prompt. Exporting is never gated. The paywall is
   off (`STORE.paywallEnabled = false`) until the owner says to turn it on, and alpha and beta builds never paywall
   anything whatever that switch says (`paywallForStage`, keyed on `RELEASE_STAGE`); only the full release can. Test with `tools/license-mock/server.mjs`

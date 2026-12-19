@@ -3,7 +3,7 @@ import { editor } from '../editor/Editor'
 import { LAYOUTS, defaultStripes, type StripeData, type StripeLayout } from '../editor/stripes'
 import { Range } from './DialogsExtra'
 
-// Layer > Stripes and Two-Tone. The panel sits at the side without dimming the app, so the
+// Layer > Preset Design Elements and Shapes (stripes, two-tone and other layouts). The panel sits at the side without dimming the app, so the
 // layout can be watched on the 3D car and the template while it is set.
 
 function Color({ label, value, onChange, swatches, optional }: { label: string; value: string | null; onChange: (v: string | null) => void; swatches: string[]; optional?: string }) {
@@ -85,7 +85,7 @@ export function StripesDialog() {
   const flipLabel = L === 'two-tone' ? 'Color on top' : L === 'diagonal' ? 'Color at the rear' : L === 'hockey' ? 'Run to the rear' : null
   return (
     <div className="modal stripes-panel" onKeyDown={(e) => e.stopPropagation()}>
-      <h2>{s.isNew ? 'Stripes and Two-Tone' : 'Edit Stripes and Two-Tone'}</h2>
+      <h2>{s.isNew ? 'Preset Design Elements and Shapes' : 'Edit Preset Design Elements and Shapes'}</h2>
       <div className="body">
         <div className="stripe-layouts">
           {LAYOUTS.map((l) => (
