@@ -22,7 +22,7 @@ type Target = 'lmu' | 'iracing' | 'acc' | 'png'
 const TARGETS: { id: Target; label: string; hint: string }[] = [
   { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car.' },
   { id: 'iracing', label: 'iRacing', hint: "Paint and spec map per car, named from each car's iRacing ID." },
-  { id: 'acc', label: 'ACC', hint: 'A folder per car with its decals.png.' },
+  { id: 'acc', label: 'ACC', hint: 'A folder per car with its decals.png. Into ACC\'s Customs\\Liveries folder, each car also gets a car file with its number, and old DDS files are removed.' },
   { id: 'png', label: 'PNG files', hint: 'One PNG per car.' }
 ]
 

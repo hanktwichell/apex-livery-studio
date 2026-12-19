@@ -584,8 +584,8 @@ export function OptionsBar() {
           Export Image
         </button>
       ) : editor.doc?.game === 'acc' ? (
-        <button className="primary" onClick={() => void editor.exportQuick()} title="Save the livery as a PNG for ACC's Customs\Liveries folder, such as decals.png (Ctrl+E)">
-          Export PNG for ACC
+        <button className="primary" onClick={() => void editor.installAccQuick()} title="Write decals.png and the car file into ACC's Customs folder, and clear ACC's old DDS copies (Ctrl+E)">
+          Install in ACC
         </button>
       ) : editor.doc?.game === 'iracing' ? (
         <>

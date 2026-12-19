@@ -118,7 +118,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   editing features must work for LMU, iRacing and ACC unless the game makes it impossible; say why where it does.
 - Has an ACC side (Assetto Corsa Competizione): the template gallery's ACC tab lists every ACC car
   (`src/shared/accCars.ts`, by carModelType) and imports the user's own .psd template and 3D model per car into
-  Documents/Liveryhaus/ACC (`src/main/acc.ts`). The model loads with that car's template. Never bundle or
+  Documents/Liveryhaus/ACC (`src/main/acc.ts`). The model loads with that car's template. Install in ACC (toolbar, File menu, Ctrl+E on an ACC file;
+  `installAccLivery` in `src/shared/accCustoms.ts`, Customs found by `src/main/accInstall.ts`) writes
+  Customs\Liveries\<name>\decals.png (or sponsors.png) with its finish .json, writes or updates the car file in
+  Customs\Cars (UTF-16LE, no BOM, ACC's key order; an existing file for the same livery keeps its colors and rims, one
+  for another livery is never overwritten) and removes ACC's DDS copies of the old picture (decals_0.dds, decals_1.dds).
+  Team Set into Customs\Liveries and ACC share packages (laid out as Customs/) write car files too. Never bundle or
   download ACC templates or models: Kunos has not published them for reuse and the ACC EULA bars extracting them.
 - Adds features that answer common complaints from livery designers, and key features of the tools used to design
   NASCAR liveries: export checks, locked template parts, approval sheets, roster sets, named versions to compare.

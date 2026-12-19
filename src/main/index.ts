@@ -8,10 +8,13 @@ import { DOWNLOAD_PAGE, RELEASE_STAGE, TEST_BUILD_LAST_DAY } from '../shared/rel
 import { buildExpired, lastDayText } from './buildExpiry'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
+import { homedir } from 'os'
 import { LivePaintWriter, findPaintFolder, paintFolderCandidates, tradingPaintsRunning, type LiveFile } from './iracingLive'
 import { promises as fsp, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { loadSettings, saveSettings, getSettings } from './settings'
 import { detectLmuInstall } from './lmu'
+import { accCustomsCandidates, findAccCustoms } from './accInstall'
+import { installAccLivery, type AccFileIo, type AccInstallRequest } from '../shared/accCustoms'
 import { FileWatcher } from './watcher'
 import { LiveLinkServer } from './livelink'
 import { migrateLegacyDocuments, migrateLegacyUserData } from './legacyName'
@@ -80,6 +83,7 @@ function buildMenu(): void {
         item('Export (Game of This File)', 'export-lmu-quick', 'CmdOrCtrl+E'),
         item('Export to Le Mans Ultimate...', 'export-lmu', 'CmdOrCtrl+Shift+E'),
         item('Export to iRacing...', 'export-iracing', 'CmdOrCtrl+Alt+E'),
+        item('Install in Assetto Corsa Competizione...', 'install-acc'),
         item('Live Preview in iRacing (on/off)', 'iracing-live'),
         item('Restore iRacing Paint (from before Live Preview)', 'iracing-restore'),
         item('Import Current Game Paint as Layer', 'iracing-import-paint'),
@@ -885,6 +889,16 @@ function registerIpc(): void {
   ipcMain.handle('acc:importModel', (_e, modelType: number, path: string) => importAccModel(modelType, path))
   ipcMain.handle('acc:remove', (_e, modelType: number, what: 'template' | 'model') => removeAccItem(modelType, what))
   ipcMain.handle('acc:folder', () => accRoot())
+  ipcMain.handle('acc:findCustoms', () => findAccCustoms(accCustomsCandidates(app.getPath('documents'), homedir(), process.env)))
+  const accIo: AccFileIo = {
+    readdir: (d) => fsp.readdir(d),
+    readFile: async (p) => new Uint8Array(await fsp.readFile(p)),
+    writeFile: (p, data) => fsp.writeFile(p, data),
+    mkdir: (d) => fsp.mkdir(d, { recursive: true }),
+    rm: (p) => fsp.rm(p, { force: true }),
+    join
+  }
+  ipcMain.handle('acc:install', (_e, req: AccInstallRequest) => installAccLivery(req, accIo))
 
   ipcMain.handle('iracing:paintFolder', () => {
     const s = getSettings()

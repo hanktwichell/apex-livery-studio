@@ -4,7 +4,8 @@ import { applyEffects, type EffectsContext } from '../doc/effects'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TeamPlacement, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
-import type { AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import { accCarText, accRaceNumber, customsFromPick, encodeUtf16le, mergeAccCar } from '../../../shared/accCustoms'
+import type { AccInstallSettings, AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -137,6 +138,7 @@ export type DialogId =
   | 'livelink'
   | 'templates'
   | 'export-iracing'
+  | 'install-acc'
   | 'filter'
   | 'select-modify'
   | 'pattern'
@@ -5867,15 +5869,23 @@ export class Editor {
   }
 
   /** The share package's files for the livery as it is shown now, zipped. */
-  private async sharePackageZip(o: ShareOptions, game: Game): Promise<{ data: Uint8Array; count: number }> {
+  private async sharePackageZip(o: ShareOptions, game: Game, acc?: { raceNumber?: number }): Promise<{ data: Uint8Array; count: number }> {
     const doc = this.doc!
     const name = cleanShareName(o.name)
     this.flush3D()
     const entries: ZipEntry[] = []
     let hasRegion = false
     let hasSpec = false
+    let accCarFile = false
     if (game === 'acc') {
-      entries.push({ name: `${name}/decals.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png') })
+      // Laid out as ACC's Customs folder, so it unzips straight into Documents\Assetto Corsa Competizione.
+      entries.push({ name: `Customs/Liveries/${name}/decals.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png') })
+      if (doc.accMaterial) entries.push({ name: `Customs/Liveries/${name}/decals.json`, data: new TextEncoder().encode(accMaterialJson(doc.accMaterial)) })
+      const modelType = await this.accCarOfDoc()
+      if (modelType != null) {
+        entries.push({ name: `Customs/Cars/${name}.json`, data: encodeUtf16le(accCarText(mergeAccCar(null, { modelType, skinName: name, raceNumber: acc?.raceNumber }))) })
+        accCarFile = true
+      }
     } else if (game === 'iracing') {
       const b = this.iracingBytes(o.size, true)
       entries.push({ name: `${name}.tga`, data: b.paint })
@@ -5915,7 +5925,7 @@ export class Editor {
     }
     if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width)), 'png') })
     if (o.psd) entries.push({ name: `${name}.psd`, data: this.withBaseDesign(() => exportPsd(doc, this.viewComposite())) })
-    const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
+    const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec, accCarFile }
     entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
     return { data: await writeZip(entries), count: entries.length }
   }
@@ -6473,6 +6483,8 @@ export class Editor {
     const labels: string[] = []
     const written: string[] = []
     const label = `Exporting ${jobs.length} car${jobs.length === 1 ? '' : 's'}...`
+    // ACC into its Customs\Liveries folder: the cars are installed with car files.
+    const accInto = o.target === 'acc' && /^liveries$/i.test(baseName(folder.replace(/[\\/]+$/, ''))) ? { customs: customsFromPick(folder), modelType: await this.accCarOfDoc() } : null
     const packages: string[] = []
     let done = false
     // Each car's accent color, swapped in through a Livery Colors session (the Team Set window's, or one just for this).
@@ -6490,7 +6502,20 @@ export class Editor {
         const restore = pid && this.enterTeamProfile(pid) ? () => this.leaveTeamProfile() : applyRosterRow(doc, r, j.i)
         try {
           this.compositeNow()
-          if (o.target === 'acc') {
+          if (o.target === 'acc' && accInto) {
+            // Customs\Liveries: install as Install in ACC does (car file with this car's number, old DDS removed).
+            const v = rowValues(r, j.i)
+            const res = await window.api.accInstall({
+              customs: accInto.customs,
+              skinName: j.name,
+              modelType: accInto.modelType ?? undefined,
+              raceNumber: accRaceNumber(v.number || v.no),
+              file: 'decals',
+              png: await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'),
+              material: doc.accMaterial ? accMaterialJson(doc.accMaterial) : undefined
+            })
+            written.push(...res.written)
+          } else if (o.target === 'acc') {
             const dir = joinPath(folder, j.name)
             await window.api.writeFile(joinPath(dir, 'decals.png'), await encodeCanvas(scaledCanvas(this.liveryCanvas, o.size, o.size), 'png'))
             written.push(`${j.name}/decals.png`)
@@ -6514,7 +6539,7 @@ export class Editor {
             const name = cleanShareName(o.target === 'iracing' ? `${base}_${values.number || values.no || j.name}` : j.name)
             const drivers = Object.keys(values).filter((k) => /^driver/.test(k) && values[k].trim()).map((k) => values[k].trim())
             const notes = [rowLabel(r, j.i) !== `Row ${j.i + 1}` ? `Car ${rowLabel(r, j.i)}` : '', drivers.length ? `Drivers: ${drivers.join(', ')}` : '', o.target === 'iracing' ? `iRacing ID: ${j.name}` : ''].filter(Boolean).join('\r\n')
-            const zip = await this.sharePackageZip({ name, designer: o.share.designer, notes, size: o.size, psd: false, flat: true, renders: o.share.renders }, o.target === 'iracing' ? 'iracing' : o.target === 'acc' ? 'acc' : 'lmu')
+            const zip = await this.sharePackageZip({ name, designer: o.share.designer, notes, size: o.size, psd: false, flat: true, renders: o.share.renders }, o.target === 'iracing' ? 'iracing' : o.target === 'acc' ? 'acc' : 'lmu', { raceNumber: accRaceNumber(values.number || values.no) })
             const path = joinPath(o.share.folder, `${name}.zip`)
             await window.api.writeFile(path, zip.data)
             packages.push(`${name}.zip`)
@@ -9452,14 +9477,91 @@ export class Editor {
 
   /** Ctrl+E: export for the game this file is for. */
   async exportQuick(): Promise<void> {
-    // ACC reads a custom livery as PNG files (decals.png, sponsors.png).
-    if (this.doc?.game === 'image' || this.doc?.game === 'acc') {
+    if (this.doc?.game === 'acc') return this.installAccQuick()
+    if (this.doc?.game === 'image') {
       this.dialog = 'export-image'
       this.emit()
       return
     }
     if (this.doc?.game === 'iracing') return this.exportIracingQuick()
     return this.exportLmuQuick()
+  }
+
+  // ---------------------------------------------------------------- ACC install
+
+  /** The key Install in ACC keeps a file's choices under. */
+  accInstallKey(): string {
+    const doc = this.doc
+    return doc ? (doc.path ?? doc.name) : ''
+  }
+
+  /** What Install in ACC wrote last for this file. */
+  accInstallFor(): AccInstallSettings | null {
+    return this.app?.accInstalls?.[this.accInstallKey()] ?? null
+  }
+
+  /** The ACC car (carModelType) this file is for, from the template it was opened from; null when unknown. */
+  async accCarOfDoc(): Promise<number | null> {
+    const doc = this.doc
+    if (!doc) return null
+    const lib = await window.api.accLibrary().catch(() => [] as AccLibraryCar[])
+    const key = templateKey(doc.templateName ?? doc.name)
+    const path = doc.path ?? undefined
+    const car =
+      lib.find((c) => c.template && templateKey(c.template.name) === key) ??
+      lib.find((c) => path && path.startsWith(c.folder)) ??
+      lib.find((c) => this.model?.path && c.model === this.model.path)
+    return car?.modelType ?? null
+  }
+
+  /** The livery as the PNG ACC reads, at the size given. */
+  private async accPng(size: number): Promise<Uint8Array> {
+    this.compositeNow()
+    return encodeCanvas(scaledCanvas(this.liveryCanvas, size, size), 'png')
+  }
+
+  /**
+   * Install in ACC: writes Customs\Liveries\<name>\decals.png (or sponsors.png) with its material,
+   * the car file in Customs\Cars, and removes the DDS files ACC made from the old picture.
+   */
+  async installAcc(customs: string, o: AccInstallSettings): Promise<boolean> {
+    const doc = this.doc
+    if (!doc) return false
+    this.commitTransform()
+    const res = await this.run('Installing in ACC...', async () => {
+      const png = await this.accPng(o.size)
+      const r = await window.api.accInstall({
+        customs,
+        skinName: o.skinName,
+        modelType: o.modelType ?? undefined,
+        raceNumber: o.raceNumber ?? undefined,
+        teamName: o.teamName || undefined,
+        file: o.file,
+        png,
+        material: doc.accMaterial ? accMaterialJson(doc.accMaterial) : undefined
+      })
+      const key = this.accInstallKey()
+      await this.saveAppSettings({ accCustomsFolder: customs, accInstalls: { ...(this.app?.accInstalls ?? {}), [key]: { ...o, skinName: lastPart(r.liveryFolder) } } })
+      return r
+    })
+    if (!res) return false
+    const car = res.carFile ? `${res.carFileNew ? 'a new car file' : 'its car file'} (${lastPart(res.carFile)})` : 'no car file (pick the car to make one)'
+    const dds = res.removed.length ? ` Removed ${res.removed.length} old DDS file${res.removed.length === 1 ? '' : 's'} so ACC shows the new paint.` : ''
+    this.toast(`Installed "${lastPart(res.liveryFolder)}" in ACC at ${fmtTime()}: ${o.file}.png and ${car}.${dds}`, 'ok', 8000)
+    return true
+  }
+
+  /** Ctrl+E on an ACC file: repeats the last install of this file, or opens Install in ACC. */
+  async installAccQuick(): Promise<void> {
+    if (!this.doc) return
+    const last = this.accInstallFor()
+    const customs = this.app?.accCustomsFolder
+    if (!last || !customs) {
+      this.dialog = 'install-acc'
+      this.emit()
+      return
+    }
+    await this.installAcc(customs, last)
   }
 
   // ---------------------------------------------------------------- templates
@@ -9844,6 +9946,11 @@ export class Editor {
         return this.mirrorToOtherSide(this.activeLayer, true)
       case 'pop-out-3d':
         return this.setView3DWindow(!this.view3DWindow)
+      case 'install-acc':
+        if (!this.doc) return
+        this.commitTransform()
+        this.dialog = 'install-acc'
+        return this.emit()
       case 'export-image':
         if (!this.doc) return
         this.dialog = 'export-image'
@@ -10105,6 +10212,11 @@ function luminanceOf(hex: string): number {
 }
 
 /** Template file names vary in case and suffixes ("Template_..._2025", "... copy"). */
+/** The last part of a path, extension and all. */
+function lastPart(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path
+}
+
 export function templateKey(name: string): string {
   return name
     .toLowerCase()

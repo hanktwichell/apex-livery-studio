@@ -10,6 +10,8 @@ import type { AppSettings } from '../../../shared/ipc'
 import type { Game } from '../../../shared/ipc'
 import { RELEASE_STAGE } from '../../../shared/releaseStage'
 import { LicenseDialog, UnlockProDialog } from './LicenseDialogs'
+import { ACC_CARS, accCar } from '../../../shared/accCars'
+import { accRaceNumber, accSkinName, customsFromPick } from '../../../shared/accCustoms'
 
 function Modal({ title, children, foot, onClose, width }: { title: string; children: ReactNode; foot: ReactNode; onClose: () => void; width?: number }) {
   useEffect(() => {
@@ -119,6 +121,125 @@ function ExportLmuDialog() {
         In LMU's showroom, apply the livery to the car once, then press RELOAD after each export to see the change. Keep the same file name to overwrite it each time.
       </p>
       <ExportChecks game="lmu" size={size} snap={snap} />
+    </Modal>
+  )
+}
+
+const ACC_CLASSES = ['GT3', 'GT4', 'GT2', 'Cup', 'ST', 'TCX'] as const
+
+/** Install in ACC: the livery, its material and the car file straight into ACC's Customs folder. */
+function InstallAccDialog() {
+  const a = editor.app
+  const last = editor.accInstallFor()
+  const [customs, setCustoms] = useState(a?.accCustomsFolder ?? (a?.accLiveriesFolder ? customsFromPick(a.accLiveriesFolder) : ''))
+  const [note, setNote] = useState('')
+  const [skin, setSkin] = useState(last?.skinName ?? editor.lmuDefaultName())
+  const [model, setModel] = useState<number | null>(last?.modelType ?? null)
+  const [found, setFound] = useState<number | null>(null)
+  const [num, setNum] = useState(last?.raceNumber != null ? String(last.raceNumber) : '')
+  const [team, setTeam] = useState(last?.teamName ?? '')
+  const [file, setFile] = useState<'decals' | 'sponsors'>(last?.file ?? 'decals')
+  const [size, setSize] = useState<2048 | 4096>(last?.size ?? 4096)
+  useEffect(() => {
+    void (async () => {
+      if (!last) {
+        const m = await editor.accCarOfDoc()
+        setFound(m)
+        if (m != null) setModel(m)
+      }
+      if (customs) return
+      const p = await window.api.accFindCustoms()
+      if (p) {
+        setCustoms(p)
+        setNote('Found ACC\'s Customs folder in Documents.')
+      } else setNote("Couldn't find ACC's Customs folder. Start ACC once, or pick Documents\\Assetto Corsa Competizione\\Customs.")
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const name = accSkinName(skin)
+  const car = model != null ? accCar(model) : undefined
+  const go = async (): Promise<void> => {
+    if (!customs || !name) return
+    close()
+    await editor.installAcc(customs, { skinName: name, modelType: model, raceNumber: accRaceNumber(num) ?? null, teamName: team.trim(), file, size: file === 'sponsors' ? 4096 : size })
+  }
+  return (
+    <Modal
+      title="Install in Assetto Corsa Competizione"
+      width={560}
+      onClose={close}
+      foot={
+        <>
+          <button onClick={close}>Cancel</button>
+          <button className="primary" disabled={!customs || !name} onClick={() => void go()}>
+            Install
+          </button>
+        </>
+      }
+    >
+      <p style={{ marginTop: 0 }}>
+        Writes <code>Liveries\{name || 'name'}\{file}.png</code>
+        {editor.doc?.accMaterial ? <> with its finish in <code>{file}.json</code></> : null}, and the car file in <code>Cars</code> that points ACC at it (the one already using this livery name, or a new one). ACC's old
+        DDS copies of the picture are removed so the game shows the new paint. After that, Ctrl+E repeats the install without this window.
+      </p>
+      <div className="row">
+        <span className="lbl">Customs</span>
+        <div className="path grow">
+          <input type="text" value={customs} onChange={(e) => setCustoms(e.target.value)} placeholder="...\Documents\Assetto Corsa Competizione\Customs" />
+          <button
+            onClick={async () => {
+              const p = await window.api.pickFolder("ACC's Customs folder", customs || undefined)
+              if (p) setCustoms(customsFromPick(p))
+            }}
+          >
+            Browse
+          </button>
+        </div>
+      </div>
+      {note && <div className="row small muted" style={{ marginLeft: 84 }}>{note}</div>}
+      <div className="row">
+        <span className="lbl">Car</span>
+        <select className="grow" value={model ?? ''} onChange={(e) => setModel(e.target.value === '' ? null : +e.target.value)}>
+          <option value="">Keep the car in the car file (or pick one)</option>
+          {ACC_CLASSES.map((cls) => (
+            <optgroup key={cls} label={cls}>
+              {ACC_CARS.filter((c) => c.cls === cls).map((c) => (
+                <option key={c.modelType} value={c.modelType}>
+                  {c.name} ({c.year})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      {found != null && found === model && <div className="row small muted" style={{ marginLeft: 84 }}>From the template this file was started from.</div>}
+      <div className="row">
+        <span className="lbl">Livery name</span>
+        <input className="grow" type="text" value={skin} onChange={(e) => setSkin(e.target.value)} />
+      </div>
+      {skin.trim() && name !== skin.trim() && <div className="row small muted" style={{ marginLeft: 84 }}>Saved as "{name}" (Windows can't use some of those characters in a folder name).</div>}
+      <div className="row">
+        <span className="lbl">Race number</span>
+        <input type="text" style={{ width: 70 }} value={num} onChange={(e) => setNum(e.target.value.replace(/[^\d]/g, '').slice(0, 3))} placeholder="Keep" />
+        <span className="lbl" style={{ marginLeft: 12 }}>Team name</span>
+        <input className="grow" type="text" value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Keep" />
+      </div>
+      <div className="row">
+        <span className="lbl">File</span>
+        <select value={file} onChange={(e) => setFile(e.target.value as 'decals' | 'sponsors')}>
+          <option value="decals">decals.png (the paint)</option>
+          <option value="sponsors">sponsors.png (the sponsor layer)</option>
+        </select>
+        <span className="lbl" style={{ marginLeft: 12 }}>Size</span>
+        <select value={file === 'sponsors' ? 4096 : size} disabled={file === 'sponsors'} onChange={(e) => setSize(+e.target.value as 2048 | 4096)}>
+          <option value={4096}>4096 x 4096</option>
+          <option value={2048}>2048 x 2048</option>
+        </select>
+      </div>
+      {!car && !last && <p className="small" style={{ color: 'var(--warn, #e8a33d)' }}>Pick the car, or ACC won't list a new livery. With no car picked, only a car file already using this livery name is updated.</p>}
+      <p className="small muted">
+        A car file that already uses this livery name keeps its colors, rims, and nationality. In ACC, pick the car in the livery list (Single Player, Car Selection, the custom cars). If ACC is open, go back to the menu and into the showroom again to load the new picture.
+      </p>
     </Modal>
   )
 }
@@ -271,7 +392,7 @@ function NewDialog() {
           : game === 'iracing'
             ? 'Adds a spec map group (metallic, roughness, clear coat) and exports car_<ID>.tga to iRacing. For a real car, start from its template (File > New From Template).'
             : game === 'acc'
-              ? 'Exports a PNG for ACC (decals.png or sponsors.png). For a real car, import its template in the template gallery\'s ACC tab.'
+              ? 'Installs the livery in ACC\'s Customs folder (decals.png, its finish and the car file). For a real car, import its template in the template gallery\'s ACC tab.'
               : 'Adds a Region group (the material map) and exports <name>.tga and <name>_region.tga to LMU. For a real car, start from its template (File > New From Template).'}
       </p>
       {image ? (
@@ -608,6 +729,8 @@ export function Dialogs() {
       return <ExportLmuDialog />
     case 'export-image':
       return <ExportImageDialog />
+    case 'install-acc':
+      return <InstallAccDialog />
     case 'new':
       return <NewDialog />
     case 'settings':

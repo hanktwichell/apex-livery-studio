@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron'
+import type { AccInstallRequest, AccInstallResult } from '../shared/accCustoms'
 import type {
   LibraryLogo,
   LogoPackResult,
@@ -109,6 +110,8 @@ const api = {
     ipcRenderer.invoke('acc:importModel', modelType, path),
   accRemove: (modelType: number, what: 'template' | 'model'): Promise<void> => ipcRenderer.invoke('acc:remove', modelType, what),
   accFolder: (): Promise<string> => ipcRenderer.invoke('acc:folder'),
+  accFindCustoms: (): Promise<string | null> => ipcRenderer.invoke('acc:findCustoms'),
+  accInstall: (req: AccInstallRequest): Promise<AccInstallResult> => ipcRenderer.invoke('acc:install', req),
   /** The stock livery pack: the list, pictures, one livery, the whole pack, or a copy from a folder. */
   stockLiveries: (): Promise<StockLivery[]> => ipcRenderer.invoke('stock:list'),
   stockThumb: (id: string): Promise<string | null> => ipcRenderer.invoke('stock:thumb', id),
