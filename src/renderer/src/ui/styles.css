@@ -1584,6 +1584,18 @@ input.num {
 .livery-colors .quick {
   width: 78px;
 }
+.livery-keep {
+  margin: 0 0 8px;
+}
+.livery-keep .row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 3px 0;
+}
+.livery-keep input {
+  margin-top: 2px;
+}
 .livery-range {
   display: flex;
   align-items: center;

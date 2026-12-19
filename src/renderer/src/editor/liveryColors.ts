@@ -334,3 +334,240 @@ export function paletteTargets(colors: string[], palette: string[], keepNeutrals
   }
   return out
 }
+
+// ---------------------------------------------------------------- keeping logos and text
+
+/** How big (longest side, as a share of the layer's longer side) a shape can be and still count as a logo or letter. */
+export const DETAIL_SIZE = 0.06
+
+/**
+ * Finds the logos and lettering painted into a flat layer (a stock livery is one picture with its
+ * sponsors baked in), so a swap can leave their colors alone. Each pixel is given its nearest
+ * livery color, and touching pixels of the same color and shade make a shape. Shapes with a side
+ * over `maxSize` pixels are paint. A small shape is a detail unless it is in the very shade of a
+ * big area of paint (a logo's red is seldom exactly the body's red): then a solid patch (a mirror
+ * cap) is paint anywhere, and strokes are paint when close to that area (paint showing between
+ * stripes or inside a number). The answer has, for each pixel, a bit for each livery color held
+ * where it is (a detail of that color is at or next to the pixel, so its antialiased edge keeps
+ * its color too). Null when nothing is held.
+ */
+export function detailMask(
+  from: RGB[],
+  data: Uint8ClampedArray | Uint8Array,
+  w: number,
+  h: number,
+  maxSize = Math.round(Math.max(w, h) * DETAIL_SIZE),
+  near = 96
+): Uint32Array | null {
+  const n = w * h
+  const nc = Math.min(from.length, 31)
+  if (!nc || !n) return null
+  // Nearest livery color of each pixel, or -1 (clear, or not near any).
+  const label = new Int8Array(n)
+  const cache = new Map<number, number>()
+  const near2 = near * near
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    if (data[i + 3] < 128) {
+      label[p] = -1
+      continue
+    }
+    const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2]
+    let k = cache.get(key)
+    if (k === undefined) {
+      k = -1
+      let bd = near2
+      for (let c = 0; c < nc; c++) {
+        const f = from[c]
+        const d = (data[i] - f[0]) ** 2 + (data[i + 1] - f[1]) ** 2 + (data[i + 2] - f[2]) ** 2
+        if (d < bd) {
+          bd = d
+          k = c
+        }
+      }
+      cache.set(key, k)
+    }
+    label[p] = k
+  }
+  // Shapes: touching pixels (8 ways) of one color. Big ones are paint and are marked in
+  // `bigBits`; small ones (strokes and solid patches) are kept as candidates.
+  const seen = new Uint8Array(n)
+  const stack = new Int32Array(n)
+  const bigBits = new Uint32Array(n)
+  const members = new Int32Array(n)
+  const cands: { k: number; px: Int32Array; c: RGB; solid: boolean }[] = []
+  // The shade of each big shape, by livery color.
+  const bigShades: RGB[][] = Array.from({ length: nc }, () => [])
+  for (let s = 0; s < n; s++) {
+    const k = label[s]
+    if (k < 0 || seen[s]) continue
+    let top = 0
+    stack[top++] = s
+    seen[s] = 1
+    let x0 = w
+    let y0 = h
+    let x1 = -1
+    let y1 = -1
+    let area = 0
+    let edge = 0
+    let sr = 0
+    let sg = 0
+    let sb = 0
+    let core = 0
+    let big = false
+    let count = 0
+    while (top) {
+      const p = stack[--top]
+      const x = p % w
+      const y = (p - x) / w
+      area++
+      members[count++] = p
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+      if (!big && (x1 - x0 >= maxSize || y1 - y0 >= maxSize)) big = true
+      let border = false
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy
+        if (yy < 0 || yy >= h) {
+          border = true
+          continue
+        }
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue
+          const xx = x + dx
+          if (xx < 0 || xx >= w) {
+            border = true
+            continue
+          }
+          const q = yy * w + xx
+          // One shape is one shade: a logo's red next to the body's red is a shape of its own.
+          // Neighbors only a step apart join, so shading and gradients stay one shape.
+          if (label[q] !== k || Math.abs(data[q * 4] - data[p * 4]) + Math.abs(data[q * 4 + 1] - data[p * 4 + 1]) + Math.abs(data[q * 4 + 2] - data[p * 4 + 2]) > 12) {
+            if (dx === 0 || dy === 0) border = true
+            continue
+          }
+          if (!seen[q]) {
+            seen[q] = 1
+            stack[top++] = q
+          }
+        }
+      }
+      if (border) edge++
+      else {
+        // The shade is read inside the shape, off its antialiased edge.
+        sr += data[p * 4]
+        sg += data[p * 4 + 1]
+        sb += data[p * 4 + 2]
+        core++
+      }
+    }
+    if (big) {
+      const bit = 1 << k
+      for (let j = 0; j < count; j++) bigBits[members[j]] = bit
+      if (core) bigShades[k].push([sr / core, sg / core, sb / core])
+      continue
+    }
+    // Antialiased edges are thin runs of in-between shades with no inside: not shapes.
+    if (core < 3) continue
+    // Strokes, not a patch: a solid square of side s has area/edge about s/4; a letter's is about
+    // half its stroke width.
+    const thick = area / Math.max(1, edge)
+    const solid = thick > Math.max(4, maxSize / 16)
+    cands.push({ k, px: members.slice(0, count), c: [sr / core, sg / core, sb / core], solid })
+  }
+  if (!cands.length) return null
+  // Spread the big shapes' bits a short way (about a stripe's gap), doubling each pass.
+  const gap = Math.max(4, Math.round(maxSize / 3))
+  const spread = new Uint32Array(bigBits)
+  const tmp = new Uint32Array(n)
+  for (let r = 1, done = 0; done < gap; r *= 2) {
+    const step = Math.min(r, gap - done)
+    tmp.set(spread)
+    for (let y = 0; y < h; y++) {
+      const o = y * w
+      for (let x = 0; x < w; x++) {
+        let v = tmp[o + x]
+        if (x >= step) v |= tmp[o + x - step]
+        if (x + step < w) v |= tmp[o + x + step]
+        spread[o + x] = v
+      }
+    }
+    tmp.set(spread)
+    for (let y = 0; y < h; y++) {
+      const o = y * w
+      for (let x = 0; x < w; x++) {
+        let v = tmp[o + x]
+        if (y >= step) v |= tmp[o - step * w + x]
+        if (y + step < h) v |= tmp[o + step * w + x]
+        spread[o + x] = v
+      }
+    }
+    done += step
+  }
+  const held = new Uint32Array(n)
+  let any = false
+  for (const c of cands) {
+    const bit = 1 << c.k
+    // The very same shade as a big area of paint (a logo's red is seldom exactly the body's red).
+    const same = bigShades[c.k].some((b) => Math.hypot(c.c[0] - b[0], c.c[1] - b[1], c.c[2] - b[2]) < 8)
+    // A small solid patch (a mirror cap, a panel) in the body's own shade is paint wherever it is;
+    // one in a shade of its own (a class badge, a sponsor's plate) is kept.
+    if (same && c.solid) continue
+    if (same) {
+      let paint = false
+      for (let j = 0; j < c.px.length && !paint; j++) if (spread[c.px[j]] & bit) paint = true
+      if (paint) continue
+    }
+    any = true
+    for (const p of c.px) {
+      const x = p % w
+      const y = (p - x) / w
+      for (let yy = Math.max(0, y - 2); yy <= Math.min(h - 1, y + 2); yy++) {
+        for (let xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) held[yy * w + xx] |= bit
+      }
+    }
+  }
+  return any ? held : null
+}
+
+/** mapPixels, leaving the colors held at each pixel (from detailMask) as they are. */
+export function mapPixelsHeld(m: ColorMap, src: Uint8ClampedArray, dst: Uint8ClampedArray, held: Uint32Array | null): number {
+  if (!held) return mapPixels(m, src, dst)
+  const maps = new Map<number, { m: ColorMap; cache: Map<number, number> }>()
+  const pick = (bits: number): { m: ColorMap; cache: Map<number, number> } => {
+    let e = maps.get(bits)
+    if (!e) {
+      const mm = bits ? { ...m, to: m.to.map((t, i) => (bits & (1 << i) ? m.from[i] : t)) } : m
+      e = { m: mm, cache: new Map() }
+      maps.set(bits, e)
+    }
+    return e
+  }
+  let changed = 0
+  for (let i = 0, p = 0; i < src.length; i += 4, p++) {
+    const a = src[i + 3]
+    if (dst !== src) dst[i + 3] = a
+    if (!a) {
+      if (dst !== src) {
+        dst[i] = src[i]
+        dst[i + 1] = src[i + 1]
+        dst[i + 2] = src[i + 2]
+      }
+      continue
+    }
+    const e = pick(held[p])
+    const key = (src[i] << 16) | (src[i + 1] << 8) | src[i + 2]
+    let v = e.cache.get(key)
+    if (v === undefined) {
+      const c = mapColor(e.m, src[i], src[i + 1], src[i + 2])
+      v = (c[0] << 16) | (c[1] << 8) | c[2]
+      e.cache.set(key, v)
+    }
+    if (v !== key) changed++
+    dst[i] = (v >> 16) & 255
+    dst[i + 1] = (v >> 8) & 255
+    dst[i + 2] = v & 255
+  }
+  return changed
+}

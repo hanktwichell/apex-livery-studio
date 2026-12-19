@@ -62,6 +62,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
   another everywhere at once, or recolors the livery from a palette (file, library or brand colors), previewed in
   2D and 3D, as one undo step. Shading and antialiased edges move with their colors. Locked layers keep theirs.
+  The dialog's Paint only choice (the default) keeps logos and text: text layers and placed logos are left alone
+  (`isLogoOrText` in Editor.ts; Pen tool, built-in shapes, starter graphics and stripes still change), and logos and
+  lettering painted into a flat layer (stock liveries) are found by `detailMask` (small shapes in a shade of their own,
+  not paint showing between stripes) and keep their colors. Everything changes them too, as Team Set's accent does.
 - Has Sharpen Logo (Layer > Logo, or Sharpen on a picture logo, `editor/trace/traceLogo.ts`, `ui/DialogsImage.tsx`): a small
   or blurry logo picture (a JPEG or PNG off a web page) is traced into a SVG of one path per color, with the background
   found from the picture's edges and removed, the same color inside the logo kept in plates and cleared in holes, edges
