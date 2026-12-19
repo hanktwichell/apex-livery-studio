@@ -51,6 +51,8 @@ export interface AppXmp {
   stripes?: Record<string, StripeData>
   /** ACC: the material for decals.json or sponsors.json. */
   accMaterial?: AccMaterial
+  /** The stock livery the file was started from (its id in the stock livery list). */
+  stockLivery?: { id: string }
 }
 
 // XMP namespace stored inside saved files. It keeps the old repo name so files saved by
@@ -89,6 +91,7 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.swatches && data.swatches.length) parts.push(`<lmupb:swatches>${encode(JSON.stringify(data.swatches))}</lmupb:swatches>`)
   if (data.stripes && Object.keys(data.stripes).length) parts.push(`<lmupb:stripes>${encode(JSON.stringify(data.stripes))}</lmupb:stripes>`)
   if (data.accMaterial) parts.push(`<lmupb:accmaterial>${encode(JSON.stringify(data.accMaterial))}</lmupb:accmaterial>`)
+  if (data.stockLivery) parts.push(`<lmupb:stocklivery>${encode(JSON.stringify(data.stockLivery))}</lmupb:stocklivery>`)
   if (data.templateInfo) parts.push(`<lmupb:templateinfo>${encode(JSON.stringify(data.templateInfo))}</lmupb:templateinfo>`)
   if (!parts.length) return clean
   const block = `<rdf:Description rdf:about="" xmlns:lmupb="${NS}">${parts.join('')}</rdf:Description>`
@@ -122,6 +125,7 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     zones: readField<Zone[]>(xmp, 'zones'),
     swatches: readField<SwatchGroup[]>(xmp, 'swatches'),
     accMaterial: readField<AccMaterial>(xmp, 'accmaterial'),
+    stockLivery: readField<{ id: string }>(xmp, 'stocklivery'),
     stripes: readField<Record<string, StripeData>>(xmp, 'stripes')
   }
 }

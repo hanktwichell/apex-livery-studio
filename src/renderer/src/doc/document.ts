@@ -69,6 +69,8 @@ export class LiveryDocument {
   templateMarks?: TemplateMarks
   /** The template file the livery was made on, or last updated to. */
   templateName?: string
+  /** The stock livery (its id in the stock livery list) this file was started from, so its car's model loads with it. */
+  stockLivery?: string
   /** Numbers, names and sponsors for a set of cars made from this design (File > Team Set). */
   roster?: Roster
   /** The team (drivers, numbers, flags, lineups) the roster is made from. */
