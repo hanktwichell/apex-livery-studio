@@ -1,3 +1,4 @@
+import { TIRE_BRANDS, type TireBrand, type TireBrandSetting } from '../three/tireBrand'
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { SPEC_PRESETS, describeSpec, specHex } from '../iracing/spec'
@@ -460,6 +461,32 @@ const ROLES: [PartRole, string][] = [
 
 let lightingSave = 0
 
+/** Lettering on the 3D car's tires. The games draw their own tires, so this is only for the preview. */
+export function TireBrandRow() {
+  useEditor()
+  const game = editor.gameTireBrand
+  return (
+    <div className="row">
+      <span className="lbl">Tires</span>
+      <select
+        className="grow"
+        aria-label="Tire lettering"
+        value={editor.tireBrandSetting}
+        onChange={(e) => void editor.setTireBrandSetting(e.target.value as TireBrandSetting)}
+        title="Lettering on the tires in the 3D view, photos, and videos. The game puts its own tires on the car; the livery file can't change them."
+      >
+        <option value="auto">Game's tires{game ? ` (${TIRE_BRANDS[game].label})` : ''}</option>
+        {(Object.keys(TIRE_BRANDS) as TireBrand[]).map((b) => (
+          <option key={b} value={b}>
+            {TIRE_BRANDS[b].label}
+          </option>
+        ))}
+        <option value="off">Plain</option>
+      </select>
+    </div>
+  )
+}
+
 export function CarPanel() {
   useEditor()
   const m = editor.model
@@ -623,6 +650,7 @@ export function CarPanel() {
         <span className="lbl">Exposure</span>
         <input type="range" className="grow" min={40} max={200} defaultValue={100} onChange={(e) => v?.setExposure(+e.target.value / 100)} />
       </div>
+      <TireBrandRow />
     </div>
   )
 }

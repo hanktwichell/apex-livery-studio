@@ -9,6 +9,7 @@ import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../edito
 import { dollyDistance } from '../ui/photoTrace'
 import { angleDirection, DepthOfField, type StudioLook } from './photo'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
+import { brandedTireMaterial, isTirePart, tireTexture, wheelFrames, TIRE_BRANDS, type TireBrand, type WheelFrame } from './tireBrand'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
 
@@ -123,6 +124,12 @@ export class Viewer {
   private readonly tire: THREE.MeshStandardMaterial
   private readonly rim: THREE.MeshStandardMaterial
   private readonly black: THREE.MeshStandardMaterial
+  /** The lettering on the tires' sidewalls, or null for plain tires. */
+  private tireBrand: TireBrand | null = null
+  private tireRun = 0
+  private readonly tireWheels = new WeakMap<THREE.BufferGeometry, WheelFrame[]>()
+  /** The tires wearing a lettered copy of their material, with that copy. */
+  private readonly brandedTires = new Map<THREE.Mesh, THREE.Material>()
   private readonly modelRoot = new THREE.Group()
   readonly lighting: Lighting
   private model: THREE.Object3D | null = null
@@ -581,6 +588,7 @@ export class Viewer {
     this.cmPerWorldUnit = cmPerUnitForLength(Math.max(size.x, size.y, size.z)) ?? 100
     liveryUniforms(this.liveryMaterial).sharpCmPerUnit.value = this.cmPerWorldUnit
     this.setView('front34')
+    this.applyTireBrand()
     return this.partInfo()
   }
 
@@ -594,6 +602,7 @@ export class Viewer {
     this.highlightPart(null)
     this.setSeamOverlay(null)
     const roles: Record<string, PartRole> = {}
+    this.clearTireBrand()
     for (const p of this.parts) {
       roles[p.key] = p.role
       p.mesh.material = p.original
@@ -751,7 +760,60 @@ export class Viewer {
     p.role = role
     this.modelVersion++
     this.applyRole(p)
+    this.applyTireBrand()
     this.requestRender()
+  }
+
+  /** Puts a brand's lettering on the tires' sidewalls (null for plain tires). */
+  setTireBrand(brand: TireBrand | null): void {
+    if (brand === this.tireBrand && (brand === null || this.brandedTires.size)) return
+    this.tireBrand = brand
+    this.applyTireBrand()
+  }
+
+  get tireBrandShown(): TireBrand | null {
+    return this.brandedTires.size ? this.tireBrand : null
+  }
+
+  private clearTireBrand(): void {
+    for (const [mesh, mat] of this.brandedTires) {
+      const p = this.parts.find((q) => q.mesh === mesh)
+      if (p && mesh.material === mat) this.applyRole(p)
+      else if (mesh.userData.__hl === mat && p) mesh.userData.__hl = p.role === 'tyre' ? this.tire : p.original
+      mat.dispose()
+    }
+    this.brandedTires.clear()
+  }
+
+  private applyTireBrand(): void {
+    const run = ++this.tireRun
+    this.clearTireBrand()
+    const brand = this.tireBrand
+    if (!brand || !this.parts.length) {
+      this.requestRender()
+      return
+    }
+    void tireTexture(brand).then((map) => {
+      if (run !== this.tireRun || this.disposed) return
+      map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+      for (const p of this.parts) {
+        const base = p.role === 'tyre' ? this.tire : p.original
+        if (Array.isArray(base) || !isTirePart(`${p.mesh.name} ${base.name}`, p.role)) continue
+        let frames = this.tireWheels.get(p.mesh.geometry)
+        if (!frames) {
+          frames = wheelFrames(p.mesh.geometry)
+          this.tireWheels.set(p.mesh.geometry, frames)
+        }
+        if (!frames.length) continue
+        const mat = brandedTireMaterial(base, frames, map, TIRE_BRANDS[brand].ink)
+        if (p.mesh.userData.__hl) p.mesh.userData.__hl = mat
+        else p.mesh.material = mat
+        this.brandedTires.set(p.mesh, mat)
+      }
+      this.requestRender()
+    }).catch(() => {
+      /* plain tires */
+    })
   }
 
   highlightPart(key: string | null): void {

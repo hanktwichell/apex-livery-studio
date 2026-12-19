@@ -18,6 +18,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   `io/videoWriter.ts`): a 360 degree turntable framed for every turn, or a build timelapse of the saved versions
   (cross faded on the 3D texture, region map switched halfway), as MP4 (WebCodecs H.264, else VP9 or AV1, muxed by
   mp4-muxer) or GIF (gifenc), offline.
+- Shows tire lettering on the 3D car, in Photo Mode, and in videos (Tires in the Car panel and Photo Mode;
+  `three/tireBrand.ts`, `three/tireFit.ts`): the game's own tire for the car by default (LMU: Michelin on Hypercars,
+  LMP3s, and GTEs, Goodyear on LMGT3s and LMP2s; ACC: Pirelli; iRacing: Goodyear on stock cars, else Michelin), another
+  brand, or plain. Only the preview: the games draw their own tires and a livery can't change them. Each wheel's
+  center, axle, and radii come from the tire's vertices (tires merged into one part are split), and the shader letters
+  the sidewalls in polar coordinates, so it needs no tire UVs and works for any game's models.
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
 - Copies a logo, text, number, shape or group to the same place on the other side of the car (Layer > Copy Layer to
   Other Side, or Other side in the 3D view), reading the right way round, or as a mirror image. The car's width axis

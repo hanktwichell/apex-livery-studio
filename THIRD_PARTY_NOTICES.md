@@ -45,6 +45,11 @@ their respective owners, included only so painters can identify and place them o
 Their inclusion does not imply any affiliation with or endorsement by those owners. The source
 and license recorded for each logo file is in `resources/brand-logos/index.json`.
 
+The tire lettering in the 3D view (`src/renderer/src/assets/tires`) uses copies of the Michelin,
+Goodyear, Pirelli, Bridgestone, Hankook, Yokohama, and Continental logos from that library
+(Goodyear's without its "Corporate" line, Pirelli's without its yellow box). They are trademarks
+of their owners and are shown only to preview how the car looks on the game's tires.
+
 ## Le Mans Ultimate livery templates
 
 The Le Mans Ultimate livery templates that Liveryhaus opens are made freely available, unencrypted, by Studio 397 for painters to use. They remain the

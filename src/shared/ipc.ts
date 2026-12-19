@@ -33,6 +33,8 @@ export interface AppSettings {
   background3D: string
   /** The 3D view's lighting. */
   lighting3D?: Lighting3D
+  /** Lettering on the 3D car's tires: 'auto' (the game's tire for the car), 'off', or a brand id. */
+  tireBrand3D?: string
   /** Car parts per model (by model signature): body style and surfaces moved to another part. */
   carParts?: Record<string, CarPartsEdits>
   fg: string

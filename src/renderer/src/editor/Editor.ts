@@ -68,6 +68,7 @@ import { createGifWriter, createMp4Writer, type VideoWriter } from '../io/videoW
 import { cleanPhotoSettings, composeContactSheet, contactLayout, isLightLook, lensFov, photoAngle, photoScene, photoSize, sceneLook, type ContactCaption } from '../three/photo'
 import { liveryMeshesOf, type Viewer, type PartInfo, type CameraView, type PhotoShot } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
+import { resolveTireBrand, type TireBrand, type TireBrandSetting } from '../three/tireBrand'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
@@ -802,6 +803,7 @@ export class Editor {
     this.templateOrigin = null
     this.viewer?.setSpecMode(doc.game === 'iracing')
     this.applyViewerFinishes()
+    this.syncTireBrand()
     // A plain image is edited in 2D; a livery opens in the layout last used.
     this.layout = doc.game === 'image' ? '2d' : (this.app?.layout ?? this.layout)
     this.unsubDoc = doc.subscribe((kind) => this.onDocChanged(kind))
@@ -7174,9 +7176,35 @@ export class Editor {
       return
     }
     this.model.parts = this.viewer.setModel(object, { flipY, uvChannel, roles })
+    this.syncTireBrand()
     this.selectionOnCar = undefined
     this.refreshDecals()
     this.scheduleSharpness()
+    this.emit()
+  }
+
+  /** The tire lettering setting: 'auto' is the game's own tire for the loaded car. */
+  get tireBrandSetting(): TireBrandSetting {
+    return (this.app?.tireBrand3D as TireBrandSetting | undefined) ?? 'auto'
+  }
+
+  /** The brand the game itself puts on the loaded car's tires (what 'auto' shows). */
+  get gameTireBrand(): TireBrand | null {
+    return resolveTireBrand('auto', this.doc?.game, this.tireCarName())
+  }
+
+  private tireCarName(): string {
+    return [this.model?.path ?? '', this.model?.name ?? '', this.doc?.templateName ?? '', this.doc?.name ?? ''].join(' ')
+  }
+
+  /** Puts the chosen (or the game's) tire lettering on the 3D car. */
+  syncTireBrand(): void {
+    this.viewer?.setTireBrand(resolveTireBrand(this.tireBrandSetting, this.doc?.game, this.tireCarName()))
+  }
+
+  async setTireBrandSetting(setting: TireBrandSetting): Promise<void> {
+    await this.saveAppSettings({ tireBrand3D: setting })
+    this.syncTireBrand()
     this.emit()
   }
 
@@ -9883,6 +9911,7 @@ export class Editor {
     this.lastFinish = -1
     this.viewer?.setSpecMode(game === 'iracing')
     this.applyViewerFinishes()
+    this.syncTireBrand()
     this.compositeNow()
     if (game === 'image') this.layout = '2d'
     else if (was === 'image') this.layout = this.app?.layout ?? 'split'
