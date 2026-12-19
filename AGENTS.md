@@ -51,6 +51,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   Shapes (`editor/svgShapes.ts`) and Layer > Logo > Make Shapes Editable bring an SVG's shapes in the same form;
   gradients, pictures, type, masks and clipping that cuts something off are refused with a message. Logo tracing
   writes the same form.
+- Links copies of a logo (`PixelLayer.logoLink`, `editor/linkedLogos.ts`, saved in the PSD's XMP by layer id): Duplicate
+  Layer and Copy Layer to Other Side link the copy with its original, and Layer > Logo > Link Copies of This Logo
+  links every placed logo using the same file. Replace Contents, Change SVG Colors, Sharpen Logo, Pen tool edits and
+  any resize (Free Transform, the size field, the mouse wheel on the car) go to every copy as one undo step; each copy
+  keeps its own place, angle, flip and wrap, and grows by the same share. Locked copies are left alone. Unlink in the
+  Layers panel or Layer > Logo > Unlink This Copy. Team Set cars share the design, so they get the change too.
 - Sets text on an arc (bent up or down, up to a full circle), still editable as text.
 - Has a Number tool for race numbers: bundled fonts, outlines, slant, shadow, and the roster's number per car.
 - Has Race Numbers on Car (Layer menu, `editor/raceNumbers.ts`, `ui/RaceNumbersDialog.tsx`): one number placed in one step

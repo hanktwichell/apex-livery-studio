@@ -187,6 +187,11 @@ export interface PixelLayer extends LayerBase {
    * its own placement there once moved (null until then). Other profiles follow the design's.
    */
   teamPlacement?: Record<string, TeamPlacement | null>
+  /**
+   * Linked logos: copies of one logo share this id. Swapping the file, changing its colors or
+   * resizing one copy does the same to the others (`editor/linkedLogos.ts`).
+   */
+  logoLink?: string
 }
 
 /** Where an unlinked Team Set layer sits for one driver or lineup. */
