@@ -214,3 +214,30 @@ test('a selected area: only it changes, soft edges part way, colors counted insi
   assert.equal(allInArea(src, 4, 1, 1, 0, area), false)
   assert.equal(allInArea(px([0, 0, 0, 0], [9, 9, 9, 255], [9, 9, 9, 255], [0, 0, 0, 0]), 4, 1, 1, 0, area), true)
 })
+
+test('Paint only: halftone dots and a shaded panel of the paint change with it', () => {
+  // Blue body on the left; on black to the right, far from the body, a field of blue dots and a
+  // solid panel of the blue in shadow. A red badge of its own shade must stay.
+  const w = 600
+  const h = 300
+  const data = new Uint8ClampedArray(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let c = [10, 10, 10]
+      if (x < 200) c = [20, 20, 110]
+      else if (x >= 300 && x < 400 && y >= 40 && y < 140 && x % 8 < 5 && y % 8 < 5) c = [20, 20, 110]
+      else if (x >= 450 && x < 560 && y >= 40 && y < 100) c = [19, 19, 95]
+      else if (x >= 450 && x < 470 && y >= 200 && y < 220) c = [200, 30, 46]
+      data.set([...c, 255], (y * w + x) * 4)
+    }
+  }
+  const hexes = ['#0a0a0a', '#14146e', '#c81e2e']
+  const m = makeColorMap(hexes, { '#14146e': '#d81f9c' })
+  const held = detailMask(m.from, data, w, h, 60)
+  const out = new Uint8ClampedArray(data.length)
+  mapPixelsHeld(m, data, out, held)
+  const at = (x: number, y: number): number[] => [...out.slice((y * w + x) * 4, (y * w + x) * 4 + 3)]
+  assert.ok(at(306, 42)[0] > 150, `a halftone dot turns pink, got ${at(306, 42)}`)
+  assert.ok(at(500, 70)[0] > 120, `the shaded panel turns pink, got ${at(500, 70)}`)
+  assert.deepEqual(at(460, 210), [200, 30, 46], 'the badge keeps its red')
+})

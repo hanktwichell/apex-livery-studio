@@ -195,6 +195,20 @@ function fadeOf(c: RGB, cs: RGB[]): number {
   return -1
 }
 
+/** True when `c` is `b` darkened or grayed (between a fifth and all of `b`, the rest a gray). */
+function shadeOf(c: RGB, b: RGB): boolean {
+  const cm = (c[0] + c[1] + c[2]) / 3
+  const bm = (b[0] + b[1] + b[2]) / 3
+  const bx = b[0] - bm
+  const by = b[1] - bm
+  const bz = b[2] - bm
+  const bl = bx * bx + by * by + bz * bz
+  if (bl < 30 * 30) return false
+  const k = ((c[0] - cm) * bx + (c[1] - cm) * by + (c[2] - cm) * bz) / bl
+  if (k < 0.2 || k > 1.02) return false
+  return Math.hypot(c[0] - cm - k * bx, c[1] - cm - k * by, c[2] - cm - k * bz) < 6
+}
+
 // ---------------------------------------------------------------- swapping
 
 /** Each livery color with the color it becomes (the same for colors left as they are). */
@@ -478,7 +492,7 @@ export function detailMask(
   const stack = new Int32Array(n)
   const bigBits = new Uint32Array(n)
   const members = new Int32Array(n)
-  const cands: { k: number; px: Int32Array; c: RGB; solid: boolean }[] = []
+  const cands: { k: number; px: Int32Array; c: RGB; solid: boolean; tiny: boolean }[] = []
   // The shade of each big shape, by livery color.
   const bigShades: RGB[][] = Array.from({ length: nc }, () => [])
   for (let s = 0; s < n; s++) {
@@ -560,10 +574,13 @@ export function detailMask(
     // half its stroke width.
     const thick = area / Math.max(1, edge)
     const solid = thick > Math.max(4, maxSize / 16)
-    cands.push({ k, px: members.slice(0, count), c: [sr / core, sg / core, sb / core], solid })
+    // A dot or speck (halftone print, spray texture), far smaller than any letter.
+    const tiny = Math.max(x1 - x0, y1 - y0) < Math.max(6, maxSize / 8)
+    cands.push({ k, px: members.slice(0, count), c: [sr / core, sg / core, sb / core], solid, tiny })
   }
   if (!cands.length) return null
-  // Spread the big shapes' bits a short way (about a stripe's gap), doubling each pass.
+  // Spread the big shapes' bits a short way (most of a logo's size: paint showing between
+  // stripes, inside a number, or in a halftone fade), doubling each pass.
   const gap = Math.max(4, Math.round(maxSize / 3))
   const spread = new Uint32Array(bigBits)
   const tmp = new Uint32Array(n)
@@ -596,7 +613,11 @@ export function detailMask(
   for (const c of cands) {
     const bit = 1 << c.k
     // The very same shade as a big area of paint (a logo's red is seldom exactly the body's red).
-    const same = bigShades[c.k].some((b) => Math.hypot(c.c[0] - b[0], c.c[1] - b[1], c.c[2] - b[2]) < 8)
+    // The very same shade as a big area of paint, or that paint in shadow (the same color faded
+    // toward black or a gray: a shaded panel, the streaks of a halftone fade).
+    const same = bigShades[c.k].some((b) => Math.hypot(c.c[0] - b[0], c.c[1] - b[1], c.c[2] - b[2]) < 8 || shadeOf(c.c, b))
+    // Dots of the paint are a halftone or texture of it, wherever they are.
+    if (same && c.tiny) continue
     // A small solid patch (a mirror cap, a panel) in the body's own shade is paint wherever it is;
     // one in a shade of its own (a class badge, a sponsor's plate) is kept.
     if (same && c.solid) continue
@@ -609,9 +630,8 @@ export function detailMask(
     for (const p of c.px) {
       const x = p % w
       const y = (p - x) / w
-      const pb = bit | (1 << label[p])
       for (let yy = Math.max(0, y - 2); yy <= Math.min(h - 1, y + 2); yy++) {
-        for (let xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) held[yy * w + xx] |= pb
+        for (let xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) held[yy * w + xx] |= bit
       }
     }
   }
