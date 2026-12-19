@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { editor } from '../editor/Editor'
 import { StripesDialog } from './StripesDialog'
 import { CarPaintsDialog } from './CarPaintsDialog'
+import { LayerStyleDialog } from './LayerStyleDialog'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
@@ -1957,6 +1958,8 @@ export function ExtraDialogs() {
       return <StripesDialog />
     case 'car-paints':
       return <CarPaintsDialog />
+    case 'layer-style':
+      return <LayerStyleDialog />
     default:
       return null
   }

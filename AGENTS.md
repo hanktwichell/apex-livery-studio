@@ -18,6 +18,14 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Copies a logo, text, number, shape or group to the same place on the other side of the car (Layer > Copy Layer to
   Other Side, or Other side in the 3D view), reading the right way round, or as a mirror image. The car's width axis
   is found from the model (`three/carWidth.ts`), so it works however the model is turned.
+- Has Photoshop's Layer Style dialog (double-click a layer, the fx button in the Layers panel, or Layer > Layer Style;
+  `ui/LayerStyleDialog.tsx`, `editor/layerStyle.ts`, drawn by `doc/effects.ts` with `doc/effectsMath.ts`): Bevel and
+  Emboss, Stroke (color, gradient or pattern), Inner Shadow, Inner Glow, Satin, Color, Gradient and Pattern Overlay,
+  Outer Glow, Drop Shadow, Fill Opacity, ready-made styles, and copy, paste and clear. Styles are ag-psd's layer effects,
+  so they save as Photoshop's own; patterns used are written into the PSD. Pattern Overlay offers the New Pattern Layer
+  tiles in any colors, patterns from the PSD, and any picture. On a logo wrapped on the car the style is drawn on the
+  flat logo and then wrapped (`setStyledDecalRenderer`, `Editor.styledDecal`), so a stroke follows the logo across
+  template seams. Groups' own layer styles are not drawn yet.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by

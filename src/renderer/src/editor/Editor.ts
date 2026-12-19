@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { Compositor } from '../doc/compositor'
+import { Compositor, setStyledDecalRenderer } from '../doc/compositor'
+import { applyEffects, type EffectsContext } from '../doc/effects'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TeamPlacement, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
@@ -78,6 +79,7 @@ import { STARTER_GRAPHICS } from './starterGraphics'
 import { UNPINNED, isConvexQuad, isUnpinned, type Quad } from './cornerPin'
 import { cloneShape, fitShape, parseShapeSvg, shapeSvg, type VectorShape } from './vectorPath'
 import { svgToShape } from './svgShapes'
+import { clearLayerStyle, copyLayerStyle, openLayerStyle, pasteLayerStyle, type StyleTab } from './layerStyle'
 
 export type ToolId =
   | 'move'
@@ -158,6 +160,7 @@ export type DialogId =
   | 'brand-colors'
   | 'logo-library'
   | 'stripes'
+  | 'layer-style'
   | 'livery-assistant'
   | 'assistant-link'
   | 'autosave'
@@ -516,6 +519,7 @@ export class Editor {
     ctx2d(this.texRegion).fillRect(0, 0, 2048, 2048)
     this.history.onChange = () => this.emit()
     setDecalProjector((source, xf) => this.projectDecal(source, xf))
+    setStyledDecalRenderer((layer, ctx) => this.styledDecal(layer, ctx))
   }
 
   // ---------------------------------------------------------------- store
@@ -1639,6 +1643,7 @@ export class Editor {
       below.y = 0
       below.mask = undefined
       below.effects = undefined
+      below.fillOpacity = undefined
       below.textData = undefined
       below.source = undefined
       if (below.psdExtra) below.psdExtra.__pixelsEdited = true
@@ -8008,6 +8013,40 @@ export class Editor {
     return { ...r, source: { ...source, xf, clipped: false, decal } }
   }
 
+  /**
+   * A wrapped logo with its layer style drawn on the flat logo first (at the size it covers on the
+   * car, so a stroke of 8 px is 8 texture pixels), then wrapped like the logo with the frame grown
+   * to hold the stroke, glow and shadow. Null when the logo's car isn't loaded.
+   */
+  private styledDecal(layer: PixelLayer, ctx: EffectsContext): { canvas: HTMLCanvasElement; x: number; y: number } | null {
+    const source = layer.source
+    const d = source?.decal
+    const surf = this.decalSurface()
+    const v = this.viewer
+    const doc = this.doc
+    if (!source || !d || !surf || !v || !doc || surf.key !== d.model || !layer.effects) return null
+    const f = frameOf(d)
+    const hit = surf.locate(d.xf.tx, d.xf.ty, f.origin, 64)
+    let want = 512
+    if (hit) {
+      const a = surf.toUv(hit.tri, f.right.clone().multiplyScalar(f.width))
+      want = Math.hypot(a[0], a[1])
+    }
+    const w = Math.max(1, Math.min(4096, Math.round(want)))
+    const h = Math.max(1, Math.min(4096, Math.round((w * source.height) / Math.max(1, source.width))))
+    const flat = createCanvas(w, h)
+    const g = ctx2d(flat)
+    g.imageSmoothingEnabled = true
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(source.image, 0, 0, w, h)
+    const styled = applyEffects({ canvas: flat, x: 0, y: 0 }, layer.effects, doc.patterns, ctx)
+    const W = styled.canvas.width
+    const H = styled.canvas.height
+    // The effects pad the logo evenly on every side, so the frame keeps its center.
+    const grown = { ...f, width: (f.width * W) / w, height: (f.height * H) / h }
+    return bakeDecal(v.renderer, surf, grown, { image: styled.canvas, kind: 'raster', width: W, height: H }, (want * W) / w)
+  }
+
   /** Projects wrapped logos again: those drawn flat while no model was loaded, or all of them. */
   refreshDecals(force = false): void {
     const doc = this.doc
@@ -9594,6 +9633,25 @@ export class Editor {
         if (!this.doc) return
         this.dialog = 'starter-graphics'
         return this.emit()
+      case 'layer-style':
+        return openLayerStyle(this, 'blending')
+      case 'layer-style-bevel':
+      case 'layer-style-stroke':
+      case 'layer-style-inner-shadow':
+      case 'layer-style-inner-glow':
+      case 'layer-style-satin':
+      case 'layer-style-color-overlay':
+      case 'layer-style-gradient-overlay':
+      case 'layer-style-pattern-overlay':
+      case 'layer-style-outer-glow':
+      case 'layer-style-drop-shadow':
+        return openLayerStyle(this, LAYER_STYLE_TABS[cmd])
+      case 'copy-layer-style':
+        return copyLayerStyle(this)
+      case 'paste-layer-style':
+        return pasteLayerStyle(this)
+      case 'clear-layer-style':
+        return clearLayerStyle(this)
       case 'neon-glow':
         return this.neonGlow()
       case 'vanta-black':
@@ -9951,6 +10009,19 @@ export function templateKey(name: string): string {
     .replace(/\.(psd|tga|png)$/, '')
     .replace(/\s*(copy|\(\d+\))\s*$/, '')
     .trim()
+}
+
+const LAYER_STYLE_TABS: Record<string, StyleTab> = {
+  'layer-style-bevel': 'bevel',
+  'layer-style-stroke': 'stroke',
+  'layer-style-inner-shadow': 'innerShadow',
+  'layer-style-inner-glow': 'innerGlow',
+  'layer-style-satin': 'satin',
+  'layer-style-color-overlay': 'solidFill',
+  'layer-style-gradient-overlay': 'gradientOverlay',
+  'layer-style-pattern-overlay': 'patternOverlay',
+  'layer-style-outer-glow': 'outerGlow',
+  'layer-style-drop-shadow': 'dropShadow'
 }
 
 export const editor = new Editor()

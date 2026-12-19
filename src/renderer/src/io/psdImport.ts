@@ -22,6 +22,7 @@ const MANAGED = new Set([
   'mask',
   'realMask',
   'effects',
+  'fillOpacity',
   'children',
   'canvas',
   'imageData',
@@ -143,7 +144,10 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     patterns: (psd as Psd & { patterns?: unknown }).patterns,
     globalLayerMaskInfo: psd.globalLayerMaskInfo
   }
-  for (const p of res.patterns) doc.patterns.set(p.id, bitmapToCanvas(res.bitmaps[p.bitmap]))
+  for (const p of res.patterns) {
+    doc.patterns.set(p.id, bitmapToCanvas(res.bitmaps[p.bitmap]))
+    doc.patternNames.set(p.id, p.name)
+  }
 
   const convert = (pl: PsdLayer, insideRole: boolean): Layer => {
     const extra: Record<string, unknown> = {}
@@ -159,6 +163,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
       locked: !!pl.protected?.all,
       lockAlpha: !!pl.protected?.transparency && !pl.protected?.all,
       effects: pl.effects,
+      fillOpacity: pl.fillOpacity !== undefined && pl.fillOpacity < 1 ? pl.fillOpacity : undefined,
       role,
       psdExtra: extra
     }

@@ -218,6 +218,27 @@ function buildMenu(): void {
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
         },
+        {
+          label: 'Layer Style',
+          submenu: [
+            item('Blending Options...', 'layer-style'),
+            { type: 'separator' },
+            item('Bevel and Emboss...', 'layer-style-bevel'),
+            item('Stroke...', 'layer-style-stroke'),
+            item('Inner Shadow...', 'layer-style-inner-shadow'),
+            item('Inner Glow...', 'layer-style-inner-glow'),
+            item('Satin...', 'layer-style-satin'),
+            item('Color Overlay...', 'layer-style-color-overlay'),
+            item('Gradient Overlay...', 'layer-style-gradient-overlay'),
+            item('Pattern Overlay...', 'layer-style-pattern-overlay'),
+            item('Outer Glow...', 'layer-style-outer-glow'),
+            item('Drop Shadow...', 'layer-style-drop-shadow'),
+            { type: 'separator' },
+            item('Copy Layer Style', 'copy-layer-style'),
+            item('Paste Layer Style', 'paste-layer-style'),
+            item('Clear Layer Style', 'clear-layer-style')
+          ]
+        },
         item('Merge Down', 'merge-down', 'CmdOrCtrl+Alt+M'),
         { type: 'separator' },
         item('Mirror Left Side to Right', 'mirror-left-to-right'),

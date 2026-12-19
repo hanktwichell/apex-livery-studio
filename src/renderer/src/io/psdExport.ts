@@ -121,6 +121,7 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
   if (l.locked) out.protected = { all: true }
   else if (l.lockAlpha) out.protected = { transparency: true }
   if (l.effects) out.effects = l.effects
+  if (l.fillOpacity !== undefined && l.fillOpacity < 1) out.fillOpacity = l.fillOpacity
   if (l.mask) {
     const m = l.mask
     const empty = isEmptyCanvas(m.canvas)
@@ -194,6 +195,25 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
   return out
 }
 
+/** The patterns the document's layer styles use, as PSD pattern data. */
+function usedPatterns(doc: LiveryDocument): NonNullable<Psd['patterns']> {
+  const ids = new Set<string>()
+  for (const { layer } of doc.walk()) {
+    const fx = layer.effects
+    if (!fx) continue
+    if (fx.patternOverlay?.pattern) ids.add(fx.patternOverlay.pattern.id)
+    for (const s of fx.stroke ?? []) if (s.pattern) ids.add(s.pattern.id)
+  }
+  const out: NonNullable<Psd['patterns']> = []
+  for (const id of ids) {
+    const c = doc.patterns.get(id)
+    if (!c) continue
+    const data = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
+    out.push({ id, name: doc.patternNames.get(id) ?? 'Pattern', x: 0, y: 0, bounds: { x: 0, y: 0, w: c.width, h: c.height }, data: new Uint8Array(data.buffer.slice(0)) })
+  }
+  return out
+}
+
 export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Uint8Array {
   const res: Record<string, unknown> = {}
   const src = (doc.extras.imageResources ?? {}) as Record<string, unknown>
@@ -251,6 +271,8 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   decals = {}
   pins = {}
   if (files.size) psd.linkedFiles = [...files.values()]
+  const pats = usedPatterns(doc)
+  if (pats.length) psd.patterns = pats
   if (doc.extras.globalLayerMaskInfo) psd.globalLayerMaskInfo = doc.extras.globalLayerMaskInfo as Psd['globalLayerMaskInfo']
   const buf = writePsd(psd, { generateThumbnail: true, noBackground: true, compress: false })
   return new Uint8Array(buf)

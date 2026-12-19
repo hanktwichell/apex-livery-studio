@@ -88,6 +88,8 @@ interface LayerBase {
   lockAlpha?: boolean
   mask?: LayerMask
   effects?: LayerEffectsInfo
+  /** Photoshop's Fill Opacity (0..1): fades the layer's own pixels but not its layer style. */
+  fillOpacity?: number
   role?: LayerRole
   /**
    * The finish this layer gives the car where it shows: the color written into LMU's region
