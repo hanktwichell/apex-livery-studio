@@ -1,0 +1,32 @@
+# Checks the signature of a published macOS build the way a downloaded copy is checked.
+name: Mac signature check
+on:
+  push:
+    branches: ['claude/mac-adhoc-sign-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to check
+        default: alpha-233
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - name: Download, quarantine and check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || 'alpha-233' }}
+        run: |
+          sw_vers
+          gh release download "$TAG" -R ${{ github.repository }} -p '*-mac-arm64.dmg' -D dl
+          dmg=$(ls dl/*.dmg)
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Chrome;" "$dmg"
+          hdiutil attach -nobrowse -mountpoint /tmp/lh "$dmg"
+          app=/tmp/lh/Liveryhaus.app
+          echo '--- codesign -dv'; codesign -dv --verbose=4 "$app" 2>&1 | head -30 || true
+          echo '--- verify deep strict'; codesign --verify --deep --strict --verbose=4 "$app" 2>&1 | tail -30 || true
+          echo '--- spctl'; spctl -a -vv -t exec "$app" 2>&1 || true
+          echo '--- quarantine on app'; xattr -l "$app" | head || true
+          echo '--- syspolicy_check'; syspolicy_check distribution "$app" 2>&1 | tail -30 || true
