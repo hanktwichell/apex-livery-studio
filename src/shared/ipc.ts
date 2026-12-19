@@ -52,6 +52,10 @@ export interface AppSettings {
   iracingPaintFolder: string | null
   /** ACC's Customs\\Liveries folder (Documents\\Assetto Corsa Competizione\\Customs\\Liveries), last used for a Team Set. */
   accLiveriesFolder?: string | null
+  /** ACC's Customs folder, found or picked, for Install in ACC. */
+  accCustomsFolder?: string | null
+  /** Install in ACC choices per file (by the file's path, or its name while unsaved). */
+  accInstalls?: Record<string, AccInstallSettings>
   /** Where the user keeps iRacing's paint templates (unzipped from the member site). */
   iracingTemplatesFolder: string | null
   /** Car folder (under paint) last used for each template, by template key. */
@@ -369,6 +373,16 @@ export interface TemplateEntry {
 }
 
 /** An ACC car in the app's ACC library, with what the user imported for it. */
+/** What Install in ACC wrote for a file, so Ctrl+E repeats it without the window. */
+export interface AccInstallSettings {
+  skinName: string
+  modelType: number | null
+  raceNumber: number | null
+  teamName: string
+  file: 'decals' | 'sponsors'
+  size: 2048 | 4096
+}
+
 export interface AccLibraryCar {
   modelType: number
   name: string
@@ -512,6 +526,7 @@ export type MenuCommand =
   | 'export-lmu'
   | 'export-lmu-quick'
   | 'export-image'
+  | 'install-acc'
   | 'export-region'
   | 'follow-file'
   | 'stop-follow'
