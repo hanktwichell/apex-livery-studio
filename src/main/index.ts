@@ -3,6 +3,8 @@ import { cancelAssetPackImport, importAssetPacks, importedFolders, pickAssetPack
 import { cancelStockLivery, importStockFolder, resetStockCatalog, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
 import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
+import { DOWNLOAD_PAGE, RELEASE_STAGE, TEST_BUILD_LAST_DAY } from '../shared/releaseStage'
+import { buildExpired, lastDayText } from './buildExpiry'
 import { fileURLToPath } from 'url'
 import { join, basename, dirname, extname } from 'path'
 import { LivePaintWriter, findPaintFolder, paintFolderCandidates, tradingPaintsRunning, type LiveFile } from './iracingLive'
@@ -1022,6 +1024,24 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
+    // Test builds stop after their last day and point to the download page for a newer one.
+    // LIVERYHAUS_TODAY (YYYY-MM-DD) fakes the date, only when running from source.
+    const fake = !app.isPackaged && process.env.LIVERYHAUS_TODAY
+    const now = fake ? new Date(`${fake}T12:00:00`) : new Date()
+    if (buildExpired(RELEASE_STAGE, TEST_BUILD_LAST_DAY, now)) {
+      const choice = dialog.showMessageBoxSync({
+        type: 'info',
+        title: 'Liveryhaus',
+        message: `This Liveryhaus ${RELEASE_STAGE} has expired`,
+        detail: `Test builds stop working after their last day, and this one ended on ${lastDayText(TEST_BUILD_LAST_DAY)}. Download the newest build from the Liveryhaus site. Your files and settings stay where they are.`,
+        buttons: ['Open Download Page', 'Quit'],
+        defaultId: 0,
+        cancelId: 1
+      })
+      if (choice === 0) void shell.openExternal(DOWNLOAD_PAGE)
+      setTimeout(() => app.quit(), choice === 0 ? 1500 : 0)
+      return
+    }
     migrateLegacyDocuments()
     loadSettings(app.getPath('userData'))
     loadAiKeys(app.getPath('userData'))
