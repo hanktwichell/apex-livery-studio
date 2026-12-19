@@ -39,7 +39,10 @@ export function carsForTemplate(name: string): CatalogCar[] {
     }
     if (best) hits = CATALOG_CARS.filter((c) => c.template && norm(c.template) === best)
   }
-  return [...hits].sort((a, b) => b.year - a.year)
+  // Newest first; for one season, the ELMS car only for an ELMS template ("Template_GT3_Ferrari296LMGT3_EVO_2026"
+  // is the WEC car's template too, and must not load the ELMS car).
+  const elms = /elms/i.test(base)
+  return [...hits].sort((a, b) => b.year - a.year || Number(a.elms !== elms) - Number(b.elms !== elms))
 }
 
 /** The catalog car a model file is, by its file name or its SHA-256. */

@@ -69,7 +69,8 @@ import { cleanPhotoSettings, composeContactSheet, contactLayout, isLightLook, le
 import { liveryMeshesOf, type Viewer, type PartInfo, type CameraView, type PhotoShot } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
-import type { CatalogCar } from '../three/carCatalog'
+import { CATALOG_CARS, type CatalogCar } from '../three/carCatalog'
+import { orderStockModels } from '../three/stockModelPick'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
 import { DEFAULT_REGION_FINISHES, finishById } from '../three/liveryMaterial'
 import { CarMirror, type CarSide } from '../three/carMirror'
@@ -5725,7 +5726,12 @@ export class Editor {
       const names = await templatesForPrint(wirePrint(img.data, img.width, img.height, l.x, l.y, doc.width, doc.height))
       const seen = new Set<string>()
       const cars = names.flatMap((n) => carsForTemplate(n)).filter((c) => !seen.has(c.id) && !!seen.add(c.id))
-      if (cars.length) return cars.sort((a, b) => b.year - a.year)
+      if (!cars.length) continue
+      // A season in the file's name ("..._2025") picks that season's car, else the newest before it.
+      const named = [doc.templateName, doc.name, path ? baseName(path) : ''].join(' ')
+      const y = Number(/(?:^|[^0-9])(20[2-3]\d)(?![0-9])/.exec(named)?.[1] ?? 0)
+      const cost = (c: CatalogCar): number => (y ? (c.year > y ? 100 : 0) + Math.abs(c.year - y) : -c.year)
+      return cars.sort((a, b) => cost(a) - cost(b))
     }
     // A renamed copy of a template from the template list: known by its checksum.
     if (path && /\.psd$/i.test(path)) {
@@ -10444,9 +10450,12 @@ export class Editor {
     return byName.find((x) => x.vehicleFolder.toLowerCase() === folder) ?? (byName.length === 1 ? byName[0] : null)
   }
 
-  /** Loads the 3D model for a stock livery: the user's choice for that car, else the exact configuration, else the first one. */
+  /**
+   * Loads the 3D model for a stock livery: the car's model for the livery's season (a 2026 livery
+   * gets the 2026 car, not the first model in the car's folder), the user's own copy first.
+   */
   private async stockModelFor(livery: StockLivery): Promise<void> {
-    const order = [...livery.exactModels, ...livery.models.filter((m) => !livery.exactModels.includes(m))]
+    const { order, exact } = orderStockModels(livery, CATALOG_CARS)
     const releaseBundled = (): void => {
       if (this.fleet.some((car) => car.path === this.model?.path)) {
         this.viewer?.releaseModel()
@@ -10463,17 +10472,19 @@ export class Editor {
     // The whole file name, with its extension: the list names models as "<car>.glb".
     const file = (p: string): string => (p.split(/[\\/]/).pop() ?? p).toLowerCase()
     const known = this.app?.carModels ?? {}
-    // The model already loaded, if it is one for this car.
-    if (this.model?.path && order.some((m) => m.toLowerCase() === file(this.model?.path ?? '') || known[m.replace(/\.glb$/i, '')] === this.model?.path)) return
+    // The model already loaded, if it is the one for this livery. Another model of the same car
+    // (an earlier season) is swapped, as its UV layout can differ.
+    const best = order[0].toLowerCase()
+    const bestCar = carForModel(order[0])
+    if (this.model?.path && (file(this.model.path) === best || (!!bestCar && known[bestCar.id] === this.model.path))) return
     const pick = async (): Promise<{ path: string; car: CatalogCar | null } | null> => {
+      // Best model first, the user's own copy or the bundled one, before any other season's.
       for (const m of order) {
         const car = carForModel(m)
         const own = car ? known[car.id] : undefined
         if (own && (await window.api.exists(own))) return { path: own, car }
-      }
-      for (const m of order) {
         const fc = this.fleet.find((c) => file(c.path) === m.toLowerCase())
-        if (fc) return { path: fc.path, car: carForModel(m) }
+        if (fc) return { path: fc.path, car }
       }
       return null
     }
@@ -10485,7 +10496,7 @@ export class Editor {
       return
     }
     const label = found.car ? carLabel(found.car) : livery.displayName
-    const sure = livery.exactModels.length === 1 || order.length === 1
+    const sure = order.length === 1 || (exact && found.car?.file.toLowerCase() === best)
     await this.loadModelPath(
       found.path,
       undefined,
