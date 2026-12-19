@@ -57,14 +57,14 @@ jobs:
       # little free disk, so each build moves its downloads out and deletes the rest before the next.
       - run: rm -rf release artifacts feed && mkdir artifacts feed
       # main builds every download. Branch builds are for testing, so they build only the Apple
-      # silicon dmg and the Windows installer, uncompressed (the app's files are mostly compressed
-      # already), which cuts the build from over an hour to a fraction of that.
+      # silicon dmg and the Windows installer. (They stay compressed: uncompressed, the dmg passes
+      # GitHub's 2 GB limit for a release file.)
       - name: Build the Mac app
         run: |
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             npx electron-builder --mac --publish never --config.extraMetadata.version=$APP_VERSION
           else
-            npx electron-builder --mac dmg --arm64 --publish never --config.extraMetadata.version=$APP_VERSION --config.compression=store
+            npx electron-builder --mac dmg --arm64 --publish never --config.extraMetadata.version=$APP_VERSION
           fi
       # The app is ad-hoc signed. If any file in a dmg or zip no longer matches the signature (an
       # HFS+ dmg rewrote accented file names), macOS calls the download "damaged". Fail the build instead.
@@ -98,7 +98,7 @@ jobs:
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             npx electron-builder --win --publish never --config.extraMetadata.version=$APP_VERSION
           else
-            npx electron-builder --win nsis --x64 --publish never --config.extraMetadata.version=$APP_VERSION --config.compression=store
+            npx electron-builder --win nsis --x64 --publish never --config.extraMetadata.version=$APP_VERSION
           fi
       - name: Keep the Windows downloads
         run: |
