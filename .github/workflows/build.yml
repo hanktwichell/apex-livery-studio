@@ -5,7 +5,8 @@ name: Build
 # private. Runs on Hank's Mac (a self-hosted runner labeled liveryhaus-mac), which costs no
 # Actions minutes. Windows builds are cross-built on the Mac (electron-builder uses wine).
 #
-# Publishing to the other repo uses the runner's own gh sign-in, so no token is stored here.
+# Publishing to the other repo uses the DIST_TOKEN secret: a fine-grained token with Contents
+# read and write on liveryhaus-distribution only.
 # Only push and manual runs start this workflow: never add a pull_request trigger, because a fork
 # could then run code on the Mac.
 
@@ -25,13 +26,21 @@ concurrency:
 jobs:
   build:
     runs-on: [self-hosted, macOS, liveryhaus-mac]
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       DIST_REPO: hanktwichell/liveryhaus-distribution
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       # Each build gets its own version, 0.1.<run number>, so the app can tell that a newer build exists.
       APP_VERSION: 0.1.${{ github.run_number }}
     steps:
+      # Keeps the Mac from idle sleep until the job ends (the runner stops leftover processes then).
+      # Closing the lid on battery still sleeps it, and the job fails.
+      - run: nohup caffeinate -i -t 10800 >/dev/null 2>&1 &
+      # Fail in seconds, not after an hour of building, if the publish token is missing.
+      - name: Check the publish token
+        env:
+          GH_TOKEN: ${{ secrets.DIST_TOKEN }}
+        run: gh api repos/$DIST_REPO --jq .full_name
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -80,6 +89,7 @@ jobs:
         id: publish
         env:
           GH_REPO: ${{ env.DIST_REPO }}
+          GH_TOKEN: ${{ secrets.DIST_TOKEN }}
         run: |
           set -euo pipefail
           version=$(echo "${{ github.sha }}" | cut -c1-7)
@@ -120,6 +130,7 @@ jobs:
           STAGE: ${{ steps.publish.outputs.stage }}
           LEGACY_REPO: ${{ github.event.repository.private == false && github.repository || '' }}
           LEGACY_TOKEN: ${{ github.token }}
+          DIST_TOKEN: ${{ secrets.DIST_TOKEN }}
         run: |
           set -euo pipefail
           page="https://github.com/${DIST_REPO}/releases/tag/${TAG}"
@@ -154,7 +165,7 @@ jobs:
               gh release delete-asset "$ftag" "$old" -y
             done
           }
-          for f in $feeds; do GH_REPO="$DIST_REPO" publish_feed "$f"; done
+          for f in $feeds; do GH_REPO="$DIST_REPO" GH_TOKEN="$DIST_TOKEN" publish_feed "$f"; done
           if [ -n "$LEGACY_REPO" ]; then
             for f in $feeds; do GH_REPO="$LEGACY_REPO" GH_TOKEN="$LEGACY_TOKEN" publish_feed "$f"; done
           fi
