@@ -150,7 +150,8 @@
       "gatekeeperAssess": false
     },
     "dmg": {
-      "title": "Liveryhaus ${version}"
+      "title": "Liveryhaus ${version}",
+      "filesystem": "APFS"
     },
     "linux": {
       "target": [
