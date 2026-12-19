@@ -1,5 +1,5 @@
-import { LiveryDocument, createCanvas, ctx2d, ensureFullCanvas, unionRect, intersectRect } from '../doc/document'
-import type { Layer, LayerMask, LayerSource, Rect, TextData } from '../doc/types'
+import { LiveryDocument, createCanvas, ctx2d, unionRect, intersectRect } from '../doc/document'
+import type { Layer, LayerMask, LayerSource, PixelLayer, Rect, TextData } from '../doc/types'
 import type { HistoryEntry } from './history'
 import type { StripeData } from './stripes'
 
@@ -47,6 +47,38 @@ function takeBase(src: HTMLCanvasElement): HTMLCanvasElement {
   return c
 }
 
+/** An empty canvas of this size, from the spares when one fits. */
+function takeBlank(w: number, h: number): HTMLCanvasElement {
+  const i = spareBases.findIndex((c) => c.width === w && c.height === h)
+  if (i < 0) return createCanvas(w, h)
+  const c = spareBases.splice(i, 1)[0]
+  const g = ctx2d(c)
+  g.save()
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.clearRect(0, 0, w, h)
+  g.restore()
+  return c
+}
+
+/**
+ * Makes a pixel layer cover the whole document (and anything it already covers past the edges),
+ * so a brush can reach everywhere; returns its old canvas and place, or null when it already did.
+ */
+function growToDocument(layer: PixelLayer, doc: LiveryDocument): { canvas: HTMLCanvasElement; x: number; y: number } | null {
+  const minX = Math.min(0, layer.x)
+  const minY = Math.min(0, layer.y)
+  const maxX = Math.max(doc.width, layer.x + layer.canvas.width)
+  const maxY = Math.max(doc.height, layer.y + layer.canvas.height)
+  if (minX === layer.x && minY === layer.y && maxX - minX === layer.canvas.width && maxY - minY === layer.canvas.height) return null
+  const old = { canvas: layer.canvas, x: layer.x, y: layer.y }
+  const c = takeBlank(maxX - minX, maxY - minY)
+  ctx2d(c).drawImage(layer.canvas, layer.x - minX, layer.y - minY)
+  layer.canvas = c
+  layer.x = minX
+  layer.y = minY
+  return old
+}
+
 function giveBack(c: HTMLCanvasElement): void {
   spareBases.unshift(c)
   if (spareBases.length > SPARE_BASES) spareBases.length = SPARE_BASES
@@ -86,7 +118,7 @@ export class PixelEdit {
       layer.textData = undefined
       this.oldStripes = layer.stripes
       layer.stripes = undefined
-      this.replaced = ensureFullCanvas(layer, doc)
+      this.replaced = growToDocument(layer, doc)
       this.canvas = layer.canvas
       this.ox = layer.x
       this.oy = layer.y
@@ -133,7 +165,57 @@ export class PixelEdit {
   cancel(): void {
     this.restore({ x: 0, y: 0, w: this.canvas.width, h: this.canvas.height })
     this.revertContainer()
+    // The layer has its old canvas back: the document-size one is free for the next edit.
+    if (this.replaced && this.layer.kind === 'pixel' && this.layer.canvas !== this.canvas) giveBack(this.canvas)
     this.release()
+  }
+
+  /**
+   * A layer grown to the document for this edit (a new layer, a logo, or one painted before)
+   * is cut back to what it now holds: its old pixels and what the edit changed. A painted layer
+   * would otherwise keep a whole document's worth of pixels (64 MB at 4096) for a few strokes.
+   * Undo and redo swap the layer's canvas, which nothing draws into afterwards: the next edit
+   * grows a new one. Null when the edit reached the whole canvas (it stays as is).
+   */
+  private commitTrimmed(label: string, r: Rect, notify: () => void): HistoryEntry | null {
+    const layer = this.layer
+    const old = this.replaced
+    if (!old || this.which !== 'pixels' || layer.kind !== 'pixel' || !this.baseCanvas) return null
+    const full = { x: 0, y: 0, w: this.canvas.width, h: this.canvas.height }
+    // A new layer is one empty pixel: nothing of it to keep.
+    const oldEmpty = old.canvas.width <= 1 && old.canvas.height <= 1
+    const keep = intersectRect(oldEmpty ? r : unionRect(r, { x: old.x - this.ox, y: old.y - this.oy, w: old.canvas.width, h: old.canvas.height }), full)
+    if (!keep || keep.w * keep.h >= full.w * full.h * 0.9) return null
+    const kept = crop(this.canvas, keep)
+    const pos = { x: this.ox + keep.x, y: this.oy + keep.y }
+    layer.canvas = kept
+    layer.x = pos.x
+    layer.y = pos.y
+    giveBack(this.canvas)
+    this.release()
+    const { oldSource, oldText, oldStripes } = this
+    return {
+      label,
+      bytes: kept.width * kept.height * 4,
+      undo: () => {
+        layer.canvas = old.canvas
+        layer.x = old.x
+        layer.y = old.y
+        if (oldSource) layer.source = oldSource
+        if (oldText) layer.textData = oldText
+        if (oldStripes) layer.stripes = oldStripes
+        notify()
+      },
+      redo: () => {
+        layer.canvas = kept
+        layer.x = pos.x
+        layer.y = pos.y
+        if (oldSource) layer.source = undefined
+        if (oldText) layer.textData = undefined
+        if (oldStripes) layer.stripes = undefined
+        notify()
+      }
+    }
   }
 
   /** Hands the starting pixels' canvas on to the next edit. */
@@ -159,9 +241,12 @@ export class PixelEdit {
     const r = this.dirty
     if (!r || !this.baseCanvas) {
       this.revertContainer()
+      if (this.replaced && this.layer.kind === 'pixel' && this.layer.canvas !== this.canvas) giveBack(this.canvas)
       this.release()
       return null
     }
+    const trimmed = this.commitTrimmed(label, r, notify)
+    if (trimmed) return trimmed
     const layer = this.layer
     const which = this.which
     const before = crop(this.baseCanvas, r)

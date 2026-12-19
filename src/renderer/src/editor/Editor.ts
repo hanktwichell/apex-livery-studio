@@ -2058,9 +2058,12 @@ export class Editor {
     this.smooth = null
     this.stroke = null
     this.interacting = false
+    // The stroke's pixels are already drawn: only its area needs drawing again (the layer may be cut back to what it holds).
+    const d = s.edit.dirty
+    const area = d && this.paintArea(s.edit.layer, { x: d.x + s.edit.ox, y: d.y + s.edit.oy, w: d.w, h: d.h })
     const e = s.edit.commit(this.tool === 'eraser' ? 'Eraser' : this.tool === 'clone' ? 'Clone Stamp' : 'Brush', () => this.doc?.changed('pixels', s.edit.layer))
     if (e) this.history.push(e)
-    this.doc!.changed('pixels', s.edit.layer)
+    this.doc!.changed('pixels', s.edit.layer, true, area)
   }
 
   get stroking(): boolean {
