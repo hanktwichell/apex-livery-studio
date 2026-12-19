@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { CommandSearch } from './CommandSearch'
 import { editor } from '../editor/Editor'
 import { joinPath, type ImageFormat } from '../io/files'
 import { useEditor } from './useEditor'
@@ -682,6 +683,7 @@ export function Overlays() {
       <Dialogs />
       <ExtraDialogs />
       <ImageDialogs />
+      {editor.dialog === 'command-search' && <CommandSearch />}
       {editor.busy && (
         <div className="busy">
           <div className="box">

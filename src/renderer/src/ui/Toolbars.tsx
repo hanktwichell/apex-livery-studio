@@ -7,7 +7,7 @@ import { Icons } from './icons'
 import { useEditor } from './useEditor'
 import type { CursorInfo } from './CanvasView'
 
-const TOOLS: [ToolId, string, string][] = [
+export const TOOLS: [ToolId, string, string][] = [
   ['move', 'Move', 'V'],
   ['crop', 'Crop', 'C'],
   ['marquee', 'Rectangular Marquee', 'M'],

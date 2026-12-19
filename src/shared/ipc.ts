@@ -532,6 +532,7 @@ export type MenuCommand =
   | 'reset-3d-view'
   | 'settings'
   | 'about'
+  | 'command-search'
   | 'license'
   | 'install-ps-plugin'
   | 'free-transform'

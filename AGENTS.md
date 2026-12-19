@@ -26,6 +26,10 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   tiles in any colors, patterns from the PSD, and any picture. On a logo wrapped on the car the style is drawn on the
   flat logo and then wrapped (`setStyledDecalRenderer`, `Editor.styledDecal`), so a stroke follows the logo across
   template seams. Groups' own layer styles are not drawn yet.
+- Has Search Commands (Help menu, Ctrl+K, Cmd+K on a Mac; `ui/CommandSearch.tsx`, `src/shared/commandSearch.ts`): finds any
+  app menu command or toolbox tool by name, menu, or another common name ("preferences" finds Settings), shows its
+  shortcut the way the system writes it, lists recent commands first, and runs the menu item itself (`menu:commands`
+  and `menu:run` in `src/main/index.ts`), so new menu items show up with no extra work.
 - Has features found in Krita and GIMP (selections, filters, adjustment layers, painting aids).
 - Starts new work from existing templates (LMU's, iRacing's, or the user's own library).
 - Knows which car an LMU template is for (`three/carCatalog.ts`, made from `models/catalog.json` by

@@ -2,7 +2,8 @@ import { bundledAssets } from './bundled'
 import { cancelAssetPackImport, importAssetPacks, importedFolders, pickAssetPacks, setAssetPackResources } from './assetPacks'
 import { cancelStockLivery, importStockFolder, resetStockCatalog, installStockPack, listStockLiveries, setStockResources, stockFolder, stockLiveryPath, stockPackState, stockThumbnail, stopStockPack } from './stockLiveries'
 import { allowLocalFonts, importFonts, listImportedFonts, showFontsFolder } from './fonts'
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, shell, MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, MenuItem, shell, MenuItemConstructorOptions } from 'electron'
+import type { CommandEntry } from '../shared/commandSearch'
 import { DOWNLOAD_PAGE, RELEASE_STAGE, TEST_BUILD_LAST_DAY } from '../shared/releaseStage'
 import { buildExpired, lastDayText } from './buildExpiry'
 import { fileURLToPath } from 'url'
@@ -48,6 +49,7 @@ function sendCommand(cmd: MenuCommand): void {
 
 function buildMenu(): void {
   const item = (label: string, cmd: MenuCommand, accelerator?: string): MenuItemConstructorOptions => ({
+    id: cmd,
     label,
     accelerator,
     click: () => sendCommand(cmd)
@@ -329,6 +331,8 @@ function buildMenu(): void {
     {
       label: 'Help',
       submenu: [
+        item('Search Commands...', 'command-search', 'CmdOrCtrl+K'),
+        { type: 'separator' },
         item('About Liveryhaus', 'about'),
         item('License...', 'license'),
         ...(getLicense().buyMeACoffeeUrl
@@ -349,6 +353,42 @@ function buildMenu(): void {
     }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+/** The menu items Search Commands can run, by menu path, from the last list it was given. */
+const searchableItems = new Map<string, MenuItem>()
+
+/** Every command in the app menu, with its menu path and shortcut, for Search Commands (Help menu, Ctrl+K). */
+function listMenuCommands(): CommandEntry[] {
+  searchableItems.clear()
+  const out: CommandEntry[] = []
+  const walk = (menu: Menu, path: string[]): void => {
+    for (const mi of menu.items) {
+      if (mi.type === 'separator' || !mi.visible) continue
+      const label = mi.label.replace(/&/g, '')
+      if (!label) continue
+      if (mi.submenu) {
+        // The Mac's Services menu belongs to the system.
+        if (mi.role?.toLowerCase() !== 'services') walk(mi.submenu, [...path, label])
+        continue
+      }
+      if (mi.role?.toLowerCase() === 'toggledevtools' || mi.id === 'command-search') continue
+      const id = [...path, label].join(' > ')
+      if (searchableItems.has(id)) continue
+      searchableItems.set(id, mi)
+      const accel = mi.accelerator ?? (mi.userAccelerator ? mi.userAccelerator.toString() : undefined)
+      out.push({
+        id,
+        label,
+        path: path.join(' > '),
+        accelerator: typeof accel === 'string' && accel ? accel : undefined,
+        checked: mi.type === 'checkbox' ? mi.checked : undefined
+      })
+    }
+  }
+  const menu = Menu.getApplicationMenu()
+  if (menu) walk(menu, [])
+  return out
 }
 
 function createWindow(): void {
@@ -687,6 +727,16 @@ function registerIpc(): void {
         menu.popup({ window: win, callback: () => setTimeout(() => resolve(null), 100) })
       })
   )
+
+  // Search Commands: the menu's commands, and running one as if it was picked from the menu.
+  ipcMain.handle('menu:commands', () => listMenuCommands())
+  ipcMain.handle('menu:run', (e, id: string) => {
+    const mi = searchableItems.get(id)
+    if (!mi || !mi.enabled) return false
+    const win = BrowserWindow.fromWebContents(e.sender) ?? mainWindow ?? undefined
+    mi.click(undefined, win, e.sender)
+    return true
+  })
 
   ipcMain.handle('fs:read', async (_e, path: string) => readFileResult(path))
   ipcMain.handle('clipboard:writeImage', async (_e, png: Uint8Array) => writeClipboardImage(png))

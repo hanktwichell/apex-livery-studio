@@ -25,6 +25,7 @@ import type {
   TemplateProgress
 } from '../shared/ipc'
 import type { LicenseResult, LicenseView } from '../shared/license'
+import type { CommandEntry } from '../shared/commandSearch'
 
 function on<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
   const listener = (_e: IpcRendererEvent, ...args: unknown[]): void => cb(...(args as T))
@@ -72,6 +73,9 @@ const api = {
     cancelId?: number
   }): Promise<{ response: number }> => ipcRenderer.invoke('dialog:message', opts),
   readFile: (path: string): Promise<OpenFileResult> => ipcRenderer.invoke('fs:read', path),
+  /** Search Commands: every app menu command with its path and shortcut, and running one by its menu path. */
+  menuCommands: (): Promise<CommandEntry[]> => ipcRenderer.invoke('menu:commands'),
+  runMenuCommand: (id: string): Promise<boolean> => ipcRenderer.invoke('menu:run', id),
   /** A menu at the pointer: the picked item's id, or null. */
   popupMenu: (items: PopupItem[]): Promise<string | null> => ipcRenderer.invoke('menu:popup', items),
   /** Puts a PNG on the system clipboard (so other apps can paste it). */

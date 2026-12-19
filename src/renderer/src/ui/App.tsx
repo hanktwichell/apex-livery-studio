@@ -34,6 +34,17 @@ const KEY_TOOLS: Record<string, ToolId[]> = {
   z: ['zoom']
 }
 
+const IS_MAC = navigator.platform.toLowerCase().includes('mac')
+
+// Ctrl+K (Cmd+K on a Mac) opens Search Commands from anywhere, also while typing in a box. The menu has the same
+// shortcut; handling it here first covers systems where the menu doesn't see the key.
+function onSearchKey(e: KeyboardEvent): void {
+  if (e.key.toLowerCase() !== 'k' || e.altKey || e.shiftKey) return
+  if (!(IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return
+  e.preventDefault()
+  void editor.command('command-search')
+}
+
 function onKeyDown(e: KeyboardEvent): void {
   if (isTyping() || editor.dialog || editor.busy) return
   const mod = e.ctrlKey || e.metaKey
@@ -158,8 +169,12 @@ export default function App() {
   const wsRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    window.addEventListener('keydown', onSearchKey, true)
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onSearchKey, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [])
 
   const layout = editor.layout

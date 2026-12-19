@@ -171,6 +171,7 @@ export type DialogId =
   | 'car-patterns'
   | 'starter-graphics'
   | 'race-numbers'
+  | 'command-search'
 
 /** What the Race Numbers window places. */
 export interface RaceNumberOptions {
@@ -440,6 +441,8 @@ export class Editor {
   transform: TransformSession | null = null
   history = new History()
   dialog: DialogId = null
+  /** When Search Commands last opened or closed (ms). */
+  private commandSearchToggled = -1e9
   /** Liveryhaus Pro on this computer. Until the main process answers, everything is unlocked. */
   license: LicenseView = {
     pro: true,
@@ -9892,6 +9895,14 @@ export class Editor {
       case 'livery-assistant':
         if (!this.requirePro('livery-assistant')) return
         this.dialog = 'livery-assistant'
+        return this.emit()
+      case 'command-search':
+        // Ctrl+K again closes it. Over another window it does nothing.
+        if (this.dialog && this.dialog !== 'command-search') return
+        // The key and the menu's shortcut can both arrive for one press.
+        if (performance.now() - this.commandSearchToggled < 200) return
+        this.commandSearchToggled = performance.now()
+        this.dialog = this.dialog ? null : 'command-search'
         return this.emit()
       case 'about':
         this.dialog = 'about'
