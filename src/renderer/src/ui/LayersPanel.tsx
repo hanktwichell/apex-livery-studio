@@ -15,6 +15,7 @@ import { numberToken } from '../editor/numbers'
 import { NumField } from './Toolbars'
 import { Icons } from './icons'
 import { useEditor } from './useEditor'
+import { openLayerStyle, toggleEffects } from '../editor/layerStyle'
 
 const T = 64
 
@@ -102,7 +103,11 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
         if (id) editor.moveLayer(id, layer.id, where)
       }}
       onMouseDown={() => editor.selectLayer(layer.id, active && editor.editMask)}
-      onDoubleClick={() => setEditing(true)}
+      onDoubleClick={() => {
+        // As in Photoshop: double-click the name to rename, anywhere else on the row for Layer Style.
+        if (layer.kind === 'pixel' || layer.kind === 'fill') openLayerStyle(editor, 'blending', layer.id)
+        else setEditing(true)
+      }}
     >
       <div
         className="eye"
@@ -151,10 +156,31 @@ function LayerRow({ layer, depth, drop, setDrop }: { layer: Layer; depth: number
             }}
           />
         ) : (
-          layer.name
+          <span
+            onDoubleClick={(e) => {
+              e.stopPropagation()
+              setEditing(true)
+            }}
+          >
+            {layer.name}
+          </span>
         )}
       </div>
-      {fx && <span className="fx">fx</span>}
+      {fx && (
+        <span
+          className={`fx${layer.effects?.disabled ? ' off' : ''}`}
+          title={layer.effects?.disabled ? 'Effects hidden: click to edit, Alt-click to show them' : 'Layer style: click to edit, Alt-click to hide the effects'}
+          onMouseDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (e.altKey) toggleEffects(editor, layer)
+            else openLayerStyle(editor, 'blending', layer.id)
+          }}
+        >
+          fx
+        </span>
+      )}
       {layer.finish && editor.doc && editor.doc.game !== 'image' && editor.doc.game !== 'acc' && (
         <span className="finish-chip" style={{ background: toHex(...layer.finish) }} title={`Finish: ${finishName(editor.doc.game, layer.finish, editor.regionFinishes)}`} />
       )}
@@ -700,6 +726,9 @@ export default function LayersPanel() {
         ))}
       </div>
       <div className="layer-buttons">
+        <button className="ghost fx-button" disabled={!a || a.kind === 'group' || a.kind === 'adjustment'} onClick={() => openLayerStyle(editor, 'styles')} title="Layer style (drop shadow, stroke, bevel, overlays, patterns...). Or double-click a layer.">
+          fx
+        </button>
         <button className="ghost" disabled={!a} onClick={() => editor.addMask()} title="Add layer mask (from the selection if there is one)">
           {Icons.mask}
         </button>

@@ -59,6 +59,8 @@ export class LiveryDocument {
   extras: PsdExtras = {}
   /** Pattern pixel data for Pattern Overlay effects, by pattern id. */
   patterns = new Map<string, HTMLCanvasElement>()
+  /** Pattern names, by pattern id (shown in Layer Style and saved in the PSD). */
+  patternNames = new Map<string, string>()
   dirty = false
   /** Which sim the livery is for: decides the material map (region or spec) and the export. */
   game: Game = 'lmu'

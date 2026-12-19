@@ -2670,3 +2670,156 @@ input.team-cell-color {
   text-overflow: ellipsis;
   min-width: 0;
 }
+
+/* Layer Style */
+.layer .fx {
+  cursor: pointer;
+  padding: 0 3px;
+  border-radius: 3px;
+}
+.layer .fx:hover {
+  background: var(--bg4);
+  color: var(--text);
+}
+.layer .fx.off {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+.layer-buttons .fx-button {
+  font-style: italic;
+  font-weight: 600;
+  font-size: 12px;
+}
+.ls-wrap {
+  display: flex;
+  gap: 14px;
+  min-height: 430px;
+}
+.ls-list {
+  flex: 0 0 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-right: 1px solid var(--line);
+  padding-right: 8px;
+}
+.ls-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  padding: 5px 6px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font: inherit;
+}
+.ls-item:hover {
+  background: var(--bg3);
+}
+.ls-item.sel {
+  background: var(--sel);
+}
+.ls-item input {
+  margin: 0;
+}
+.ls-panel {
+  flex: 1;
+  min-width: 0;
+}
+.ls-panel .row > .lbl {
+  width: 90px;
+}
+.ls-dial {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 50%;
+  border: 1px solid var(--bg4);
+  background: var(--bg1);
+  cursor: crosshair;
+  touch-action: none;
+}
+.ls-dial-hand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+.ls-gradient {
+  position: relative;
+  height: 22px;
+  border: 1px solid var(--bg4);
+  border-radius: 3px;
+  cursor: copy;
+  background: repeating-conic-gradient(#888 0% 25%, #ccc 0% 50%) 0 0 / 10px 10px;
+  overflow: hidden;
+}
+.ls-stops {
+  position: relative;
+  height: 16px;
+}
+.ls-stop {
+  position: absolute;
+  top: 2px;
+  width: 11px;
+  height: 11px;
+  margin-left: -6px;
+  border: 2px solid var(--bg4);
+  border-radius: 2px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.ls-stop.sel {
+  border-color: var(--accent);
+}
+.ls-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.ls-swatch {
+  width: 52px;
+  height: 52px;
+  padding: 1px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: repeating-conic-gradient(#666 0% 25%, #999 0% 50%) 0 0 / 10px 10px;
+  cursor: pointer;
+}
+.ls-swatch canvas {
+  display: block;
+  width: 46px;
+  height: 46px;
+}
+.ls-swatch.sel {
+  border-color: var(--accent);
+}
+.ls-swatch.ls-add {
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 22px;
+}
+.ls-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ls-preset {
+  white-space: normal;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+}

@@ -2,7 +2,7 @@ import { LiveryDocument, createCanvas, ctx2d, layerRev } from './document'
 import type { Layer, LayerMask, PixelLayer, AdjustmentLayer, FillLayer, GroupLayer } from './types'
 import { compositeOp } from './blend'
 import { adjustmentFilter } from './adjustments'
-import { applyEffects, hasRenderableEffects, type Placed } from './effects'
+import { applyEffects, hasRenderableEffects, type EffectsContext, type Placed } from './effects'
 import { DEFAULT_SPEC } from '../iracing/spec'
 import { specTexturePixels, textureKey, weatherPixels, type FinishTexture } from '../iracing/specTexture'
 
@@ -19,11 +19,20 @@ interface ContentCache {
   maskX?: number
   maskY?: number
   effects: unknown
+  fill: number
+  wrapped: boolean
   placed: Placed
   dx: number
   dy: number
 }
 const contentCache = new WeakMap<Layer, ContentCache>()
+
+/** Draws a wrapped logo's layer style before wrapping it; null when the car isn't loaded. */
+export type StyledDecal = (layer: PixelLayer, ctx: EffectsContext) => Placed | null
+let styledDecal: StyledDecal | null = null
+export function setStyledDecalRenderer(f: StyledDecal | null): void {
+  styledDecal = f
+}
 const fillCache = new WeakMap<Layer, { key: string; maskCanvas?: HTMLCanvasElement; effects: unknown; placed: Placed }>()
 
 class CanvasPool {
@@ -81,7 +90,8 @@ export class Compositor {
   /** A pixel layer's pixels with its mask and effects applied (cached until the layer changes). */
   private pixelContent(layer: PixelLayer): Placed {
     const needsMask = !!layer.mask && !layer.mask.disabled
-    const needsFx = hasRenderableEffects(layer.effects)
+    const fill = layer.fillOpacity ?? 1
+    const needsFx = hasRenderableEffects(layer.effects) || fill < 1
     if (!needsMask && !needsFx) return { canvas: layer.canvas, x: layer.x, y: layer.y }
     const rev = layerRev(layer)
     const cached = contentCache.get(layer)
@@ -93,22 +103,29 @@ export class Compositor {
       cached.maskDisabled === layer.mask?.disabled &&
       cached.maskX === (layer.mask ? layer.mask.x - layer.x : undefined) &&
       cached.maskY === (layer.mask ? layer.mask.y - layer.y : undefined) &&
-      cached.effects === layer.effects
+      cached.effects === layer.effects &&
+      cached.fill === fill &&
+      // Drawn flat while the logo's car wasn't loaded: try wrapping the style again.
+      (cached.wrapped || !needsFx || !layer.source?.decal || layer.source.decal.stale)
     ) {
       return { canvas: cached.placed.canvas, x: layer.x + cached.dx, y: layer.y + cached.dy }
     }
     let placed: Placed = { canvas: layer.canvas, x: layer.x, y: layer.y }
+    // A logo wrapped on the car gets its style drawn on the logo itself, then wrapped, so a stroke
+    // or shadow follows the logo across the template's seams instead of outlining every UV island.
+    const wrapped = needsFx && layer.source?.decal && !layer.source.decal.stale && styledDecal ? styledDecal(layer, { fillOpacity: fill }) : null
+    if (wrapped) placed = wrapped
     if (needsMask && layer.mask) {
-      const c = createCanvas(layer.canvas.width, layer.canvas.height)
+      const c = createCanvas(placed.canvas.width, placed.canvas.height)
       const g = ctx2d(c)
-      g.drawImage(layer.canvas, 0, 0)
-      const m = this.maskIn(layer.mask, c.width, c.height, layer.x, layer.y)
+      g.drawImage(placed.canvas, 0, 0)
+      const m = this.maskIn(layer.mask, c.width, c.height, placed.x, placed.y)
       g.globalCompositeOperation = 'destination-in'
       g.drawImage(m, 0, 0)
       this.pool.release(m)
-      placed = { canvas: c, x: layer.x, y: layer.y }
+      placed = { canvas: c, x: placed.x, y: placed.y }
     }
-    if (needsFx && layer.effects) placed = applyEffects(placed, layer.effects, this.doc.patterns)
+    if (needsFx && !wrapped) placed = applyEffects(placed, layer.effects ?? {}, this.doc.patterns, { fillOpacity: fill })
     contentCache.set(layer, {
       rev,
       canvas: layer.canvas,
@@ -117,6 +134,8 @@ export class Compositor {
       maskX: layer.mask ? layer.mask.x - layer.x : undefined,
       maskY: layer.mask ? layer.mask.y - layer.y : undefined,
       effects: layer.effects,
+      fill,
+      wrapped: !!wrapped,
       placed,
       dx: placed.x - layer.x,
       dy: placed.y - layer.y
@@ -168,7 +187,7 @@ export class Compositor {
   /** A fill layer with layer effects (LMU templates put a Color Overlay on the base layer). */
   private fillContent(layer: FillLayer): Placed {
     const m = layer.mask
-    const key = `${layerRev(layer)}:${layer.color.r},${layer.color.g},${layer.color.b}:${m ? `${m.x},${m.y},${m.disabled},${m.defaultColor}` : '-'}`
+    const key = `${layerRev(layer)}:${layer.fillOpacity ?? 1}:${layer.color.r},${layer.color.g},${layer.color.b}:${m ? `${m.x},${m.y},${m.disabled},${m.defaultColor}` : '-'}`
     const cached = fillCache.get(layer)
     if (cached && cached.key === key && cached.maskCanvas === m?.canvas && cached.effects === layer.effects) return cached.placed
     const c = createCanvas(this.doc.width, this.doc.height)
@@ -182,14 +201,14 @@ export class Compositor {
       g.globalCompositeOperation = 'source-over'
       this.pool.release(mc)
     }
-    const placed = applyEffects({ canvas: c, x: 0, y: 0 }, layer.effects!, this.doc.patterns)
+    const placed = applyEffects({ canvas: c, x: 0, y: 0 }, layer.effects ?? {}, this.doc.patterns, { fillOpacity: layer.fillOpacity ?? 1 })
     fillCache.set(layer, { key, maskCanvas: m?.canvas, effects: layer.effects, placed })
     return placed
   }
 
   private drawFill(layer: FillLayer, target: HTMLCanvasElement, op: GlobalCompositeOperation, alpha: number): void {
     const g = ctx2d(target)
-    if (hasRenderableEffects(layer.effects)) {
+    if (hasRenderableEffects(layer.effects) || (layer.fillOpacity ?? 1) < 1) {
       const p = this.fillContent(layer)
       g.save()
       g.globalAlpha = alpha
