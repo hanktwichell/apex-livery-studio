@@ -6,10 +6,10 @@
  * - license.json: the signed record of the activated key (no record = not signed in).
  * - license-secret: the signing secret, encrypted with the system keychain (safeStorage).
  */
-import { app, safeStorage } from 'electron'
-import { randomBytes, createHash } from 'crypto'
+import { app } from 'electron'
+import { loadDeviceSecret } from './deviceSecret'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { hostname, userInfo } from 'os'
+import { hostname } from 'os'
 import { join } from 'path'
 import { STORE, type LicenseResult, type LicenseView } from '../shared/license'
 import { RELEASE_STAGE } from '../shared/releaseStage'
@@ -59,23 +59,6 @@ export function storeConfig(): StoreConfig {
 function client(): PolarLicenseClient {
   const cfg = storeConfig()
   return new PolarLicenseClient(cfg.licenseApi, cfg.organizationId)
-}
-
-/** The signing secret: random, kept encrypted by the system keychain so it only works here. */
-function loadSecret(): Buffer {
-  const file = join(userData, 'license-secret')
-  const fallback = (): Buffer =>
-    // No keychain (some Linux setups): a secret tied to this computer and user account.
-    createHash('sha256').update(`liveryhaus|${hostname()}|${userInfo().username}|${userData}`).digest()
-  if (!safeStorage.isEncryptionAvailable()) return fallback()
-  try {
-    if (existsSync(file)) return Buffer.from(safeStorage.decryptString(readFileSync(file)), 'base64')
-  } catch {
-    // Made on another computer or user account: start over (the license file won't verify).
-  }
-  const s = randomBytes(32)
-  writeFileSync(file, safeStorage.encryptString(s.toString('base64')))
-  return s
 }
 
 function licenseFile(): string {
@@ -166,7 +149,7 @@ export async function deactivateLicense(): Promise<LicenseResult> {
 export function initLicense(o: { userData: string; onChange: (view: LicenseView) => void }): void {
   userData = o.userData
   notify = o.onChange
-  secret = loadSecret()
+  secret = loadDeviceSecret(userData)
   try {
     record = existsSync(licenseFile()) ? verifySigned(JSON.parse(readFileSync(licenseFile(), 'utf8')), secret) : null
   } catch {
