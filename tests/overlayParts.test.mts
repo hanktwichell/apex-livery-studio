@@ -48,3 +48,12 @@ test('a file with no stickers is left alone', () => {
   const root = grp('root', [px('Body'), design])
   assert.equal(sinkBelowOverlays(root, design), false)
 })
+
+test('finds the number board and sticker layers of a template, and knows a flat livery has none', async () => {
+  const { hasOverlayLayers, overlayLayers, LIFTED_OVERLAYS, isOverlayPart: is } = await import('../src/renderer/src/editor/overlayParts.ts')
+  const tpl = grp('root', [px('Base'), grp('carbon', []), grp("Number Plates (Don't Move)", []), grp('Car Stickers', []), grp('Class Stickers', []), { ...grp('Region', []), role: 'region' }])
+  assert.deepEqual(overlayLayers(tpl).map((l: any) => l.name), ["Number Plates (Don't Move)", 'Car Stickers', 'Class Stickers'])
+  assert.equal(hasOverlayLayers(grp('root', [px('Body'), { ...grp('Region', []), role: 'region' }])), false)
+  // The layer made for a flat livery counts as one, so later designs go under it.
+  assert.ok(is(LIFTED_OVERLAYS))
+})

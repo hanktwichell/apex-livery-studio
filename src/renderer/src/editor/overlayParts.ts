@@ -58,3 +58,16 @@ export function sinkBelowOverlays(root: GroupLayer, layer: Layer): boolean {
     return true
   }
 }
+
+/** True when a group (the document root) has number boards or series stickers anywhere in it. */
+export function hasOverlayLayers(root: GroupLayer): boolean {
+  return root.children.some(hasOverlay)
+}
+
+/** The top-level layers of a template that hold its number boards and series stickers. */
+export function overlayLayers(root: GroupLayer): Layer[] {
+  return root.children.filter((l) => !l.role && hasOverlay(l))
+}
+
+/** Name of the layer that lifts a flat livery's number boards and stickers above the design. */
+export const LIFTED_OVERLAYS = 'Number Plates and Stickers (kept on top)'
