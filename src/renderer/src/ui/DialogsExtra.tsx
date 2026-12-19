@@ -252,7 +252,7 @@ function TemplateCard({ entry, onChanged, progress }: { entry: TemplateEntry; on
       <button className="tpl-open" onClick={() => void open()}>
         <Thumb entry={entry} onMissing={setMissing} progress={progress} />
         <div className="tpl-meta">
-          <b>{p.title}</b>
+          <b title={p.title}>{p.title}</b>
           <span className="muted small">
             {[p.cls ? CLASS_LABELS[p.cls] : null, p.tags, entry.source === 'library' ? 'My library' : entry.source === 'iracing' ? 'iRacing' : null, size].filter(Boolean).join(' · ')}
           </span>
@@ -564,8 +564,8 @@ function AccCard({ car, onChanged }: { car: AccLibraryCar; onChanged: () => void
           </div>
         )}
         <div className="tpl-meta">
-          <b>{car.name}</b>
-          <span className="muted small">{status}</span>
+          <b title={car.name}>{car.name}</b>
+          <span className="muted small" title={status}>{status}</span>
         </div>
       </button>
       <div className="acc-actions">
@@ -667,13 +667,14 @@ function StockCard({ livery, onChanged, progress }: { livery: StockLivery; onCha
   }
   const title = livery.descriptions[0] ?? livery.id.split('/').pop() ?? livery.id
   const size = progress ? `${Math.floor(progress.total ? (100 * progress.got) / progress.total : 0)}%` : livery.installed ? null : megabytes(livery.bytes)
+  const details = [livery.displayName, livery.kind === 'custom' ? 'Custom team' : null, size].filter(Boolean).join(' · ')
   return (
-    <div className="tpl-card" title={[...livery.descriptions, livery.id].join('\n')}>
+    <div className="tpl-card" title={[...livery.descriptions, details, livery.id].join('\n')}>
       <button className="tpl-open" onClick={() => void open()}>
         <StockThumb livery={livery} progress={progress} />
         <div className="tpl-meta">
           <b>{title}</b>
-          <span className="muted small">{[livery.displayName, livery.kind === 'custom' ? 'Custom team' : null, size].filter(Boolean).join(' · ')}</span>
+          <span className="muted small">{details}</span>
         </div>
       </button>
     </div>
