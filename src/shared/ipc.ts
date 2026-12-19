@@ -401,6 +401,8 @@ export interface StockLivery {
   models: string[]
   exactModels: string[]
   bytes: number
+  /** SHA-256 of the .psd as it ships, to know a copy of it opened from anywhere. */
+  sha256: string
   /** Where the .psd is, or goes once installed. */
   path: string
   installed: boolean

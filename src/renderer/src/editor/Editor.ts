@@ -5284,8 +5284,20 @@ export class Editor {
       return
     }
     if (doc.game === 'acc' && (await this.accModelFor(doc, path))) return
+    // A stock livery, or a file started from one: its car comes from the stock livery list.
+    const stock = await this.stockLiveryFor(doc, path)
+    if (stock) {
+      doc.stockLivery = stock.id
+      return this.stockModelFor(stock)
+    }
     const cars = doc.game === 'lmu' ? await this.carsForDocument(doc, path) : []
     if (!cars.length) {
+      // A stock livery copied and renamed: known by its checksum.
+      const copy = doc.game === 'lmu' ? await this.stockLiveryFor(doc, path, true) : null
+      if (copy) {
+        doc.stockLivery = copy.id
+        return this.stockModelFor(copy)
+      }
       // A bundled car stays only with a template it fits.
       if (this.fleet.some((car) => car.path === this.model?.path)) {
         this.viewer?.releaseModel()
@@ -9488,6 +9500,7 @@ export class Editor {
       doc.path = null
       doc.dirty = false
       doc.game = 'lmu'
+      doc.stockLivery = livery.id
       this.dialog = null
       this.setDocument(doc)
       this.templateOrigin = null
@@ -9495,6 +9508,38 @@ export class Editor {
     await this.stockModelFor(livery)
     this.app = await window.api.getSettings()
     this.emit()
+  }
+
+  /**
+   * The stock livery a file is, or was started from: by the note saved in it, by where it is in
+   * the stock livery folder, or for a copy kept elsewhere, by its file name (or with bySum, its checksum).
+   */
+  private async stockLiveryFor(doc: LiveryDocument, path?: string, bySum = false): Promise<StockLivery | null> {
+    if (doc.game !== 'lmu' && !doc.stockLivery) return null
+    let list: StockLivery[]
+    try {
+      list = await window.api.stockLiveries()
+    } catch {
+      return null
+    }
+    if (!list.length) return null
+    if (doc.stockLivery) {
+      const l = list.find((x) => x.id === doc.stockLivery)
+      if (l) return l
+    }
+    if (!path || !/\.psd$/i.test(path)) return null
+    const norm = (p: string): string => p.replace(/\\/g, '/').toLowerCase()
+    const byPath = list.find((x) => norm(x.path) === norm(path))
+    if (byPath) return byPath
+    if (bySum) {
+      const sha = await window.api.fileSha256(path)
+      return (sha && list.find((x) => x.sha256 === sha.toLowerCase())) || null
+    }
+    // A copy under its own name, kept in a folder named for the car, as the stock folder has them.
+    const file = (path.split(/[\\/]/).pop() ?? '').toLowerCase()
+    const folder = (path.split(/[\\/]/).slice(-2, -1)[0] ?? '').toLowerCase()
+    const byName = list.filter((x) => (x.path.split(/[\\/]/).pop() ?? '').toLowerCase() === file)
+    return byName.find((x) => x.vehicleFolder.toLowerCase() === folder) ?? (byName.length === 1 ? byName[0] : null)
   }
 
   /** Loads the 3D model for a stock livery: the user's choice for that car, else the exact configuration, else the first one. */
@@ -9513,7 +9558,8 @@ export class Editor {
       this.toast(`There is no 3D model of the ${livery.displayName}. The livery opens in 2D only.`, 'info', 6000)
       return
     }
-    const file = (p: string): string => baseName(p).toLowerCase()
+    // The whole file name, with its extension: the list names models as "<car>.glb".
+    const file = (p: string): string => (p.split(/[\\/]/).pop() ?? p).toLowerCase()
     const known = this.app?.carModels ?? {}
     // The model already loaded, if it is one for this car.
     if (this.model?.path && order.some((m) => m.toLowerCase() === file(this.model?.path ?? '') || known[m.replace(/\.glb$/i, '')] === this.model?.path)) return

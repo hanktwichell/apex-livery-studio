@@ -144,6 +144,7 @@ function toLivery(e: CatalogEntry): StockLivery {
     models: e.models,
     exactModels: [...exact],
     bytes: e.bytes,
+    sha256: e.sha256,
     path: localPath(e),
     installed: isInstalled(e)
   }

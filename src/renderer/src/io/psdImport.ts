@@ -231,6 +231,7 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
   if (sw.length) doc.swatches = sw
   if (app.accMaterial) doc.accMaterial = app.accMaterial
   doc.templateName = app.templateInfo?.name
+  if (typeof app.stockLivery?.id === 'string') doc.stockLivery = app.stockLivery.id
   for (const { layer } of doc.walk()) {
     const id = layer.psdExtra?.id
     const f = typeof id === 'number' ? app.finishes?.[id] : undefined
