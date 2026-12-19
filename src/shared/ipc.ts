@@ -637,6 +637,7 @@ export type MenuCommand =
   | 'toggle-grid'
   | 'toggle-zones'
   | 'race-numbers'
+  | 'seam-check'
   | 'fill-number-zones'
   | 'zones-from-template'
   | 'fit-logo-zone'
