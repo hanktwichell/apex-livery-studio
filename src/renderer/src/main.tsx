@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { TooltipLayer } from './ui/Tooltip'
 import './ui/styles.css'
 import App from './ui/App'
 import { editor } from './editor/Editor'
@@ -50,5 +51,10 @@ window.__test.shapeSvg = shapeSvg
 window.__test.prepareSvg = prepareSvg
 
 void loadFonts()
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <>
+    <App />
+    <TooltipLayer />
+  </>
+)
 void editor.init()

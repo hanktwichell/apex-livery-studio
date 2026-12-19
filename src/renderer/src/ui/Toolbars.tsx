@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { editor, type Symmetry, type ToolId } from '../editor/Editor'
 import type { SelMode } from '../editor/selection'
+import type { MenuCommand } from '../../../shared/ipc'
 import { NUMBER_STYLES, type NumberStyleId } from '../editor/numbers'
 import { FontSelect } from './FontSelect'
 import { Icons } from './icons'
@@ -28,9 +29,53 @@ export const TOOLS: [ToolId, string, string][] = [
   ['text', 'Type', 'T'],
   ['number', 'Number', 'Shift+T'],
   ['eyedropper', 'Eyedropper', 'I'],
-  ['hand', 'Hand', 'H (or hold Space)'],
+  ['hand', 'Hand', 'H or hold Space'],
   ['zoom', 'Zoom', 'Z']
 ]
+
+/** One line under the tool's name in its tooltip. */
+const TOOL_HINTS: Record<ToolId, string> = {
+  move: 'Drag the active layer. Ctrl-click picks the layer under the pointer.',
+  crop: 'Drag a box, then press Enter to crop to it.',
+  marquee: 'Select a rectangle. Shift adds, Alt subtracts.',
+  'ellipse-marquee': 'Select an ellipse. Shift adds, Alt subtracts.',
+  lasso: 'Draw a freehand selection.',
+  'poly-lasso': 'Click corners to select a shape with straight sides.',
+  'magic-wand': 'Select similar colors with one click.',
+  brush: 'Paint with the foreground color, in 2D or on the 3D car.',
+  eraser: 'Erase pixels on the active layer.',
+  clone: 'Alt-click a source, then paint a copy of it.',
+  fill: 'Fill an area of similar color.',
+  gradient: 'Drag to draw a gradient from the foreground to the background color.',
+  rect: 'Draw a rectangle shape.',
+  ellipse: 'Draw an ellipse shape.',
+  line: 'Draw a straight line.',
+  pen: 'Click for corners, drag for curves. Click the first point to close.',
+  text: 'Click on the canvas to add text.',
+  number: 'Place a race number with outline, slant, and shadow.',
+  eyedropper: 'Pick a color from the image.',
+  hand: 'Drag to scroll the canvas.',
+  zoom: 'Click to zoom in, Alt-click to zoom out.'
+}
+
+/** Key features one click away under the tools: [icon, name, menu command, shortcut, hint]. */
+const ACTIONS: [string, string, MenuCommand, string, string][] = [
+  ['act-transform', 'Free Transform', 'free-transform', 'Ctrl+T', 'Move, scale, and turn the active layer with handles and exact numbers.'],
+  ['act-place', 'Place Logo or Image', 'import-image', 'Ctrl+Shift+P', 'Place an SVG, PDF, AI, PNG, or JPG as a logo layer.'],
+  ['act-library', 'Logo and Palette Library', 'logo-library', 'Ctrl+Alt+L', 'Saved logos by company, built-in brand logos, and palettes.'],
+  ['act-shapes', 'Preset Design Elements and Shapes', 'stripes', '', 'Stripes, two-tone, chevrons, and 95 shapes fitted to the car.'],
+  ['act-numbers', 'Race Numbers on Car', 'race-numbers', 'Ctrl+Alt+R', 'Place a race number on the sides, hood, roof, and fin in one step.'],
+  ['act-mirror', 'Copy Layer to Other Side', 'mirror-other-side', 'Ctrl+Alt+D', 'Copy the active layer to the same place on the other side of the car.'],
+  ['act-colors', 'Livery Colors', 'livery-colors', 'Ctrl+Alt+K', 'Swap any color of the livery for another everywhere at once.'],
+  ['act-photo', 'Photo Mode', 'photo-mode', 'Ctrl+Alt+P', 'Take pictures and videos of the car in a scene.']
+]
+
+/** Shortcuts are written with Ctrl; a Mac reads Cmd and Option. */
+const isMac = navigator.platform.toLowerCase().includes('mac')
+export function keyLabel(k: string): string {
+  if (!isMac) return k
+  return k.replace(/Ctrl\+/g, '\u2318').replace(/Alt\+/g, '\u2325').replace(/Shift\+/g, '\u21e7')
+}
 
 /** Where the toolbox draws a divider (before these tools). */
 const DIVIDERS = new Set<ToolId>(['marquee', 'brush', 'rect', 'eyedropper'])
@@ -38,32 +83,74 @@ const DIVIDERS = new Set<ToolId>(['marquee', 'brush', 'rect', 'eyedropper'])
 export const TOOL_NAMES: Record<ToolId, string> = Object.fromEntries(TOOLS.map(([id, n]) => [id, n])) as Record<ToolId, string>
 
 /** A toolbox icon, drawn from Krita's tool icon set (see toolIcons.ts). */
-function ToolIcon({ id }: { id: ToolId }) {
+function ToolIcon({ id }: { id: string }) {
   const icon = TOOL_ICONS[id]
   if (!icon) return null
   return <svg viewBox={icon.viewBox} aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon.svg }} />
 }
 
+/** Groups of tools, each drawn as two columns with a divider between groups. */
+function toolGroups(): [ToolId, string, string][][] {
+  const groups: [ToolId, string, string][][] = []
+  for (const t of TOOLS) {
+    if (!groups.length || DIVIDERS.has(t[0])) groups.push([])
+    groups[groups.length - 1].push(t)
+  }
+  return groups
+}
+
 export function Toolbox() {
   useEditor()
+  const hasDoc = !!editor.doc
   return (
     <div className="toolbox">
-      {TOOLS.map(([id, name, key], i) => (
-        <div key={id} style={{ display: 'contents' }}>
-          {i > 0 && DIVIDERS.has(id) && <div className="div" />}
-          <button className={`tool${editor.tool === id ? ' on' : ''}`} title={`${name} (${key})`} onClick={() => editor.setTool(id)}>
-            <ToolIcon id={id} />
-          </button>
+      {toolGroups().map((group, gi) => (
+        <div key={gi} style={{ display: 'contents' }}>
+          {gi > 0 && <div className="div" />}
+          <div className="tool-grid">
+            {group.map(([id, name, key]) => (
+              <button
+                key={id}
+                className={`tool${editor.tool === id ? ' on' : ''}`}
+                aria-label={name}
+                data-tip={name}
+                data-tip-key={keyLabel(key)}
+                data-tip-hint={TOOL_HINTS[id]}
+                data-tip-side="right"
+                onClick={() => editor.setTool(id)}
+              >
+                <ToolIcon id={id} />
+              </button>
+            ))}
+          </div>
         </div>
       ))}
+      <div className="div" />
+      <div className="tool-grid">
+        {ACTIONS.map(([icon, name, cmd, key, hint]) => (
+          <button
+            key={cmd}
+            className="tool action"
+            aria-label={name}
+            data-tip={name}
+            data-tip-key={keyLabel(key)}
+            data-tip-hint={hasDoc ? hint : `${hint} Open a file first.`}
+            data-tip-side="right"
+            disabled={!hasDoc}
+            onClick={() => void editor.command(cmd)}
+          >
+            <ToolIcon id={icon} />
+          </button>
+        ))}
+      </div>
       <div className="swatches">
-        <label className="sw fg" style={{ background: editor.fg }} title="Foreground color">
+        <label className="sw fg" style={{ background: editor.fg }} data-tip="Foreground color" data-tip-side="right">
           <input type="color" value={editor.fg} onChange={(e) => editor.setColor('fg', e.target.value)} />
         </label>
-        <label className="sw bg" style={{ background: editor.bg }} title="Background color">
+        <label className="sw bg" style={{ background: editor.bg }} data-tip="Background color" data-tip-side="right">
           <input type="color" value={editor.bg} onChange={(e) => editor.setColor('bg', e.target.value)} />
         </label>
-        <span className="swap" onClick={() => editor.swapColors()} title="Swap colors (X)">
+        <span className="swap" onClick={() => editor.swapColors()} data-tip="Swap colors" data-tip-key="X" data-tip-side="right">
           ⇄
         </span>
       </div>
@@ -444,7 +531,14 @@ export function OptionsBar() {
         </button>
       )}
       <span className="tool-name">{TOOL_NAMES[t]}</span>
-      <div className="opts-tool">
+      <div
+        className="opts-tool"
+        onWheel={(e) => {
+          // The bar scrolls sideways when a tool's options don't fit; a plain mouse wheel scrolls it too.
+          const el = e.currentTarget
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) el.scrollLeft += e.deltaY
+        }}
+      >
         {editor.transform ? (
           <TransformBar />
         ) : (
