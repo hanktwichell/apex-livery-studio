@@ -344,6 +344,7 @@ function LayerProperties() {
         <button className="ghost" onClick={() => editor.rasterize()} title="Convert to plain pixels to paint on it">
           Rasterize
         </button>
+        {src.placed && <LogoLinkRow layer={a} />}
       </div>
     )
     // Moved, turned or wrapped type keeps its type settings below the placement.
@@ -357,6 +358,29 @@ function LayerProperties() {
   }
   if (a.kind === 'pixel' && a.textData) return <TypeProps layer={a} />
   return null
+}
+
+/** Linked copies of a logo: how many there are, and unlink or link them. */
+function LogoLinkRow({ layer }: { layer: PixelLayer }) {
+  const n = editor.linkedLogos(layer).length - 1
+  return (
+    <div className="row logo-link-row">
+      {n > 0 ? (
+        <>
+          <span className="muted" title="Replace, Colors, Sharpen and size changes go to every copy. Each copy keeps its own place, angle and wrap.">
+            Linked with {n} other cop{n === 1 ? 'y' : 'ies'}
+          </span>
+          <button className="ghost" title="Changes to this copy stay with it" onClick={() => editor.unlinkLogo(layer)}>
+            Unlink
+          </button>
+        </>
+      ) : (
+        <button className="ghost" title="Link every layer in the file that uses this logo's file, so a swap, color change or resize goes to all of them" onClick={() => editor.linkMatchingLogos(layer)}>
+          Link copies
+        </button>
+      )}
+    </div>
+  )
 }
 
 /** A type layer's settings: a race number's, or plain text's. */

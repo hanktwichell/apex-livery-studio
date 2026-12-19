@@ -246,6 +246,8 @@ export async function importPsd(bytes: Uint8Array, name: string): Promise<Livery
     if (st && layer.kind === 'pixel' && typeof st.layout === 'string') layer.stripes = st
     const tp = typeof id === 'number' ? app.teamPlacements?.[id] : undefined
     if (tp && typeof tp === 'object' && layer.kind === 'pixel') layer.teamPlacement = tp
+    const ll = typeof id === 'number' ? app.logoLinks?.[id] : undefined
+    if (typeof ll === 'string' && ll && layer.kind === 'pixel') layer.logoLink = ll
   }
   // Type set here: text again where the layer is still the size it was saved at.
   if (app.texts) await loadFonts()

@@ -648,6 +648,8 @@ export type MenuCommand =
   | 'logo-reset'
   | 'logo-colors'
   | 'logo-sharpen'
+  | 'logo-link'
+  | 'logo-unlink'
   | 'livery-colors'
   | 'car-paints'
   | 'align-left'

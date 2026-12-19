@@ -46,6 +46,7 @@ import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText, updateTextLayer } from './text'
 import { copyLayer, designIndex, designLayers, gameOf, movedName, scaleText, type MoveTarget } from './moveLivery'
 import { runLinkTool } from './aiLivery'
+import { linkedCopySource, fileChanged, newLogoLinkId, sameLogoFile } from './linkedLogos'
 import { PRO_FEATURES, STORE, type LicenseView, type ProFeature } from '../../../shared/license'
 import { readTga } from '../io/tga'
 import { openDocument, decodeImage, extOf, baseName, dirName, joinPath, MODEL_EXTS, DOC_EXTS, LOGO_EXTS, encodeCanvas, scaledCanvas, canvasRgba, quantizeRegion, type ImageFormat } from '../io/files'
@@ -209,6 +210,42 @@ interface TeamView {
   id: string
   layers: Map<PixelLayer, TeamSavedLayer>
   shows: { layer: Layer; visible: boolean }[]
+}
+
+/** A linked logo copy changed along with its partner: how it was and how it is now. */
+interface LinkedChange {
+  layer: PixelLayer
+  before: LayerSnap
+  after: LayerSnap
+}
+
+function linkedBytes(list: LinkedChange[]): number {
+  return list.reduce((n, c) => n + c.after.canvas.width * c.after.canvas.height * 4, 0)
+}
+
+function undoLinked(list: LinkedChange[], doc: LiveryDocument): void {
+  for (const c of list) {
+    applySnap(c.layer, c.before)
+    doc.changed('pixels', c.layer)
+  }
+}
+
+function redoLinked(list: LinkedChange[], doc: LiveryDocument): void {
+  for (const c of list) {
+    applySnap(c.layer, c.after)
+    doc.changed('pixels', c.layer)
+  }
+}
+
+/** Links a placed logo with its new copy (each logo in a copied group with its own copy). */
+function linkCopies(orig: Layer, copy: Layer): void {
+  if (orig.kind === 'group' && copy.kind === 'group') {
+    orig.children.forEach((c, i) => copy.children[i] && linkCopies(c, copy.children[i]))
+    return
+  }
+  if (orig.kind !== 'pixel' || copy.kind !== 'pixel' || !orig.source?.placed || !copy.source?.placed || orig.textData) return
+  if (!orig.logoLink) orig.logoLink = newLogoLinkId()
+  copy.logoLink = orig.logoLink
 }
 
 /** Where a layer sits now, for an unlinked driver. */
@@ -1565,6 +1602,8 @@ export class Editor {
     }
     const copy = clone(a)
     copy.name = `${a.name} copy`
+    // A copy of a logo is linked with it, as Photoshop's copies of a smart object share their file.
+    linkCopies(a, copy)
     this.structural('Duplicate Layer', () => {
       const parent = doc.parentOf(a) ?? doc.root
       parent.children.splice(parent.children.indexOf(a) + 1, 0, copy)
@@ -4323,7 +4362,13 @@ export class Editor {
     if (!t) return
     this.transform = null
     this.interacting = false
-    const e = t.commit(() => this.doc?.changed('pixels', t.layer))
+    let e = t.commit(() => this.doc?.changed('pixels', t.layer))
+    const linked = e ? this.syncLinkedLogos(t.layer, t.orig.source) : []
+    if (e && linked.length) {
+      const doc = this.doc!
+      const own = e
+      e = { label: own.label, bytes: own.bytes + linkedBytes(linked), undo: () => (own.undo(), undoLinked(linked, doc)), redo: () => (own.redo(), redoLinked(linked, doc)) }
+    }
     if (e) this.history.push(e)
     this.doc?.changed('pixels', t.layer)
     this.emit()
@@ -4366,20 +4411,114 @@ export class Editor {
   private pushSnapEntry(layer: PixelLayer, before: LayerSnap, label: string): void {
     const doc = this.doc!
     const after = snapLayer(layer)
+    const linked = this.syncLinkedLogos(layer, before.source, true)
     this.history.push({
       label,
-      bytes: after.canvas.width * after.canvas.height * 4,
+      bytes: after.canvas.width * after.canvas.height * 4 + linkedBytes(linked),
       undo: () => {
         applySnap(layer, before)
         doc.changed('pixels', layer)
+        undoLinked(linked, doc)
       },
       redo: () => {
         applySnap(layer, after)
         doc.changed('pixels', layer)
+        redoLinked(linked, doc)
       }
     })
     doc.changed('pixels', layer)
     this.emit()
+  }
+
+  // ---------------------------------------------------------------- linked logos
+
+  /** The logos linked with this one, itself first; just itself when it is not linked. */
+  linkedLogos(layer: PixelLayer): PixelLayer[] {
+    const link = layer.logoLink
+    const doc = this.doc
+    if (!link || !doc) return [layer]
+    const out: PixelLayer[] = [layer]
+    for (const { layer: l } of doc.walk()) if (l !== layer && l.kind === 'pixel' && l.logoLink === link && l.source?.placed) out.push(l)
+    return out
+  }
+
+  /**
+   * After a linked logo's file or size changed (from `before`), the same change made to the
+   * other copies: the new file and the box scaled by the same share, each copy keeping its own
+   * place, angle, flip and wrap. Locked copies are left as they are. Returns the copies changed.
+   */
+  private syncLinkedLogos(layer: PixelLayer, before: LayerSource | undefined, tell = false): LinkedChange[] {
+    const doc = this.doc
+    const after = layer.source
+    if (!doc || !layer.logoLink || !before || !after || before === after || !after.placed) return []
+    const file = fileChanged(before, after)
+    // One embedded file for the whole set when saved as a PSD.
+    if (file && !after.uid) after.uid = newLogoLinkId()
+    const out: LinkedChange[] = []
+    let locked = 0
+    for (const l of this.linkedLogos(layer)) {
+      if (l === layer || !l.source) continue
+      const next = linkedCopySource(before, after, l.source)
+      if (!next) continue
+      if (l.locked) {
+        locked++
+        continue
+      }
+      const b = snapLayer(l)
+      renderInto(l, next, doc)
+      out.push({ layer: l, before: b, after: snapLayer(l) })
+      doc.changed('pixels', l)
+    }
+    if (tell && file && (out.length || locked)) {
+      const n = out.length
+      this.toast(`${n ? `Changed ${n} linked cop${n === 1 ? 'y' : 'ies'} too.` : ''}${locked ? ` ${locked} locked cop${locked === 1 ? 'y' : 'ies'} kept ${locked === 1 ? 'its' : 'their'} logo.` : ''} Unlink a copy in the Layers panel to change it alone.`.trim(), 'info', 5000)
+    }
+    return out
+  }
+
+  /** Takes a logo out of its linked set, so changes to it stay with it. */
+  unlinkLogo(layer: PixelLayer | null = this.activeLogo): void {
+    if (!layer?.logoLink) return
+    const n = this.linkedLogos(layer).length
+    this.setProps(layer, { logoLink: undefined } as Partial<Layer>, 'Unlink Logo')
+    // The last one left in a set is unlinked too.
+    if (n === 2) {
+      const doc = this.doc
+      for (const { layer: l } of doc?.walk() ?? []) if (l !== layer && l.kind === 'pixel' && l.logoLink && !this.linkedLogos(l).slice(1).length) l.logoLink = undefined
+    }
+    this.emit()
+  }
+
+  /**
+   * Layer > Logo > Link Copies of This Logo: every placed logo in the file showing the same
+   * file as the active one (the same smart object, SVG or picture) joins its linked set.
+   */
+  linkMatchingLogos(layer: PixelLayer | null = this.activeLogo): number {
+    const doc = this.doc
+    if (!doc || !layer?.source?.placed) {
+      this.toast('Select a placed logo to link its copies.', 'error')
+      return 0
+    }
+    const src = layer.source
+    const matches: PixelLayer[] = []
+    for (const { layer: l } of doc.walk()) if (l !== layer && l.kind === 'pixel' && l.source && !l.role && sameLogoFile(src, l.source)) matches.push(l)
+    const link = layer.logoLink ?? newLogoLinkId()
+    const joining = matches.filter((l) => l.logoLink !== link)
+    if (!joining.length) {
+      this.toast(matches.length ? 'Its copies are already linked.' : 'No other layer in the file uses this logo\'s file.', 'info')
+      return 0
+    }
+    const all = [layer, ...joining]
+    const before = all.map((l) => l.logoLink)
+    const apply = (v: (string | undefined)[]): void => all.forEach((l, i) => (l.logoLink = v[i]))
+    const after = all.map(() => link)
+    apply(after)
+    this.history.push({ label: 'Link Logo Copies', bytes: 100, undo: () => (apply(before), this.emit()), redo: () => (apply(after), this.emit()) })
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.toast(`Linked ${all.length} copies of this logo. Swap, recolor or resize one and the others follow.`, 'ok')
+    this.emit()
+    return all.length
   }
 
   /** Swaps a logo's file for another, fitted into the same box (same center, turn and skew). */
@@ -7566,7 +7705,7 @@ export class Editor {
   placePending: { source: LayerSource; name: string; underOverlays?: boolean } | null = null
   private surfaceCache: { key: string; viewer: Viewer; surf: Surface } | null = null
   private carDrag: { layer: PixelLayer; before: LayerSnap; moved: boolean } | null = null
-  private logoCoalesce: { layer: PixelLayer; label: string; time: number; after: LayerSnap; entry: HistoryEntry } | null = null
+  private logoCoalesce: { layer: PixelLayer; label: string; time: number; after: LayerSnap; linked: LinkedChange[]; entry: HistoryEntry } | null = null
 
   /** The loaded model's livery surface, for placing and wrapping logos. */
   decalSurface(): Surface | null {
@@ -8198,23 +8337,33 @@ export class Editor {
     const now = performance.now()
     const c = this.logoCoalesce
     if (c && c.layer === layer && c.label === label && now - c.time < 1200 && this.history.top === c.entry) {
+      const src = layer.source
       apply()
       c.after = snapLayer(layer)
       c.time = now
+      // Linked copies: the first change keeps each copy's start, later ones its end.
+      for (const ch of this.syncLinkedLogos(layer, src)) {
+        const had = c.linked.find((x) => x.layer === ch.layer)
+        if (had) had.after = ch.after
+        else c.linked.push(ch)
+      }
     } else {
       const before = snapLayer(layer)
       apply()
-      const state = { layer, label, time: now, after: snapLayer(layer), entry: null as unknown as HistoryEntry }
+      const linked = this.syncLinkedLogos(layer, before.source)
+      const state = { layer, label, time: now, after: snapLayer(layer), linked, entry: null as unknown as HistoryEntry }
       state.entry = {
         label,
-        bytes: layer.canvas.width * layer.canvas.height * 4,
+        bytes: layer.canvas.width * layer.canvas.height * 4 + linkedBytes(linked),
         undo: () => {
           applySnap(layer, before)
           doc.changed('pixels', layer)
+          undoLinked(state.linked, doc)
         },
         redo: () => {
           applySnap(layer, state.after)
           doc.changed('pixels', layer)
+          redoLinked(state.linked, doc)
         }
       }
       this.history.push(state.entry)
@@ -8657,6 +8806,7 @@ export class Editor {
     else delete next.decal
     const copy: PixelLayer = { ...layer, id: newLayerId(), name: `${layer.name}${suffix}`.slice(0, 80), canvas: createCanvas(1, 1), psdExtra: undefined, mask: undefined, textData: layer.textData ? { ...layer.textData } : undefined }
     renderInto(copy, next, doc)
+    linkCopies(layer, copy)
     return copy
   }
 
@@ -9956,6 +10106,11 @@ export class Editor {
           this.emit()
         }
         return
+      case 'logo-link':
+        this.linkMatchingLogos()
+        return
+      case 'logo-unlink':
+        return this.unlinkLogo()
       case 'logo-colors':
         if (this.beginRecolor()) {
           this.dialog = 'svg-colors'

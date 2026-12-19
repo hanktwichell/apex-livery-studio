@@ -216,6 +216,10 @@ function buildMenu(): void {
             item('Replace Contents...', 'logo-replace'),
             item('Change SVG Colors...', 'logo-colors'),
             item('Sharpen Logo...', 'logo-sharpen'),
+            { type: 'separator' },
+            item('Link Copies of This Logo', 'logo-link'),
+            item('Unlink This Copy', 'logo-unlink'),
+            { type: 'separator' },
             item('Make Shapes Editable', 'make-shapes-editable'),
             item('Reset Transform (100%, 0°)', 'logo-reset')
           ]
