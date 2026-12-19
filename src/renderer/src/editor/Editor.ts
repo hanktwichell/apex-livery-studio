@@ -5,7 +5,7 @@ import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLaye
 import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TeamPlacement, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import { accCarText, accRaceNumber, customsFromPick, encodeUtf16le, mergeAccCar } from '../../../shared/accCustoms'
-import type { AccInstallSettings, AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
+import type { AccInstallSettings, AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, ShowcaseSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
 import { PixelEdit, crop, parseColor } from './pixels'
 import { BrushStroke } from './brush'
@@ -63,6 +63,8 @@ import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
 import { cleanShareName, readmeText, type ShareOptions } from './sharePackage'
+import { captionAlpha, cleanShowcaseSettings, drawShowcaseCaption, showcaseFps, showcaseSize, timelapseFrames, turntableAngles, type ShowcaseCaption } from './showcase'
+import { createGifWriter, createMp4Writer, type VideoWriter } from '../io/videoWriter'
 import { cleanPhotoSettings, composeContactSheet, contactLayout, isLightLook, lensFov, photoAngle, photoScene, photoSize, sceneLook, type ContactCaption } from '../three/photo'
 import { liveryMeshesOf, type Viewer, type PartInfo, type CameraView, type PhotoShot } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
@@ -6276,7 +6278,17 @@ export class Editor {
     return PRO_FEATURES[feature]
   }
 
-  openPhotoMode(): void {
+  /** The tab Photo Mode opens on. */
+  photoTab: 'picture' | 'sheet' | 'video' = 'picture'
+
+  /** Photo Mode on its Video tab (View > Showcase Video, or Record in the 3D view). */
+  openShowcase(): void {
+    this.photoTab = 'video'
+    this.openPhotoMode(false)
+  }
+
+  openPhotoMode(resetTab = true): void {
+    if (resetTab) this.photoTab = 'picture'
     if (!this.doc) return
     if (!this.requirePro('photo-mode')) return
     if (!this.viewer?.modelObject) {
@@ -6377,6 +6389,178 @@ export class Editor {
       this.toast(`Saved ${baseName(path)}.png`, 'ok')
       ok = true
     })
+    return ok
+  }
+
+  // ---------------------------------------------------------------- showcase video
+
+  /** Photo Mode's Video tab settings. */
+  get showcase(): ShowcaseSettings {
+    return cleanShowcaseSettings(this.app?.showcase)
+  }
+
+  /** The pictures a build timelapse steps through: saved versions oldest first, then the file as it is now. */
+  timelapseSteps(s: ShowcaseSettings): { ref: VersionRef; label: string; note: string; date: string }[] {
+    const out: { ref: VersionRef; label: string; note: string; date: string }[] = [...this.versions]
+      .sort((a, b) => a.n - b.n)
+      .map((e) => ({ ref: e.n, label: e.label, note: e.note, date: e.date }))
+    if (s.includeNow) out.push({ ref: 'now', label: 'Finished', note: '', date: new Date().toISOString() })
+    return out
+  }
+
+  /** One frame of the video as Photo Mode's Video tab shows it, `width` pixels wide. */
+  renderShowcasePreview(ph: PhotoSettings, s: ShowcaseSettings, width: number, spin = 0): HTMLCanvasElement | null {
+    const v = this.viewer
+    if (!v?.modelObject) return null
+    this.flush3D()
+    const size = showcaseSize(s)
+    const w = Math.max(2, Math.round(width))
+    const h = Math.max(2, Math.round((width * size.h) / size.w))
+    const out = createCanvas(w, h)
+    const g = ctx2d(out)
+    v.beginCapture(w, h)
+    try {
+      g.drawImage(v.captureFrame({ ...this.photoShot(ph), dof: 0 }, spin, s.kind === 'turntable' || s.spin), 0, 0)
+    } finally {
+      v.endCapture()
+    }
+    if (s.caption) {
+      const light = isLightLook(sceneLook(ph))
+      if (s.kind === 'turntable') {
+        const c = this.photoCaption()
+        drawShowcaseCaption(g, w, h, { title: c.title, sub: c.subtitle }, light)
+      } else {
+        const steps = this.timelapseSteps(s)
+        const last = steps[steps.length - 1]
+        if (last) drawShowcaseCaption(g, w, h, { title: last.label, sub: `${steps.length} of ${steps.length}` }, light)
+      }
+    }
+    return out
+  }
+
+  /**
+   * Records a turntable or a build timelapse of the car with Photo Mode's scene, camera, lens
+   * and zoom, and saves it as MP4 or GIF. onProgress gets 0 to 1; the signal cancels. The open
+   * file's paint goes back on the car after a timelapse.
+   */
+  async recordShowcase(ph: PhotoSettings, s: ShowcaseSettings, onProgress: (done: number) => void, signal: AbortSignal): Promise<boolean> {
+    const v = this.viewer
+    if (!v?.modelObject || !this.doc) return false
+    const steps = s.kind === 'timelapse' ? this.timelapseSteps(s) : []
+    if (s.kind === 'timelapse' && steps.length < 2) {
+      this.toast('A build timelapse needs saved versions. Use File > Save Version as the livery comes together, then record it.', 'error', 8000)
+      return false
+    }
+    const ext = s.format
+    const kindName = s.kind === 'turntable' ? 'turntable' : 'timelapse'
+    const path = await window.api.saveDialog(`${this.lmuDefaultName()}_${kindName}.${ext}`, [{ name: ext === 'mp4' ? 'MP4 video' : 'Animated GIF', extensions: [ext] }], this.app?.exportFolder ?? undefined)
+    if (!path) return false
+    const { w, h } = showcaseSize(s)
+    const fps = showcaseFps(s)
+    this.commitTransform()
+    this.compositeNow()
+    this.flush3D()
+    const shot = { ...this.photoShot(ph), dof: 0 }
+    const frame = createCanvas(w, h)
+    const g = ctx2d(frame)
+    const caption = s.caption ? this.photoCaption() : null
+    const light = isLightLook(sceneLook(ph))
+    let writer: VideoWriter | null = null
+    let painted = false
+    let ok = false
+    try {
+      writer = s.format === 'mp4' ? await createMp4Writer(w, h, fps) : createGifWriter(w, h, fps)
+      const put = async (src: HTMLCanvasElement, text: ShowcaseCaption | null): Promise<void> => {
+        g.drawImage(src, 0, 0, w, h)
+        if (text) drawShowcaseCaption(g, w, h, text, light)
+        await writer!.add(frame)
+      }
+      if (s.kind === 'turntable') {
+        const angles = turntableAngles(s)
+        v.beginCapture(w, h)
+        for (let i = 0; i < angles.length; i++) {
+          if (signal.aborted) return false
+          await put(v.captureFrame(shot, angles[i]), caption && { title: caption.title, sub: caption.subtitle })
+          onProgress((i + 1) / angles.length)
+          if (i % 4 === 3) await yieldUi()
+        }
+      } else {
+        const frames = timelapseFrames(steps.length, s)
+        // Two versions are kept at the 3D texture's size; the one fading in is blended on top.
+        const tw = this.texLivery.width
+        const th = this.texLivery.height
+        const pics = new Map<number, { livery: HTMLCanvasElement; region: HTMLCanvasElement | null }>()
+        const pic = async (i: number): Promise<{ livery: HTMLCanvasElement; region: HTMLCanvasElement | null }> => {
+          const hit = pics.get(i)
+          if (hit) return hit
+          const img = await this.loadVersionImages(steps[i].ref)
+          if (!img) throw new Error(`the pictures of version "${steps[i].label}" are missing from its folder`)
+          const own = { livery: scaledCanvas(img.livery, tw, th), region: img.region ? scaledCanvas(img.region, this.texRegion.width, this.texRegion.height) : null }
+          for (const k of [...pics.keys()]) if (k < i - 1) pics.delete(k)
+          pics.set(i, own)
+          return own
+        }
+        // Load the pictures before the renderer changes size.
+        await pic(0)
+        v.beginCapture(w, h)
+        painted = true
+        let shown = ''
+        for (let i = 0; i < frames.length; i++) {
+          if (signal.aborted) return false
+          const f = frames[i]
+          const a = await pic(f.a)
+          const b = f.b !== f.a ? await pic(f.b) : a
+          const key = `${f.a}|${f.b}|${f.t.toFixed(4)}`
+          if (key !== shown) {
+            shown = key
+            const gl = ctx2d(this.texLivery)
+            gl.globalAlpha = 1
+            gl.clearRect(0, 0, tw, th)
+            gl.drawImage(a.livery, 0, 0)
+            if (f.t > 0) {
+              gl.globalAlpha = f.t
+              gl.drawImage(b.livery, 0, 0)
+              gl.globalAlpha = 1
+            }
+            // The material map can't be blended (each color is a material): it changes halfway.
+            const region = f.t < 0.5 ? a.region : b.region
+            const gr = ctx2d(this.texRegion)
+            gr.fillStyle = this.doc.game === 'iracing' && !region ? `rgb(${DEFAULT_SPEC.join(',')})` : '#000'
+            gr.fillRect(0, 0, this.texRegion.width, this.texRegion.height)
+            if (region) gr.drawImage(region, 0, 0)
+            v.updateLivery()
+            v.updateRegion()
+          }
+          const step = steps[f.t < 0.5 ? f.a : f.b]
+          const text: ShowcaseCaption | null = s.caption
+            ? { title: step.label, sub: [step.note, `${(f.t < 0.5 ? f.a : f.b) + 1} of ${steps.length}`, step.ref === 'now' ? '' : step.date.slice(0, 10)].filter(Boolean).join('  |  '), alpha: captionAlpha(f) }
+            : null
+          await put(v.captureFrame(shot, f.spin, s.spin), text)
+          onProgress((i + 1) / frames.length)
+          if (i % 4 === 3) await yieldUi()
+        }
+      }
+      v.endCapture()
+      onProgress(1)
+      const codec = writer.label
+      const data = await writer.finish()
+      writer = null
+      await window.api.writeFile(path, data)
+      await this.saveAppSettings({ photoMode: ph, showcase: s })
+      const mb = data.length / 1048576
+      this.toast(`Saved ${baseName(path)}.${ext} (${w} x ${h}, ${codec}, ${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB)`, 'ok', 6000)
+      ok = true
+    } catch (err) {
+      console.error(err)
+      this.toast(`Recording the video failed: ${(err as Error).message}`, 'error', 8000)
+    } finally {
+      writer?.close()
+      v.endCapture()
+      if (painted) {
+        this.pending3D = { livery: true, region: true }
+        this.apply3D()
+      }
+    }
     return ok
   }
 
@@ -10690,6 +10874,8 @@ export class Editor {
         return this.openCompare()
       case 'photo-mode':
         return this.openPhotoMode()
+      case 'showcase-video':
+        return this.openShowcase()
       case 'approval-sheet':
       case 'share-package':
       case 'roster':
