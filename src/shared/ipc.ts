@@ -528,6 +528,7 @@ export type MenuCommand =
   | 'zoom-out'
   | 'zoom-fit'
   | 'toggle-region-view'
+  | 'toggle-sharpness'
   | 'toggle-uv-wire'
   | 'reset-3d-view'
   | 'settings'

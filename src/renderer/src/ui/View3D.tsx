@@ -7,6 +7,7 @@ import { useEditor } from './useEditor'
 import { TraceBar, TraceLayer, useTrace } from './TraceOverlay'
 import { trace } from './photoTrace'
 import type { PixelLayer } from '../doc/types'
+import { SharpnessPanel, setSharpnessHover } from './SharpnessPanel'
 
 // The live 3D preview. With the brush, eraser, bucket, eyedropper or magic wand selected, the
 // left button works on the car itself (the wand selects the panel clicked); the right button
@@ -137,6 +138,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
         dragTo(e.clientX, e.clientY)
         return
       }
+      if (editor.sharpnessView && !e.buttons) setSharpnessHover(viewer.densityAt(e.clientX, e.clientY))
       if (editor.place3D && !e.buttons && editor.doc) {
         const hit = editor.carHit(e.clientX, e.clientY)
         canvas.style.cursor = !hit ? '' : editor.placePending ? 'crosshair' : editor.logoAt(hit.x, hit.y) ? 'move' : ''
@@ -198,6 +200,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
     }
 
     const onLeave = (): void => {
+      setSharpnessHover(null)
       if (!painting) {
         viewer.setCursor(null, 0)
         publishCursor(null)
@@ -279,6 +282,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
           <div className="pane-tag">
             <span className="chip">{m.name}</span>
             {editor.regionView3D && <span className="chip warn">Region map</span>}
+            {editor.sharpnessView && <span className="chip warn">Texture sharpness</span>}
             {editor.followPath && <span className="chip live">Following file</span>}
             {editor.liveDocName && <span className="chip live">Photoshop live</span>}
             {editor.settings.symmetry === 'car' && <span className="chip">Mirror</span>}
@@ -293,6 +297,13 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             ))}
             <button className={editor.regionView3D ? 'on' : ''} onClick={() => editor.setRegionView(!editor.regionView)} title="Show the region (material) map on the car (Ctrl+R)">
               Regions
+            </button>
+            <button
+              className={editor.sharpnessView ? 'on' : ''}
+              onClick={() => editor.setSharpnessView(!editor.sharpnessView)}
+              title="Color the car by how many of the file's pixels cover each centimeter, to see where logos will look soft"
+            >
+              Sharpness
             </button>
             <button
               className={editor.paintOn3D ? 'on' : ''}
@@ -378,6 +389,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
               </button>
             )}
           </div>
+          {editor.sharpnessView && <SharpnessPanel raised={editor.place3D} />}
           {editor.place3D && <PlaceBar />}
           {tr.open && <TraceBar raised={editor.place3D} />}
         </>

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { sharpnessRampGlsl } from './texelDensity'
 
 // The car body material. The livery texture gives the color; the region map (black, red,
 // green, blue, white) picks the finish per pixel, as LMU does: each of the five regions gets
@@ -64,6 +65,17 @@ export interface LiveryUniforms {
   /** The selection on the car: outside it is shaded. */
   selMap: { value: THREE.Texture | null }
   selOn: { value: number }
+  /** Texture sharpness view: the car colored by file pixels per centimeter against `sharpRef`. */
+  sharpOn: { value: number }
+  /** The file's size in pixels. */
+  sharpDoc: { value: THREE.Vector2 }
+  /** Centimeters in one world unit. */
+  sharpCmPerUnit: { value: number }
+  /** The car's median pixels per centimeter (the ramp's green). */
+  sharpRef: { value: number }
+  /** Picture logos: red the share of pixels a flat logo keeps, green a wrapped logo's own pixels per cm (texelDensity.logoCapBytes). */
+  capMap: { value: THREE.Texture | null }
+  capOn: { value: number }
 }
 
 export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Texture): THREE.MeshPhysicalMaterial {
@@ -94,7 +106,13 @@ export function createLiveryMaterial(livery: THREE.Texture, region: THREE.Textur
     cursorOn: { value: 0 },
     texSize: { value: 4096 },
     selMap: { value: null },
-    selOn: { value: 0 }
+    selOn: { value: 0 },
+    sharpOn: { value: 0 },
+    sharpDoc: { value: new THREE.Vector2(4096, 4096) },
+    sharpCmPerUnit: { value: 100 },
+    sharpRef: { value: 5 },
+    capMap: { value: null },
+    capOn: { value: 0 }
   }
   mat.userData.uniforms = uniforms
   setRegionFinishes(mat, DEFAULT_REGION_FINISHES.map(finishById))
@@ -126,6 +144,31 @@ uniform float cursorOn;
 uniform float texSize;
 uniform sampler2D selMap;
 uniform float selOn;
+uniform float sharpOn;
+uniform vec2 sharpDoc;
+uniform float sharpCmPerUnit;
+uniform float sharpRef;
+uniform sampler2D capMap;
+uniform float capOn;
+${sharpnessRampGlsl()}
+// File pixels per centimeter on the car at this point, in the direction with the fewest.
+float sharpDensity(vec2 uv) {
+  vec2 tp = uv * sharpDoc;
+  vec2 tx = dFdx(tp);
+  vec2 ty = dFdy(tp);
+  vec3 px = dFdx(vViewPosition);
+  vec3 py = dFdy(vViewPosition);
+  float lx = max(length(px), 1e-12);
+  vec3 e1 = px / lx;
+  float a = dot(py, e1);
+  float b = max(length(py - a * e1), 1e-12);
+  vec2 c0 = tx / lx;
+  vec2 c1 = (ty - c0 * a) / b;
+  float s = dot(c0, c0) + dot(c1, c1);
+  float det = abs(c0.x * c1.y - c1.x * c0.y);
+  float mx = sqrt(max((s + sqrt(max(0.0, s * s - 4.0 * det * det))) * 0.5, 1e-24));
+  return det / mx / sharpCmPerUnit;
+}
 float rgW[5];
 float rgPick(float v[5]) { return v[0]*rgW[0] + v[1]*rgW[1] + v[2]*rgW[2] + v[3]*rgW[3] + v[4]*rgW[4]; }
 vec3 rgHash3(vec2 p) {
@@ -158,6 +201,21 @@ vec3 rgHash3(vec2 p) {
   vec3 rgCarbonColor = carbonOn > 0.5 ? texture2D(carbonMap, rgUv * carbonRepeat).rgb * CARBON_SHADE : vec3(0.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, rgCarbonColor, clamp(rgCarbon, 0.0, 1.0));
   if (showRegion > 0.5) diffuseColor.rgb = rg * rg;
+  if (sharpOn > 0.5) {
+    float dens = sharpDensity(rgUv);
+    if (capOn > 0.5) {
+      vec2 cap = texture2D(capMap, rgUv).rg;
+      dens *= max(cap.r, 1.0 / 255.0);
+      if (cap.g < 0.998) dens = min(dens, exp2(cap.g * 8.0 - 2.0));
+    }
+    vec3 heat = sharpRamp(dens / max(sharpRef, 1e-4));
+    // A faint 64 pixel checker shows which way the texture is stretched.
+    vec2 ck = rgUv * sharpDoc / 64.0;
+    float fade = 1.0 - smoothstep(0.25, 0.6, max(length(fwidth(ck)), 0.0));
+    float checker = mod(floor(ck.x) + floor(ck.y), 2.0);
+    diffuseColor.rgb = heat * (1.0 - 0.18 * checker * fade);
+    totalEmissiveRadiance += diffuseColor.rgb * 0.35;
+  }
   if (selOn > 0.5) {
     float inSel = texture2D(selMap, rgUv).a;
     diffuseColor.rgb = mix(diffuseColor.rgb * vec3(0.32, 0.34, 0.4), diffuseColor.rgb, inSel);
@@ -175,12 +233,14 @@ vec3 rgHash3(vec2 p) {
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-  roughnessFactor = specMode > 0.5 ? clamp(spRgb.g, 0.04, 1.0) : rgPick(rRough);`
+  roughnessFactor = specMode > 0.5 ? clamp(spRgb.g, 0.04, 1.0) : rgPick(rRough);
+  if (sharpOn > 0.5) roughnessFactor = 0.75;`
       )
       .replace(
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>
-  metalnessFactor = specMode > 0.5 ? spRgb.r : rgPick(rMetal);`
+  metalnessFactor = specMode > 0.5 ? spRgb.r : rgPick(rMetal);
+  if (sharpOn > 0.5) metalnessFactor = 0.0;`
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -200,10 +260,11 @@ vec3 rgHash3(vec2 p) {
   material.clearcoat = specMode > 0.5 ? (spB < 8.0 ? 0.0 : 1.0) : saturate(rgPick(rCoat));
   float spCoatRough = 0.03 + clamp((spB - 16.0) / 239.0, 0.0, 1.0) * 0.6;
   material.clearcoatRoughness = min(max(specMode > 0.5 ? spCoatRough : rgPick(rCoatRough), 0.045) + geometryRoughness, 1.0);
+  if (sharpOn > 0.5) material.clearcoat = 0.0;
 #endif`
       )
   }
-  mat.customProgramCacheKey = () => 'lmu-livery-v4'
+  mat.customProgramCacheKey = () => 'lmu-livery-v5'
   return mat
 }
 

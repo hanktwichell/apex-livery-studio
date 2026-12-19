@@ -4,6 +4,7 @@ import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById, type Finish } from './liveryMaterial'
 import { Lighting } from './lighting'
 import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
+import { cmPerUnitForLength, triangleDensity } from './texelDensity'
 import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../editor/lmuCarbon'
 import { dollyDistance } from '../ui/photoTrace'
 import { angleDirection, DepthOfField, type StudioLook } from './photo'
@@ -318,6 +319,88 @@ export class Viewer {
     this.requestRender()
   }
 
+  /** Centimeters in one world unit of the loaded car (glTF meters unless the car's size says otherwise). */
+  cmPerWorldUnit = 100
+  private capTexture: THREE.CanvasTexture | null = null
+
+  /**
+   * The texture sharpness view: the car colored by file pixels per centimeter against `median`
+   * (the car's usual). Off with null.
+   */
+  setSharpness(median: number | null): void {
+    const u = liveryUniforms(this.liveryMaterial)
+    u.sharpOn.value = median ? 1 : 0
+    if (median) u.sharpRef.value = median
+    u.sharpDoc.value.set(this.docWidth, this.docHeight)
+    this.requestRender()
+  }
+
+  get sharpnessOn(): boolean {
+    return liveryUniforms(this.liveryMaterial).sharpOn.value > 0.5
+  }
+
+  /** Where picture logos limit the sharpness (texelDensity.logoCapBytes), or null for none. */
+  setLogoCaps(map: HTMLCanvasElement | null): void {
+    const u = liveryUniforms(this.liveryMaterial)
+    if (!map) {
+      u.capOn.value = 0
+      u.capMap.value = null
+      this.capTexture?.dispose()
+      this.capTexture = null
+      this.requestRender()
+      return
+    }
+    if (!this.capTexture || this.capTexture.image !== map) {
+      this.capTexture?.dispose()
+      this.capTexture = new THREE.CanvasTexture(map)
+      this.capTexture.colorSpace = THREE.NoColorSpace
+      this.capTexture.wrapS = this.capTexture.wrapT = THREE.RepeatWrapping
+      this.capTexture.generateMipmaps = false
+      this.capTexture.minFilter = THREE.NearestFilter
+      this.capTexture.magFilter = THREE.NearestFilter
+    }
+    this.capTexture.flipY = this.liveryTexture.flipY
+    this.capTexture.channel = this.liveryTexture.channel
+    this.capTexture.needsUpdate = true
+    u.capMap.value = this.capTexture
+    u.capOn.value = 1
+    this.requestRender()
+  }
+
+  /**
+   * File pixels per centimeter on the livery under a client point (the fewest in any
+   * direction), with the file position, or null off the livery.
+   */
+  densityAt(clientX: number, clientY: number): { perCm: number; x: number; y: number } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    this.camera.updateMatrixWorld()
+    this.raycaster.setFromCamera(ndc, this.camera)
+    const targets = this.parts.filter((p) => p.role !== 'hidden').map((p) => p.mesh)
+    const h = this.raycaster.intersectObjects(targets, false)[0]
+    if (!h || !h.face) return null
+    const part = this.parts.find((p) => p.mesh === h.object)
+    if (!part || part.role !== 'livery') return null
+    const g = part.mesh.geometry
+    const pos = g.getAttribute('position')
+    const uv = g.getAttribute(this.liveryTexture.channel === 1 ? 'uv1' : 'uv')
+    if (!pos || !uv) return null
+    const p: number[] = []
+    const t: number[] = []
+    const v = new THREE.Vector3()
+    for (const i of [h.face.a, h.face.b, h.face.c]) {
+      v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(part.mesh.matrixWorld)
+      p.push(v.x, v.y, v.z)
+      t.push(uv.getX(i) * this.docWidth, uv.getY(i) * this.docHeight)
+    }
+    const d = triangleDensity(p, t)
+    const hit = h.uv1 && this.liveryTexture.channel === 1 ? h.uv1 : h.uv
+    if (!d || !hit) return null
+    const u = hit.x - Math.floor(hit.x)
+    const w = hit.y - Math.floor(hit.y)
+    return { perCm: d.min / this.cmPerWorldUnit, x: u * this.docWidth, y: (this.flipY ? 1 - w : w) * this.docHeight }
+  }
+
   setShowRegion(on: boolean): void {
     liveryUniforms(this.liveryMaterial).showRegion.value = on ? 1 : 0
     this.requestRender()
@@ -401,6 +484,9 @@ export class Viewer {
 
     this.fitModel(object)
     this.modelRoot.add(object)
+    const size = this.bounds.getSize(new THREE.Vector3())
+    this.cmPerWorldUnit = cmPerUnitForLength(Math.max(size.x, size.y, size.z)) ?? 100
+    liveryUniforms(this.liveryMaterial).sharpCmPerUnit.value = this.cmPerWorldUnit
     this.setView('front34')
     return this.partInfo()
   }
@@ -741,6 +827,8 @@ export class Viewer {
     // The paint cursor and the region map preview stay out of the renders.
     const u = liveryUniforms(this.liveryMaterial)
     const oldRegion = u.showRegion.value
+    const oldSharp = u.sharpOn.value
+    u.sharpOn.value = 0
     const oldCursor = u.cursorOn.value
     const oldSel = u.selOn.value
     u.showRegion.value = 0
@@ -773,6 +861,7 @@ export class Viewer {
       this.controls.update()
       this.presetView = oldPreset
       u.showRegion.value = oldRegion
+      u.sharpOn.value = oldSharp
       u.cursorOn.value = oldCursor
       u.selOn.value = oldSel
       this.requestRender()
@@ -843,6 +932,8 @@ export class Viewer {
     const oldSpin = this.modelRoot.rotation.y
     const u = liveryUniforms(this.liveryMaterial)
     const oldRegion = u.showRegion.value
+    const oldSharp = u.sharpOn.value
+    u.sharpOn.value = 0
     const oldCursor = u.cursorOn.value
     const oldSel = u.selOn.value
     u.showRegion.value = 0
@@ -897,6 +988,7 @@ export class Viewer {
       this.camera.quaternion.copy(oldQuat)
       this.modelRoot.rotation.y = oldSpin
       u.showRegion.value = oldRegion
+      u.sharpOn.value = oldSharp
       u.cursorOn.value = oldCursor
       u.selOn.value = oldSel
       this.requestRender()
