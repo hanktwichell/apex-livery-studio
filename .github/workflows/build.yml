@@ -40,7 +40,12 @@ jobs:
       - name: Check the publish token
         env:
           GH_TOKEN: ${{ secrets.DIST_TOKEN }}
-        run: gh api repos/$DIST_REPO --jq .full_name
+        # A draft release, deleted again at once: reading alone passes for any token, as the repo is public.
+        run: |
+          set -e
+          id=$(gh api -X POST repos/$DIST_REPO/releases -f tag_name=token-check-$GITHUB_RUN_ID -F draft=true --jq .id)
+          gh api -X DELETE repos/$DIST_REPO/releases/$id
+          echo "DIST_TOKEN can publish to $DIST_REPO"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
