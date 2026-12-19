@@ -3,6 +3,7 @@ import { editor } from '../editor/Editor'
 import { StripesDialog } from './StripesDialog'
 import { PresetsDialog } from './PresetsDialog'
 import { CarPaintsDialog } from './CarPaintsDialog'
+import { LayerStyleDialog } from './LayerStyleDialog'
 import { filterById, type FilterValues } from '../editor/filters'
 import { PATTERNS, drawPattern, type PatternOptions } from '../editor/patterns'
 import { lmuCarbonImage, whenLmuCarbonReady } from '../editor/lmuCarbon'
@@ -1960,6 +1961,8 @@ export function ExtraDialogs() {
       return <PresetsDialog />
     case 'car-paints':
       return <CarPaintsDialog />
+    case 'layer-style':
+      return <LayerStyleDialog />
     default:
       return null
   }
