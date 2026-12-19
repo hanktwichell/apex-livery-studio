@@ -53,7 +53,7 @@ import { sourceFileData, sourceFromFile } from '../io/sourceFile'
 import { extForType } from './logoLibrary'
 import { PAINT_TYPE_LABEL, accMaterialFor, accMaterialJson, accPreviewFinish, lmuRegionFor, paintLabel, paintSwatches, type AccMaterial, type CarPaint } from './carPaints'
 import { iracingSpecFor, regionIndex } from './carPaintList'
-import { ColorTally, makeColorMap, mapChanges, mapHex, mapPixels, paletteTargets, type ColorMap, type LiveryColor } from './liveryColors'
+import { ColorTally, detailMask, hexToRgb, makeColorMap, mapChanges, mapHex, mapPixels, mapPixelsHeld, paletteTargets, type ColorMap, type LiveryColor } from './liveryColors'
 import { pdfScale, sharpenPdf } from '../io/pdfLogo'
 import { writeTga } from '../io/tga'
 import { writeZip, type ZipEntry } from '../io/zip'
@@ -4274,8 +4274,15 @@ export class Editor {
     return Object.fromEntries(list.map((c) => [c.hex, main[c.hex] ?? c.hex]))
   }
 
-  /** Shows the livery with colors swapped (old #rrggbb to new), in 2D and on the car. */
-  async previewLiveryColors(targets: Record<string, string>, tolerance: number): Promise<void> {
+  /** True while Livery Colors is looking for the logos and lettering painted into the livery. */
+  liveryColorsFinding = false
+
+  /**
+   * Shows the livery with colors swapped (old #rrggbb to new), in 2D and on the car. With
+   * `keepLogos`, logo and text layers keep their colors, and logos and lettering painted into a
+   * flat layer (a stock livery) are found and kept too, so only the paint changes.
+   */
+  async previewLiveryColors(targets: Record<string, string>, tolerance: number, keepLogos = false): Promise<void> {
     const s = this.liveryColors
     const doc = this.doc
     if (!s || !doc) return
@@ -4286,9 +4293,9 @@ export class Editor {
     const touched = new Set<Layer>()
     const doing = mapChanges(map)
     for (const it of s.items) {
-      const hit = doing && [...(it.colors ?? [])].some((i) => moved.has(i))
+      const hit = doing && (!keepLogos || !isLogoOrText(it.layer)) && [...(it.colors ?? [])].some((i) => moved.has(i))
       if (!hit && !s.changed.has(it)) continue
-      const apply = await this.recolorItem(it, hit ? map : null, doc)
+      const apply = await this.recolorItem(it, hit ? map : null, doc, keepLogos ? s : null)
       if (seq !== s.seq || this.liveryColors !== s) return
       apply()
       if (hit) s.changed.add(it)
@@ -4303,7 +4310,7 @@ export class Editor {
    * Works out one layer with its colors swapped (or as it was, with no map). The answer puts it in
    * the layer, so a newer preview that started meanwhile can drop it.
    */
-  private async recolorItem(it: LiveryColorItem, map: ColorMap | null, doc: LiveryDocument): Promise<() => void> {
+  private async recolorItem(it: LiveryColorItem, map: ColorMap | null, doc: LiveryDocument, keep: LiveryColorsSession | null = null): Promise<() => void> {
     const l = it.layer
     if (l.kind === 'fill') {
       const c = it.fill!
@@ -4358,18 +4365,33 @@ export class Editor {
     if (src && (src.kind === 'raster' || src.kind === 'pdf')) {
       // A logo or transformed layer: change its original, then draw it where it was.
       it.srcPixels ??= imageRgba(src.image)
-      const out = recolorCanvas(map, it.srcPixels)
+      const out = recolorCanvas(map, it.srcPixels, keep ? await this.heldDetails(it, 'srcHeld', it.srcPixels, keep) : null)
       return () => {
         reset()
         renderInto(l, { ...src, kind: 'raster', image: out, data: undefined, uid: undefined }, doc)
       }
     }
     it.pixels ??= imageRgba(snap.canvas)
-    const out = recolorCanvas(map, it.pixels)
+    const out = recolorCanvas(map, it.pixels, keep ? await this.heldDetails(it, 'held', it.pixels, keep) : null)
     return () => {
       reset()
       l.canvas = out
     }
+  }
+
+  /** The logos and lettering painted into a layer's pixels (see detailMask), found once a session. */
+  private async heldDetails(it: LiveryColorItem, slot: 'held' | 'srcHeld', img: ImageData, s: LiveryColorsSession): Promise<Uint32Array | null> {
+    const have = it[slot]
+    if (have !== undefined) return have
+    // Let the dialog say what is happening before the search holds the page for a moment.
+    this.liveryColorsFinding = true
+    this.emit()
+    await new Promise((r) => setTimeout(r, 30))
+    const found = detailMask(s.colors.map((c) => hexToRgb(c.hex)), img.data, img.width, img.height)
+    it[slot] = found
+    this.liveryColorsFinding = false
+    this.emit()
+    return found
   }
 
   /** Closes the Livery Colors dialog, keeping the swap as one step to undo or putting every layer back. */
@@ -9596,6 +9618,9 @@ interface LiveryColorItem {
   pixels?: ImageData
   srcPixels?: ImageData
   svgCache?: Map<string, LayerSource>
+  /** Logos and lettering found in `pixels` / `srcPixels` (null: none), for Keep logos and text. */
+  held?: Uint32Array | null
+  srcHeld?: Uint32Array | null
 }
 
 interface LiveryColorsSession {
@@ -9618,10 +9643,29 @@ function imageRgba(img: HTMLCanvasElement | HTMLImageElement): ImageData {
   return g.getImageData(0, 0, c.width, c.height)
 }
 
-function recolorCanvas(map: ColorMap, src: ImageData): HTMLCanvasElement {
+function recolorCanvas(map: ColorMap, src: ImageData, held: Uint32Array | null = null): HTMLCanvasElement {
   const out = new ImageData(src.width, src.height)
-  mapPixels(map, src.data, out.data)
+  if (held) mapPixelsHeld(map, src.data, out.data, held)
+  else mapPixels(map, src.data, out.data)
   const c = createCanvas(src.width, src.height)
   c.getContext('2d')!.putImageData(out, 0, 0)
   return c
+}
+
+/** Shapes made in the app (Pen tool, built-in shapes, starter graphics): design, not a brand's logo. */
+const MADE_SHAPES = new Set(['Rectangle', 'Ellipse', 'Circle', 'Stripe', ...STARTER_GRAPHICS.map((g) => g.name)])
+
+/**
+ * A text layer (race numbers and names too) or a placed logo, which Livery Colors leaves alone with
+ * Keep logos and text. Stripes and shapes drawn in the app are paint and still change.
+ */
+export function isLogoOrText(l: Layer): boolean {
+  if (l.kind !== 'pixel') return false
+  if (l.textData) return true
+  if (l.stripes) return false
+  const src = l.source
+  if (!src?.placed) return false
+  const base = (src.fileName ?? '').replace(/\.svg$/i, '')
+  if (src.kind === 'svg' && (MADE_SHAPES.has(base) || /^(Shape|Line) \d+$/.test(base))) return false
+  return true
 }

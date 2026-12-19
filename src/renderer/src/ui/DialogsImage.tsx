@@ -256,11 +256,13 @@ function LiveryColorsDialog() {
   const [choices] = useState(paletteChoices)
   const [palKey, setPalKey] = useState('')
   const [keepNeutrals, setKeepNeutrals] = useState(true)
+  // Brand logos and lettering keep their own colors unless the user asks for everything.
+  const [keepLogos, setKeepLogos] = useState(true)
   const palette = choices.flatMap((g) => g.items).find((p) => p.key === palKey)
   useEffect(() => {
-    const t = setTimeout(() => void editor.previewLiveryColors(map, range), 120)
+    const t = setTimeout(() => void editor.previewLiveryColors(map, range, keepLogos), 120)
     return () => clearTimeout(t)
-  }, [map, range])
+  }, [map, range, keepLogos])
   const close = (apply: boolean): void => {
     editor.endLiveryColors(apply)
     editor.dialog = null
@@ -294,6 +296,21 @@ function LiveryColorsDialog() {
         {counts.used === 1 ? '' : 's'}
         {counts.skipped ? `; ${counts.skipped} locked or template layer${counts.skipped === 1 ? '' : 's'} skipped` : ''}.
       </p>
+      <div className="livery-keep" role="radiogroup" aria-label="What changes">
+        <label className="row small">
+          <input type="radio" name="livery-keep" checked={keepLogos} onChange={() => setKeepLogos(true)} />
+          <span>
+            <b>Paint only.</b> Logos and text keep their own colors, including sponsors painted into a stock livery.
+          </span>
+        </label>
+        <label className="row small">
+          <input type="radio" name="livery-keep" checked={!keepLogos} onChange={() => setKeepLogos(false)} />
+          <span>
+            <b>Everything.</b> Logos and text change too.
+          </span>
+        </label>
+        {editor.liveryColorsFinding && <p className="muted small" style={{ margin: 0 }}>Finding logos and text...</p>}
+      </div>
       <div className="livery-colors">
         {colors.map((c) => (
           <div className="row" key={c.hex}>
