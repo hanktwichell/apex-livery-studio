@@ -1,6 +1,7 @@
 import type { AccMaterial } from '../editor/carPaints'
 import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
+import type { Team } from '../editor/team'
 import type { Zone } from '../editor/zones'
 import type { SwatchGroup } from '../editor/swatches'
 import type { GroupLayer, Layer, LayerRole, PixelLayer, FillLayer, Rect } from './types'
@@ -70,6 +71,8 @@ export class LiveryDocument {
   templateName?: string
   /** Numbers, names and sponsors for a set of cars made from this design (File > Team Set). */
   roster?: Roster
+  /** The team (drivers, numbers, flags, lineups) the roster is made from. */
+  team?: Team
   /** Number, sponsor and keep-clear zones on the template (the Zones panel). */
   zones?: Zone[]
   /** Brand swatch groups kept with the file. */

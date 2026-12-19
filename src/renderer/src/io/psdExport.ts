@@ -5,7 +5,7 @@ import { corners, gridXf, sourceMatrix, sourcePinQuad } from '../editor/layerSou
 import { sourceFileData } from './sourceFile'
 import type { StripeData } from '../editor/stripes'
 import { writeAppXmp, type PinSave, type SavedText } from './decalXmp'
-import type { Decal } from '../doc/types'
+import type { Decal, TeamPlacement } from '../doc/types'
 
 // Saves the document as a layered PSD that Photoshop opens with the same layers, masks,
 // blend modes, adjustment layers and effects. Fields the app doesn't edit (smart objects,
@@ -48,6 +48,7 @@ let nextTextId = 1
 let finishes: Record<string, [number, number, number]> = {}
 let finishExtras: Record<string, { texture?: unknown; ghost?: boolean }> = {}
 let stripes: Record<string, StripeData> = {}
+let teamPlacements: Record<string, Record<string, TeamPlacement | null>> = {}
 const usedIds = new Set<number>()
 
 /** A placed logo as a Photoshop smart object: its file embedded, its placement as four corners. */
@@ -186,6 +187,10 @@ function convertLayer(l: Layer, doc: LiveryDocument, files: Map<string, LinkedFi
     if (typeof out.id !== 'number') out.id = nextTextId++
     stripes[out.id] = { ...l.stripes }
   }
+  if (l.kind === 'pixel' && l.teamPlacement && Object.keys(l.teamPlacement).length) {
+    if (typeof out.id !== 'number') out.id = nextTextId++
+    teamPlacements[out.id] = { ...l.teamPlacement }
+  }
   if (typeof out.id === 'number') usedIds.add(out.id)
   return out
 }
@@ -231,6 +236,7 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   finishes = {}
   finishExtras = {}
   stripes = {}
+  teamPlacements = {}
   usedIds.clear()
   let maxId = 0
   for (const { layer } of doc.walk()) {
@@ -245,6 +251,8 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
     template: doc.templateMarks,
     texts,
     roster: doc.roster,
+    team: doc.team,
+    teamPlacements,
     templateInfo: doc.templateName ? { name: doc.templateName, ...(doc.game === 'acc' ? { game: 'acc' } : {}) } : doc.game === 'acc' ? { name: doc.name, game: 'acc' } : undefined,
     finishes,
     finishExtras,
@@ -257,6 +265,7 @@ export function exportPsd(doc: LiveryDocument, composite: HTMLCanvasElement): Ui
   finishes = {}
   finishExtras = {}
   stripes = {}
+  teamPlacements = {}
   if (xmp) res.xmpMetadata = xmp
   else delete res.xmpMetadata
   decals = {}

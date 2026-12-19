@@ -2822,4 +2822,71 @@ input.team-cell-color {
   gap: 2px;
   padding: 8px 10px;
   text-align: left;
+.team-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.team-bar-name {
+  font-weight: 600;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-bar select {
+  max-width: 260px;
+}
+.team-bar .seg {
+  display: inline-flex;
+}
+.team-bar .seg button.on,
+.team-table button.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.team-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.team-table td,
+.team-table th {
+  padding: 2px 4px;
+  text-align: left;
+  vertical-align: middle;
+}
+.team-table input[type='text'] {
+  width: 100%;
+  min-width: 0;
+}
+.team-table tr.on td {
+  background: rgba(255, 122, 26, 0.12);
+}
+.team-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.team-flag img {
+  height: 14px;
+  border: 1px solid var(--line);
+}
+.modal h3.sub {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }

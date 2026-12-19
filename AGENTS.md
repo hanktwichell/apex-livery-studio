@@ -53,11 +53,18 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   at the sides, hood or nose, roof and a prototype's fin, found from the car's parts on the 3D model and kept off creases,
   openings and parts over the body. The layers are linked race numbers (`TextData.link`): editing one edits all. A
   number can sit on a plate or roundel (`TextData.panel`).
-- Has Team Set (File menu, `ui/TeamSetDialog.tsx`, `editor/roster.ts`): one design made into every car of a team from a
-  table (number, drivers, team, accent color, file name or iRacing ID). Race numbers, driver name boards and the
-  windshield team name are placed on the 3D car as linked field layers (`NAME_SPOTS` in `editor/raceNumbers.ts`,
-  `Editor.placeTeamText`), with each driver's flag drawn by plain type from a flag field (`editor/flags.ts`, flag-icons SVGs); a row's accent swaps one design color through a Livery Colors session. Exports each car for
-  LMU, iRacing, ACC (`<name>/decals.png`) or PNG, with a share package per car if asked.
+- Has Team Set (File menu, `ui/TeamSetDialog.tsx`, `ui/TeamBar.tsx`, `editor/team.ts`, `editor/roster.ts`): a team of drivers
+  (name, number, flag as a country or the user's own picture) or endurance lineups of up to six drivers per car (LMU allows six), kept
+  in the PSD's XMP (`doc.team`) and turned into roster rows that fill the design's `{field}` text layers. The bar over
+  the editor shows one driver at a time (`Editor.showTeamProfile`, an undo step): the field layers are filled in place
+  and, when left, a move goes to every driver unless the layer is unlinked for that driver (`PixelLayer.teamPlacement`,
+  saved by layer id). Saving always writes the fields (`withBaseDesign`). The user places their own name rail or stack
+  and makes it a field from the bar (Team field, `Editor.useForTeam`, `teamSlots`); Hank had Autoset removed (it missed
+  on too many models). Numbers never go on GT or prototype doors by default (side numbers are for stock cars only).
+  Race numbers, door name boards and the windshield team name are still placed on the 3D car (`NAME_SPOTS`,
+  `Editor.placeTeamText`). File names add the lineup's (or driver's) name. Flags are drawn by plain
+  type from flag markers (`editor/flags.ts`, flag-icons SVGs). Exports each driver or car for LMU, iRacing, ACC
+  (`<name>/decals.png`) or PNG, with a .zip per car and a per-car accent color through a Livery Colors session.
 - Has zones on the template (number, sponsor, keep clear) with a series' number height and contrast rules, checked before export and kept per template.
 - Has Livery Colors (Image menu, Ctrl+Alt+K, `editor/liveryColors.ts`): lists the colors of every shown, unlocked
   design layer (paint pixels, logos, SVGs, text and fills, never the region or spec map) and swaps any of them for
@@ -118,12 +125,6 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   anything whatever that switch says (`paywallForStage`, keyed on `RELEASE_STAGE`); only the full release can. Test with `tools/license-mock/server.mjs`
   and the LIVERYHAUS_LICENSE_API / LIVERYHAUS_ORG_ID / LIVERYHAUS_BENEFIT_ID / LIVERYHAUS_PAYWALL env vars, which only
   work when running from source.
-- Watermarks exported livery files from alpha and beta builds (`editor/watermark.ts`, `watermarkCore.ts`, keyed on
-  `RELEASE_STAGE`): game files, image exports, share package textures and Team Set files get "LIVERYHAUS ALPHA" (or
-  BETA) tiled across them. The app view, Live preview in iRacing and pictures (Photo Mode, screenshots, sheets, share renders) stay clean so
-  demos look right. The full release exports clean files. Never watermark saves (.psd, autosave, versions), region
-  maps or spec maps, and always stamp a copy, never `liveryCanvas` (`scaledCanvas` returns its input when the size
-  already matches).
 - Runs on Windows and macOS.
 
 ## Rules from the owner

@@ -1,4 +1,5 @@
-import type { Decal, TextData, XForm } from '../doc/types'
+import type { Decal, TeamPlacement, TextData, XForm } from '../doc/types'
+import type { Team } from '../editor/team'
 import type { TemplateMarks } from '../editor/templateGuard'
 import type { Roster } from '../editor/roster'
 import type { Zone } from '../editor/zones'
@@ -32,6 +33,10 @@ export interface AppXmp {
   template?: TemplateMarks
   texts?: Record<string, SavedText>
   roster?: Roster
+  /** Team Set's drivers and lineups. */
+  team?: Team
+  /** Team Set layers unlinked for some drivers, by layer id. */
+  teamPlacements?: Record<string, Record<string, TeamPlacement | null>>
   /** The template file the livery was made on, or last updated to. */
   templateInfo?: { name: string; game?: string }
   /** Layer finishes (region or spec map color) by layer id. */
@@ -76,6 +81,8 @@ export function writeAppXmp(xmp: string | undefined, data: AppXmp): string | und
   if (data.template) parts.push(`<lmupb:template>${encode(JSON.stringify(data.template))}</lmupb:template>`)
   if (data.texts && Object.keys(data.texts).length) parts.push(`<lmupb:texts>${encode(JSON.stringify(data.texts))}</lmupb:texts>`)
   if (data.roster && data.roster.rows.length) parts.push(`<lmupb:roster>${encode(JSON.stringify(data.roster))}</lmupb:roster>`)
+  if (data.team) parts.push(`<lmupb:team>${encode(JSON.stringify(data.team))}</lmupb:team>`)
+  if (data.teamPlacements && Object.keys(data.teamPlacements).length) parts.push(`<lmupb:teamplacements>${encode(JSON.stringify(data.teamPlacements))}</lmupb:teamplacements>`)
   if (data.finishes && Object.keys(data.finishes).length) parts.push(`<lmupb:finishes>${encode(JSON.stringify(data.finishes))}</lmupb:finishes>`)
   if (data.finishExtras && Object.keys(data.finishExtras).length) parts.push(`<lmupb:finishextras>${encode(JSON.stringify(data.finishExtras))}</lmupb:finishextras>`)
   if (data.zones && data.zones.length) parts.push(`<lmupb:zones>${encode(JSON.stringify(data.zones))}</lmupb:zones>`)
@@ -107,6 +114,8 @@ export function readAppXmp(xmp: string | undefined): AppXmp {
     template: readField<TemplateMarks>(xmp, 'template'),
     texts: readField<Record<string, SavedText>>(xmp, 'texts'),
     roster: readField<Roster>(xmp, 'roster'),
+    team: readField<Team>(xmp, 'team'),
+    teamPlacements: readField<Record<string, Record<string, TeamPlacement | null>>>(xmp, 'teamplacements'),
     templateInfo: readField<{ name: string; game?: string }>(xmp, 'templateinfo'),
     finishes: readField<Record<string, [number, number, number]>>(xmp, 'finishes'),
     finishExtras: readField<Record<string, { texture?: unknown; ghost?: boolean }>>(xmp, 'finishextras'),

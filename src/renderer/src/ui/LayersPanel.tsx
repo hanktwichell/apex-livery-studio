@@ -366,7 +366,7 @@ function TypeProps({ layer: a }: { layer: PixelLayer }) {
     const t = a.textData
     return (
       <div className="layer-props text-edit" style={{ display: 'block' }}>
-        <textarea defaultValue={t.text} key={a.id} onChange={(e) => editor.setText(a, { text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
+        <textarea defaultValue={t.text} key={`${a.id}:${editor.textRevision}`} onChange={(e) => editor.setText(a, { text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} />
         <div className="row">
           <FontSelect value={t.font} onChange={(f) => editor.setText(a, { font: f })} />
           <input type="number" value={t.size} min={4} max={2000} onChange={(e) => editor.setText(a, { size: Math.max(4, +e.target.value) })} />
