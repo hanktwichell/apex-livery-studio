@@ -49,6 +49,11 @@ export interface ViewerModelOptions {
   roles?: Record<string, PartRole>
 }
 
+/** Pixel ratio while the camera turns or the paint changes: a Retina screen has 4x the pixels to shade at 2. */
+const MOTION_RATIO = 1
+/** How long after the last change the view waits before drawing at full resolution again. */
+const MOTION_SETTLE_MS = 220
+
 const ROLE_GUESS: [RegExp, PartRole][] = [
   [/glass|window|windscreen|windshield|visor|lens/i, 'glass'],
   [/tyre|tire|rubber/i, 'tyre'],
@@ -144,7 +149,7 @@ export class Viewer {
   constructor(readonly container: HTMLElement, liveryCanvas: HTMLCanvasElement, regionCanvas: HTMLCanvasElement) {
     this.win = container.ownerDocument.defaultView ?? window
     const canvas = container.ownerDocument.createElement('canvas')
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
     this.renderer.setPixelRatio(Math.min(this.win.devicePixelRatio, 2))
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.0
@@ -160,6 +165,15 @@ export class Viewer {
     // Studio or the Circuit de la Sarthe, with exposure metered like the game's.
     this.lighting = new Lighting(this.renderer, this.scene)
     this.lighting.onChange = () => this.requestRender()
+    // Shadow maps are drawn again only when the light or the car changes, not on every frame:
+    // turning the camera or painting leaves them as they are. Every render of the scene
+    // through a camera that sees the car checks first.
+    this.renderer.shadowMap.autoUpdate = false
+    const render = this.renderer.render.bind(this.renderer)
+    this.renderer.render = (scene, camera) => {
+      if (scene === this.scene && camera.layers.isEnabled(0)) this.syncShadows()
+      render(scene, camera)
+    }
     this.scene.add(this.modelRoot)
     // The contact shadow turns with the car on the turntable.
     this.modelRoot.add(this.lighting.contact)
@@ -222,6 +236,45 @@ export class Viewer {
     this.needsRender = true
   }
 
+  private shadowKey = ''
+
+  /** Asks for new shadow maps when a shadow casting light, or the car, changed. */
+  private syncShadows(): void {
+    let h = this.modelVersion * 31 + 7
+    const mix = (n: number): void => {
+      h = Math.imul(h ^ Math.round(n * 4096), 0x5bd1e995) >>> 0
+    }
+    this.modelRoot.updateMatrixWorld()
+    for (const e of this.modelRoot.matrixWorld.elements) mix(e)
+    this.model?.traverseVisible((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh || !m.castShadow) return
+      mix(m.id)
+      const mats = Array.isArray(m.material) ? m.material : [m.material]
+      for (const mat of mats) mix(mat.id)
+      for (const e of m.matrixWorld.elements) mix(e)
+    })
+    const key = `${h}|${this.lighting.shadowKey()}`
+    if (key !== this.shadowKey) {
+      this.shadowKey = key
+      this.renderer.shadowMap.needsUpdate = true
+    }
+  }
+
+  /** When the view last moved or its picture changed: it draws at a lower resolution until it settles. */
+  private lastMotion = -Infinity
+
+  /** The pixel ratio to draw at: the screen's while the view is still, 1 while it moves. */
+  private wantedRatio(now: number): number {
+    const full = Math.min(this.win.devicePixelRatio, 2)
+    return now - this.lastMotion < MOTION_SETTLE_MS ? Math.min(full, MOTION_RATIO) : full
+  }
+
+  /** Marks the view as moving, so frames draw quickly at the lower resolution. */
+  noteMotion(): void {
+    this.lastMotion = performance.now()
+  }
+
   private loop = (): void => {
     if (this.disposed) return
     this.win.requestAnimationFrame(this.loop)
@@ -230,7 +283,14 @@ export class Viewer {
       this.needsRender = true
     }
     const moved = this.controls.update()
+    if (moved || this.turntable) this.noteMotion()
     if (moved) this.needsRender = true
+    // Once the view has settled, one more frame at full resolution.
+    const ratio = this.wantedRatio(performance.now())
+    if (ratio !== this.renderer.getPixelRatio()) {
+      this.renderer.setPixelRatio(ratio)
+      this.needsRender = true
+    }
     if (!this.needsRender) return
     this.needsRender = false
     // Keep drawing while the exposure adapts.
@@ -241,7 +301,7 @@ export class Viewer {
 
   private resize(): void {
     // The window may have moved to a screen of another pixel density.
-    const ratio = Math.min(this.win.devicePixelRatio, 2)
+    const ratio = this.wantedRatio(performance.now())
     if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio)
     const w = Math.max(1, this.container.clientWidth)
     const h = Math.max(1, this.container.clientHeight)
@@ -255,6 +315,7 @@ export class Viewer {
   /** Tells the viewer the composite canvases changed. */
   updateLivery(): void {
     this.liveryTexture.needsUpdate = true
+    this.noteMotion()
     this.requestRender()
   }
 
@@ -726,6 +787,7 @@ export class Viewer {
     const cv = this.flipY ? 1 - pos.y / this.docHeight : pos.y / this.docHeight
     u.cursorUv.value.set(cu, cv)
     u.cursorRadius.value = radiusPx
+    this.noteMotion()
     this.requestRender()
   }
 

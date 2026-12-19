@@ -62,6 +62,10 @@ const KEY = 0.16
 const ADAPT = 0.6
 const METER_LAYER = 2
 const METER_SIZE = 16
+/** A new light reading once the camera has turned more than about 2 degrees. */
+const METER_TURN_COS = Math.cos((2 * Math.PI) / 180)
+/** At most one light reading per this many milliseconds. */
+const METER_SPACING_MS = 150
 
 // Direct sun relative to the sky shader's brightness, measured with the meter: the sun
 // gives about five times the sky's light on a level surface under a high, clear sun, as it
@@ -110,12 +114,36 @@ export class Lighting {
   private readonly studioFloor: THREE.Mesh<THREE.CircleGeometry, THREE.MeshStandardMaterial>
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1)
   private readonly floods: THREE.SpotLight[]
+
+  /**
+   * What the shadow maps depend on, besides the car: the shadow casting lights, where they
+   * point and their shadow cameras. Changes when the light is set up again.
+   */
+  shadowKey(): string {
+    const parts: number[] = []
+    for (const l of [this.sun, ...this.floods]) {
+      if (!l.castShadow) {
+        parts.push(0)
+        continue
+      }
+      l.updateMatrixWorld()
+      l.target.updateMatrixWorld()
+      const c = l.shadow.camera as THREE.OrthographicCamera & THREE.PerspectiveCamera
+      parts.push(1, ...l.matrixWorld.elements, ...l.target.matrixWorld.elements, l.shadow.mapSize.x, c.near, c.far, c.left ?? 0, c.right ?? 0, c.top ?? 0, c.bottom ?? 0)
+    }
+    return parts.join(',')
+  }
   private readonly meterBall: THREE.Mesh
   private readonly meterCam = new THREE.PerspectiveCamera(30, 1, 0.01, 10)
   private readonly meterTarget = new THREE.WebGLRenderTarget(METER_SIZE, METER_SIZE, { type: THREE.FloatType })
   private readonly meterBuf = new Float32Array(METER_SIZE * METER_SIZE * 4)
   private readonly asyncBuf = new Float32Array(METER_SIZE * METER_SIZE * 4)
   private readonly meterDir = new THREE.Vector3()
+  /** Where the last reading was taken from, when, and for which light. */
+  private readonly lastMeterDir = new THREE.Vector3()
+  private lastMeterGeneration = -1
+  private lastMeterTime = -Infinity
+  private meterTimer = 0
   private readonly clearColor = new THREE.Color()
   private logExposure = 0
   private targetLog = 0
@@ -206,6 +234,7 @@ export class Lighting {
   }
 
   dispose(): void {
+    window.clearTimeout(this.meterTimer)
     for (const t of this.envs.values()) t.dispose()
     this.lookBackdrop?.dispose()
     this.skyTarget?.dispose()
@@ -297,6 +326,9 @@ export class Lighting {
   private apply(): void {
     if (this.settings.mode === 'track') this.applyTrack()
     else this.applyStudio()
+    // A dark floodlight casts no shadow, but three.js would still draw the car into its
+    // shadow map on every frame.
+    this.floods.forEach((spot, i) => (spot.castShadow = i < 2 && spot.intensity > 0))
     this.sun.target.position.copy(this.center)
     this.sun.position.copy(this.center).addScaledVector(this.sunDir, this.radius * 4)
     // A new light sets the exposure at once; adaptation is for moving the camera.
@@ -413,7 +445,19 @@ export class Lighting {
       return false
     }
     this.sinceMeter++
-    if (!this.metering) {
+    // The gray ball's brightness depends only on the light and the side it is seen from, so
+    // painting, or a camera that barely turned, needs no new reading. A reading makes the
+    // GPU finish all its work before the next frame, so they are also spaced out.
+    const turned = this.meterDir.dot(this.lastMeterDir) < METER_TURN_COS || this.generation !== this.lastMeterGeneration
+    const wait = METER_SPACING_MS - (now - this.lastMeterTime)
+    if (!this.metering && turned && wait > 0) {
+      window.clearTimeout(this.meterTimer)
+      this.meterTimer = window.setTimeout(() => this.onChange?.(), wait)
+    }
+    if (!this.metering && turned && wait <= 0) {
+      this.lastMeterDir.copy(this.meterDir)
+      this.lastMeterGeneration = this.generation
+      this.lastMeterTime = now
       this.metering = true
       this.sinceMeter = 0
       const generation = this.generation
@@ -440,6 +484,9 @@ export class Lighting {
       this.renderMeter(this.meterDir)
       this.renderer.readRenderTargetPixels(this.meterTarget, 0, 0, METER_SIZE, METER_SIZE, this.meterBuf)
       this.setTarget(meanLuminance(this.meterBuf))
+      this.lastMeterDir.copy(this.meterDir)
+      this.lastMeterGeneration = this.generation
+      this.lastMeterTime = performance.now()
       this.logExposure = this.targetLog
     }
     this.renderer.toneMappingExposure = 2 ** this.logExposure * this.compensation

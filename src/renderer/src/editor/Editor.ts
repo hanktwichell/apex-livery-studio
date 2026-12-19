@@ -766,7 +766,7 @@ export class Editor {
     }
     this.compositeNow()
     this.updateTitle()
-    void window.api.setDirty(doc.dirty)
+    this.sendDirty(doc.dirty)
     void this.loadVersions()
     if (!keepView) setTimeout(() => this.viewCommand('fit'), 0)
     this.emit()
@@ -803,7 +803,7 @@ export class Editor {
     this.pendingModel = null
     this.model = null
     this.updateTitle()
-    void window.api.setDirty(false)
+    this.sendDirty(false)
     void this.loadVersions()
     this.emit()
     return true
@@ -829,10 +829,20 @@ export class Editor {
     }
   }
 
+  private sentDirty: boolean | null = null
+  private sentTitle: string | null = null
+
+  /** Tells the main process whether there is unsaved work; only when that changes, not on every brush dab. */
+  private sendDirty(dirty: boolean): void {
+    if (dirty === this.sentDirty) return
+    this.sentDirty = dirty
+    void window.api.setDirty(dirty)
+  }
+
   private onDocChanged(kind: ChangeKind): void {
     this.requestComposite()
     this.autosave.noteChange()
-    if (this.doc?.dirty) void window.api.setDirty(true)
+    if (this.doc?.dirty) this.sendDirty(true)
     if (kind === 'pixels') {
       const now = performance.now()
       if (now - this.lastPixelsEmit > 400) {
@@ -844,7 +854,11 @@ export class Editor {
 
   private updateTitle(): void {
     const d = this.doc
-    void window.api.setTitle(d ? `${d.name}${d.dirty ? ' *' : ''} - Liveryhaus` : 'Liveryhaus')
+    const title = d ? `${d.name}${d.dirty ? ' *' : ''} - Liveryhaus` : 'Liveryhaus'
+    // Called on every composite: only a new title goes to the main process.
+    if (title === this.sentTitle) return
+    this.sentTitle = title
+    void window.api.setTitle(title)
   }
 
   requestComposite(): void {
@@ -2681,7 +2695,7 @@ export class Editor {
     doc.roster = doc.team ? teamRoster(doc.team, this.lmuDefaultName()) : undefined
     if (shown && this.teamProfiles().some((p) => p.id === shown)) this.enterTeamProfile(shown)
     doc.dirty = true
-    void window.api.setDirty(true)
+    this.sendDirty(true)
     this.compositeNow()
     this.emit()
   }
@@ -2860,7 +2874,7 @@ export class Editor {
       this.compositeNow()
     }
     doc.dirty = true
-    void window.api.setDirty(true)
+    this.sendDirty(true)
     this.emit()
   }
 
@@ -3176,7 +3190,7 @@ export class Editor {
     if (!doc) return
     if (this.activeZoneId && !this.zones.some((z) => z.id === this.activeZoneId)) this.activeZoneId = null
     doc.dirty = true
-    void window.api.setDirty(true)
+    this.sendDirty(true)
     this.updateTitle()
     this.emit()
   }
@@ -3471,7 +3485,7 @@ export class Editor {
     if (!doc.templateName) {
       doc.templateName = doc.name
       doc.dirty = true
-      void window.api.setDirty(true)
+      this.sendDirty(true)
       this.updateTitle()
     }
     const all = { ...(this.app?.zonePresets ?? {}) }
@@ -3589,7 +3603,7 @@ export class Editor {
       if (!doc) return
       doc.swatches = copy.length ? copy : undefined
       doc.dirty = true
-      void window.api.setDirty(true)
+      this.sendDirty(true)
       this.updateTitle()
     } else {
       if (this.app) this.app = { ...this.app, swatchLibrary: copy }
@@ -5638,7 +5652,7 @@ export class Editor {
       doc.name = baseName(target)
       this.templateOrigin = null
       doc.dirty = false
-      void window.api.setDirty(false)
+      this.sendDirty(false)
       void this.autosave.settle(doc)
       void window.api.addRecent(target)
       this.updateTitle()
@@ -5714,7 +5728,7 @@ export class Editor {
     if (!doc) return
     doc.templateMarks = markTemplate(doc)
     doc.dirty = true
-    void window.api.setDirty(true)
+    this.sendDirty(true)
     this.updateTitle()
     this.toast('The template parts as they are now are kept as the reference.', 'ok')
     this.emit()
@@ -6399,7 +6413,7 @@ export class Editor {
     if (JSON.stringify(keep ?? null) === JSON.stringify(doc.roster ?? null)) return
     doc.roster = keep
     doc.dirty = true
-    void window.api.setDirty(true)
+    this.sendDirty(true)
     this.emit()
   }
 
