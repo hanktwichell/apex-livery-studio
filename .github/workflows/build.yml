@@ -39,8 +39,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx electron-vite build
+      # Each platform's output is about 7 GB before it is trimmed to the downloads, and the Mac has
+      # little free disk, so each build moves its downloads out and deletes the rest before the next.
+      - run: rm -rf release artifacts feed && mkdir artifacts feed
       - run: npx electron-builder --mac --publish never --config.extraMetadata.version=$APP_VERSION
-      - run: npx electron-builder --win --publish never --config.extraMetadata.version=$APP_VERSION
       # The app is ad-hoc signed. If any file in a dmg or zip no longer matches the signature (an
       # HFS+ dmg rewrote accented file names), macOS calls the download "damaged". Fail the build instead.
       - name: Check the Mac app's signature in each dmg and zip
@@ -58,14 +60,21 @@ jobs:
             codesign --verify --deep --strict "$dir/Liveryhaus.app" && echo "signature OK: $zip"
             rm -rf "$dir"
           done
-      - name: Collect the downloads and the update feed
+      # What the in-app updater reads: latest.yml (Windows installer) or latest-mac.yml, and the
+      # installer's block map for smaller downloads.
+      - name: Keep the Mac downloads
         run: |
           set -e
-          rm -rf artifacts feed && mkdir artifacts feed
-          cp release/*.exe release/*.dmg release/*.zip artifacts/
-          # What the in-app updater reads: latest.yml (Windows installer) or latest-mac.yml, and the
-          # installer's block map for smaller downloads.
-          cp release/latest*.yml release/*.exe.blockmap feed/
+          mv release/*.dmg release/*.zip artifacts/
+          mv release/latest-mac.yml feed/
+          rm -rf release
+      - run: npx electron-builder --win --publish never --config.extraMetadata.version=$APP_VERSION
+      - name: Keep the Windows downloads
+        run: |
+          set -e
+          mv release/*.exe artifacts/
+          mv release/latest.yml release/*.exe.blockmap feed/
+          rm -rf release
           ls -la artifacts feed
       - name: Publish pre-release
         id: publish
