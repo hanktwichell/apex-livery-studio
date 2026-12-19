@@ -103,14 +103,34 @@ export class LiveryDocument {
     }
   }
 
+  /** The area changed since the last call, or null for everything; then starts over. */
+  takeDirtyArea(): Rect | null {
+    const a = this.dirtyAll ? null : this.dirtyArea
+    this.dirtyAll = false
+    this.dirtyArea = null
+    return a
+  }
+
   subscribe(fn: (kind: ChangeKind) => void): () => void {
     this.listeners.add(fn)
     return () => this.listeners.delete(fn)
   }
 
-  /** Call after any edit. Pass the layer so region edits refresh the material map. */
-  changed(kind: ChangeKind, layer?: Layer | null, markDirty = true): void {
+  /** What changed since the livery was last drawn: an area, or everything (null). */
+  private dirtyArea: Rect | null = null
+  private dirtyAll = true
+
+  /**
+   * Call after any edit. Pass the layer so region edits refresh the material map. A paint edit
+   * can pass the document area it changed, so only that area of the livery is drawn again.
+   */
+  changed(kind: ChangeKind, layer?: Layer | null, markDirty = true, area?: Rect | null): void {
     this.version++
+    if (area && kind === 'pixels' && !this.dirtyAll) this.dirtyArea = this.dirtyArea ? unionRect(this.dirtyArea, area) : area
+    else {
+      this.dirtyAll = true
+      this.dirtyArea = null
+    }
     if (layer) touchLayer(layer)
     if (kind === 'structure' || kind === 'region' || (layer && this.isInRegion(layer))) this.regionVersion++
     else {

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { Compositor, setStyledDecalRenderer } from '../doc/compositor'
-import { applyEffects, type EffectsContext } from '../doc/effects'
+import { applyEffects, hasRenderableEffects, type EffectsContext } from '../doc/effects'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
 import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TeamPlacement, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
@@ -878,10 +878,15 @@ export class Editor {
     let liveryChanged = false
     let regionChanged = false
     if (doc.version !== this.lastLivery) {
-      comp.renderLivery(this.liveryCanvas)
+      // A brush stroke changes a small area: only that is drawn again, in 2D and on the car.
+      const area = doc.takeDirtyArea()
+      const partial = area && area.w * area.h < doc.width * doc.height * 0.35 && this.liveryCanvas.width === doc.width && this.liveryCanvas.height === doc.height && this.lastLivery >= 0
+      if (partial) comp.renderLiveryArea(this.liveryCanvas, area)
+      else comp.renderLivery(this.liveryCanvas)
       this.lastLivery = doc.version
       liveryChanged = true
-      this.renderOverlay()
+      this.renderOverlay(partial ? area : null)
+      this.pending3DArea = partial ? (this.pending3DArea === undefined ? area : this.pending3DArea && unionRect([this.pending3DArea, area])) : null
     }
     const finishDue = doc.finishVersion !== this.lastFinish
     window.clearTimeout(this.finishTimer)
@@ -951,7 +956,7 @@ export class Editor {
    * on top with their own blend modes (the wire is usually opaque black in Screen mode, so it
    * can't be laid over the livery as a plain overlay). Null when no such layer is shown.
    */
-  private renderOverlay(): void {
+  private renderOverlay(area: Rect | null = null): void {
     const doc = this.doc!
     const roles: string[] = []
     if (this.showWire) roles.push('guide')
@@ -962,12 +967,18 @@ export class Editor {
       this.overlayCanvas = null
       return
     }
-    if (!this.overlayCanvas || this.overlayCanvas.width !== doc.width || this.overlayCanvas.height !== doc.height) this.overlayCanvas = createCanvas(doc.width, doc.height)
-    const g = ctx2d(this.overlayCanvas)
+    const fresh = !this.overlayCanvas || this.overlayCanvas.width !== doc.width || this.overlayCanvas.height !== doc.height
+    if (fresh) this.overlayCanvas = createCanvas(doc.width, doc.height)
+    if (area && !fresh && this.overlayRoles === roles.join()) {
+      this.compositor!.renderOverlaysArea(this.overlayCanvas!, this.liveryCanvas, roles, area)
+      return
+    }
+    this.overlayRoles = roles.join()
+    const g = ctx2d(this.overlayCanvas!)
     g.globalCompositeOperation = 'copy'
     g.drawImage(this.liveryCanvas, 0, 0)
     g.globalCompositeOperation = 'source-over'
-    this.compositor!.renderOverlays(this.overlayCanvas, roles)
+    this.compositor!.renderOverlays(this.overlayCanvas!, roles)
   }
 
   /** The document as Photoshop shows it: the livery with its visible guide layers. */
@@ -994,6 +1005,21 @@ export class Editor {
   }
 
   private pending3D = { livery: false, region: false }
+  /** The livery area to send to the car: undefined for none yet, null for all of it. */
+  private pending3DArea: Rect | null | undefined = undefined
+  /** Which guide layers the 2D view's image was last drawn with in full. */
+  private overlayRoles = ''
+
+  /**
+   * The document area a brush dab changed, for drawing only that again; null (draw it all) when
+   * the layer, or a group around it, has a style that spreads past its pixels.
+   */
+  private paintArea(layer: Layer, r: Rect): Rect | null {
+    const doc = this.doc
+    if (!doc) return null
+    for (let l: Layer | null = layer; l && l !== doc.root; l = doc.parentOf(l)) if (hasRenderableEffects(l.effects)) return null
+    return r
+  }
 
   private schedule3D(livery: boolean, region: boolean): void {
     this.pending3D.livery ||= livery
@@ -1016,7 +1042,11 @@ export class Editor {
       this.lastTexUpdate = performance.now()
       const { livery: l, region: r } = this.pending3D
       this.pending3D = { livery: false, region: false }
-      if (l) {
+      const area = this.pending3DArea
+      this.pending3DArea = undefined
+      if (l && area && this.viewer && this.sendLiveryArea(area)) {
+        /* sent */
+      } else if (l) {
         const g = ctx2d(this.texLivery)
         g.imageSmoothingQuality = 'high'
         g.clearRect(0, 0, this.texLivery.width, this.texLivery.height)
@@ -1033,6 +1063,47 @@ export class Editor {
       }
     }
   }
+
+  /**
+   * Scales just `area` of the livery into the car's texture and sends only that part to the
+   * GPU (a whole 2048 texture is 16 MB a time). False when it can't, so all of it goes.
+   */
+  private sendLiveryArea(area: Rect): boolean {
+    const doc = this.doc
+    const v = this.viewer
+    if (!doc || !v) return false
+    const tex = this.texLivery
+    const sx = tex.width / doc.width
+    const sy = tex.height / doc.height
+    // Whole texture pixels, with a pixel to spare for the smoothing at the edges.
+    const x0 = Math.max(0, Math.floor(area.x * sx) - 2)
+    const y0 = Math.max(0, Math.floor(area.y * sy) - 2)
+    const x1 = Math.min(tex.width, Math.ceil((area.x + area.w) * sx) + 2)
+    const y1 = Math.min(tex.height, Math.ceil((area.y + area.h) * sy) + 2)
+    if (x1 <= x0 || y1 <= y0) return true
+    if ((x1 - x0) * (y1 - y0) > tex.width * tex.height * 0.35) return false
+    // The part sent is grown to a size the scratch canvas can be reused at.
+    const w = Math.min(tex.width, Math.ceil((x1 - x0) / 64) * 64)
+    const h = Math.min(tex.height, Math.ceil((y1 - y0) / 64) * 64)
+    const px = Math.min(x0, tex.width - w)
+    const py = Math.min(y0, tex.height - h)
+    const g = ctx2d(tex)
+    g.save()
+    g.imageSmoothingQuality = 'high'
+    g.beginPath()
+    g.rect(x0, y0, x1 - x0, y1 - y0)
+    g.clip()
+    g.clearRect(x0, y0, x1 - x0, y1 - y0)
+    g.drawImage(this.liveryCanvas, x0 / sx, y0 / sy, (x1 - x0) / sx, (y1 - y0) / sy, x0, y0, x1 - x0, y1 - y0)
+    g.restore()
+    if (!this.texPart || this.texPart.width !== w || this.texPart.height !== h) this.texPart = createCanvas(w, h)
+    const pg = ctx2d(this.texPart)
+    pg.globalCompositeOperation = 'copy'
+    pg.drawImage(tex, px, py, w, h, 0, 0, w, h)
+    return v.updateLiveryArea(this.texPart, px, py)
+  }
+
+  private texPart: HTMLCanvasElement | null = null
 
   /** The 3D view's own window, while it is out of the main window. */
   view3DWindow: Window | null = null
@@ -1800,8 +1871,8 @@ export class Editor {
     })
     this.interacting = true
     this.smooth = { x, y, p: pressure, tx: x, ty: y, tp: pressure }
-    this.stroke.add(x, y, pressure)
-    this.doc.changed('pixels', t.layer)
+    const r0 = this.stroke.add(x, y, pressure)
+    this.doc.changed('pixels', t.layer, true, r0 && this.paintArea(t.layer, r0))
     return true
   }
 
@@ -1824,7 +1895,7 @@ export class Editor {
       pressure = sm.p
     }
     const r = s.add(x, y, pressure)
-    if (r) this.doc!.changed('pixels', s.edit.layer)
+    if (r) this.doc!.changed('pixels', s.edit.layer, true, this.paintArea(s.edit.layer, r))
   }
 
   /** Alt+click with the clone stamp: where to copy from. */

@@ -1,5 +1,5 @@
 import { LiveryDocument, createCanvas, ctx2d, layerRev } from './document'
-import type { Layer, LayerMask, PixelLayer, AdjustmentLayer, FillLayer, GroupLayer } from './types'
+import type { Layer, LayerMask, PixelLayer, AdjustmentLayer, FillLayer, GroupLayer, Rect } from './types'
 import { compositeOp } from './blend'
 import { adjustmentFilter } from './adjustments'
 import { applyEffects, hasRenderableEffects, type EffectsContext, type Placed } from './effects'
@@ -72,7 +72,24 @@ export interface CompositeOptions {
 export class Compositor {
   readonly pool = new CanvasPool()
 
+  /**
+   * The part of the document being drawn: its top left corner. Canvases made while drawing are
+   * only as big as that part (see renderLiveryArea); everything is drawn shifted by it.
+   */
+  private ox = 0
+  private oy = 0
+  private vw = 0
+  private vh = 0
+
   constructor(public doc: LiveryDocument) {}
+
+  /** Width and height of the part of the document being drawn (all of it unless renderLiveryArea runs). */
+  private get viewW(): number {
+    return this.vw || this.doc.width
+  }
+  private get viewH(): number {
+    return this.vh || this.doc.height
+  }
 
   /** Mask as an alpha canvas in the frame whose origin sits at (ox, oy) in document space. */
   private maskIn(mask: LayerMask, w: number, h: number, ox: number, oy: number): HTMLCanvasElement {
@@ -151,13 +168,12 @@ export class Compositor {
 
   /** Draws `layer` (and nothing clipped to it) into an empty doc-size canvas. */
   private renderIsolated(layer: Layer, opts: CompositeOptions): HTMLCanvasElement {
-    const { width, height } = this.doc
-    const c = this.pool.acquire(width, height)
+    const c = this.pool.acquire(this.viewW, this.viewH)
     const g = ctx2d(c)
     switch (layer.kind) {
       case 'pixel': {
         const p = this.pixelContent(layer)
-        g.drawImage(p.canvas, p.x, p.y)
+        g.drawImage(p.canvas, p.x - this.ox, p.y - this.oy)
         break
       }
       case 'fill':
@@ -175,7 +191,7 @@ export class Compositor {
 
   private applyMaskTo(c: HTMLCanvasElement, mask: LayerMask | undefined): void {
     if (!mask || mask.disabled) return
-    const m = this.maskIn(mask, c.width, c.height, 0, 0)
+    const m = this.maskIn(mask, c.width, c.height, this.ox, this.oy)
     const g = ctx2d(c)
     g.save()
     g.globalCompositeOperation = 'destination-in'
@@ -213,7 +229,7 @@ export class Compositor {
       g.save()
       g.globalAlpha = alpha
       g.globalCompositeOperation = op
-      g.drawImage(p.canvas, p.x, p.y)
+      g.drawImage(p.canvas, p.x - this.ox, p.y - this.oy)
       g.restore()
       return
     }
@@ -223,11 +239,11 @@ export class Compositor {
       g.globalAlpha = alpha
       g.globalCompositeOperation = op
       g.fillStyle = color
-      g.fillRect(0, 0, this.doc.width, this.doc.height)
+      g.fillRect(0, 0, target.width, target.height)
       g.restore()
       return
     }
-    const m = this.maskIn(layer.mask, this.doc.width, this.doc.height, 0, 0)
+    const m = this.maskIn(layer.mask, target.width, target.height, this.ox, this.oy)
     const mg = ctx2d(m)
     mg.globalCompositeOperation = 'source-in'
     mg.fillStyle = color
@@ -262,7 +278,7 @@ export class Compositor {
     }
     // weight k = mask * opacity: target = target * (1 - k) + adjusted * k
     let weight: HTMLCanvasElement
-    if (layer.mask && !layer.mask.disabled) weight = this.maskIn(layer.mask, width, height, 0, 0)
+    if (layer.mask && !layer.mask.disabled) weight = this.maskIn(layer.mask, width, height, this.ox, this.oy)
     else {
       weight = this.pool.acquire(width, height)
       const wg = ctx2d(weight)
@@ -350,7 +366,7 @@ export class Compositor {
         g.save()
         g.globalAlpha = layer.opacity
         g.globalCompositeOperation = compositeOp(layer.blendMode)
-        g.drawImage(p.canvas, p.x, p.y)
+        g.drawImage(p.canvas, p.x - this.ox, p.y - this.oy)
         g.restore()
         return
       }
@@ -428,6 +444,59 @@ export class Compositor {
     g.globalAlpha = 1
     g.clearRect(0, 0, target.width, target.height)
     this.compositeChildren(this.doc.root.children, target, { skipRoles: new Set(['region', 'guide', 'exportMask', 'spec']), skipGhost: true })
+  }
+
+  /**
+   * Draws again only `area` of the livery in `target` (which holds the rest already): for a
+   * brush stroke, a dab's worth of pixels instead of the whole document. Every layer step works
+   * per pixel inside the area; a layer with effects that spread (shadows, strokes) needs the
+   * whole document drawn instead.
+   */
+  renderLiveryArea(target: HTMLCanvasElement, area: Rect): void {
+    this.drawArea(target, area, (part) => this.compositeChildren(this.doc.root.children, part, { skipRoles: new Set(['region', 'guide', 'exportMask', 'spec']), skipGhost: true }))
+  }
+
+  /**
+   * The template's guide layers (wireframe, export mask) blended over `livery` in `area` of
+   * `target`, the 2D view's image; see renderLiveryArea.
+   */
+  renderOverlaysArea(target: HTMLCanvasElement, livery: HTMLCanvasElement, roles: string[], area: Rect): void {
+    this.drawArea(target, area, (part, x, y, w, h) => {
+      ctx2d(part).drawImage(livery, x, y, w, h, 0, 0, w, h)
+      this.renderOverlays(part, roles)
+    })
+  }
+
+  /**
+   * Runs `draw` on a canvas holding just the area (grown to a size the canvas pool can reuse),
+   * with every layer shifted to it, then puts the result in `target`.
+   */
+  private drawArea(target: HTMLCanvasElement, area: Rect, draw: (part: HTMLCanvasElement, x: number, y: number, w: number, h: number) => void): void {
+    const { width: W, height: H } = this.doc
+    const step = 256
+    const w = Math.min(W, Math.ceil((Math.ceil(area.w) + 2) / step) * step)
+    const h = Math.min(H, Math.ceil((Math.ceil(area.h) + 2) / step) * step)
+    const x = Math.max(0, Math.min(W - w, Math.floor(area.x) - 1))
+    const y = Math.max(0, Math.min(H - h, Math.floor(area.y) - 1))
+    const part = this.pool.acquire(w, h)
+    this.ox = x
+    this.oy = y
+    this.vw = w
+    this.vh = h
+    try {
+      draw(part, x, y, w, h)
+    } finally {
+      this.ox = this.oy = this.vw = this.vh = 0
+    }
+    const g = ctx2d(target)
+    g.save()
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+    g.clearRect(x, y, w, h)
+    g.drawImage(part, x, y)
+    g.restore()
+    this.pool.release(part)
   }
 
   /**

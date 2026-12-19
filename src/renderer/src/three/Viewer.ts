@@ -319,6 +319,35 @@ export class Viewer {
     this.requestRender()
   }
 
+  /**
+   * Puts `part` into the livery texture at (x, y) (canvas pixels, top left), on the GPU, without
+   * sending the whole texture again; the texture's smaller levels are made again from it. False
+   * when the texture isn't on the GPU yet or is due to be sent whole anyway.
+   */
+  updateLiveryArea(part: HTMLCanvasElement, x: number, y: number): boolean {
+    const tex = this.liveryTexture
+    const image = tex.image as HTMLCanvasElement
+    const props = this.renderer.properties.get(tex) as { __webglTexture?: WebGLTexture; __version?: number }
+    if (!props.__webglTexture || props.__version !== tex.version) return false
+    // Straight WebGL, as three.js sends the whole picture (same unpack settings), but only this
+    // part. Not copyTextureToTexture: it reads unpack settings back with getParameter, and each
+    // read waits for the GPU.
+    const gl = this.renderer.getContext()
+    const state = this.renderer.state
+    state.activeTexture(gl.TEXTURE0)
+    state.bindTexture(gl.TEXTURE_2D, props.__webglTexture)
+    state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, tex.flipY)
+    state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, tex.premultiplyAlpha)
+    state.pixelStorei(gl.UNPACK_ALIGNMENT, tex.unpackAlignment)
+    state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, tex.flipY ? image.height - y - part.height : y, gl.RGBA, gl.UNSIGNED_BYTE, part)
+    if (tex.generateMipmaps) gl.generateMipmap(gl.TEXTURE_2D)
+    state.unbindTexture()
+    this.noteMotion()
+    this.requestRender()
+    return true
+  }
+
   updateRegion(): void {
     this.regionTexture.needsUpdate = true
     this.requestRender()
