@@ -171,11 +171,22 @@ export function fillTokens(text: string, values: Record<string, string>): string
 export function fillText(text: string, raw: Record<string, string>): string {
   // A flag field leaves a marker that the type draws as the flag.
   const values = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, isFlagField(k) ? flagMarker(v) : v]))
+  // Spaces left by empty fields go ("{flag 1} {driver 1}   {flag 2} {driver 2}" with one driver).
+  const fillLine = (line: string): string => {
+    let empty = false
+    const f = line.replace(TOKEN, (all, name: string) => {
+      const k = fieldKey(name)
+      if (!(k in values)) return all
+      if (!values[k].trim()) empty = true
+      return values[k]
+    })
+    return empty ? f.replace(/ {4,}/g, '   ').replace(/^ +| +$/g, '') : f
+  }
   const lines = text.split('\n')
-  if (lines.length < 2) return fillTokens(text, values)
+  if (lines.length < 2) return fillLine(text)
   const out: string[] = []
   for (const line of lines) {
-    const filled = fillTokens(line, values)
+    const filled = fillLine(line)
     const hadField = filled !== line || TOKEN.test(line)
     TOKEN.lastIndex = 0
     if (hadField && !filled.replace(/[\s/|,;:.-]+/g, '')) continue

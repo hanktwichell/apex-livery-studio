@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { editor, type ToolId } from '../editor/Editor'
 import CanvasView, { isTyping } from './CanvasView'
+import { TeamBar } from './TeamBar'
 import View3D from './View3D'
 import LayersPanel from './LayersPanel'
 import { ZonesPanel } from './ZonesPanel'
@@ -50,6 +51,11 @@ function onKeyDown(e: KeyboardEvent): void {
   if (editor.pinLayerId != null && (e.key === 'Enter' || e.key === 'Escape')) {
     e.preventDefault()
     return editor.endCornerPin()
+  }
+  // Alt+Left and Alt+Right: the previous or next driver of a Team Set.
+  if (e.altKey && !mod && editor.doc?.team && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault()
+    return void editor.stepTeamProfile(e.key === 'ArrowLeft' ? -1 : 1)
   }
   if (mod || e.altKey) return
   const s = editor.settings
@@ -226,6 +232,7 @@ export default function App() {
           </div>
         )}
         {poppedRoot && createPortal(<View3D popped />, poppedRoot)}
+        {editor.doc?.team && <TeamBar />}
         {drag && <div className="drop-hint">Drop File</div>}
       </div>
       <div className="panels">

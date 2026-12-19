@@ -22,7 +22,7 @@ const DEFAULTS: RaceNumberOptions = {
   panel: 'none',
   panelColor: '#ffffff',
   panelBorder: undefined,
-  spots: ['side:left', 'side:right', 'nose', 'roof'],
+  spots: ['nose', 'roof', 'fin:left', 'fin:right'],
   noseFrom: 'front',
   roofFrom: 'left',
   scale: 1,
@@ -157,6 +157,7 @@ export function RaceNumbersDialog() {
         </div>
         <div className="race-numbers-spots">
           <div className="section-title">Where</div>
+          {hasModel && <p className="muted">GT cars and prototypes carry no numbers on the doors; the sides are for stock cars.</p>}
           {!hasModel && (
             <p className="muted">
               {numberZones

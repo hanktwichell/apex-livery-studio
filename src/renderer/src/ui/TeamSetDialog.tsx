@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { editor, type TeamTextOptions } from '../editor/Editor'
-import { ACCENT_KEYS, FILE_KEYS, ID_KEYS, cellColor, columnOf, fieldKey, iracingRowId, lmuRowName, parseRoster, rosterText, rowAccent, rowValues, type Roster } from '../editor/roster'
-import { NUMBER_KEYS, numberToken } from '../editor/numbers'
-import { flagCode, isFlagField } from '../editor/roster'
+import { fieldKey, flagCode, rowAccent, rowLabel, iracingRowId, lmuRowName, parseRoster } from '../editor/roster'
+import { numberToken } from '../editor/numbers'
 import { FLAG_CODES } from '../editor/flags'
+import { MAX_LINEUP, emptyTeam, newTeamId, teamFromRoster, teamRoster, type Team, type TeamDriver, type TeamLineup } from '../editor/team'
 import { IRACING_KINDS, iracingFileNames } from '../iracing/spec'
 import type { IracingPaintKind } from '../../../shared/ipc'
 import { joinPath } from '../io/files'
@@ -11,16 +11,17 @@ import { FontSelect } from './FontSelect'
 import { Modal, closeDialog } from './DialogsExtra'
 import { useEditor } from './useEditor'
 
-// Team Set: one design made into every car of a team. A table of cars (number, drivers, team name,
-// accent color, file name or iRacing ID); race numbers, driver name boards and the windshield team
-// name placed on the 3D car as fields; each car shown in 2D and 3D from its row; then every car's
-// files exported for LMU, iRacing or ACC, with a share package for each car if asked.
+// Team Set: one design made into every car of a team. The team's drivers (name, number and flag,
+// a country or a picture of their own), and for endurance racing lineups of up to six drivers in
+// one car. The design's names, numbers and flags are fields that each driver (or lineup) fills;
+// the bar over the editor switches between them. A name, number or flag the user places on the
+// car becomes one of them from the bar (Team field). Every car is exported for LMU, iRacing or ACC, with a .zip for each if asked.
 
 type Target = 'lmu' | 'iracing' | 'acc' | 'png'
 
 const TARGETS: { id: Target; label: string; hint: string }[] = [
-  { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car, named from the file column.' },
-  { id: 'iracing', label: 'iRacing', hint: 'Paint and spec map per car, named from the id column.' },
+  { id: 'lmu', label: 'Le Mans Ultimate', hint: 'Two TGAs per car.' },
+  { id: 'iracing', label: 'iRacing', hint: "Paint and spec map per car, named from each car's iRacing ID." },
   { id: 'acc', label: 'ACC', hint: 'A folder per car with its decals.png.' },
   { id: 'png', label: 'PNG files', hint: 'One PNG per car.' }
 ]
@@ -28,43 +29,95 @@ const TARGETS: { id: Target; label: string; hint: string }[] = [
 const NAME_DEFAULTS: TeamTextOptions = { names: true, banner: true, font: 'Saira Condensed Black', color: '#ffffff', board: '#111111', wrap: true, flags: true }
 let lastNames: TeamTextOptions | null = null
 
-/** Adds the columns not in the table yet, each row getting '' (or `fill(row)`) under them. */
-function withColumns(text: string, cols: string[], fill?: (r: Roster, i: number, col: string) => string): string {
-  const r = parseRoster(text)
-  const have = r.columns.map(fieldKey)
-  const add = cols.filter((c) => !have.includes(fieldKey(c)))
-  if (!add.length) return text
-  const next: Roster = { columns: [...r.columns, ...add], rows: r.rows.map((row, i) => [...row, ...add.map((c) => fill?.(r, i, c) ?? '')]) }
-  return rosterText(next) + '\n'
+/** A flag file the user picked, as a small PNG (any shape), or null when it can't be read. */
+async function flagFromFile(file: File): Promise<string | null> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const w = img.naturalWidth || 300
+    const h = img.naturalHeight || 200
+    const k = Math.min(1, 240 / h)
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(w * k))
+    c.height = Math.max(1, Math.round(h * k))
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL('image/png')
+  } catch {
+    return null
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
-/** Sets one cell of the table text. */
-function setCell(text: string, row: number, col: number, value: string): string {
-  const r = parseRoster(text)
-  if (!r.rows[row]) return text
-  r.rows[row] = r.rows[row].map((c, j) => (j === col ? value : c))
-  return rosterText(r) + '\n'
+function FlagCell({ team, d, onChange }: { team: Team; d: TeamDriver; onChange: (flag: string, image?: [string, string]) => void }) {
+  const file = useRef<HTMLInputElement>(null)
+  const own = d.flag.startsWith('img:') ? team.flagImages[d.flag.slice(4)] : undefined
+  const known = !d.flag || own || flagCode(d.flag, FLAG_CODES)
+  return (
+    <span className="team-flag">
+      {own ? (
+        <>
+          <img src={own} alt="" />
+          <span className="muted">own file</span>
+        </>
+      ) : (
+        <input type="text" style={{ width: 70 }} className={known ? '' : 'warn-text'} value={d.flag} placeholder="FR, FRA" title={known ? 'A country code (FR, FRA) or name' : 'No flag for this. Use a country code (FR, FRA) or name, or load a file.'} onChange={(e) => onChange(e.target.value)} />
+      )}
+      <button title="Load a flag picture (PNG, JPEG or SVG), any shape" onClick={() => file.current?.click()}>
+        File...
+      </button>
+      {own && (
+        <button title="Use a country code again" onClick={() => onChange('')}>
+          ×
+        </button>
+      )}
+      <input
+        ref={file}
+        type="file"
+        accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif"
+        style={{ display: 'none' }}
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (!f) return
+          const data = await flagFromFile(f)
+          if (!data) return editor.toast(`Couldn't read ${f.name} as a picture.`, 'error', 5000)
+          const key = newTeamId('f')
+          onChange(`img:${key}`, [key, data])
+        }}
+      />
+    </span>
+  )
 }
 
 export function TeamSetDialog() {
   useEditor()
   const a = editor.app
   const doc = editor.doc
-  // Fields are read with no car shown (a shown car has its fields filled in), again after layers are added.
-  const [fieldsVer, setFieldsVer] = useState(0)
-  const found = useMemo(() => editor.rosterFields(), [fieldsVer])
-  const fields = found?.fields ?? []
+  const base = editor.lmuDefaultName()
   const game: Target = doc?.game === 'iracing' ? 'iracing' : doc?.game === 'lmu' ? 'lmu' : doc?.game === 'acc' ? 'acc' : 'png'
-  const starter = (): string => {
-    const cols = fields.length ? [...fields] : ['number', 'driver 1', 'driver 2', 'team']
-    if (game === 'iracing' && !cols.some((c) => ID_KEYS.includes(fieldKey(c)))) cols.unshift('id')
-    if ((game === 'lmu' || game === 'acc') && !cols.some((c) => FILE_KEYS.includes(fieldKey(c)))) cols.push('file')
-    return cols.join('\t') + '\n'
+  const [team, setTeamState] = useState<Team>(() => doc?.team ?? (doc?.roster?.rows.length ? teamFromRoster(doc.roster, fieldKey) : emptyTeam()))
+  // Changes go to the editor a moment after typing stops, so the shown car follows the table.
+  const pending = useRef<Team | null>(null)
+  const timer = useRef(0)
+  const flush = async (): Promise<void> => {
+    window.clearTimeout(timer.current)
+    if (pending.current) {
+      const t = pending.current
+      pending.current = null
+      await editor.setTeam(t)
+    }
   }
-  const [text, setText] = useState(() => (doc?.roster ? rosterText(doc.roster) + '\n' : starter()))
-  const [accent, setAccent] = useState<string>(doc?.roster?.accent ?? '')
-  const roster = useMemo<Roster>(() => ({ ...parseRoster(text), ...(accent ? { accent } : {}) }), [text, accent])
-  const [row, setRow] = useState<number | null>(null)
+  const setTeam = (t: Team): void => {
+    setTeamState(t)
+    pending.current = t
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => void flush(), 300)
+  }
+  const roster = useMemo(() => teamRoster(team, base), [team, base])
+  const lineups = team.mode === 'lineups'
   const [target, setTarget] = useState<Target>(game)
   const iDefaults = editor.iracingDefaults()
   const [lmuFolder, setLmuFolder] = useState(a?.exportFolder ?? '')
@@ -78,14 +131,15 @@ export function TeamSetDialog() {
   const [snap, setSnap] = useState(a?.snapRegionColors ?? true)
   const [spec, setSpec] = useState(iDefaults.spec)
   const has3D = !!editor.viewer?.modelObject
-  const [sheet, setSheet] = useState(has3D)
+  const [sheet, setSheet] = useState(false)
   const [share, setShare] = useState(false)
   const [shareFolder, setShareFolder] = useState('')
+  const [renders, setRenders] = useState(has3D)
   const [designer, setDesigner] = useState(a?.sharePackage?.designer || a?.approvalSheet?.designer || '')
   const [names, setNames] = useState<TeamTextOptions>(() => ({ ...NAME_DEFAULTS, ...lastNames }))
   const spots = useMemo(() => (has3D ? editor.teamTextSpots() : null), [has3D])
+  const colors = useMemo(() => editor.teamDesignColors().filter((c) => c.share >= 0.005).slice(0, 14), [])
   useEffect(() => {
-    editor.beginTeamSet()
     void (async () => {
       const docs = await window.api.documentsFolder()
       if (!lmuFolder) {
@@ -96,24 +150,51 @@ export function TeamSetDialog() {
       setShareFolder(joinPath(joinPath(docs, 'Liveryhaus'), 'Share Packages'))
     })()
     if (!paintFolder) void window.api.iracingPaintFolder().then((p) => p && setPaintFolder(p))
+    // A table from an older file becomes the team.
+    if (!doc?.team && (team.drivers.length || team.lineups.length)) setTeam(team)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  // The shown car follows the table as it is edited.
-  useEffect(() => {
-    const ok = row !== null && row < roster.rows.length
-    void editor.previewTeamRow(ok ? roster : null, ok ? row : null)
-  }, [roster, row])
   const close = async (): Promise<void> => {
-    await editor.endTeamSet()
-    editor.setRoster(roster.rows.length ? roster : undefined)
+    await flush()
     closeDialog()
   }
-  const keys = roster.columns.map(fieldKey)
-  const missing = fields.filter((f) => !keys.includes(f))
-  const special = [...FILE_KEYS, ...ID_KEYS, ...ACCENT_KEYS]
-  const unused = roster.columns.filter((c, i) => !fields.includes(keys[i]) && !special.includes(keys[i]))
-  const accentCol = columnOf(roster, ACCENT_KEYS)
-  const base = editor.lmuDefaultName()
+  const shown = editor.teamProfileId
+  const show = async (id: string): Promise<void> => {
+    await flush()
+    await editor.showTeamProfile(shown === id ? null : id)
+  }
+
+  const setDriver = (id: string, patch: Partial<TeamDriver>, image?: [string, string]): void => {
+    const flagImages = { ...team.flagImages }
+    if (image) flagImages[image[0]] = image[1]
+    const drivers = team.drivers.map((d) => (d.id === id ? { ...d, ...patch } : d))
+    // Flag files no driver uses any more are dropped.
+    const used = new Set(drivers.map((d) => (d.flag.startsWith('img:') ? d.flag.slice(4) : '')))
+    for (const k of Object.keys(flagImages)) if (!used.has(k)) delete flagImages[k]
+    setTeam({ ...team, drivers, flagImages })
+  }
+  const addDriver = (): void => {
+    const d: TeamDriver = { id: newTeamId('d'), name: '', number: '', flag: '' }
+    setTeam({ ...team, drivers: [...team.drivers, d] })
+  }
+  const removeDriver = (id: string): void => {
+    const drivers = team.drivers.filter((d) => d.id !== id)
+    setTeam({ ...team, drivers, lineups: team.lineups.map((l) => ({ ...l, drivers: l.drivers.filter((x) => x !== id) })) })
+  }
+  const setLineup = (id: string, patch: Partial<TeamLineup>): void => setTeam({ ...team, lineups: team.lineups.map((l) => (l.id === id ? { ...l, ...patch } : l)) })
+  const addLineup = (): void => setTeam({ ...team, lineups: [...team.lineups, { id: newTeamId('l'), number: '', name: '', drivers: [] }] })
+  const removeLineup = (id: string): void => setTeam({ ...team, lineups: team.lineups.filter((l) => l.id !== id) })
+
+  const importTable = (text: string): void => {
+    const t = teamFromRoster(parseRoster(text), fieldKey)
+    if (!t.drivers.length) return editor.toast('No drivers found. The first line needs headings such as number, driver 1, flag 1, team.', 'error', 7000)
+    setTeam({ ...t, name: t.name || team.name, accent: team.accent })
+  }
+  const openTable = async (): Promise<void> => {
+    const f = await window.api.openFile('table')
+    if (f) importTable(new TextDecoder().decode(f.data))
+  }
+
   const outName = (i: number): string => {
     if (target === 'iracing') {
       const id = iracingRowId(roster, i)
@@ -125,27 +206,17 @@ export function TeamSetDialog() {
   const folder = target === 'lmu' ? lmuFolder : target === 'iracing' ? paintFolder : target === 'acc' ? accFolder : pngFolder
   const setFolder = target === 'lmu' ? setLmuFolder : target === 'iracing' ? setPaintFolder : target === 'acc' ? setAccFolder : setPngFolder
   const n = roster.rows.length
+  const who = lineups ? 'car' : 'driver'
   const needCar = target === 'iracing' && iracingFileNames(kind, '1').inCarFolder && !car.trim()
+  const accentOn = !!team.accent
 
-  // The design's colors, for the accent: the ones that show (over half a percent), most used first.
-  const colors = editor.teamColors.filter((c) => c.share >= 0.005).slice(0, 14)
-
-  const pickAccent = (hex: string): void => {
-    setAccent(hex)
-    // An accent column, each car starting with the design's own color.
-    if (hex && columnOf(roster, ACCENT_KEYS) < 0) setText((t) => withColumns(t, ['accent'], () => hex))
-  }
-
+  // Placing layers works on the design's own fields: the team goes in first.
   const addNumbers = async (): Promise<void> => {
-    setRow(null)
-    await editor.previewTeamRow(null, null)
-    let t = text
-    if (columnOf(roster, NUMBER_KEYS) < 0) t = withColumns(t, ['number'])
-    setText(t)
-    const r = parseRoster(t)
-    editor.setRoster(r.rows.length ? { ...r, ...(accent ? { accent } : {}) } : undefined)
+    await flush()
+    await editor.setTeam(team)
+    await editor.showTeamProfile(null, false)
     editor.placeRaceNumbers({
-      text: numberToken(r),
+      text: numberToken(roster),
       font: 'Racer Pro',
       style: 'double',
       color: '#ffffff',
@@ -154,38 +225,30 @@ export function TeamSetDialog() {
       skew: 0,
       panel: 'none',
       panelColor: '#ffffff',
-      spots: ['side:left', 'side:right', 'nose', 'roof'],
+      spots: ['nose', 'roof', 'fin:left', 'fin:right'],
       noseFrom: 'front',
       roofFrom: 'left',
       scale: 1,
       wrap: true
     })
-    editor.beginTeamSet()
-    setFieldsVer((v) => v + 1)
+    await editor.showTeamProfile(editor.teamProfiles()[0]?.id ?? null, false)
   }
-
   const addNames = async (): Promise<void> => {
     lastNames = names
-    setRow(null)
-    await editor.previewTeamRow(null, null)
-    const f = editor.teamTextFields(roster.columns.length ? roster : undefined, !!names.flags)
-    // The table gets the columns the names use.
-    const want = [...(names.names ? [...f.names.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]) : []), ...(names.banner ? [f.team.slice(1, -1)] : [])]
-    const t = withColumns(text, want)
-    setText(t)
-    const r = parseRoster(t)
-    editor.setRoster(r.rows.length ? { ...r, ...(accent ? { accent } : {}) } : undefined)
+    await flush()
+    await editor.setTeam(team)
+    await editor.showTeamProfile(null, false)
     editor.placeTeamText(names)
-    editor.beginTeamSet()
-    setFieldsVer((v) => v + 1)
+    await editor.showTeamProfile(editor.teamProfiles()[0]?.id ?? null, false)
   }
-
   const go = async (): Promise<void> => {
-    editor.setRoster(roster.rows.length ? roster : undefined)
-    setRow(null)
+    await flush()
+    await editor.setTeam(team)
+    const r = editor.doc?.roster
+    if (!r) return
     const res = await editor.exportRoster(
-      roster,
-      roster.rows.map((_, i) => i),
+      r,
+      r.rows.map((_, i) => i),
       {
         target,
         folder,
@@ -193,195 +256,262 @@ export function TeamSetDialog() {
         snap,
         iracing: target === 'iracing' ? { kind, carFolder: car.trim(), size: irSize, spec } : undefined,
         sheet: sheet && has3D,
-        share: share && shareFolder ? { folder: shareFolder, designer, renders: has3D } : undefined
+        share: share && shareFolder ? { folder: shareFolder, designer, renders: renders && has3D } : undefined
       }
     )
     if (res) await close()
   }
-  const openTable = async (): Promise<void> => {
-    const f = await window.api.openFile('table')
-    if (f) setText(new TextDecoder().decode(f.data))
-  }
-  const hasField = (re: RegExp): boolean => fields.some((f) => re.test(f))
   return (
     <Modal
       title="Team Set"
-      width={760}
+      width={780}
       side="left"
       onClose={() => void close()}
       foot={
         <>
           <button onClick={() => void close()}>Close</button>
           <button className="primary" disabled={!n || !folder || needCar} onClick={() => void go()}>
-            Export {n} car{n === 1 ? '' : 's'}
+            Export {n} {who}
+            {n === 1 ? '' : 's'}
           </button>
         </>
       }
     >
-      <p className="muted small" style={{ marginTop: 0 }}>
-        One row per car. Text with <code>{'{number}'}</code>, <code>{'{driver 1}'}</code> or any <code>{'{field}'}</code> gets the row's value. Click a row to see that car.
-      </p>
-
+      <div className="row">
+        <span className="lbl">Team</span>
+        <input className="grow" type="text" value={team.name} placeholder="Team name (for the windshield banner)" onChange={(e) => setTeam({ ...team, name: e.target.value })} />
+      </div>
       <div className="row small">
-        <span className="lbl">On the car</span>
-        <span className="grow">
-          {found && (found.texts.length || found.switches.length) ? (
-            <>
-              {fields.map((f) => (
-                <code key={f} style={{ marginRight: 6 }}>{`{${f}}`}</code>
-              ))}
-              <span className="muted">
-                {' '}
-                in {found.texts.length} text layer{found.texts.length === 1 ? '' : 's'}
-                {found.switches.length ? ` and ${found.switches.length} group${found.switches.length === 1 ? '' : 's'}` : ''}
-              </span>
-            </>
-          ) : (
-            <span className="muted">No fields yet.</span>
-          )}
+        <span className="lbl">Cars</span>
+        <span className="seg team-table">
+          <button className={lineups ? '' : 'on'} onClick={() => setTeam({ ...team, mode: 'drivers' })}>
+            One per driver
+          </button>
+          <button className={lineups ? 'on' : ''} onClick={() => setTeam({ ...team, mode: 'lineups', lineups: team.lineups.length ? team.lineups : [{ id: newTeamId('l'), number: '', name: '', drivers: team.drivers.slice(0, 3).map((d) => d.id) }] })}>
+            Endurance lineups
+          </button>
         </span>
+        <span className="muted grow">{lineups ? `Up to ${MAX_LINEUP} drivers share a car. Click a car to show it.` : 'Each driver has a car. Click a driver to show their car.'}</span>
+      </div>
+
+      <div className="roster-table team-table" style={{ marginLeft: 0, maxHeight: 220 }}>
+        <table>
+          <thead>
+            <tr>
+              <th>Driver</th>
+              {!lineups && <th>Number</th>}
+              <th>Flag</th>
+              {!lineups && accentOn && <th>Accent</th>}
+              {!lineups && target === 'iracing' && <th>iRacing ID</th>}
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {team.drivers.map((d) => (
+              <tr key={d.id} className={!lineups && shown === d.id ? 'on' : ''}>
+                <td>
+                  <input type="text" value={d.name} placeholder="K. Estre" onChange={(e) => setDriver(d.id, { name: e.target.value })} />
+                </td>
+                {!lineups && (
+                  <td>
+                    <input type="text" style={{ width: 56 }} value={d.number} placeholder="6" onChange={(e) => setDriver(d.id, { number: e.target.value })} />
+                  </td>
+                )}
+                <td>
+                  <FlagCell team={team} d={d} onChange={(flag, image) => setDriver(d.id, { flag }, image)} />
+                </td>
+                {!lineups && accentOn && (
+                  <td>
+                    <input type="color" className="team-cell-color" value={d.accent || team.accent || '#ffffff'} onChange={(e) => setDriver(d.id, { accent: e.target.value })} />
+                  </td>
+                )}
+                {!lineups && target === 'iracing' && (
+                  <td>
+                    <input type="text" style={{ width: 80 }} value={d.iracingId ?? ''} onChange={(e) => setDriver(d.id, { iracingId: e.target.value.replace(/\D+/g, '') })} />
+                  </td>
+                )}
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {!lineups && (
+                    <button className={shown === d.id ? 'on' : ''} disabled={!d.name.trim()} title="Show this driver's car" onClick={() => void show(d.id)}>
+                      Show
+                    </button>
+                  )}
+                  <button title="Remove this driver" onClick={() => removeDriver(d.id)}>
+                    ×
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="row small">
+        <button onClick={addDriver}>Add Driver</button>
+        <span className="grow" />
+        <button title="A CSV or a table pasted from a spreadsheet, headings first (number, driver 1, flag 1, team)" onClick={() => void openTable()}>
+          Open CSV...
+        </button>
+        <button
+          title="A table copied from a spreadsheet, headings first"
+          onClick={async () => {
+            const t = await navigator.clipboard.readText().catch(() => '')
+            if (t.trim()) importTable(t)
+          }}
+        >
+          Paste Table
+        </button>
+      </div>
+
+      {lineups && (
+        <>
+          <div className="roster-table team-table" style={{ marginLeft: 0, maxHeight: 200 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Car</th>
+                  <th>Lineup name</th>
+                  {Array.from({ length: MAX_LINEUP }, (_, i) => (
+                    <th key={i}>Driver {i + 1}</th>
+                  ))}
+                  {accentOn && <th>Accent</th>}
+                  {target === 'iracing' && <th>iRacing ID</th>}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {team.lineups.map((l) => (
+                  <tr key={l.id} className={shown === l.id ? 'on' : ''}>
+                    <td>
+                      <input type="text" style={{ width: 44 }} value={l.number} placeholder="6" onChange={(e) => setLineup(l.id, { number: e.target.value })} />
+                    </td>
+                    <td>
+                      <input type="text" style={{ width: 110 }} value={l.name} placeholder="Lineup name" title="Added to this car's file names, to tell the versions apart" onChange={(e) => setLineup(l.id, { name: e.target.value })} />
+                    </td>
+                    {Array.from({ length: MAX_LINEUP }, (_, i) => (
+                      <td key={i}>
+                        <select
+                          style={{ maxWidth: 96 }}
+                          value={l.drivers[i] ?? ''}
+                          onChange={(e) => {
+                            const ids = [...l.drivers]
+                            ids[i] = e.target.value
+                            setLineup(l.id, { drivers: ids.filter(Boolean) })
+                          }}
+                        >
+                          <option value="">-</option>
+                          {team.drivers.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name || '(no name)'}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    ))}
+                    {accentOn && (
+                      <td>
+                        <input type="color" className="team-cell-color" value={l.accent || team.accent || '#ffffff'} onChange={(e) => setLineup(l.id, { accent: e.target.value })} />
+                      </td>
+                    )}
+                    {target === 'iracing' && (
+                      <td>
+                        <input type="text" style={{ width: 80 }} value={l.iracingId ?? ''} onChange={(e) => setLineup(l.id, { iracingId: e.target.value.replace(/\D+/g, '') })} />
+                      </td>
+                    )}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button className={shown === l.id ? 'on' : ''} disabled={!l.drivers.length} title="Show this car" onClick={() => void show(l.id)}>
+                        Show
+                      </button>
+                      <button title="Remove this car" onClick={() => removeLineup(l.id)}>
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row small">
+            <button onClick={addLineup}>Add Car</button>
+          </div>
+        </>
+      )}
+
+      <h3 className="sub">On the car</h3>
+      <div className="row small">
+        <span className="lbl">Names in</span>
+        <FontSelect value={names.font} onChange={(font) => setNames({ ...names, font })} />
+        <input type="color" title="Name color" value={names.color} onChange={(e) => setNames({ ...names, color: e.target.value })} />
+        <label title="Each driver's flag before their name">
+          <input type="checkbox" checked={!!names.flags} onChange={(e) => setNames({ ...names, flags: e.target.checked })} />
+          Flags
+        </label>
+        <label title="A board behind the names on Add Name Boards">
+          <input type="checkbox" checked={!!names.board} onChange={(e) => setNames({ ...names, board: e.target.checked ? '#111111' : '' })} />
+          Board
+        </label>
+        {names.board && <input type="color" title="Board color" value={names.board} onChange={(e) => setNames({ ...names, board: e.target.value })} />}
       </div>
       <div className="row">
         <span className="lbl" />
-        <button disabled={!has3D} title={has3D ? "Linked race numbers on the sides, hood or nose and roof, taking each car's number from the table" : 'Load the car model first'} onClick={() => void addNumbers()}>
-          {hasField(/^(number|no|num|car_number|car_no|car)$/) ? 'Add More Race Numbers' : 'Add Race Numbers'}
+        <button disabled={!has3D} title={has3D ? "Linked race numbers on the hood or nose, roof and a prototype's fin, each car's own number" : 'Load the car model first'} onClick={() => void addNumbers()}>
+          Add Race Numbers
         </button>
-        <button disabled={!has3D || (!names.names && !names.banner)} title={has3D ? "The drivers' names on each side and the team's name on the windshield banner, from the table" : 'Load the car model first'} onClick={() => void addNames()}>
-          Add Driver Names
+        <button disabled={!has3D || (!names.names && !names.banner)} title={has3D ? 'A name board on each door and the team name on the windshield banner' : 'Load the car model first'} onClick={() => void addNames()}>
+          Add Name Boards
         </button>
         {!has3D && <span className="muted small">Needs the car model.</span>}
       </div>
       {has3D && (
         <div className="row small">
           <span className="lbl" />
+          <span className="muted">Name boards:</span>
           <label title={spots && !spots.names ? 'No door or cockpit side was found on this car' : undefined} style={{ opacity: spots?.names === false ? 0.5 : 1 }}>
             <input type="checkbox" checked={names.names} onChange={(e) => setNames({ ...names, names: e.target.checked })} />
-            Name boards on the sides
+            Doors
           </label>
-          <label title={spots && !spots.banner ? 'This car has no windshield banner in its livery' : undefined} style={{ opacity: spots?.banner === false ? 0.5 : 1, marginLeft: 10 }}>
+          <label title={spots && !spots.banner ? 'This car has no windshield banner in its livery' : undefined} style={{ opacity: spots?.banner === false ? 0.5 : 1 }}>
             <input type="checkbox" checked={names.banner} onChange={(e) => setNames({ ...names, banner: e.target.checked })} />
-            Team name on the windshield banner{spots?.banner === false ? ' (none on this car)' : ''}
+            Team name on the banner{spots?.banner === false ? ' (none on this car)' : ''}
           </label>
         </div>
       )}
-      {has3D && (
-        <div className="row small">
-          <span className="lbl" />
-          <span className="muted">Names in</span>
-          <FontSelect value={names.font} onChange={(font) => setNames({ ...names, font })} />
-          <input type="color" title="Name color" value={names.color} onChange={(e) => setNames({ ...names, color: e.target.value })} />
-          <label title="Each driver's flag before their name, from the flag columns (FR, FRA or France)">
-            <input type="checkbox" checked={!!names.flags} onChange={(e) => setNames({ ...names, flags: e.target.checked })} />
-            Flags
-          </label>
-          <label title="A board behind the names">
-            <input type="checkbox" checked={!!names.board} onChange={(e) => setNames({ ...names, board: e.target.checked ? '#111111' : '' })} />
-            Board
-          </label>
-          {names.board && <input type="color" title="Board color" value={names.board} onChange={(e) => setNames({ ...names, board: e.target.value })} />}
-        </div>
-      )}
+      <p className="muted small" style={{ margin: '0 0 8px 104px' }}>
+        To use your own name rail or stack, place the type (with a driver's name and flag) where you want it, select it or its group, and pick its driver in Team field in the bar over the editor. Moving a name, number or flag moves it for every {who}. To move it for one {who} only, show that {who} and tick Unlink in the bar over the editor.
+      </p>
 
       <div className="row small" style={{ flexWrap: 'wrap' }}>
         <span className="lbl">Accent color</span>
-        <button className={accent ? '' : 'on'} onClick={() => setAccent('')} title="Every car keeps the design's colors">
+        <button className={accentOn ? '' : 'on'} onClick={() => setTeam({ ...team, accent: undefined })} title="Every car keeps the design's colors">
           None
         </button>
         {colors.map((c) => (
-          <button key={c.hex} className={`team-accent${accent === c.hex ? ' on' : ''}`} title={`${c.hex}, ${Math.round(c.share * 100)}% of the design. Each car's accent replaces it.`} onClick={() => pickAccent(c.hex)}>
+          <button key={c.hex} className={`team-accent${team.accent === c.hex ? ' on' : ''}`} title={`${c.hex}, ${Math.round(c.share * 100)}% of the design. Each car's accent replaces it when exported.`} onClick={() => setTeam({ ...team, accent: c.hex })}>
             <span className="swatch" style={{ background: c.hex }} />
           </button>
         ))}
-        {accent && !colors.some((c) => c.hex === accent) && (
-          <span className="team-accent on" title={accent}>
-            <span className="swatch" style={{ background: accent }} />
-          </span>
-        )}
-        {accent && <span className="muted">Replaced by each car's accent.</span>}
+        {accentOn && <span className="muted">Each {who}'s accent replaces it in the exported files.</span>}
       </div>
 
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <span className="lbl">Cars</span>
-        <div className="grow">
-          <textarea className="roster-text" rows={5} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
-          <div className="row small" style={{ margin: '4px 0 0' }}>
-            <span className="muted grow">Paste from a spreadsheet.</span>
-            <button onClick={() => void openTable()}>Open CSV...</button>
-            {fields.length > 0 && (
-              <button
-                onClick={() => {
-                  // The file's fields as columns, keeping the values already typed under the same names.
-                  const cols = starter().trim().split('\t')
-                  if (accent && !cols.some((c) => ACCENT_KEYS.includes(fieldKey(c)))) cols.push('accent')
-                  const rows = roster.rows.map((_, i) => {
-                    const v = rowValues(roster, i)
-                    return cols.map((c) => v[fieldKey(c)] ?? '').join('\t')
-                  })
-                  setText([cols.join('\t'), ...rows].join('\n') + '\n')
-                }}
-              >
-                Columns from the file
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      {(missing.length > 0 || unused.length > 0) && (
-        <div className="row small" style={{ marginLeft: 104, display: 'block' }}>
-          {missing.length > 0 && <div className="warn-text">No column for {missing.map((f) => `{${f}}`).join(', ')}: those stay as they are.</div>}
-          {unused.length > 0 && <div className="muted">Not used by any layer: {unused.join(', ')}.</div>}
-        </div>
-      )}
+      <h3 className="sub">Export</h3>
       {n > 0 && (
-        <div className="roster-table">
+        <div className="roster-table" style={{ marginLeft: 104, maxHeight: 120 }}>
           <table>
-            <thead>
-              <tr>
-                <th title="Show this car in the editor and on the 3D car">Show</th>
-                {roster.columns.map((c, i) => (
-                  <th key={i} className={fields.includes(keys[i]) || special.includes(keys[i]) ? '' : 'muted'}>
-                    {c}
-                  </th>
-                ))}
-                <th>Saved as</th>
-              </tr>
-            </thead>
             <tbody>
-              {roster.rows.map((r, i) => (
-                <tr key={i} className={row === i ? 'on' : ''} onClick={() => setRow(row === i ? null : i)}>
-                  <td>
-                    <input type="radio" readOnly checked={row === i} />
-                  </td>
-                  {r.map((c, j) =>
-                    j === accentCol ? (
-                      <td key={j} onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="color"
-                          className="team-cell-color"
-                          value={rowAccent(roster, i) || accent || '#ffffff'}
-                          onChange={(e) => {
-                            setText((t) => setCell(t, i, j, e.target.value))
-                            setRow(i)
-                          }}
-                        />{' '}
-                        <span className={c && !cellColor(c) ? 'warn-text' : 'muted'}>{c || (accent ? 'design color' : '')}</span>
-                      </td>
-                    ) : isFlagField(keys[j]) ? (
-                      <td key={j} className={c && !flagCode(c, FLAG_CODES) ? 'warn-text' : ''} title={c && !flagCode(c, FLAG_CODES) ? 'No flag for this. Use a country code (FR, FRA) or name.' : undefined}>
-                        {c}
-                      </td>
-                    ) : (
-                      <td key={j}>{c}</td>
-                    )
+              {roster.rows.map((_, i) => (
+                <tr key={i}>
+                  <td>{rowLabel(roster, i)}</td>
+                  <td className={outName(i) ? 'muted' : 'warn-text'}>{outName(i) || 'no iRacing ID'}</td>
+                  {accentOn && (
+                    <td>
+                      <span className="swatch" style={{ display: 'inline-block', width: 12, height: 12, background: rowAccent(roster, i) || team.accent }} />
+                    </td>
                   )}
-                  <td className={outName(i) ? 'muted' : 'warn-text'}>{outName(i) || 'no ID'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-
       <div className="row">
         <span className="lbl">Export to</span>
         <select value={target} onChange={(e) => setTarget(e.target.value as Target)}>
@@ -455,11 +585,17 @@ export function TeamSetDialog() {
         )}
       </div>
       <div className="row">
-        <span className="lbl">Share</span>
-        <label>
+        <span className="lbl">Zip</span>
+        <label title="Each zip holds that car's files, an install readme, and pictures of the car">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
-          A share package (.zip) for each car
+          A .zip for each {who}
         </label>
+        {share && (
+          <label style={{ marginLeft: 12, opacity: has3D ? 1 : 0.5 }}>
+            <input type="checkbox" disabled={!has3D} checked={renders && has3D} onChange={(e) => setRenders(e.target.checked)} />
+            With pictures of the car
+          </label>
+        )}
       </div>
       {share && (
         <>

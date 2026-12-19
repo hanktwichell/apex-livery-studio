@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ColorTally, hexToRgb, isNeutral, makeColorMap, mapColor, mapHex, mapPixels, paletteTargets, rgbToHex } from '../src/renderer/src/editor/liveryColors.ts'
+import { ColorTally, detailMask, hexToRgb, isNeutral, makeColorMap, mapColor, mapHex, mapPixels, mapPixelsHeld, paletteTargets, rgbToHex } from '../src/renderer/src/editor/liveryColors.ts'
 
 const px = (...cs: [number, number, number, number][]): Uint8ClampedArray => new Uint8ClampedArray(cs.flat())
 
@@ -77,4 +77,63 @@ test('an edge blend between two colors is not listed as a color', () => {
   const cs = t.colors()
   assert.deepEqual(cs.map((c) => c.hex), ['#ff0000', '#ffffff'])
   assert.equal(cs[0].share + cs[1].share, 1)
+})
+
+// A 400 x 400 livery: red body on the left half, white on the right, with a red "logo" (a ring of
+// thin strokes, another shade of red) on the white, and a red bar cut off from the body by a thin
+// white line (body paint, not a logo).
+function sample(): { data: Uint8ClampedArray; w: number; h: number } {
+  const w = 400
+  const h = 400
+  const data = new Uint8ClampedArray(w * h * 4)
+  const put = (x: number, y: number, c: number[]): void => {
+    const i = (y * w + x) * 4
+    data[i] = c[0]
+    data[i + 1] = c[1]
+    data[i + 2] = c[2]
+    data[i + 3] = 255
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) put(x, y, x < 200 ? [191, 17, 30] : [210, 210, 210])
+  // Logo: a ring 40 px across, 4 px thick, in the brand's red.
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const d = Math.hypot(x - 300, y - 100)
+      if (d >= 16 && d <= 20) put(x, y, [200, 30, 46])
+    }
+  // Body paint showing past a 3 px white line: a 10 x 60 bar of the body's own red.
+  for (let y = 250; y < 310; y++) for (let x = 200; x < 203; x++) put(x, y, [210, 210, 210])
+  for (let y = 250; y < 310; y++) for (let x = 203; x < 213; x++) put(x, y, [191, 17, 30])
+  return { data, w, h }
+}
+
+test('Keep logos and text leaves a logo painted into the livery alone and still changes the paint', () => {
+  const { data, w, h } = sample()
+  const t = new ColorTally()
+  t.addPixels(data, 1)
+  const colors = t.colors().map((c) => c.hex)
+  const red = colors.find((c) => hexToRgb(c)[0] > 150 && hexToRgb(c)[1] < 60)!
+  const m = makeColorMap(colors, { [red]: '#1f5fd6' })
+  const held = detailMask(m.from, data, w, h, 60)
+  assert.ok(held, 'the logo is found')
+  const out = new Uint8ClampedArray(data.length)
+  mapPixelsHeld(m, data, out, held)
+  const at = (x: number, y: number): number[] => [...out.slice((y * w + x) * 4, (y * w + x) * 4 + 3)]
+  assert.deepEqual(at(300, 82), [200, 30, 46], 'the logo keeps its red')
+  assert.ok(at(50, 50)[2] > 150, 'the body turns blue')
+  assert.ok(at(207, 280)[2] > 150, 'the body paint past the white line turns blue too')
+  // Without the mask everything red changes, the logo included.
+  const all = new Uint8ClampedArray(data.length)
+  mapPixels(m, data, all)
+  assert.ok(all[(82 * w + 300) * 4 + 2] > 150)
+})
+
+test('a layer with nothing like a logo gives no mask', () => {
+  const w = 100
+  const h = 100
+  const data = new Uint8ClampedArray(w * h * 4)
+  for (let i = 0; i < data.length; i += 4) {
+    const left = (i / 4) % w < 50
+    data.set(left ? [191, 17, 30, 255] : [210, 210, 210, 255], i)
+  }
+  assert.equal(detailMask([hexToRgb('#bf111e'), hexToRgb('#d2d2d2')], data, w, h), null)
 })
