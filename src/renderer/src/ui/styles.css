@@ -1190,6 +1190,19 @@ label {
 .tpl-meta b {
   font-size: 12px;
   font-weight: 600;
+  /* Every card the same size: the name takes two lines (cut off after that), the details one. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  height: 2.6em;
+  overflow-wrap: anywhere;
+}
+.tpl-meta span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tpl-remove {
   position: absolute;
