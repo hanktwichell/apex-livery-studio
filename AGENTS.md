@@ -13,7 +13,11 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   3D appears in the 2D file. You can design in 2D, in 3D, or both at once, and everything stays in sync.
 - Takes SVG, PDF, Illustrator and PNG logos, with precise tools for moving, scaling and turning them.
 - Has a Photo Mode (`three/photo.ts`, `ui/PhotoMode.tsx`, `Viewer.renderPhoto`): scenes, camera angles, lens, depth of field,
-  PNG up to 4K and a four angle contact sheet. The share package's pictures use its settings.
+  PNG up to 4K and a four angle contact sheet. The share package's pictures use its settings. Its Video tab records
+  showcase videos (`editor/showcase.ts` frame plans, `Editor.recordShowcase`, `Viewer.beginCapture`/`captureFrame`,
+  `io/videoWriter.ts`): a 360 degree turntable framed for every turn, or a build timelapse of the saved versions
+  (cross faded on the 3D texture, region map switched halfway), as MP4 (WebCodecs H.264, else VP9 or AV1, muxed by
+  mp4-muxer) or GIF (gifenc), offline.
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
 - Copies a logo, text, number, shape or group to the same place on the other side of the car (Layer > Copy Layer to
   Other Side, or Other side in the 3D view), reading the right way round, or as a mirror image. The car's width axis

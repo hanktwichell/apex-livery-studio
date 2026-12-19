@@ -2,17 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { Modal } from './DialogsExtra'
 import { PHOTO_ANGLES, PHOTO_LENSES, PHOTO_SCENES, PHOTO_SIZES, photoAngle, photoScene, photoSize } from '../three/photo'
-import type { PhotoSettings } from '../../../shared/ipc'
+import type { PhotoSettings, ShowcaseSettings } from '../../../shared/ipc'
+import { GIF_SIZES, MP4_SIZES, SHOWCASE_SHAPES, TURN_SECONDS, showcaseSeconds, showcaseSize } from '../editor/showcase'
 
 // Photo Mode: pictures of the car to share. Pick a scene, an angle (or drag the preview to move
 // around the car, wheel to zoom), a lens, depth of field and a size, then save a PNG up to 4K or
-// a contact sheet with four angles. The 3D view shows the scene while the window is open.
+// a contact sheet with four angles, or record a video (Video tab): a 360 degree turntable or a
+// build timelapse of the saved versions, as MP4 or GIF. The 3D view shows the scene while the
+// window is open.
 
 const PREVIEW_W = 720
 
 export function PhotoModeDialog() {
   const [s, setS] = useState<PhotoSettings>(() => editor.photo)
-  const [sheet, setSheet] = useState(false)
+  const [tab, setTab] = useState(editor.photoTab)
+  const sheet = tab === 'sheet'
+  const video = tab === 'video'
+  const [vs, setVs] = useState<ShowcaseSettings>(() => editor.showcase)
+  const latestVs = useRef(vs)
+  latestVs.current = vs
+  const setV = (patch: Partial<ShowcaseSettings>): void => setVs((o) => ({ ...o, ...patch }))
+  const [playing, setPlaying] = useState(false)
+  const [recording, setRecording] = useState<{ done: number; abort: AbortController } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(s)
@@ -28,7 +39,13 @@ export function PhotoModeDialog() {
   useEffect(() => {
     editor.viewer?.setPhotoExposure(s.exposure)
   }, [s.exposure])
-  useEffect(() => () => void editor.closePhotoMode(latest.current), [])
+  useEffect(
+    () => () => {
+      void editor.closePhotoMode(latest.current)
+      void editor.saveAppSettings({ showcase: latestVs.current })
+    },
+    []
+  )
 
   // Redraw the preview shortly after the last change.
   useEffect(() => {
@@ -38,7 +55,10 @@ export function PhotoModeDialog() {
       try {
         const ratio = Math.min(2, window.devicePixelRatio || 1)
         let img: HTMLCanvasElement | null
-        if (sheet) {
+        if (video) {
+          const { w, h } = showcaseSize(vs)
+          img = editor.renderShowcasePreview(s, vs, Math.round(PREVIEW_W * ratio * Math.min(1, ((w / h) * 405) / PREVIEW_W)))
+        } else if (sheet) {
           img = editor.renderContactSheet({ ...s, sheetWidth: Math.round(PREVIEW_W * ratio) })
         } else {
           const { w, h } = photoSize(s.size)
@@ -57,9 +77,32 @@ export function PhotoModeDialog() {
       }
     }, 40)
     return () => window.clearTimeout(t)
-  }, [s, sheet])
+  }, [s, tab, vs])
+
+  // Play: the preview turns the car the way the video will (small, about 30 frames a second).
+  useEffect(() => {
+    if (!playing || !video) return
+    let raf = 0
+    let spin = 0
+    let last = performance.now()
+    const tick = (now: number): void => {
+      const out = canvasRef.current
+      const cur = latestVs.current
+      spin += (((now - last) / 1000) * 360 * cur.direction) / cur.turnSeconds
+      last = now
+      if (out) {
+        const img = editor.renderShowcasePreview(latest.current, cur, out.width, spin)
+        if (img) out.getContext('2d')!.drawImage(img, 0, 0, out.width, out.height)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, video])
 
   const close = (): void => {
+    // A recording finishes or is canceled first.
+    if (recording) return
     editor.dialog = null
     editor.emit()
   }
@@ -72,6 +115,20 @@ export function PhotoModeDialog() {
       setBusy(false)
     }
   }
+  const record = async (): Promise<void> => {
+    setPlaying(false)
+    const abort = new AbortController()
+    setRecording({ done: 0, abort })
+    try {
+      await editor.recordShowcase(s, vs, (done) => setRecording((r) => (r ? { ...r, done } : r)), abort.signal)
+    } finally {
+      setRecording(null)
+    }
+  }
+  const steps = video && vs.kind === 'timelapse' ? editor.timelapseSteps(vs) : []
+  const saved = steps.filter((x) => x.ref !== 'now').length
+  const vsize = showcaseSize(vs)
+  const seconds = showcaseSeconds(vs, steps.length)
   const scene = photoScene(s.scene)
   const size = photoSize(s.size)
   const custom = s.angle === 'custom'
@@ -83,16 +140,36 @@ export function PhotoModeDialog() {
       onClose={close}
       foot={
         <>
-          <span className="small muted" style={{ marginRight: 'auto' }}>
-            Drag the picture to move around the car. Scroll to zoom.
-          </span>
-          <button onClick={close}>Close</button>
-          <button disabled={busy} onClick={() => void save('sheet')} title="Four angles in one image">
-            Save Contact Sheet...
-          </button>
-          <button className="primary" disabled={busy} onClick={() => void save('photo')}>
-            Save PNG ({size.w} x {size.h})...
-          </button>
+          {recording ? (
+            <>
+              <span className="small" style={{ marginRight: 8 }}>
+                Recording {Math.round(recording.done * 100)}%
+              </span>
+              <progress className="grow" max={1} value={recording.done} style={{ marginRight: 'auto' }} />
+              <button onClick={() => recording.abort.abort()}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <span className="small muted" style={{ marginRight: 'auto' }}>
+                {video ? 'Drag the picture to pick where the camera starts. Scroll to zoom.' : 'Drag the picture to move around the car. Scroll to zoom.'}
+              </span>
+              <button onClick={close}>Close</button>
+              {video ? (
+                <button className="primary" disabled={busy || (vs.kind === 'timelapse' && steps.length < 2)} onClick={() => void record()}>
+                  Record {vs.format.toUpperCase()} ({vsize.w} x {vsize.h}, {seconds.toFixed(1)} s)...
+                </button>
+              ) : (
+                <>
+                  <button disabled={busy} onClick={() => void save('sheet')} title="Four angles in one image">
+                    Save Contact Sheet...
+                  </button>
+                  <button className="primary" disabled={busy} onClick={() => void save('photo')}>
+                    Save PNG ({size.w} x {size.h})...
+                  </button>
+                </>
+              )}
+            </>
+          )}
         </>
       }
     >
@@ -101,7 +178,7 @@ export function PhotoModeDialog() {
           <canvas
             ref={canvasRef}
             onPointerDown={(e) => {
-              if (sheet) return
+              if (sheet || recording) return
               e.currentTarget.setPointerCapture(e.pointerId)
               drag.current = { x: e.clientX, y: e.clientY, yaw: s.yaw, pitch: s.pitch }
             }}
@@ -120,13 +197,21 @@ export function PhotoModeDialog() {
           />
           {error && <div className="photo-error">{error}</div>}
           <div className="seg photo-tabs">
-            <button className={!sheet ? 'on' : ''} onClick={() => setSheet(false)}>
+            <button className={tab === 'picture' ? 'on' : ''} disabled={!!recording} onClick={() => setTab('picture')}>
               Picture
             </button>
-            <button className={sheet ? 'on' : ''} onClick={() => setSheet(true)}>
+            <button className={sheet ? 'on' : ''} disabled={!!recording} onClick={() => setTab('sheet')}>
               Contact sheet
             </button>
+            <button className={video ? 'on' : ''} disabled={!!recording} onClick={() => setTab('video')} title="A 360 degree turntable or a build timelapse, as MP4 or GIF">
+              Video
+            </button>
           </div>
+          {video && vs.kind === 'turntable' && (
+            <button className="photo-play" disabled={!!recording} onClick={() => setPlaying((p) => !p)}>
+              {playing ? 'Stop' : 'Play'}
+            </button>
+          )}
         </div>
         <div className="photo-controls">
           <h3>Scene</h3>
@@ -185,6 +270,118 @@ export function PhotoModeDialog() {
           </div>
           {custom && <div className="small muted" style={{ marginLeft: 84 }}>Your own angle. Pick a preset to go back.</div>}
 
+          {video ? (
+            <>
+              <h3>Video</h3>
+              <div className="row">
+                <span className="lbl">Kind</span>
+                <div className="seg">
+                  <button className={vs.kind === 'turntable' ? 'on' : ''} onClick={() => setV({ kind: 'turntable' })} title="One full turn of the car. Loops without a jump.">
+                    Turntable
+                  </button>
+                  <button className={vs.kind === 'timelapse' ? 'on' : ''} onClick={() => { setV({ kind: 'timelapse' }); setPlaying(false) }} title="The saved versions of this file, one after another, on the car">
+                    Build timelapse
+                  </button>
+                </div>
+              </div>
+              <div className="row">
+                <span className="lbl">Format</span>
+                <div className="seg">
+                  <button className={vs.format === 'mp4' ? 'on' : ''} onClick={() => setV({ format: 'mp4' })} title="Small file, full quality. Plays everywhere.">
+                    MP4
+                  </button>
+                  <button className={vs.format === 'gif' ? 'on' : ''} onClick={() => setV({ format: 'gif' })} title="Plays by itself in forums and chats. Larger file, 256 colors a frame.">
+                    GIF
+                  </button>
+                </div>
+              </div>
+              <div className="row">
+                <span className="lbl">Shape</span>
+                <select className="grow" value={vs.shape} onChange={(e) => setV({ shape: e.target.value })}>
+                  {SHOWCASE_SHAPES.map((x) => (
+                    <option key={x.id} value={x.id} title={x.hint}>
+                      {x.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="row">
+                <span className="lbl">Size</span>
+                {vs.format === 'mp4' ? (
+                  <select className="grow" value={vs.mp4Size} onChange={(e) => setV({ mp4Size: +e.target.value })}>
+                    {MP4_SIZES.map((x) => (
+                      <option key={x} value={x}>
+                        {x === 2160 ? '4K' : `${x}p`} ({showcaseSize({ ...vs, mp4Size: x }).w} x {showcaseSize({ ...vs, mp4Size: x }).h})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <select className="grow" value={vs.gifSize} onChange={(e) => setV({ gifSize: +e.target.value })}>
+                    {GIF_SIZES.map((x) => (
+                      <option key={x} value={x}>
+                        {showcaseSize({ ...vs, gifSize: x }).w} x {showcaseSize({ ...vs, gifSize: x }).h}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              {(vs.kind === 'turntable' || vs.spin) && (
+                <div className="row">
+                  <span className="lbl">One turn</span>
+                  <div className="seg">
+                    {TURN_SECONDS.map((x) => (
+                      <button key={x} className={vs.turnSeconds === x ? 'on' : ''} onClick={() => setV({ turnSeconds: x })}>
+                        {x} s
+                      </button>
+                    ))}
+                  </div>
+                  <div className="seg" style={{ marginLeft: 8 }} title="Which way the car turns, seen from above">
+                    <button className={vs.direction === 1 ? 'on' : ''} onClick={() => setV({ direction: 1 })}>
+                      Left
+                    </button>
+                    <button className={vs.direction === -1 ? 'on' : ''} onClick={() => setV({ direction: -1 })}>
+                      Right
+                    </button>
+                  </div>
+                </div>
+              )}
+              {vs.kind === 'timelapse' && (
+                <>
+                  <label className="row" style={{ marginLeft: 84 }}>
+                    <input type="checkbox" checked={vs.spin} onChange={(e) => setV({ spin: e.target.checked })} />
+                    Turn the car while it changes
+                  </label>
+                  <div className="row">
+                    <span className="lbl">Each version</span>
+                    <input className="grow" type="range" min={0.5} max={4} step={0.1} value={vs.hold} onChange={(e) => setV({ hold: +e.target.value })} />
+                    <span className="photo-val">{vs.hold.toFixed(1)} s</span>
+                  </div>
+                  <div className="row">
+                    <span className="lbl">Fade</span>
+                    <input className="grow" type="range" min={0} max={2} step={0.1} value={vs.fade} onChange={(e) => setV({ fade: +e.target.value })} />
+                    <span className="photo-val">{vs.fade < 0.05 ? 'Cut' : `${vs.fade.toFixed(1)} s`}</span>
+                  </div>
+                  <label className="row" style={{ marginLeft: 84 }} title="The livery as it is in the editor right now, after the saved versions">
+                    <input type="checkbox" checked={vs.includeNow} onChange={(e) => setV({ includeNow: e.target.checked })} />
+                    End on the file as it is now
+                  </label>
+                  <div className="small muted" style={{ marginLeft: 84 }}>
+                    {steps.length < 2
+                      ? 'Save versions with File > Save Version (Ctrl+Alt+S) as the livery comes together. Each one becomes a step of the timelapse.'
+                      : `${saved} saved version${saved === 1 ? '' : 's'}${vs.includeNow ? ' and the file as it is now' : ''}: ${steps.map((x) => x.label).join(', ')}.`}
+                  </div>
+                </>
+              )}
+              <label className="row" style={{ marginLeft: 84 }} title={vs.kind === 'turntable' ? 'Livery name, car and game at the bottom' : "Each version's name and note at the bottom"}>
+                <input type="checkbox" checked={vs.caption} onChange={(e) => setV({ caption: e.target.checked })} />
+                Caption
+              </label>
+              <div className="small muted">
+                {vsize.w} x {vsize.h}, {seconds.toFixed(1)} seconds{vs.kind === 'turntable' ? ', loops without a jump' : ''}. Uses the scene, height, lens and zoom above.
+              </div>
+            </>
+          ) : (
+            <>
           <h3>Depth of field</h3>
           <div className="row">
             <span className="lbl">Blur</span>
@@ -243,6 +440,8 @@ export function PhotoModeDialog() {
           <div className="small muted">
             {s.sheetAngles.map((a) => photoAngle(a).label).join(', ')}. The Share Package uses these settings for its pictures too.
           </div>
+            </>
+          )}
         </div>
       </div>
     </Modal>

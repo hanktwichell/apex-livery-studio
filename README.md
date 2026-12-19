@@ -217,6 +217,18 @@ The two cars are lined up, turned and stretched over each other, whatever axis, 
 
 The settings are remembered, and the Share Package uses them for its pictures.
 
+### Showcase videos
+
+The **Video** tab in Photo Mode (also **View > Showcase Video...**, or **Record** on the 3D view's bar) records the car with the scene, height, lens and zoom picked above, as an MP4 or a GIF:
+
+- **Turntable**: one full turn of the car in 6, 8, 12 or 20 seconds, to the left or right. It loops without a jump, so a GIF can play forever. **Play** shows the turn in the preview first.
+- **Build timelapse**: the file's saved versions (File > Save Version, Ctrl+Alt+S) one after another on the car, oldest first, fading from one to the next, ending on the file as it is now. The car can keep turning while it changes. Each version's name, note and date go in the caption.
+- **Shape**: wide 16:9, square, portrait 4:5, or vertical 9:16 for phone screens.
+- **MP4** at 720p, 1080p or 4K, 30 frames a second, H.264 (VP9 or AV1 where a computer has no H.264 encoder). **GIF** 480, 640 or 800 pixels on its long side, 20 frames a second.
+- **Caption**: the livery name, car and game (turntable) or each version's name (timelapse) at the bottom.
+
+It works for LMU, iRacing and ACC files with any car model in the 3D view, and nothing is sent anywhere: the video is made on your computer.
+
 ## Share package
 
 **File > Export Share Package (.zip)** puts everything someone else needs in one zip: for a team owner who uploads the team's livery to LMU, or for posting a livery for download.
@@ -358,7 +370,7 @@ More tools for liveries, for LMU, iRacing and ACC alike:
 | .svg | Yes (as a new image, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .pdf, .ai | Yes (the first page as a new image at 300 ppi, or placed as a logo) | Inside a .psd, as a vector smart object |
 | .bmp, .gif | Yes | No |
-| 3D view | | .png screenshot, 3840 x 2160; Photo Mode .png up to 3840 x 2160 and contact sheet; approval sheet .png; comparison .png |
+| 3D view | | .png screenshot, 3840 x 2160; Photo Mode .png up to 3840 x 2160 and contact sheet; turntable and build timelapse .mp4 or .gif; approval sheet .png; comparison .png |
 | Versions | From the Versions tab | `<name> versions` folder: .psd, .png and a `versions.json` list |
 | .csv, .tsv | Roster table | |
 | Zones .json | Zones tab > Import... | Zones tab > Export... |

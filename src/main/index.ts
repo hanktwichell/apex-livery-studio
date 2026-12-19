@@ -319,6 +319,7 @@ function buildMenu(): void {
         item('Show Model UV Wireframe', 'toggle-uv-wire', 'CmdOrCtrl+Shift+W'),
         item('Reset 3D Camera', 'reset-3d-view', 'CmdOrCtrl+Shift+R'),
         item('Photo Mode...', 'photo-mode', 'CmdOrCtrl+Alt+P'),
+        item('Showcase Video...', 'showcase-video'),
         item('Save 3D Screenshot...', 'screenshot-3d'),
         item('3D View in Its Own Window', 'pop-out-3d'),
         { type: 'separator' },

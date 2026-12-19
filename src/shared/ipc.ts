@@ -74,6 +74,8 @@ export interface AppSettings {
   sharePackage?: SharePackageSettings
   /** Photo Mode's last settings (scene, camera, depth of field, size, contact sheet). */
   photoMode?: PhotoSettings
+  /** Photo Mode's Video tab (turntable and build timelapse). */
+  showcase?: ShowcaseSettings
   /** Zones per template (by zoneKey: template name and size). */
   zonePresets?: Record<string, ZonePreset[]>
   /** Zones drawn over the 2D view. */
@@ -336,6 +338,31 @@ export interface PhotoSettings {
   caption: boolean
 }
 
+export interface ShowcaseSettings {
+  /** A 360 degree turn of the car, or the livery's saved versions one after another. */
+  kind: 'turntable' | 'timelapse'
+  format: 'mp4' | 'gif'
+  /** An id from SHOWCASE_SHAPES in editor/showcase.ts. */
+  shape: string
+  /** MP4: the short side in pixels (720, 1080, 2160). */
+  mp4Size: number
+  /** GIF: the long side in pixels (480, 640, 800). */
+  gifSize: number
+  /** Seconds for one full turn of the car (the turntable's length). */
+  turnSeconds: number
+  /** 1 turns the car to its left (counterclockwise seen from above), -1 to its right. */
+  direction: 1 | -1
+  /** Timelapse: the car keeps turning while the versions change. */
+  spin: boolean
+  /** Timelapse: seconds each version is shown, and the cross fade between two. */
+  hold: number
+  fade: number
+  /** Timelapse: the open file as it is now comes last. */
+  includeNow: boolean
+  /** Livery name and car (turntable), or each version's name (timelapse), at the bottom. */
+  caption: boolean
+}
+
 export interface SharePackageSettings {
   designer: string
   psd: boolean
@@ -542,6 +569,7 @@ export type MenuCommand =
   | 'merge-down'
   | 'screenshot-3d'
   | 'photo-mode'
+  | 'showcase-video'
   | 'approval-sheet'
   | 'share-package'
   | 'roster'

@@ -225,6 +225,8 @@ export class Viewer {
   private loop = (): void => {
     if (this.disposed) return
     this.win.requestAnimationFrame(this.loop)
+    // A video is being drawn on this canvas: the view waits.
+    if (this.capture) return
     if (this.turntable) {
       this.modelRoot.rotation.y += 0.004
       this.needsRender = true
@@ -902,6 +904,127 @@ export class Viewer {
       this.requestRender()
     }
     return out
+  }
+
+  // ---------------------------------------------------------------- video
+
+  private capture: { size: THREE.Vector2; ratio: number; aspect: number; fov: number; pos: THREE.Vector3; quat: THREE.Quaternion; spin: number; turntable: boolean; region: number; cursor: number; sel: number; settled: boolean } | null = null
+
+  /**
+   * Starts drawing video frames at width x height: the view's own drawing stops (the turntable
+   * rests), the paint cursor, selection and region preview are hidden. endCapture() puts it all back.
+   */
+  beginCapture(width: number, height: number): void {
+    if (this.capture) this.endCapture()
+    const max = this.maxPhotoSize()
+    if (width > max || height > max) throw new Error(`This graphics card draws pictures up to ${max} pixels across. Pick a smaller size.`)
+    const u = liveryUniforms(this.liveryMaterial)
+    this.capture = {
+      size: this.renderer.getSize(new THREE.Vector2()),
+      ratio: this.renderer.getPixelRatio(),
+      aspect: this.camera.aspect,
+      fov: this.camera.fov,
+      pos: this.camera.position.clone(),
+      quat: this.camera.quaternion.clone(),
+      spin: this.modelRoot.rotation.y,
+      turntable: this.turntable,
+      region: u.showRegion.value,
+      cursor: u.cursorOn.value,
+      sel: u.selOn.value,
+      settled: false
+    }
+    this.turntable = false
+    u.showRegion.value = 0
+    u.cursorOn.value = 0
+    u.selOn.value = 0
+    this.lighting.flush()
+    this.renderer.setPixelRatio(1)
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.contextLossesAtCapture = this.contextLosses
+  }
+
+  private contextLossesAtCapture = 0
+
+  /**
+   * Draws one frame: the camera from the shot and the car turned `spinDeg` degrees on its
+   * turntable (positive turns it to its left, seen from above). Returns the WebGL canvas, which
+   * holds the frame until the next draw. With sweep, the car is framed for every turn (a
+   * turntable); without, for this one (a still car). The exposure is metered once, on the first frame, so
+   * the light does not pump as the car turns.
+   */
+  captureFrame(shot: PhotoShot, spinDeg: number, sweep = true): HTMLCanvasElement {
+    const c = this.capture
+    if (!c) throw new Error('beginCapture first')
+    this.camera.fov = Math.min(90, Math.max(4, shot.fov))
+    this.camera.updateProjectionMatrix()
+    const tv = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)
+    const d = angleDirection(shot.yaw, shot.pitch)
+    // Framed for the widest the car gets as it turns, so the nose never leaves the picture.
+    const r = (sweep ? this.spinFitDistance(d, tv, tv * this.camera.aspect) : this.fitDistance(d, tv, tv * this.camera.aspect)) / Math.max(0.2, shot.fill)
+    this.camera.position.copy(this.center).addScaledVector(d, r)
+    this.camera.up.set(0, 1, 0)
+    this.camera.lookAt(this.center)
+    this.camera.updateMatrixWorld()
+    this.modelRoot.rotation.y = THREE.MathUtils.degToRad(spinDeg)
+    this.modelRoot.updateMatrixWorld(true)
+    if (!c.settled) {
+      this.lighting.settle(this.camera)
+      c.settled = true
+    }
+    this.renderer.render(this.scene, this.camera)
+    if (this.renderer.getContext().isContextLost() || this.contextLosses !== this.contextLossesAtCapture) throw new Error('The graphics card stopped while drawing the video. Try a smaller size.')
+    return this.renderer.domElement
+  }
+
+  endCapture(): void {
+    const c = this.capture
+    if (!c) return
+    this.capture = null
+    const u = liveryUniforms(this.liveryMaterial)
+    this.renderer.setPixelRatio(c.ratio)
+    this.renderer.setSize(c.size.x, c.size.y, false)
+    this.camera.fov = c.fov
+    this.camera.aspect = c.aspect
+    this.camera.updateProjectionMatrix()
+    this.camera.position.copy(c.pos)
+    this.camera.quaternion.copy(c.quat)
+    this.modelRoot.rotation.y = c.spin
+    this.turntable = c.turntable
+    u.showRegion.value = c.region
+    u.cursorOn.value = c.cursor
+    u.selOn.value = c.sel
+    this.requestRender()
+  }
+
+  get capturing(): boolean {
+    return !!this.capture
+  }
+
+  /** fitDistance for every turn of the car: the box's corners turned about the turntable's axis. */
+  private spinFitDistance(d: THREE.Vector3, tv: number, th: number): number {
+    const c = this.center
+    if (this.bounds.isEmpty()) return this.radius * 2.25
+    const up0 = Math.abs(d.y) > 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)
+    const right = new THREE.Vector3().crossVectors(up0, d).normalize()
+    const up = new THREE.Vector3().crossVectors(d, right).normalize()
+    const b = this.bounds
+    const p = new THREE.Vector3()
+    let r = 0
+    // The turntable turns about the world y axis through x = z = 0 (fitModel centers the car there).
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * Math.PI * 2
+      const cos = Math.cos(a)
+      const sin = Math.sin(a)
+      for (let i = 0; i < 8; i++) {
+        const x = i & 1 ? b.max.x : b.min.x
+        const z = i & 4 ? b.max.z : b.min.z
+        p.set(x * cos + z * sin, i & 2 ? b.max.y : b.min.y, -x * sin + z * cos).sub(c)
+        const depth = p.dot(d)
+        r = Math.max(r, depth + Math.abs(p.dot(right)) / th, depth + Math.abs(p.dot(up)) / tv)
+      }
+    }
+    return r * 1.04
   }
 
   /**

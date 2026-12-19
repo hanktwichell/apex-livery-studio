@@ -346,6 +346,10 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             >
               Turntable
             </button>
+            <button onClick={() => editor.openShowcase()} title="Record the car turning, or a timelapse of the saved versions, as MP4 or GIF (Photo Mode's Video tab)">
+              Record
+              {!editor.license.pro && <span className="pro-tag">Pro</span>}
+            </button>
             <button
               className={tr.open ? 'on' : ''}
               onClick={() => trace.set({ open: !tr.open, adjusting: tr.open ? false : tr.adjusting })}
