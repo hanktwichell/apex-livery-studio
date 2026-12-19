@@ -20,11 +20,11 @@ test('a number fills the part by its height, or by its width when it is wide', (
   near(c.height, 0.2 * 0.95)
 })
 
-test('prototype names for the side and nose spots', () => {
+test('spot names; the sides are marked for stock cars', () => {
   const side = NUMBER_SPOTS.find((s) => s.id === 'side:left')!
   const nose = NUMBER_SPOTS.find((s) => s.id === 'nose')!
-  assert.equal(spotLabel(side, 'gt'), 'Left Door')
-  assert.equal(spotLabel(side, 'prototype'), 'Left Side')
+  assert.equal(spotLabel(side, 'gt'), 'Left Side (stock cars)')
+  assert.equal(spotLabel(side, 'prototype'), 'Left Side (stock cars)')
   assert.equal(spotLabel(nose, 'gt'), 'Hood')
   assert.equal(spotLabel(nose, 'prototype'), 'Nose')
   assert.ok(NUMBER_SPOTS.filter((s) => s.proto).every((s) => s.id.startsWith('fin')))

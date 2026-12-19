@@ -36,8 +36,8 @@ export interface NumberSpotDef {
 }
 
 export const NUMBER_SPOTS: NumberSpotDef[] = [
-  { id: 'side:left', label: 'Left Door', protoLabel: 'Left Side', face: 'left', parts: () => ['door:left', 'side:left', 'front-quarter:left', 'rear-quarter:left'] },
-  { id: 'side:right', label: 'Right Door', protoLabel: 'Right Side', face: 'right', parts: () => ['door:right', 'side:right', 'front-quarter:right', 'rear-quarter:right'] },
+  { id: 'side:left', label: 'Left Side (stock cars)', face: 'left', parts: () => ['door:left', 'side:left', 'front-quarter:left', 'rear-quarter:left'] },
+  { id: 'side:right', label: 'Right Side (stock cars)', face: 'right', parts: () => ['door:right', 'side:right', 'front-quarter:right', 'rear-quarter:right'] },
   { id: 'nose', label: 'Hood', protoLabel: 'Nose', face: 'top', parts: (s) => (s === 'prototype' ? ['nose', 'hood', 'front-bumper'] : ['hood', 'nose', 'front-bumper']) },
   { id: 'roof', label: 'Roof', face: 'top', parts: () => ['roof', 'banner'] },
   { id: 'fin:left', label: 'Fin, Left', face: 'left', parts: () => ['fin'], proto: true },
