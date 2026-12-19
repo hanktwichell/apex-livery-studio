@@ -73,6 +73,8 @@ import { countKept, drawPanelLines, findPanelEdges, type PanelEdges, type PanelL
 import { bakeStripes, defaultStripes, LAYOUTS, type CarMetrics, type StripeData, type StripeLayout, type StripeSurface } from './stripes'
 import { stripeSurface } from '../three/stripeSurface'
 import { analyseCar, carBoxes, drawSurfaces, meshRanges, partKeys, type BodyStyle, type CarParts } from '../three/carParts'
+import { densityField, type DensityField } from '../three/texelDensity'
+import { logoCapMap, logoReports, type LogoReport } from './sharpness'
 import { Surface, arr, bakeDecal, cmPerUnit, descriptorXf, frameFromXf, frameOf, mirrorFrame, modelSignature, tangentUp, uvOrientation, vec, type Frame, type SurfaceHit } from '../three/decals'
 import type { Decal, Rect, XForm } from '../doc/types'
 import { REGION_COLORS } from '../doc/types'
@@ -905,6 +907,7 @@ export class Editor {
     if (liveryChanged || regionChanged) this.schedule3D(liveryChanged, regionChanged)
     if (this.iracingLive && (liveryChanged || regionChanged)) this.liveScheduler.poke()
     if (liveryChanged) this.sharpenVectors()
+    if (liveryChanged && this.sharpnessView) this.scheduleSharpness()
     this.updateTitle()
   }
 
@@ -1201,6 +1204,7 @@ export class Editor {
     this.applyViewerFinishes(v)
     v.setShowRegion(this.regionView3D)
     v.setSpecMode(this.doc?.game === 'iracing')
+    this.scheduleSharpness()
     if (this.app?.background3D) v.setBackground(this.app.background3D)
     if (this.app?.lighting3D) v.setLighting(this.app.lighting3D)
     if (this.doc) {
@@ -1296,11 +1300,76 @@ export class Editor {
   }
 
   setRegionView(on: boolean): void {
+    if (on && this.sharpnessView) {
+      this.sharpnessView = false
+      this.refreshSharpness()
+    }
     this.regionView = on
     this.regionView3D = on
     this.viewer?.setShowRegion(on)
     for (const fn of this.compositeListeners) fn()
     this.emit()
+  }
+
+  /** View > Texture Sharpness: the car colored by how many of the file's pixels cover each centimeter. */
+  sharpnessView = false
+  /** Picture logos and how sharp they come out, softest first (while the view is on). */
+  sharpnessLogos: LogoReport[] = []
+  /** The car's median file pixels per centimeter, with the low and high tenths (0 with no car). */
+  sharpnessStats = { median: 0, low: 0, high: 0 }
+  private sharpCache: { surf: Surface; field: DensityField; cm: number } | null = null
+  private sharpTimer = 0
+
+  setSharpnessView(on: boolean): void {
+    if (on && !this.model) {
+      this.toast('Load the car model to see texture sharpness.', 'info')
+      return
+    }
+    this.sharpnessView = on
+    if (on && this.regionView) this.setRegionView(false)
+    this.refreshSharpness()
+    this.emit()
+  }
+
+  private scheduleSharpness(): void {
+    if (!this.sharpnessView && !this.viewer?.sharpnessOn) return
+    window.clearTimeout(this.sharpTimer)
+    this.sharpTimer = window.setTimeout(() => {
+      this.refreshSharpness()
+      this.emit()
+    }, 200)
+  }
+
+  /** The template's pixels per centimeter over the file, for the loaded car (cached per model and file size). */
+  sharpnessField(): { field: DensityField; cm: number } | null {
+    const surf = this.decalSurface()
+    const doc = this.doc
+    if (!surf || !doc) return null
+    if (this.sharpCache?.surf === surf) return this.sharpCache
+    const cm = cmPerUnit(surf) ?? this.viewer?.cmPerWorldUnit ?? 100
+    const field = densityField({ pos: surf.pos, uv: surf.uv }, doc.width, doc.height, cm)
+    this.sharpCache = { surf, field, cm }
+    return this.sharpCache
+  }
+
+  private refreshSharpness(): void {
+    const v = this.viewer
+    const doc = this.doc
+    if (!v) return
+    const f = this.sharpnessView && doc ? this.sharpnessField() : null
+    if (!f || !doc || !(f.field.median > 0)) {
+      v.setSharpness(null)
+      v.setLogoCaps(null)
+      this.sharpnessLogos = []
+      this.sharpnessStats = { median: 0, low: 0, high: 0 }
+      return
+    }
+    v.docWidth = doc.width
+    v.docHeight = doc.height
+    v.setSharpness(f.field.median)
+    v.setLogoCaps(logoCapMap(doc, f.cm))
+    this.sharpnessLogos = logoReports(doc, f.field, f.cm)
+    this.sharpnessStats = { median: f.field.median, low: f.field.low, high: f.field.high }
   }
 
   setRegionFinish(index: number, id: string): void {
@@ -6753,6 +6822,7 @@ export class Editor {
     this.model.parts = this.viewer.setModel(object, { flipY, uvChannel, roles })
     this.selectionOnCar = undefined
     this.refreshDecals()
+    this.scheduleSharpness()
     this.emit()
   }
 
@@ -10077,6 +10147,8 @@ export class Editor {
         return this.viewCommand('fit')
       case 'toggle-region-view':
         return this.setRegionView(!this.regionView)
+      case 'toggle-sharpness':
+        return this.setSharpnessView(!this.sharpnessView)
       case 'toggle-uv-wire':
         return this.toggleWire()
       case 'reset-3d-view':

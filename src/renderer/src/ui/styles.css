@@ -3013,3 +3013,77 @@ input.team-cell-color {
   color: var(--text3);
   font-size: 11px;
 }
+
+/* View > Texture Sharpness on Car: the key over the 3D view. */
+.sharp-panel {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 300px;
+  max-height: calc(100% - 60px);
+  overflow-y: auto;
+  background: rgba(20, 21, 24, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sharp-panel.raised {
+  bottom: 48px;
+}
+.sharp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sharp-bar {
+  height: 10px;
+  border-radius: 3px;
+}
+.sharp-ticks {
+  position: relative;
+  height: 12px;
+}
+.sharp-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.sharp-legend {
+  display: flex;
+  justify-content: space-between;
+}
+.sharp-hover {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sharp-hover i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.sharp-logos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 6px;
+}
+.sharp-logo button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 11px;
+}
+.sharp-logo button.ghost {
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+}

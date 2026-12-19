@@ -84,6 +84,12 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   placed from the antialiasing and square corners put back. Fully offline, no DOM in the tracer (unit tested in Node).
   The layer keeps its place, turn, corner pin and wrap on the car, so it works the same for LMU, iRacing and ACC. Its
   SVGs are the form the pen tool reads and edits: path elements directly under the root, absolute M, L, C and Z.
+- Has Texture Sharpness on Car (View menu, Sharpness in the 3D bar; `three/texelDensity.ts`, `editor/sharpness.ts`,
+  `ui/SharpnessPanel.tsx`): the car is colored by how many of the file's pixels cover each centimeter (the fewest in
+  any direction, worked out per pixel in the livery shader from screen derivatives) against the car's median, red
+  softer, blue sharper, with a faint 64 pixel checker. Picture logos (PNG, JPEG) drawn bigger than their own pixels
+  lower it where they sit (a logo map texture), and the key lists them with the picture width that would match the
+  template there and a Sharpen button. SVG, PDF and type never limit it. Same for LMU, iRacing and ACC.
 - Has Factory Paint Colors (Image menu, Car Paints... in Swatches, `editor/carPaints.ts`, `ui/CarPaintsDialog.tsx`): real
   factory paints by make (900+, 23 makes) with paint codes and a source page each, made by `tools/car_paints` (its README). Painting one
   sets the finish its type needs: iRacing's spec map preset, LMU's region (only black can be metallic; matte and

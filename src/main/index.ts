@@ -322,6 +322,7 @@ function buildMenu(): void {
         item('Symmetry Painting (Shift+Y)', 'toggle-symmetry'),
         { type: 'separator' },
         item('Show Region Map', 'toggle-region-view', 'CmdOrCtrl+R'),
+        item('Texture Sharpness on Car', 'toggle-sharpness'),
         item('Show Model UV Wireframe', 'toggle-uv-wire', 'CmdOrCtrl+Shift+W'),
         item('Reset 3D Camera', 'reset-3d-view', 'CmdOrCtrl+Shift+R'),
         item('Photo Mode...', 'photo-mode', 'CmdOrCtrl+Alt+P'),
