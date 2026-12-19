@@ -22,7 +22,8 @@ Builds for Windows and macOS are on the [Releases page](https://github.com/hankt
 **macOS (11 or later)**
 - Apple silicon (M1 and later): `Liveryhaus-<version>-mac-arm64.dmg`. Intel Macs: `...-mac-x64.dmg`.
 - Open the .dmg and drag the app to Applications.
-- The app isn't notarized by Apple yet. On first launch macOS blocks it: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Liveryhaus. If macOS says the app "is damaged", run this once in Terminal, then open it again:
+- The app is signed for free (ad-hoc) but isn't notarized by Apple, because that needs a paid Apple developer account. The first time you open it, macOS says **"Liveryhaus" Not Opened** ("Apple could not verify Liveryhaus is free of malware"). Click **Done**, open **System Settings > Privacy & Security**, scroll down to the message about Liveryhaus, click **Open Anyway**, and confirm with your password. After that it opens normally.
+- If macOS instead says the app **"is damaged and can't be opened"**, you have a Mac build from before `alpha-240` (December 18, 2026). Download the newest build. If a newer build still says it, run this once in Terminal, then open the app again:
 
 ```bash
 xattr -cr "/Applications/Liveryhaus.app"
