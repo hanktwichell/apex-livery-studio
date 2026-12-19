@@ -1,0 +1,21 @@
+{
+ "move": "tools/SVG/16/light_krita_tool_move.svg",
+ "crop": "tools/SVG/16/light_tool_crop.svg",
+ "marquee": "tools/SVG/16/light_tool_rect_selection.svg",
+ "ellipse-marquee": "tools/SVG/16/light_tool_elliptical_selection.svg",
+ "lasso": "tools/SVG/16/light_tool_outline_selection.svg",
+ "poly-lasso": "tools/SVG/16/light_tool_polygonal_selection.svg",
+ "magic-wand": "tools/SVG/16/light_tool_contiguous_selection.svg",
+ "brush": "tools/SVG/16/light_krita_tool_freehand.svg",
+ "eraser": "misc-light/light_draw-eraser.svg",
+ "fill": "tools/SVG/16/light_krita_tool_color_fill.svg",
+ "gradient": "tools/SVG/16/light_krita_tool_gradient.svg",
+ "rect": "tools/SVG/16/light_krita_tool_rectangle.svg",
+ "ellipse": "tools/SVG/16/light_krita_tool_ellipse.svg",
+ "line": "tools/SVG/16/light_krita_tool_line.svg",
+ "pen": "tools/SVG/16/light_krita_draw_path.svg",
+ "text": "tools/SVG/16/light_draw-text.svg",
+ "eyedropper": "tools/SVG/16/light_krita_tool_color_sampler.svg",
+ "hand": "tools/SVG/16/light_tool_pan.svg",
+ "zoom": "tools/SVG/16/light_tool_zoom.svg"
+}
