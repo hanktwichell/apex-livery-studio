@@ -20,7 +20,7 @@ import { layoutRow, rowOrder, unionRect, type RowDirection } from './rowLayout'
 import { DEFAULT_FADE, drawFadeMask, glitchCanvas, type FadeOptions } from './fade'
 import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction } from './templateZones'
 import { guessGame } from '../io/psdImport'
-import { sinkBelowOverlays } from './overlayParts'
+import { LIFTED_OVERLAYS, hasOverlayLayers, overlayLayers, sinkBelowOverlays } from './overlayParts'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
 import { applyRows, carPartsPreview, compareLayouts, isTemplateItem, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
@@ -8507,6 +8507,7 @@ export class Editor {
     if (!inputs) return this.toast('Could not measure the car: the loaded model has no livery parts.', 'error', 6000)
     const { surface, metrics } = inputs as { surface: StripeSurface; metrics: CarMetrics }
     const a = this.activeLayer
+    if (!(a && a.kind === 'pixel' && a.stripes)) await this.run('Finding the number boards...', () => this.liftOverlays())
     if (a && a.kind === 'pixel' && a.stripes) {
       this.stripesSession = { layer: a, isNew: false, before: snapLayer(a), data: a.stripes, surface, metrics, pending: null, drawing: false }
     } else {
@@ -9437,6 +9438,7 @@ export class Editor {
     const shape = presetShape(id)
     const doc = this.doc
     if (!shape || !doc) return
+    await this.liftOverlays()
     try {
       const src = await svgSource(shape.svg(a, b), `${shape.name}.svg`)
       this.placeSource(src, shape.name, { label: `Place ${shape.name}`, underOverlays: true })
@@ -9445,11 +9447,88 @@ export class Editor {
     }
   }
 
+  private overlayCache: { key: string; canvas: HTMLCanvasElement | null } | null = null
+
+  /**
+   * LMU: this car's blank template's number boards and series stickers, drawn at the file's size.
+   * Stock liveries are one flat Body layer, so their stickers are only pixels; the template says
+   * where they are. Null when no template is found for the loaded car.
+   */
+  private async templateOverlays(): Promise<HTMLCanvasElement | null> {
+    const doc = this.doc
+    if (!doc || doc.game !== 'lmu' || !this.model?.path) return null
+    const car = carForModel(this.model.path)
+    if (!car?.template) return null
+    const key = `${car.template}|${doc.width}x${doc.height}`
+    if (this.overlayCache?.key === key) return this.overlayCache.canvas
+    let canvas: HTMLCanvasElement | null = null
+    try {
+      const want = car.template.toLowerCase()
+      const local = await window.api.listTemplates().catch(() => [] as TemplateEntry[])
+      let path = local.find((e) => e.source === 'lmu' && e.name.toLowerCase() === want)?.path ?? null
+      if (!path) {
+        const feed = await window.api.templateFeed().catch(() => [] as TemplateEntry[])
+        if (feed.some((e) => e.name.toLowerCase() === want)) path = await window.api.downloadTemplate(car.template)
+      }
+      if (path) {
+        const tpl = await openDocument(path, (await window.api.readFile(path)).data)
+        const keep = overlayLayers(tpl.root)
+        if (keep.length) {
+          const tmp = new LiveryDocument(tpl.width, tpl.height)
+          tmp.patterns = tpl.patterns
+          tmp.root.children = keep
+          const full = createCanvas(tpl.width, tpl.height)
+          new Compositor(tmp).renderLivery(full)
+          canvas = tpl.width === doc.width && tpl.height === doc.height ? full : scaledCanvas(full, doc.width, doc.height)
+        }
+      }
+    } catch {
+      canvas = null
+    }
+    this.overlayCache = { key, canvas }
+    return canvas
+  }
+
+  /**
+   * Before a preset design goes on an LMU file with no number board or sticker layers of its own
+   * (a stock livery): copies the file's own number boards and stickers, where this car's template
+   * has them, to a locked layer on top, so the design goes under them. Once per file; one undo step.
+   */
+  async liftOverlays(): Promise<void> {
+    const doc = this.doc
+    if (!doc || doc.game !== 'lmu' || hasOverlayLayers(doc.root)) return
+    const where = await this.templateOverlays()
+    if (!where || this.doc !== doc || hasOverlayLayers(doc.root)) return
+    this.compositeNow()
+    const lifted = createCanvas(doc.width, doc.height)
+    const g = ctx2d(lifted)
+    g.drawImage(this.liveryCanvas, 0, 0)
+    g.globalCompositeOperation = 'destination-in'
+    g.drawImage(where, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    const r = alphaBounds(lifted, 0)
+    if (!r) return
+    const layer = makePixelLayer(LIFTED_OVERLAYS, crop(lifted, r), r.x, r.y)
+    layer.locked = true
+    // On top of the paint, under the region map and the guides.
+    const list = doc.root.children
+    let i = list.length
+    while (i > 0 && list[i - 1].role) i--
+    const keepActive = this.activeId
+    this.structural('Keep Number Boards and Stickers on Top', () => {
+      list.splice(i, 0, layer)
+      this.activeId = keepActive
+    })
+    doc.changed('pixels', layer)
+    this.toast('Number boards and stickers are kept on a layer on top, so designs go under them.', 'info', 5000)
+  }
+
   /** Arms a preset shape: the next click on the car places it (as the 3D view's Place on car does). */
   async armPresetShape(id: string, a: string, b: string): Promise<void> {
     const shape = presetShape(id)
     if (!shape || !this.doc || !this.requirePro('paint-3d')) return
     if (!this.model || !this.viewer?.modelObject) return this.toast('Load the car in the 3D view to place shapes on it.', 'error', 5000)
+    await this.liftOverlays()
     this.placePending = { source: await svgSource(shape.svg(a, b), `${shape.name}.svg`), name: shape.name, underOverlays: true }
     this.place3D = true
     this.paintOn3D = false
