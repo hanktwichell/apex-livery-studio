@@ -168,7 +168,13 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   work when running from source.
 - Alpha and beta builds stop running after `TEST_BUILD_LAST_DAY` in `src/shared/releaseStage.ts` (now 2027-01-15,
   Hank's date): at launch they show where to download a newer build (`DOWNLOAD_PAGE`) and quit (`src/main/buildExpiry.ts`).
-  Move the date for each new test round. The full release never expires. LIVERYHAUS_TODAY fakes the date from source.
+  Move the date for each new test round. The full release never expires and never calls the network for this.
+  Against a clock set back (`src/main/buildClock.ts`): the date comes from the Date header of HTTPS servers (GitHub,
+  Polar, the download page) through Node's own fetch first (it ignores certificates added to the computer); a signed
+  file in userData (`test-build-clock.json`, the license's device secret, `src/main/deviceSecret.ts`) keeps the latest
+  time seen, which time never goes back from; and without an online date for 7 days or 40 launches (or on a first
+  launch) the app asks to go online before it opens. With a good saved state the window opens at once and the online
+  check runs behind it. LIVERYHAUS_TODAY fakes the date and LIVERYHAUS_OFFLINE=1 fakes no network, from source only.
 - Runs on Windows and macOS.
 
 ## Rules from the owner
