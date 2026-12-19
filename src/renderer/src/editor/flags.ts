@@ -12,8 +12,30 @@ export const FLAG_CODES: readonly string[] = [...byCode.keys()]
 const images = new Map<string, HTMLImageElement>()
 const pending = new Map<string, Promise<void>>()
 
-/** A flag's picture once loaded (4:3), or null. */
+/** Flags the user loaded from files (img:<key>), as pictures. */
+const custom = new Map<string, { url: string; img: HTMLImageElement }>()
+
+/** Makes the team's own flag files drawable; call before drawing names that use them. */
+export async function setCustomFlags(images: Record<string, string>): Promise<void> {
+  await Promise.all(
+    Object.entries(images).map(async ([key, url]) => {
+      const k = `img:${key}`
+      if (custom.get(k)?.url === url) return
+      const img = new Image()
+      img.src = url
+      try {
+        await img.decode()
+        custom.set(k, { url, img })
+      } catch (err) {
+        console.warn(`Could not load the flag ${key}`, err)
+      }
+    })
+  )
+}
+
+/** A flag's picture once loaded (4:3 for the built-in ones, any shape for the user's), or null. */
 export function flagImage(value: string): HTMLImageElement | null {
+  if (value.startsWith('img:')) return custom.get(value)?.img ?? null
   const c = flagCode(value, FLAG_CODES)
   return c ? (images.get(c) ?? null) : null
 }

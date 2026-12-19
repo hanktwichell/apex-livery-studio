@@ -87,7 +87,9 @@ function renderType(t: TextData): HTMLCanvasElement {
   // Flags (Team Set's flag fields) are drawn by plain type; other type leaves them out.
   const flagged = FLAG_MARK.test(t.text)
   FLAG_MARK.lastIndex = 0
-  if (flagged && (clampArc(t.arc) !== 0 || styled(t))) return renderType({ ...t, text: stripFlags(t.text) })
+  // Flags on an arc: the flat line with its flags, bent as a picture.
+  if (flagged && clampArc(t.arc) !== 0 && !styled(t)) return bendCanvas(renderFlagged(t), clampArc(t.arc))
+  if (flagged && styled(t)) return renderType({ ...t, text: stripFlags(t.text) })
   if (clampArc(t.arc) !== 0) return renderArc(t)
   if (styled(t)) return renderStyled(t)
   if (flagged) return renderFlagged(t)
@@ -136,7 +138,13 @@ function renderFlagged(t: TextData): HTMLCanvasElement {
   probe.font = fontString(t)
   probe.letterSpacing = `${t.letterSpacing}px`
   const fb = flagBox(t.size)
-  const segW = (sg: { flag?: string; text?: string }): number => (sg.flag !== undefined ? fb.w + fb.gap : probe.measureText(sg.text ?? '').width)
+  // A flag the user loaded keeps its own shape (a pennant, a square), as tall as the others.
+  const flagW = (f: string): number => {
+    const img = flagImage(f)
+    if (!img || !f.startsWith('img:') || !img.naturalHeight) return fb.w
+    return fb.h * Math.max(0.5, Math.min(2.5, img.naturalWidth / img.naturalHeight))
+  }
+  const segW = (sg: { flag?: string; text?: string }): number => (sg.flag !== undefined ? flagW(sg.flag) + fb.gap : probe.measureText(sg.text ?? '').width)
   // A space next to a flag is taken up by the flag's gap.
   for (const l of lines)
     for (let i = 0; i < l.length; i++) {
@@ -166,12 +174,13 @@ function renderFlagged(t: TextData): HTMLCanvasElement {
       if (sg.flag !== undefined) {
         const img = flagImage(sg.flag)
         const fy = y - cap / 2 - fb.h / 2
-        if (img) g.drawImage(img, x, fy, fb.w, fb.h)
-        // A thin edge, so a white flag still shows on a white car.
+        const fw = flagW(sg.flag)
+        if (img) g.drawImage(img, x, fy, fw, fb.h)
+        // A thin edge, so a white flag still shows on a white car (not round a flag of its own shape).
         g.strokeStyle = 'rgba(0, 0, 0, 0.35)'
         g.lineWidth = Math.max(1, t.size * 0.02)
-        if (img) g.strokeRect(x, fy, fb.w, fb.h)
-        x += fb.w + fb.gap
+        if (img && !sg.flag.startsWith('img:')) g.strokeRect(x, fy, fw, fb.h)
+        x += fw + fb.gap
         continue
       }
       const text = sg.text ?? ''
@@ -186,6 +195,56 @@ function renderFlagged(t: TextData): HTMLCanvasElement {
     }
   })
   return c
+}
+
+/**
+ * A picture bent on an arc, as `renderArc` bends type: the width spans `arcDeg` degrees of a
+ * circle through the picture's middle. Positive bends it up like a bridge, negative like a smile.
+ * Drawn in thin upright strips, each turned to its place on the circle.
+ */
+export function bendCanvas(src: HTMLCanvasElement, arcDeg: number): HTMLCanvasElement {
+  const W = src.width
+  const H = src.height
+  const a = (Math.abs(arcDeg) * Math.PI) / 180
+  if (a < 1e-4 || W < 2) return src
+  const R = W / a
+  const up = arcDeg > 0
+  const cy = H / 2
+  const place = (x: number, y: number): [number, number] => {
+    // (x, y) in the picture: its angle on the circle and its distance from the center.
+    const th = (x - W / 2) / R
+    const r = up ? R + (cy - y) : R - (cy - y)
+    return up ? [r * Math.sin(th), -r * Math.cos(th)] : [r * Math.sin(th), r * Math.cos(th)]
+  }
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (let i = 0; i <= 16; i++)
+    for (const y of [0, H]) {
+      const [px, py] = place((W * i) / 16, y)
+      x0 = Math.min(x0, px)
+      x1 = Math.max(x1, px)
+      y0 = Math.min(y0, py)
+      y1 = Math.max(y1, py)
+    }
+  const w = Math.min(16384, Math.ceil(x1 - x0) + 2)
+  const h = Math.min(16384, Math.ceil(y1 - y0) + 2)
+  const out = createCanvas(Math.max(1, w), Math.max(1, h))
+  const g = ctx2d(out)
+  const step = 2
+  for (let x = 0; x < W; x += step) {
+    const sw = Math.min(step, W - x)
+    const th = (x + sw / 2 - W / 2) / R
+    const [px, py] = place(x + sw / 2, cy)
+    const c = Math.cos(up ? th : -th)
+    const sn = Math.sin(up ? th : -th)
+    g.setTransform(c, sn, -sn, c, px - x0 + 1, py - y0 + 1)
+    // A little wider than the strip, so no gap shows between strips.
+    g.drawImage(src, x, 0, sw, H, -sw / 2 - 0.5, -cy, sw + 1, H)
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  return out
 }
 
 /**

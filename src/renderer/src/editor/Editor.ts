@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Compositor } from '../doc/compositor'
 import { LiveryDocument, createCanvas, ctx2d, makeFill, makeGroup, makePixelLayer, newLayerId, layerBounds, type ChangeKind } from '../doc/document'
-import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TextData } from '../doc/types'
+import type { AdjustmentLayer, FillLayer, GroupLayer, Layer, LayerMask, LayerSource, PixelLayer, TeamPlacement, TextData } from '../doc/types'
 import type { AdjustmentLayer as PsdAdjustment } from 'ag-psd'
 import type { AccLibraryCar, AppSettings, AssetPackProgress, AssetPackResult, Game, IracingExportSettings, LiveLinkFrameHeader, LiveLinkStatus, MenuCommand, PartRole, PhotoSettings, LibraryLogo, StockLivery, TemplateEntry, TemplateSource } from '../../../shared/ipc'
 import { History, type HistoryEntry } from './history'
@@ -26,14 +26,15 @@ import { watermarkTexture } from './watermark'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
 import { changeText, diffLayers, layerMarks, pixelDiff, readVersions, versionStem, versionsFolder, writeVersions, type LayerChange, type LayerMarks, type VersionEntry } from './versions'
 import { numberData, numberToken, type NumberStyleId } from './numbers'
-import { NAME_SPOTS, NUMBER_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
+import { NAME_SPOTS, NUMBER_SPOTS, findSpot, mirrorSpot, newLinkId, spotLabel, spotSize, type NameSpotId, type NumberSpotDef, type NumberSpotId, type ReadFrom, type SpotAnchor } from './raceNumbers'
 import { cleanGroups, imageColors, layerColors, newSwatchId, normHex, withColors, type Swatch, type SwatchGroup, type SwatchPlace } from './swatches'
 import { brandByName, brandSwatches } from './brandColors'
 import { readSwatchFile, writeAco, writeAse, writeGpl } from '../io/swatchFiles'
 import { DEFAULT_MIN_CONTRAST, contrast, contrastWithPaint, isNumberLayer, layerRect, newZoneId, nextZoneName, zoneChecks, zoneContains, zoneKey, type NumberMeasure, type Zone, type ZoneKind } from './zones'
 import { applyRosterRow } from './rosterApply'
-import { flagMarker, isFlagField } from './roster'
-import { loadFlags } from './flags'
+import { SWITCH, flagMarker, isFlagField } from './roster'
+import { cleanTeam, teamProfiles, teamRoster, type Profile, type Team } from './team'
+import { loadFlags, setCustomFlags } from './flags'
 import { fieldKey as fieldKeyOf, fillText, fillTokens, rowAccent, rowValues, iracingRowId, lmuRowName, rosterFields, rowLabel, type Roster, type RosterExport, type RosterFields, type RosterResult } from './roster'
 import { TransformSession, alphaBounds, applySnap, renderInto, renderPlaced, setDecalProjector, snapLayer, type LayerSnap } from './transform'
 import { traceLogo, type TraceOptions, type TraceResult } from './trace/traceLogo'
@@ -188,6 +189,41 @@ export interface RaceNumberOptions {
 }
 
 /** What Team Set's Add Driver Names places. */
+
+interface TeamSavedLayer {
+  canvas: HTMLCanvasElement
+  x: number
+  y: number
+  source: LayerSource | undefined
+  textData: TextData
+  /** As it was right after the driver's values went in, to see what was changed since. */
+  shown: { canvas: HTMLCanvasElement; x: number; y: number; source: LayerSource | undefined; textData: TextData }
+}
+
+interface TeamView {
+  id: string
+  layers: Map<PixelLayer, TeamSavedLayer>
+  shows: { layer: Layer; visible: boolean }[]
+}
+
+/** Where a layer sits now, for an unlinked driver. */
+function teamPlacementOf(l: PixelLayer): TeamPlacement {
+  const s = l.source
+  return { x: l.x, y: l.y, ...(s ? { xf: { ...s.xf }, ...(s.decal ? { decal: s.decal } : {}) } : {}) }
+}
+
+/** Puts a layer where an unlinked driver has it. */
+function placeTeamLayer(l: PixelLayer, p: TeamPlacement, doc: LiveryDocument): void {
+  const s = l.source
+  if (s && p.xf) {
+    const { decal: _d, ...rest } = s
+    renderInto(l, { ...rest, xf: { ...p.xf }, ...(p.decal ? { decal: p.decal } : {}) }, doc)
+  } else {
+    l.x = p.x
+    l.y = p.y
+  }
+}
+
 export interface TeamTextOptions {
   /** A board with the drivers' names on each side of the car. */
   names: boolean
@@ -625,7 +661,7 @@ export class Editor {
   private async autosaveTick(): Promise<void> {
     const doc = this.doc
     const busy = !!this.busy || !!this.dialog || !!this.transform || this.pointerHeld
-    await this.autosave.tick(doc, this.autosaveMinutes, busy, () => exportPsd(doc!, this.viewComposite()))
+    await this.autosave.tick(doc, this.autosaveMinutes, busy, () => this.withBaseDesign(() => exportPsd(doc!, this.viewComposite())))
   }
 
   openAutosaveList(): void {
@@ -685,6 +721,8 @@ export class Editor {
     // Live preview writes to one car's files: another file must not land there unasked.
     if (this.doc !== doc && this.iracingLive) this.stopIracingLive('Live preview in iRacing is off: another file was opened.')
     this.doc = doc
+    this.teamView = null
+    void this.loadTeamImages()
     this.attachSize(doc)
     this.cropRect = this.tool === 'crop' ? { x: 0, y: 0, w: doc.width, h: doc.height } : null
     this.editMask = false
@@ -2391,8 +2429,9 @@ export class Editor {
       return cols.find((c) => fieldKeyOf(c) === want) ?? (n ? `flag ${n}` : 'flag')
     }
     const list = drivers.length ? drivers : ['driver 1', 'driver 2', 'driver 3']
+    const one = (c: string): string => (flags ? `{${flagOf(c)}} {${c}}` : `{${c}}`)
     return {
-      names: list.map((c) => (flags ? `{${flagOf(c)}} {${c}}` : `{${c}}`)).join('\n'),
+      names: list.map(one).join('\n'),
       team: `{${team ?? 'team'}}`
     }
   }
@@ -2406,13 +2445,16 @@ export class Editor {
 
   /** The longest text the table makes from `text` (most lines, then most letters), for sizing. */
   private sampleTeamText(text: string, fallback: string): string {
-    const r = this.doc?.roster
+    const doc = this.doc
+    // A team's drivers one per car and in their lineups, so either way the names fit.
+    const tables = doc?.team ? (['drivers', 'lineups'] as const).map((mode) => teamRoster({ ...doc.team!, mode }, this.lmuDefaultName())) : doc?.roster ? [doc.roster] : []
     let best = ''
     const score = (s: string): number => s.split('\n').length * 1000 + Math.max(...s.split('\n').map((l) => l.length))
-    for (let i = 0; i < (r?.rows.length ?? 0); i++) {
-      const v = fillText(text, rowValues(r!, i)).trim()
-      if (v && !/\{[^{}]+\}/.test(v) && (!best || score(v) > score(best))) best = v
-    }
+    for (const r of tables)
+      for (let i = 0; i < r.rows.length; i++) {
+        const v = fillText(text, rowValues(r, i)).trim()
+        if (v && !/\{[^{}]+\}/.test(v) && (!best || score(v) > score(best))) best = v
+      }
     return best || fallback
   }
 
@@ -2443,6 +2485,10 @@ export class Editor {
       return []
     }
     this.commitTransform()
+    // The new groups go at the top level, above the group of the active layer (not inside it).
+    let top = this.activeLayer
+    while (top && doc.parentOf(top) && doc.parentOf(top) !== doc.root) top = doc.parentOf(top)!
+    if (top) this.activeId = top.id
     const f = this.teamTextFields(doc.roster, !!o.flags)
     const mm = v.modelMatrix()
     const lift = Math.max(0.05, this.carLength(surf) * 0.03)
@@ -2450,10 +2496,11 @@ export class Editor {
     const size = Math.max(32, Math.round(Math.min(doc.width, doc.height) * 0.03))
     const made: PixelLayer[] = []
     const missed: string[] = []
-    const jobs: { ids: ('name:left' | 'name:right' | 'banner')[]; text: string; sample: string; label: string; fill: number }[] = []
+    const jobs: { ids: NameSpotId[]; text: string; sample: string; label: string; fill: number }[] = []
     const sampleNames = o.flags ? `${flagMarker('fr')} A. DRIVER\n${flagMarker('fr')} B. DRIVER\n${flagMarker('fr')} C. DRIVER` : 'A. DRIVER\nB. DRIVER\nC. DRIVER'
     if (o.names) jobs.push({ ids: ['name:left', 'name:right'], text: f.names, sample: this.sampleTeamText(f.names, sampleNames), label: 'Driver Names', fill: 0.5 })
     if (o.banner) jobs.push({ ids: ['banner'], text: f.team, sample: this.sampleTeamText(f.team, 'TEAM NAME RACING'), label: 'Team Name', fill: 0.8 })
+    const spotDef = (id: string): NumberSpotDef => NAME_SPOTS.find((d) => d.id === id)!
     for (const job of jobs) {
       const link = newLinkId()
       const t: TextData = { text: job.text, font: o.font, size, bold: false, italic: false, color: o.color, align: 'center', letterSpacing: Math.round(size * 0.04), link }
@@ -2465,12 +2512,13 @@ export class Editor {
       const aspect = sample.width / sample.height
       const anchors = new Map<string, SpotAnchor | null>()
       // The banner is seen through the windshield glass, so glass over it doesn't count as covered.
-      for (const id of job.ids) anchors.set(id, findSpot(surf, parts, mm, NAME_SPOTS.find((d) => d.id === id)!, 'left', aspect, false, undefined, id === 'banner' ? undefined : covered))
+      for (const id of job.ids) anchors.set(id, findSpot(surf, parts, mm, spotDef(id), 'left', aspect, false, undefined, id === 'banner' ? undefined : covered))
       if (job.ids.length === 2) {
-        const al = anchors.get('name:left')
-        const ar = anchors.get('name:right')
+        const [idL, idR] = job.ids
+        const al = anchors.get(idL)
+        const ar = anchors.get(idR)
         if (al || ar) {
-          const [weak, strong] = !ar || (al && al.size >= ar.size) ? ['name:right', al!] : ['name:left', ar]
+          const [weak, strong] = !ar || (al && al.size >= ar.size) ? [idR, al!] : [idL, ar]
           const m = mirrorSpot(surf, parts, mm, strong)
           if (m) anchors.set(weak, m)
         }
@@ -2485,10 +2533,10 @@ export class Editor {
       }
       const layers: PixelLayer[] = []
       for (const id of job.ids) {
-        const def = NAME_SPOTS.find((d) => d.id === id)!
+        const def = spotDef(id)
         const a = anchors.get(id)
         if (!a || !Number.isFinite(k)) {
-          missed.push(def.label)
+          missed.push(spotLabel(def, parts.style))
           continue
         }
         const width = img.width * k
@@ -2499,14 +2547,19 @@ export class Editor {
         const fr: Frame = { origin: a.hit.point.clone(), normal, up, right, width, height, depth: 0.5 * Math.max(width, height), maxAngle: 80, flip: false }
         const xf = descriptorXf(surf, a.hit, fr, img.width, img.height)
         const src: LayerSource = { kind: 'raster', image: img, width: img.width, height: img.height, xf, placed: false, ...(o.wrap ? { decal: this.newDecal(fr, surf.key, xf) } : {}) }
-        const layer = makePixelLayer(`${job.label} ${def.label}`, createCanvas(1, 1))
+        const layer = makePixelLayer(`${job.label} ${spotLabel(def, parts.style)}`, createCanvas(1, 1))
         layer.textData = { ...t }
         renderInto(layer, src, doc)
         if (doc.game === 'lmu') layer.finish = [255, 255, 255]
         layers.push(layer)
       }
       if (layers.length) {
+        // An open group as the active layer would take the new group inside it.
+        const at = this.activeLayer
+        const open = at?.kind === 'group' ? at.open : null
+        if (at?.kind === 'group') at.open = false
         this.addLayerGroup(job.label, layers)
+        if (at?.kind === 'group' && open !== null) at.open = open
         made.push(...layers)
       }
     }
@@ -2578,6 +2631,329 @@ export class Editor {
     if (seq !== this.teamSeq) return
     if (r && i !== null && r.rows[i]) this.previewRosterRow(r, i)
     else this.emit()
+  }
+
+  // ---------------------------------------------------------------- team profiles
+
+  /** The driver or lineup shown in the editor, and what puts the design's own fields back. */
+  private teamView: TeamView | null = null
+
+  get teamProfileId(): string | null {
+    return this.teamView?.id ?? null
+  }
+
+  /** The team's drivers (one car each) or lineups, in order. */
+  teamProfiles(): Profile[] {
+    const t = this.doc?.team
+    return t ? teamProfiles(t) : []
+  }
+
+  /** Makes the team's flags (its own files and the built-in ones) ready to draw. */
+  async loadTeamImages(): Promise<void> {
+    const t = this.doc?.team
+    if (!t) return
+    await setCustomFlags(t.flagImages)
+    await loadFlags(t.drivers.map((d) => d.flag))
+  }
+
+  /**
+   * Keeps the team with the file; its drivers or lineups fill the design's fields. The driver
+   * shown stays shown when it is still in the team.
+   */
+  async setTeam(team: Team | undefined): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const keep = team && (team.drivers.length || team.lineups.length || team.name.trim()) ? team : undefined
+    const before = JSON.stringify(doc.team ?? null)
+    if (JSON.stringify(keep ?? null) === before) return
+    doc.team = keep ? cleanTeam(JSON.parse(JSON.stringify(keep))) : undefined
+    await this.loadTeamImages()
+    const shown = this.teamView?.id ?? null
+    this.commitTransform()
+    this.leaveTeamProfile()
+    doc.roster = doc.team ? teamRoster(doc.team, this.lmuDefaultName()) : undefined
+    if (shown && this.teamProfiles().some((p) => p.id === shown)) this.enterTeamProfile(shown)
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.compositeNow()
+    this.emit()
+  }
+
+  /**
+   * Shows one driver's (or lineup's) car in 2D and 3D, or the design with its fields (null). The
+   * names, numbers and flags are edited in place: moving one moves it for every driver, unless the
+   * layer is unlinked for the driver shown. Switching is a step in the undo list.
+   */
+  async showTeamProfile(id: string | null, record = true): Promise<void> {
+    const doc = this.doc
+    if (!doc) return
+    const prev = this.teamView?.id ?? null
+    if (prev === id) return
+    await this.loadTeamImages()
+    if ((this.teamView?.id ?? null) !== prev || this.doc !== doc) return
+    this.switchTeamView(id)
+    const now = this.teamView?.id ?? null
+    if (record && now !== prev) {
+      const name = this.teamProfiles().find((p) => p.id === now)?.label ?? 'Design'
+      this.history.push({ label: `Show ${name}`, bytes: 0, undo: () => this.switchTeamView(prev), redo: () => this.switchTeamView(now) })
+    }
+  }
+
+  /** The next or previous driver or lineup. */
+  async stepTeamProfile(dir: 1 | -1): Promise<void> {
+    const list = this.teamProfiles()
+    if (!list.length) return
+    const i = list.findIndex((p) => p.id === this.teamView?.id)
+    const next = i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length
+    await this.showTeamProfile(list[next].id)
+  }
+
+  private switchTeamView(id: string | null): void {
+    this.commitTransform()
+    this.textRevision++
+    this.leaveTeamProfile()
+    if (id) this.enterTeamProfile(id)
+    this.compositeNow()
+    this.emit()
+  }
+
+  private enterTeamProfile(id: string): boolean {
+    const doc = this.doc
+    const team = doc?.team
+    if (!doc || !team) return false
+    const i = teamProfiles(team).findIndex((p) => p.id === id)
+    if (i < 0) return false
+    const r = teamRoster(team, this.lmuDefaultName())
+    const values = rowValues(r, i)
+    const { texts, switches } = rosterFields(doc)
+    const dirty = doc.dirty
+    const view: TeamView = { id, layers: new Map(), shows: [] }
+    for (const layer of texts) {
+      const t = layer.textData!
+      const saved = { canvas: layer.canvas, x: layer.x, y: layer.y, source: layer.source, textData: t }
+      setLayerText(layer, { ...t, text: fillText(t.text, values) }, doc)
+      const p = layer.teamPlacement?.[id]
+      if (p) placeTeamLayer(layer, p, doc)
+      view.layers.set(layer, { ...saved, shown: { canvas: layer.canvas, x: layer.x, y: layer.y, source: layer.source, textData: layer.textData! } })
+      doc.changed('pixels', layer, false)
+    }
+    for (const g of switches) {
+      const k = fieldKeyOf(g.name.match(SWITCH)![1])
+      if (!(k in values)) continue
+      const want = fieldKeyOf(values[k])
+      for (const c of g.children) {
+        const show = !!want && fieldKeyOf(c.name) === want
+        if (c.visible === show) continue
+        view.shows.push({ layer: c, visible: c.visible })
+        c.visible = show
+        doc.changed('props', c, false)
+      }
+    }
+    this.teamView = view
+    doc.dirty = dirty
+    return true
+  }
+
+  /**
+   * Puts the design's fields back. A field layer moved while a driver was shown takes the move
+   * for every driver, or keeps it for that driver alone when it is unlinked for them. A change of
+   * font, size or color goes to every driver; the fields themselves stay.
+   */
+  private leaveTeamProfile(): void {
+    const v = this.teamView
+    const doc = this.doc
+    this.teamView = null
+    if (!v || !doc) return
+    const dirty = doc.dirty
+    let changed = false
+    for (const [layer, s] of v.layers) {
+      if (doc.findById(layer.id) !== layer) continue
+      const cur = layer.textData ?? s.shown.textData
+      const moved = layer.source !== s.shown.source || layer.x !== s.shown.x || layer.y !== s.shown.y
+      const styled = cur !== s.shown.textData
+      const unlinked = !!layer.teamPlacement && v.id in layer.teamPlacement
+      const base: TextData = { ...cur, text: s.textData.text }
+      if (moved && unlinked) layer.teamPlacement = { ...layer.teamPlacement, [v.id]: teamPlacementOf(layer) }
+      if (moved && !unlinked) setLayerText(layer, base, doc)
+      else {
+        layer.canvas = s.canvas
+        layer.x = s.x
+        layer.y = s.y
+        layer.source = s.source
+        layer.textData = s.textData
+        if (styled) setLayerText(layer, base, doc)
+      }
+      changed ||= moved || styled
+      doc.changed('pixels', layer, false)
+    }
+    for (const sh of v.shows.reverse()) {
+      sh.layer.visible = sh.visible
+      doc.changed('props', sh.layer, false)
+    }
+    doc.dirty = dirty || changed
+  }
+
+  /** Runs `fn` with the design's own fields in place (saving the file), then shows the driver again. */
+  private withBaseDesign<T>(fn: () => T): T {
+    const id = this.teamView?.id ?? null
+    if (!id) return fn()
+    this.commitTransform()
+    this.leaveTeamProfile()
+    this.compositeNow()
+    try {
+      return fn()
+    } finally {
+      this.enterTeamProfile(id)
+      this.compositeNow()
+    }
+  }
+
+  /** Team field layers the unlink button works on: the active one, or those in the active group. */
+  teamLinkTargets(): PixelLayer[] {
+    const v = this.teamView
+    const a = this.activeLayer
+    if (!v || !a) return []
+    if (a.kind === 'group') {
+      const out: PixelLayer[] = []
+      const walk = (g: GroupLayer): void => g.children.forEach((c) => (c.kind === 'group' ? walk(c) : c.kind === 'pixel' && v.layers.has(c) && out.push(c)))
+      walk(a)
+      return out
+    }
+    return a.kind === 'pixel' && v.layers.has(a) ? [a] : []
+  }
+
+  /** Whether the layers are unlinked for the driver shown: 'all', 'some' or 'none'. */
+  teamUnlinkState(layers = this.teamLinkTargets()): 'all' | 'some' | 'none' {
+    const id = this.teamView?.id
+    if (!id || !layers.length) return 'none'
+    const n = layers.filter((l) => !!l.teamPlacement && id in l.teamPlacement).length
+    return n === layers.length ? 'all' : n ? 'some' : 'none'
+  }
+
+  /**
+   * Unlinks the active field layer (or a group's) for the driver shown, so it can be moved for
+   * them alone (a long name, a flag of another shape). Linking it again puts it back where the
+   * other drivers have it.
+   */
+  setTeamUnlinked(unlinked: boolean, layers = this.teamLinkTargets()): void {
+    const doc = this.doc
+    const id = this.teamView?.id
+    if (!doc || !id || !layers.length) return
+    this.commitTransform()
+    if (unlinked) {
+      for (const l of layers) if (!l.teamPlacement || !(id in l.teamPlacement)) l.teamPlacement = { ...(l.teamPlacement ?? {}), [id]: null }
+    } else {
+      this.leaveTeamProfile()
+      for (const l of layers) {
+        if (!l.teamPlacement) continue
+        const { [id]: _drop, ...rest } = l.teamPlacement
+        l.teamPlacement = Object.keys(rest).length ? rest : undefined
+      }
+      this.enterTeamProfile(id)
+      this.compositeNow()
+    }
+    doc.dirty = true
+    void window.api.setDirty(true)
+    this.emit()
+  }
+
+  /** The design's colors (most used first), for picking the color each car's accent replaces. */
+  teamDesignColors(): LiveryColor[] {
+    const doc = this.doc
+    if (!doc) return []
+    const { layers } = this.recolorLayers(doc)
+    const tally = new ColorTally()
+    for (const l of layers) {
+      if (l.kind === 'fill') tally.addColor([l.color.r, l.color.g, l.color.b], l.id, doc.width * doc.height)
+      else {
+        const c = l.canvas
+        const data = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data
+        tally.addPixels(data, l.id, Math.max(1, Math.floor((c.width * c.height) / 1_000_000)))
+      }
+    }
+    return tally.colors()
+  }
+
+  /** Bumped when type changes outside the Type panel (a team field set, a driver shown), so the panel shows it. */
+  textRevision = 0
+
+  /**
+   * What a text layer can be in the team: a driver's name, flag or both, every driver one per line
+   * (a prototype's stack), the number or the team's name. The text is the fields it is filled from.
+   */
+  teamSlots(): { id: string; label: string; text: string }[] {
+    const team = this.doc?.team
+    if (!team) return []
+    const n = Math.max(1, team.mode === 'lineups' ? Math.max(1, ...team.lineups.map((l) => l.drivers.length)) : 1)
+    const out: { id: string; label: string; text: string }[] = []
+    for (let i = 1; i <= n; i++) {
+      const who = n === 1 ? 'Driver' : `Driver ${i}`
+      out.push({ id: `fn${i}`, label: `${who}: flag and name`, text: `{flag ${i}} {driver ${i}}` })
+      out.push({ id: `n${i}`, label: `${who}: name`, text: `{driver ${i}}` })
+      out.push({ id: `f${i}`, label: `${who}: flag`, text: `{flag ${i}}` })
+    }
+    if (n > 1) {
+      const lines = (flags: boolean): string => Array.from({ length: n }, (_, i) => (flags ? `{flag ${i + 1}} {driver ${i + 1}}` : `{driver ${i + 1}}`)).join('\n')
+      out.push({ id: 'stackf', label: 'Every driver, one per line, with flags', text: lines(true) })
+      out.push({ id: 'stack', label: 'Every driver, one per line', text: lines(false) })
+    }
+    out.push({ id: 'number', label: 'Race number', text: '{number}' })
+    out.push({ id: 'team', label: 'Team name', text: '{team}' })
+    return out
+  }
+
+  /** The text layers a team slot goes to: the active text layer, or every text layer in the active group. */
+  teamSlotTargets(): PixelLayer[] {
+    const a = this.activeLayer
+    if (!a) return []
+    if (a.kind === 'group') {
+      const out: PixelLayer[] = []
+      const walk = (g: GroupLayer): void => g.children.forEach((c) => (c.kind === 'group' ? walk(c) : c.kind === 'pixel' && c.textData && out.push(c)))
+      walk(a)
+      return out
+    }
+    return a.kind === 'pixel' && a.textData ? [a] : []
+  }
+
+  /** The slot the targets have now, when they all have the same one. */
+  teamSlotOf(layers = this.teamSlotTargets()): string {
+    if (!layers.length) return ''
+    const v = this.teamView
+    const texts = layers.map((l) => (v?.layers.get(l)?.textData ?? l.textData!).text)
+    const slot = this.teamSlots().find((s) => texts.every((t) => t === s.text))
+    return slot?.id ?? ''
+  }
+
+  /**
+   * Makes the selected text layers (or every text layer in the selected group) a team field:
+   * their text becomes the slot's fields, so each driver or car fills it in, and the layer
+   * switches, links and exports like any field. Font, size, color, arc and place are kept.
+   */
+  async useForTeam(slotId: string): Promise<void> {
+    const doc = this.doc
+    const slot = this.teamSlots().find((s) => s.id === slotId)
+    const layers = this.teamSlotTargets()
+    if (!doc?.team || !slot || !layers.length) return
+    await this.loadTeamImages()
+    this.commitTransform()
+    const shown = this.teamView?.id ?? null
+    const mark = this.history.mark
+    if (shown) {
+      this.switchTeamView(null)
+      this.history.push({ label: 'Show Design', bytes: 0, undo: () => this.switchTeamView(shown), redo: () => this.switchTeamView(null) })
+    }
+    for (const l of layers) {
+      this.setText(l, { text: slot.text })
+      l.name = slot.label.replace(/:/, '').replace(/^Driver: /, 'Driver ')
+    }
+    const show = shown ?? this.teamProfiles()[0]?.id ?? null
+    if (show) {
+      this.switchTeamView(show)
+      this.history.push({ label: 'Show Driver', bytes: 0, undo: () => this.switchTeamView(null), redo: () => this.switchTeamView(show) })
+    }
+    this.history.joinSince(mark, `Use for ${slot.label}`)
+    this.textRevision++
+    this.emit()
   }
 
   // ---------------------------------------------------------------- zones
@@ -5210,7 +5586,7 @@ export class Editor {
     }
     const target = path
     const ok = await this.run(`Saving ${baseName(target)}...`, async () => {
-      const bytes = exportPsd(doc, this.viewComposite())
+      const bytes = this.withBaseDesign(() => exportPsd(doc, this.viewComposite()))
       // Ignore our own write in follow mode.
       this.followReloading = true
       await window.api.writeFile(target, bytes)
@@ -5492,7 +5868,7 @@ export class Editor {
       }
     }
     if (o.flat) entries.push({ name: `preview/${name}_flat.png`, data: await encodeCanvas(watermarkTexture(scaledCanvas(this.liveryCanvas, 2048, Math.round((2048 * doc.height) / doc.width))), 'png') })
-    if (o.psd) entries.push({ name: `${name}.psd`, data: exportPsd(doc, this.viewComposite()) })
+    if (o.psd) entries.push({ name: `${name}.psd`, data: this.withBaseDesign(() => exportPsd(doc, this.viewComposite())) })
     const contents = { game, name, car: this.shareCarName(), files: [...entries.map((e) => e.name), 'README.txt'], hasRegion, hasSpec }
     entries.push({ name: 'README.txt', data: new TextEncoder().encode(readmeText(o, contents, today())) })
     return { data: await writeZip(entries), count: entries.length }
@@ -5993,6 +6369,10 @@ export class Editor {
     if (!doc) return null
     await this.previewTeamRow(null, null)
     this.commitTransform()
+    // The team's own drivers or lineups, each with the layers unlinked for it where it has them.
+    const profiles = doc.team && r === doc.roster ? this.teamProfiles() : null
+    const shownProfile = this.teamView?.id ?? null
+    if (profiles) await this.loadTeamImages()
     const base = this.lmuDefaultName()
     const jobs: { i: number; name: string }[] = []
     const skipped: number[] = []
@@ -6053,13 +6433,15 @@ export class Editor {
     await this.loadTeamFlags(r)
     const ownColors = !!r.accent && !this.liveryColors && !!this.beginLiveryColors()
     const dirty = doc.dirty
+    this.leaveTeamProfile()
     await this.run(label, async () => {
       for (const [n, j] of jobs.entries()) {
         this.busy = `Exporting car ${n + 1} of ${jobs.length}...`
         this.emit()
         await yieldUi()
         if (this.liveryColors) await this.previewLiveryColors(this.accentTargets(r, j.i), ACCENT_TOLERANCE)
-        const restore = applyRosterRow(doc, r, j.i)
+        const pid = profiles?.[j.i]?.id
+        const restore = pid && this.enterTeamProfile(pid) ? () => this.leaveTeamProfile() : applyRosterRow(doc, r, j.i)
         try {
           this.compositeNow()
           if (o.target === 'acc') {
@@ -6109,6 +6491,8 @@ export class Editor {
       done = true
     })
     if (ownColors) this.endLiveryColors(false)
+    if (shownProfile) this.enterTeamProfile(shownProfile)
+    this.compositeNow()
     doc.dirty = dirty
     if (!done) return null
     const skip = skipped.length ? ` Skipped row${skipped.length === 1 ? '' : 's'} ${skipped.map((i) => i + 1).join(', ')}: ${o.target === 'iracing' ? 'no iRacing ID, or an ID already used' : 'no name'}.` : ''
@@ -9082,7 +9466,7 @@ export class Editor {
       if (r.response !== 0) return
     }
     await this.run('Saving template...', async () => {
-      await window.api.writeFile(path, exportPsd(doc, this.viewComposite()))
+      await window.api.writeFile(path, this.withBaseDesign(() => exportPsd(doc, this.viewComposite())))
       await this.saveThumbnail(path)
       this.dialog = null
       this.toast(`Saved "${clean}" to your template library.`, 'ok')
