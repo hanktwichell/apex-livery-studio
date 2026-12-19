@@ -52,7 +52,8 @@ class CanvasPool {
   release(c: HTMLCanvasElement): void {
     const key = `${c.width}x${c.height}`
     const list = this.free.get(key) ?? []
-    if (list.length < 6) list.push(c)
+    // A spare document-size canvas is 64 MB at 4096: keep only as many as one composite uses.
+    if (list.length < (c.width * c.height >= 4_000_000 ? 3 : 6)) list.push(c)
     this.free.set(key, list)
   }
   clear(): void {

@@ -4533,8 +4533,17 @@ export class Editor {
     const t = this.transform
     if (!t) return
     this.interacting = true
+    const before = this.layerArea(t.layer)
     t.preview()
-    this.doc?.changed('pixels', t.layer)
+    const after = this.layerArea(t.layer)
+    // Only where the layer was and is now is drawn again.
+    const area = before && after ? this.paintArea(t.layer, unionRect([before, after])!) : null
+    this.doc?.changed('pixels', t.layer, true, area)
+  }
+
+  /** Where a pixel layer's pixels are in the document, or null for any other layer. */
+  private layerArea(l: Layer): Rect | null {
+    return l.kind === 'pixel' ? { x: l.x, y: l.y, w: l.canvas.width, h: l.canvas.height } : null
   }
 
   commitTransform(): void {
@@ -8889,6 +8898,7 @@ export class Editor {
     const l = dr.layer
     const s = l.source
     if (!s) return
+    const before = this.layerArea(l)
     if (s.decal && s.decal.model === surf.key) {
       const d = s.decal
       const moved: Decal = { ...d, origin: arr(hit.point), normal: arr(hit.normal) }
@@ -8898,7 +8908,8 @@ export class Editor {
       renderInto(l, { ...s, xf: { ...s.xf, tx: hit.x, ty: hit.y } }, doc)
     }
     dr.moved = true
-    doc.changed('pixels', l)
+    const after = this.layerArea(l)
+    doc.changed('pixels', l, true, before && after ? this.paintArea(l, unionRect([before, after])!) : null)
   }
 
   endCarDrag(): void {

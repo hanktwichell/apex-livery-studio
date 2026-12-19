@@ -26,10 +26,40 @@ export function crop(src: HTMLCanvasElement, r: Rect): HTMLCanvasElement {
   return c
 }
 
+/**
+ * Canvases that held an edit's starting pixels, kept for the next edit. A layer is usually as
+ * big as the document (64 MB at 4096), and a new copy per brush stroke piled up on the GPU until
+ * garbage collection got to it.
+ */
+const spareBases: HTMLCanvasElement[] = []
+const SPARE_BASES = 2
+
+function takeBase(src: HTMLCanvasElement): HTMLCanvasElement {
+  const i = spareBases.findIndex((c) => c.width === src.width && c.height === src.height)
+  const c = i >= 0 ? spareBases.splice(i, 1)[0] : createCanvas(src.width, src.height)
+  const g = ctx2d(c)
+  g.save()
+  g.setTransform(1, 0, 0, 1, 0, 0)
+  g.globalAlpha = 1
+  g.globalCompositeOperation = 'copy'
+  g.drawImage(src, 0, 0)
+  g.restore()
+  return c
+}
+
+function giveBack(c: HTMLCanvasElement): void {
+  spareBases.unshift(c)
+  if (spareBases.length > SPARE_BASES) spareBases.length = SPARE_BASES
+}
+
 export class PixelEdit {
   readonly canvas: HTMLCanvasElement
-  /** Copy of the canvas as it was before the edit (same frame as `canvas`). */
-  readonly base: HTMLCanvasElement
+  private baseCanvas: HTMLCanvasElement | null
+  /** Copy of the canvas as it was before the edit (same frame as `canvas`); gone once committed or cancelled. */
+  get base(): HTMLCanvasElement {
+    if (!this.baseCanvas) throw new Error('The edit is finished')
+    return this.baseCanvas
+  }
   /** Where `canvas` sits in the document. */
   readonly ox: number
   readonly oy: number
@@ -71,8 +101,7 @@ export class PixelEdit {
       this.ox = 0
       this.oy = 0
     }
-    this.base = createCanvas(this.canvas.width, this.canvas.height)
-    ctx2d(this.base).drawImage(this.canvas, 0, 0)
+    this.baseCanvas = takeBase(this.canvas)
     if (layer.psdExtra) layer.psdExtra.__pixelsEdited = true
   }
 
@@ -91,7 +120,7 @@ export class PixelEdit {
 
   /** Puts back the starting pixels inside a canvas-space rectangle. */
   restore(r: Rect | null = this.dirty): void {
-    if (!r) return
+    if (!r || !this.baseCanvas) return
     const g = ctx2d(this.canvas)
     g.save()
     g.globalAlpha = 1
@@ -104,6 +133,13 @@ export class PixelEdit {
   cancel(): void {
     this.restore({ x: 0, y: 0, w: this.canvas.width, h: this.canvas.height })
     this.revertContainer()
+    this.release()
+  }
+
+  /** Hands the starting pixels' canvas on to the next edit. */
+  private release(): void {
+    if (this.baseCanvas) giveBack(this.baseCanvas)
+    this.baseCanvas = null
   }
 
   private revertContainer(): void {
@@ -121,14 +157,16 @@ export class PixelEdit {
 
   commit(label: string, notify: () => void): HistoryEntry | null {
     const r = this.dirty
-    if (!r) {
+    if (!r || !this.baseCanvas) {
       this.revertContainer()
+      this.release()
       return null
     }
     const layer = this.layer
     const which = this.which
-    const before = crop(this.base, r)
+    const before = crop(this.baseCanvas, r)
     const after = crop(this.canvas, r)
+    this.release()
     const replaced = this.replaced
     const oldMask = this.oldMask
     const oldSource = this.oldSource
