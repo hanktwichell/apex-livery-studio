@@ -36,7 +36,9 @@ Most toolbox icons (`src/renderer/src/ui/toolIcons.ts`) come from Krita (https:/
 drawn by Timothée Giet and licensed under the Creative Commons Attribution-ShareAlike 4.0
 International license (https://creativecommons.org/licenses/by-sa/4.0/). We changed their
 fill color so they follow the app's theme. Those adapted icons are shared under the same
-license. The clone stamp and number icons are by Hank (https://github.com/hanktwichell).
+license. The clone stamp and number icons, and the icons for the feature buttons under the tools
+(place, library, shapes, race numbers, livery colors, and photo mode), are by Hank
+(https://github.com/hanktwichell).
 
 ## Brand logos and names
 

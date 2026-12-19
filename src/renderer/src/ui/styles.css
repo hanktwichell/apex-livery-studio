@@ -134,7 +134,7 @@ label {
 .app {
   display: grid;
   grid-template-rows: 38px 1fr 24px;
-  grid-template-columns: 44px 1fr var(--panels-w, 320px);
+  grid-template-columns: 72px 1fr var(--panels-w, 320px);
   height: 100%;
 }
 
@@ -238,18 +238,31 @@ label {
   padding: 6px 0;
   background: var(--bg2);
   border-right: 1px solid var(--line);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.toolbox::-webkit-scrollbar {
+  display: none;
+}
+/* Tools stack two to a row, as in Photoshop's and Krita's wide toolbox. */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 30px);
+  gap: 2px;
 }
 .toolbox .tool {
-  width: 34px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
+  color: var(--text);
 }
-.toolbox .tool:hover {
+.toolbox .tool:hover:not(:disabled) {
   background: var(--bg3);
 }
 .toolbox .tool.on {
@@ -257,11 +270,15 @@ label {
   border-color: var(--sel2);
 }
 .toolbox .tool svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+}
+.toolbox .tool:disabled {
+  opacity: 0.35;
 }
 .toolbox .div {
-  width: 26px;
+  flex: 0 0 auto;
+  width: 54px;
   height: 1px;
   background: var(--line);
   margin: 4px 0;
@@ -1511,7 +1528,11 @@ input.num {
   height: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  /* A scroll bar here ran over the bar's bottom edge. It still scrolls with the wheel or a trackpad. */
+  scrollbar-width: none;
+}
+.options .opts-tool::-webkit-scrollbar {
+  display: none;
 }
 .options .opts-tool > * {
   flex: 0 0 auto;
@@ -3133,4 +3154,46 @@ input.team-cell-color {
 }
 .seam-row.on {
   background: var(--bg4);
+}
+
+/* Tooltips (ui/Tooltip.tsx) */
+.tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: 300px;
+  padding: 5px 8px;
+  background: #0d0e10;
+  border: 1px solid var(--bg4);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+  white-space: normal;
+}
+.tooltip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tooltip.rich .tooltip-name {
+  font-weight: 600;
+}
+.tooltip kbd {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid var(--bg4);
+  border-radius: 3px;
+  background: var(--bg2);
+  color: var(--text2);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tooltip-hint {
+  margin-top: 3px;
+  color: var(--text2);
 }

@@ -17,5 +17,7 @@
  "text": "tools/SVG/16/light_draw-text.svg",
  "eyedropper": "tools/SVG/16/light_krita_tool_color_sampler.svg",
  "hand": "tools/SVG/16/light_tool_pan.svg",
- "zoom": "tools/SVG/16/light_tool_zoom.svg"
+ "zoom": "tools/SVG/16/light_tool_zoom.svg",
+ "act-transform": "tools/SVG/16/light_krita_tool_transform.svg",
+ "act-mirror": "misc-light/light_symmetry-vertical.svg"
 }
