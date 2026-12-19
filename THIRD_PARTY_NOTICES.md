@@ -30,6 +30,14 @@ reserved. A commercial font included under a license bought from fgstudios
 this app. That license does not pass on to you: to use Racer Pro in your own work, buy a
 license from fgstudios.
 
+## Toolbox icons
+
+Most toolbox icons (`src/renderer/src/ui/toolIcons.ts`) come from Krita (https://krita.org),
+drawn by Timothée Giet and licensed under the Creative Commons Attribution-ShareAlike 4.0
+International license (https://creativecommons.org/licenses/by-sa/4.0/). We changed their
+fill color so they follow the app's theme. Those adapted icons are shared under the same
+license. The clone stamp and number icons were drawn for Liveryhaus.
+
 ## Brand logos and names
 
 The built-in logo library (`resources/brand-logos`) contains logos that are trademarks of

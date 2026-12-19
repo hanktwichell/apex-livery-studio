@@ -238,8 +238,8 @@ label {
   border-color: var(--sel2);
 }
 .toolbox .tool svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .toolbox .div {
   width: 26px;

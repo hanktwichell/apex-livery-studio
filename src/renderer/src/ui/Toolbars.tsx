@@ -4,6 +4,7 @@ import type { SelMode } from '../editor/selection'
 import { NUMBER_STYLES, type NumberStyleId } from '../editor/numbers'
 import { FontSelect } from './FontSelect'
 import { Icons } from './icons'
+import { TOOL_ICONS } from './toolIcons'
 import { useEditor } from './useEditor'
 import type { CursorInfo } from './CanvasView'
 
@@ -36,6 +37,13 @@ const DIVIDERS = new Set<ToolId>(['marquee', 'brush', 'rect', 'eyedropper'])
 
 export const TOOL_NAMES: Record<ToolId, string> = Object.fromEntries(TOOLS.map(([id, n]) => [id, n])) as Record<ToolId, string>
 
+/** A toolbox icon, drawn from Krita's tool icon set (see toolIcons.ts). */
+function ToolIcon({ id }: { id: ToolId }) {
+  const icon = TOOL_ICONS[id]
+  if (!icon) return null
+  return <svg viewBox={icon.viewBox} aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon.svg }} />
+}
+
 export function Toolbox() {
   useEditor()
   return (
@@ -44,7 +52,7 @@ export function Toolbox() {
         <div key={id} style={{ display: 'contents' }}>
           {i > 0 && DIVIDERS.has(id) && <div className="div" />}
           <button className={`tool${editor.tool === id ? ' on' : ''}`} title={`${name} (${key})`} onClick={() => editor.setTool(id)}>
-            {Icons[id]}
+            <ToolIcon id={id} />
           </button>
         </div>
       ))}
