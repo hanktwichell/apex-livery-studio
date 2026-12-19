@@ -68,7 +68,7 @@ import { createGifWriter, createMp4Writer, type VideoWriter } from '../io/videoW
 import { cleanPhotoSettings, composeContactSheet, contactLayout, isLightLook, lensFov, photoAngle, photoScene, photoSize, sceneLook, type ContactCaption } from '../three/photo'
 import { liveryMeshesOf, type Viewer, type PartInfo, type CameraView, type PhotoShot } from '../three/Viewer'
 import { loadModel } from '../three/modelLoader'
-import { resolveTireBrand, type TireBrand, type TireBrandSetting } from '../three/tireBrand'
+import { resolveTireBrand, resolveTireLook, type TireBrand, type TireBrandSetting, type TireCompoundSetting, type TireLook } from '../three/tireBrand'
 import { carById, carForModel, carLabel, carsForTemplate, templatesForPrint, wirePrint } from '../three/carMatch'
 import type { CatalogCar } from '../three/carCatalog'
 import { drawUvWire, drawUvCoverage, coverageToOutsideMask } from '../three/uvRaster'
@@ -7197,9 +7197,24 @@ export class Editor {
     return [this.model?.path ?? '', this.model?.name ?? '', this.doc?.templateName ?? '', this.doc?.name ?? ''].join(' ')
   }
 
+  get tireCompoundSetting(): TireCompoundSetting {
+    return (this.app?.tireCompound3D as TireCompoundSetting | undefined) ?? 'auto'
+  }
+
+  /** What 'auto' compound shows on the loaded car (a color on LMU Hypercars). */
+  get gameTireLook(): TireLook | null {
+    return resolveTireLook(this.tireBrandSetting, 'auto', this.doc?.game, this.tireCarName())
+  }
+
   /** Puts the chosen (or the game's) tire lettering on the 3D car. */
   syncTireBrand(): void {
-    this.viewer?.setTireBrand(resolveTireBrand(this.tireBrandSetting, this.doc?.game, this.tireCarName()))
+    this.viewer?.setTireLook(resolveTireLook(this.tireBrandSetting, this.tireCompoundSetting, this.doc?.game, this.tireCarName()))
+  }
+
+  async setTireCompoundSetting(setting: TireCompoundSetting): Promise<void> {
+    await this.saveAppSettings({ tireCompound3D: setting })
+    this.syncTireBrand()
+    this.emit()
   }
 
   async setTireBrandSetting(setting: TireBrandSetting): Promise<void> {

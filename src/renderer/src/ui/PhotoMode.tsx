@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { Modal } from './DialogsExtra'
-import { TireBrandRow } from './SidePanels'
+import { TireBrandRow, TireCompoundRow } from './SidePanels'
 import { PHOTO_ANGLES, PHOTO_LENSES, PHOTO_SCENES, PHOTO_SIZES, photoAngle, photoScene, photoSize } from '../three/photo'
 import type { PhotoSettings, ShowcaseSettings } from '../../../shared/ipc'
 import { GIF_SIZES, MP4_SIZES, SHOWCASE_SHAPES, TURN_SECONDS, showcaseSeconds, showcaseSize } from '../editor/showcase'
@@ -236,6 +236,7 @@ export function PhotoModeDialog() {
             <span className="photo-val">{s.exposure > 0 ? '+' : ''}{s.exposure.toFixed(1)}</span>
           </div>
           <TireBrandRow />
+          <TireCompoundRow />
 
           <h3>Camera</h3>
           <div className="photo-grid">

@@ -1,4 +1,4 @@
-import { TIRE_BRANDS, type TireBrand, type TireBrandSetting } from '../three/tireBrand'
+import { TIRE_BRANDS, TIRE_COMPOUNDS, type TireBrand, type TireBrandSetting, type TireCompound, type TireCompoundSetting } from '../three/tireBrand'
 import { useEffect, useRef, useState } from 'react'
 import { editor } from '../editor/Editor'
 import { SPEC_PRESETS, describeSpec, specHex } from '../iracing/spec'
@@ -487,6 +487,33 @@ export function TireBrandRow() {
   )
 }
 
+/** The lettering's color: Michelin marks its WEC Hypercar slicks by compound. */
+export function TireCompoundRow() {
+  useEditor()
+  if (editor.tireBrandSetting === 'off') return null
+  const auto = editor.gameTireLook?.compound
+  return (
+    <div className="row">
+      <span className="lbl">Compound</span>
+      <select
+        className="grow"
+        aria-label="Tire compound"
+        value={editor.tireCompoundSetting}
+        onChange={(e) => void editor.setTireCompoundSetting(e.target.value as TireCompoundSetting)}
+        title="Michelin's Hypercar tires are lettered in the compound's color, with a line near the rim: soft white, medium yellow, hard red, wet blue"
+      >
+        <option value="auto">Game's look{auto ? ` (${TIRE_COMPOUNDS[auto].label})` : ' (brand colors)'}</option>
+        <option value="plain">Brand colors</option>
+        {(Object.keys(TIRE_COMPOUNDS) as TireCompound[]).map((c) => (
+          <option key={c} value={c}>
+            {TIRE_COMPOUNDS[c].label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 export function CarPanel() {
   useEditor()
   const m = editor.model
@@ -651,6 +678,7 @@ export function CarPanel() {
         <input type="range" className="grow" min={40} max={200} defaultValue={100} onChange={(e) => v?.setExposure(+e.target.value / 100)} />
       </div>
       <TireBrandRow />
+      <TireCompoundRow />
     </div>
   )
 }

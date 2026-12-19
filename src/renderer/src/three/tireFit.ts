@@ -5,6 +5,23 @@ import * as THREE from 'three'
 export type TireBrand = 'michelin' | 'goodyear' | 'pirelli' | 'bridgestone' | 'hankook' | 'yokohama' | 'continental'
 /** The setting: 'auto' is the game's own tire for the car, 'off' a plain black tire. */
 export type TireBrandSetting = TireBrand | 'auto' | 'off'
+/** Michelin marks its WEC Hypercar slicks by compound: soft white, medium yellow, hard red, wet blue. */
+export type TireCompound = 'soft' | 'medium' | 'hard' | 'wet'
+/** 'auto' is the game's look (a compound color on LMU Hypercars), 'plain' the brand's own lettering. */
+export type TireCompoundSetting = TireCompound | 'auto' | 'plain'
+
+export const TIRE_COMPOUNDS: Record<TireCompound, { label: string; ink: string }> = {
+  soft: { label: 'Soft (white)', ink: '#ecece8' },
+  medium: { label: 'Medium (yellow)', ink: '#f4c20d' },
+  hard: { label: 'Hard (red)', ink: '#e1262d' },
+  wet: { label: 'Wet (blue)', ink: '#1f80d8' }
+}
+
+/** What the tires show: the brand, and a compound color (null for the brand's own lettering). */
+export interface TireLook {
+  brand: TireBrand
+  compound: TireCompound | null
+}
 
 /**
  * The tire the game puts on the car. LMU follows the WEC and ELMS: Michelin on Hypercars, LMP3s,
@@ -30,6 +47,20 @@ export function resolveTireBrand(setting: TireBrandSetting | undefined, game: st
 export function isTirePart(name: string, role: string): boolean {
   if (role === 'tyre') return true
   return role === 'original' && /tire|tyre/i.test(name) && !/spare|int(?:erior)?[_ ]/i.test(name)
+}
+
+/** True for a car LMU puts Michelin's color-coded Hypercar slicks on. */
+export function isLmuHypercar(game: string | undefined, carName: string): boolean {
+  return (game ?? 'lmu') !== 'acc' && game !== 'iracing' && /hyper|963|499p|9x8|gr0?10|tr010|valkyrie|a424|sc63|v-?series|cadv|m.?hybrid|bmwmh|vw680|vandervell|tipo.?6|scg|007|genesis|gmr/i.test(carName) && !/gt3|lmp2|lmp3|gte/i.test(carName)
+}
+
+export function resolveTireLook(brand: TireBrandSetting | undefined, compound: TireCompoundSetting | undefined, game: string | undefined, carName: string): TireLook | null {
+  const b = resolveTireBrand(brand, game, carName)
+  if (!b) return null
+  const c = compound ?? 'auto'
+  if (c === 'plain') return { brand: b, compound: null }
+  if (c !== 'auto') return { brand: b, compound: c }
+  return { brand: b, compound: b === 'michelin' && isLmuHypercar(game, carName) ? 'medium' : null }
 }
 
 // ---- Wheels from the tire's vertices ------------------------------------------------------------

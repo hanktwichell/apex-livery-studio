@@ -7,9 +7,9 @@ import hankookUrl from '../assets/tires/hankook.svg?url'
 import yokohamaUrl from '../assets/tires/yokohama.svg?url'
 import continentalUrl from '../assets/tires/continental.svg?url'
 import sairaBlack from '../assets/fonts/SairaCondensed-Black.ttf?url'
-import { MAX_WHEELS, type TireBrand, type WheelFrame } from './tireFit'
+import { MAX_WHEELS, type TireBrand, type TireCompound, type WheelFrame } from './tireFit'
 
-export { gameTireBrand, isTirePart, resolveTireBrand, wheelFrames, type TireBrand, type TireBrandSetting, type WheelFrame } from './tireFit'
+export { gameTireBrand, isTirePart, resolveTireBrand, resolveTireLook, wheelFrames, TIRE_COMPOUNDS, type TireBrand, type TireBrandSetting, type TireCompound, type TireCompoundSetting, type TireLook, type WheelFrame } from './tireFit'
 
 /**
  * Tire sidewall branding in the 3D view and Photo Mode. The games draw their own tires (the
@@ -48,7 +48,7 @@ const TILE_H = 256
 /** Tile length over sidewall height, so the letters keep their shape on any tire. */
 const TILE_ASPECT = TILE_W / TILE_H / 0.78
 
-const textures = new Map<TireBrand, Promise<THREE.CanvasTexture>>()
+const textures = new Map<string, Promise<THREE.CanvasTexture>>()
 let fontReady: Promise<void> | null = null
 
 function loadFont(): Promise<void> {
@@ -110,9 +110,85 @@ async function logoMask(url: string, height: number): Promise<HTMLCanvasElement>
   return out
 }
 
-/** The lettering for a brand, white on clear (the shader inks it). */
-export function tireTexture(brand: TireBrand): Promise<THREE.CanvasTexture> {
-  let p = textures.get(brand)
+/** Michelin's own blue and yellow. */
+const MICHELIN_BLUE = '#27509b'
+const MICHELIN_YELLOW = '#fce500'
+
+/** The compound band's color on Michelin's Hypercar tires, and the color of the type on it. */
+const COMPOUND_BAND: Record<TireCompound, { band: string; text: string }> = {
+  soft: { band: '#f1f1ee', text: MICHELIN_BLUE },
+  medium: { band: MICHELIN_YELLOW, text: MICHELIN_BLUE },
+  hard: { band: '#e1262d', text: '#ffffff' },
+  wet: { band: '#5fb4ea', text: MICHELIN_BLUE }
+}
+
+function tintedLogo(logo: HTMLCanvasElement, color: string): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = logo.width
+  c.height = logo.height
+  const g = c.getContext('2d')!
+  g.drawImage(logo, 0, 0)
+  g.globalCompositeOperation = 'source-in'
+  g.fillStyle = color
+  g.fillRect(0, 0, c.width, c.height)
+  return c
+}
+
+function lineFont(size: number): string {
+  return `${Math.round(size)}px LiveryhausTireLine, "Arial Narrow", sans-serif`
+}
+
+/**
+ * Michelin's Hypercar sidewall, as LMU draws it: a blue band with MICHELIN in white, then a band
+ * in the compound's color (yellow for medium) with PILOT SPORT, each closed off by a small square
+ * in the other color. The bands fill the sidewall from rim to shoulder.
+ */
+function drawMichelinHypercar(g: CanvasRenderingContext2D, logo: HTMLCanvasElement, compound: TireCompound): void {
+  const W = TILE_W
+  const H = TILE_H
+  const top = H * 0.04
+  const h = H * 0.92
+  const band = COMPOUND_BAND[compound]
+  const gap = W * 0.02
+  const blueW = W * 0.56
+  const colorW = W - blueW - 2 * gap
+  const tab = h * 0.62
+  // Blue band, a compound colored square at its start.
+  const x0 = gap / 2
+  g.fillStyle = MICHELIN_BLUE
+  g.fillRect(x0, top, blueW, h)
+  g.fillStyle = band.band
+  g.fillRect(x0 + h * 0.12, top + (h - tab) / 2, tab, tab)
+  let lh = h * 0.5
+  let lw = (logo.width / logo.height) * lh
+  if (lw > blueW * 0.72) {
+    lw = blueW * 0.72
+    lh = (logo.height / logo.width) * lw
+  }
+  g.drawImage(tintedLogo(logo, '#ffffff'), x0 + h * 0.12 + tab + (blueW - h * 0.12 - tab - lw) / 2, top + (h - lh) / 2, lw, lh)
+  // Compound band, a blue square at its end.
+  const x1 = x0 + blueW + gap
+  g.fillStyle = band.band
+  g.fillRect(x1, top, colorW, h)
+  g.fillStyle = MICHELIN_BLUE
+  g.fillRect(x1 + colorW - h * 0.12 - tab, top + (h - tab) / 2, tab, tab)
+  g.fillStyle = band.text
+  g.font = lineFont(h * 0.36)
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText('PILOT SPORT', x1 + (colorW - tab - h * 0.12) / 2, top + h / 2 + h * 0.02)
+  g.fillStyle = band.band === '#ffffff' ? MICHELIN_BLUE : '#ffffff'
+  g.font = lineFont(tab * 0.8)
+  g.fillText('M', x1 + colorW - h * 0.12 - tab / 2, top + h / 2 + h * 0.02)
+}
+
+/**
+ * The lettering for a brand, in color on clear. With a compound, Michelin gets its color-coded
+ * Hypercar bands; other brands get the lettering in the compound's color with a line near the rim.
+ */
+export function tireTexture(brand: TireBrand, compound: TireCompound | null = null): Promise<THREE.CanvasTexture> {
+  const key = `${brand}:${compound ?? ''}`
+  let p = textures.get(key)
   if (!p) {
     p = (async () => {
       const spec = TIRE_BRANDS[brand]
@@ -122,27 +198,34 @@ export function tireTexture(brand: TireBrand): Promise<THREE.CanvasTexture> {
       c.height = TILE_H
       const g = c.getContext('2d')!
       const logo = await logoMask(spec.logo, TILE_H)
-      // The logo fills a little under half the sidewall's height, as on a race tire.
-      let h = TILE_H * 0.46
-      let w = (logo.width / logo.height) * h
-      if (w > TILE_W * 0.56) {
-        w = TILE_W * 0.56
-        h = (logo.height / logo.width) * w
+      if (brand === 'michelin' && compound) {
+        drawMichelinHypercar(g, logo, compound)
+      } else {
+        const ink = compound ? COMPOUND_BAND[compound].band : spec.ink
+        // The logo fills a little under half the sidewall's height, as on a race tire.
+        let h = TILE_H * 0.46
+        let w = (logo.width / logo.height) * h
+        if (w > TILE_W * 0.56) {
+          w = TILE_W * 0.56
+          h = (logo.height / logo.width) * w
+        }
+        g.drawImage(tintedLogo(logo, ink), TILE_W * 0.31 - w / 2, TILE_H / 2 - h / 2, w, h)
+        g.fillStyle = ink
+        g.font = lineFont(TILE_H * 0.3)
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.fillText(spec.line, TILE_W * 0.8, TILE_H / 2 + TILE_H * 0.01)
+        if (compound) g.fillRect(0, TILE_H * 0.9, TILE_W, TILE_H * 0.05)
       }
-      g.drawImage(logo, TILE_W * 0.31 - w / 2, TILE_H / 2 - h / 2, w, h)
-      g.fillStyle = '#fff'
-      g.font = `${Math.round(TILE_H * 0.3)}px LiveryhausTireLine, "Arial Narrow", sans-serif`
-      g.textAlign = 'center'
-      g.textBaseline = 'middle'
-      g.fillText(spec.line, TILE_W * 0.8, TILE_H / 2 + TILE_H * 0.01)
       const t = new THREE.CanvasTexture(c)
+      t.colorSpace = THREE.SRGBColorSpace
       t.wrapS = THREE.RepeatWrapping
       t.wrapT = THREE.ClampToEdgeWrapping
       t.anisotropy = 8
       t.needsUpdate = true
       return t
     })()
-    textures.set(brand, p)
+    textures.set(key, p)
   }
   return p
 }
@@ -164,7 +247,7 @@ interface TireUniforms {
  * A copy of a tire's material with the lettering on its sidewalls. The copy has its own
  * uniforms (each tire has its own wheels), and the base material is left as it was.
  */
-export function brandedTireMaterial(base: THREE.Material, wheels: WheelFrame[], map: THREE.Texture, ink: string): THREE.Material {
+export function brandedTireMaterial(base: THREE.Material, wheels: WheelFrame[], map: THREE.Texture, ink: string, wide = false): THREE.Material {
   const m = base.clone() as THREE.MeshStandardMaterial
   m.name = base.name
   const pad = <T>(list: T[], make: () => T): T[] => {
@@ -184,8 +267,9 @@ export function brandedTireMaterial(base: THREE.Material, wheels: WheelFrame[], 
         wheels.map((w) => {
           const h = w.rOut - w.rIn
           // The lettering sits on the flat of the sidewall, clear of the rim and the shoulder.
-          const a = w.rIn + 0.14 * h
-          const b = w.rOut - 0.2 * h
+          // Michelin's Hypercar bands reach further toward the rim and the shoulder.
+          const a = w.rIn + (wide ? 0.12 : 0.14) * h
+          const b = w.rOut - (wide ? 0.18 : 0.2) * h
           const mean = (a + b) / 2
           const reps = Math.max(1, Math.round((2 * Math.PI * mean) / ((b - a) * TILE_ASPECT)))
           return new THREE.Vector3(a, b, reps)
@@ -244,8 +328,9 @@ uniform vec3 tireBand[${MAX_WHEELS}];`
   vec2 gv = vec2(dFdx(vt), dFdy(vt));
   float onSide = smoothstep(0.55, 0.8, abs(dot(normalize(vTireN), ax)));
   float inBand = step(0.0, vt) * step(vt, 1.0);
-  float ink = textureGrad(tireMap, vec2(s1, vt), vec2(ga.x, gv.x), vec2(ga.y, gv.y)).a * onSide * inBand;
-  diffuseColor.rgb = mix(diffuseColor.rgb, tireInk, ink);
+  vec4 lettering = textureGrad(tireMap, vec2(s1, vt), vec2(ga.x, gv.x), vec2(ga.y, gv.y));
+  float ink = lettering.a * onSide * inBand;
+  diffuseColor.rgb = mix(diffuseColor.rgb, lettering.rgb, ink);
 }`
       )
   }

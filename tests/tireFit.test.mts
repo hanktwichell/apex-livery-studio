@@ -61,3 +61,14 @@ test('tire parts are found by role or LMU name', () => {
   assert.ok(!isTirePart('963_tire_LF', 'livery'))
   assert.ok(isTirePart('wheel_fl', 'tyre'))
 })
+
+test('LMU Hypercars get a compound color, other cars the brand colors', async () => {
+  const { resolveTireLook } = await import('../src/renderer/src/three/tireFit.ts')
+  assert.deepEqual(resolveTireLook('auto', 'auto', 'lmu', 'Template_HYPER_Porsche963'), { brand: 'michelin', compound: 'medium' })
+  assert.deepEqual(resolveTireLook('auto', 'auto', 'lmu', 'Template_GT3_BMWM4LMGT3'), { brand: 'goodyear', compound: null })
+  assert.deepEqual(resolveTireLook('auto', 'auto', 'lmu', 'Template_LMP3_Ligier_JSP325'), { brand: 'michelin', compound: null })
+  assert.deepEqual(resolveTireLook('auto', 'hard', 'lmu', 'Template_HYPER_Porsche963'), { brand: 'michelin', compound: 'hard' })
+  assert.deepEqual(resolveTireLook('auto', 'plain', 'lmu', 'Template_HYPER_Porsche963'), { brand: 'michelin', compound: null })
+  assert.deepEqual(resolveTireLook('auto', 'auto', 'acc', 'bmw_m4_gt3'), { brand: 'pirelli', compound: null })
+  assert.equal(resolveTireLook('off', 'auto', 'lmu', 'Template_HYPER_Porsche963'), null)
+})

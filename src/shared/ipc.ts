@@ -35,6 +35,8 @@ export interface AppSettings {
   lighting3D?: Lighting3D
   /** Lettering on the 3D car's tires: 'auto' (the game's tire for the car), 'off', or a brand id. */
   tireBrand3D?: string
+  /** Tire lettering color: 'auto' (Michelin's compound color on LMU Hypercars), 'plain', or a compound. */
+  tireCompound3D?: string
   /** Car parts per model (by model signature): body style and surfaces moved to another part. */
   carParts?: Record<string, CarPartsEdits>
   fg: string

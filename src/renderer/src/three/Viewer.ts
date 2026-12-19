@@ -9,7 +9,7 @@ import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../edito
 import { dollyDistance } from '../ui/photoTrace'
 import { angleDirection, DepthOfField, type StudioLook } from './photo'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
-import { brandedTireMaterial, isTirePart, tireTexture, wheelFrames, TIRE_BRANDS, type TireBrand, type WheelFrame } from './tireBrand'
+import { brandedTireMaterial, isTirePart, tireTexture, wheelFrames, TIRE_BRANDS, TIRE_COMPOUNDS, type TireBrand, type TireLook, type WheelFrame } from './tireBrand'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
 
@@ -125,7 +125,7 @@ export class Viewer {
   private readonly rim: THREE.MeshStandardMaterial
   private readonly black: THREE.MeshStandardMaterial
   /** The lettering on the tires' sidewalls, or null for plain tires. */
-  private tireBrand: TireBrand | null = null
+  private tireLook: TireLook | null = null
   private tireRun = 0
   private readonly tireWheels = new WeakMap<THREE.BufferGeometry, WheelFrame[]>()
   /** The tires wearing a lettered copy of their material, with that copy. */
@@ -765,14 +765,19 @@ export class Viewer {
   }
 
   /** Puts a brand's lettering on the tires' sidewalls (null for plain tires). */
-  setTireBrand(brand: TireBrand | null): void {
-    if (brand === this.tireBrand && (brand === null || this.brandedTires.size)) return
-    this.tireBrand = brand
+  setTireLook(look: TireLook | null): void {
+    const same = look?.brand === this.tireLook?.brand && look?.compound === this.tireLook?.compound
+    if (same && (look === null || this.brandedTires.size)) return
+    this.tireLook = look
     this.applyTireBrand()
   }
 
   get tireBrandShown(): TireBrand | null {
-    return this.brandedTires.size ? this.tireBrand : null
+    return this.brandedTires.size ? (this.tireLook?.brand ?? null) : null
+  }
+
+  get tireLookShown(): TireLook | null {
+    return this.brandedTires.size ? this.tireLook : null
   }
 
   private clearTireBrand(): void {
@@ -788,12 +793,13 @@ export class Viewer {
   private applyTireBrand(): void {
     const run = ++this.tireRun
     this.clearTireBrand()
-    const brand = this.tireBrand
-    if (!brand || !this.parts.length) {
+    const look = this.tireLook
+    if (!look || !this.parts.length) {
       this.requestRender()
       return
     }
-    void tireTexture(brand).then((map) => {
+    const ink = look.compound ? TIRE_COMPOUNDS[look.compound].ink : TIRE_BRANDS[look.brand].ink
+    void tireTexture(look.brand, look.compound).then((map) => {
       if (run !== this.tireRun || this.disposed) return
       map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
       for (const p of this.parts) {
@@ -805,7 +811,7 @@ export class Viewer {
           this.tireWheels.set(p.mesh.geometry, frames)
         }
         if (!frames.length) continue
-        const mat = brandedTireMaterial(base, frames, map, TIRE_BRANDS[brand].ink)
+        const mat = brandedTireMaterial(base, frames, map, ink, look.brand === 'michelin' && !!look.compound)
         if (p.mesh.userData.__hl) p.mesh.userData.__hl = mat
         else p.mesh.material = mat
         this.brandedTires.set(p.mesh, mat)

@@ -21,7 +21,8 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
 - Shows tire lettering on the 3D car, in Photo Mode, and in videos (Tires in the Car panel and Photo Mode;
   `three/tireBrand.ts`, `three/tireFit.ts`): the game's own tire for the car by default (LMU: Michelin on Hypercars,
   LMP3s, and GTEs, Goodyear on LMGT3s and LMP2s; ACC: Pirelli; iRacing: Goodyear on stock cars, else Michelin), another
-  brand, or plain. Only the preview: the games draw their own tires and a livery can't change them. Each wheel's
+  brand, or plain. LMU Hypercars get Michelin's color-coded bands as LMU draws them (blue MICHELIN band, then a
+  PILOT SPORT band in the compound's color: soft white, medium yellow, the default, hard red, wet blue; Compound setting). Only the preview: the games draw their own tires and a livery can't change them. Each wheel's
   center, axle, and radii come from the tire's vertices (tires merged into one part are split), and the shader letters
   the sidewalls in polar coordinates, so it needs no tire UVs and works for any game's models.
 - Paints both sides of the car at once, or copies one side onto the other. The 3D view can move to a second screen.
