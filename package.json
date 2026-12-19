@@ -48,6 +48,7 @@
     "appId": "com.lmupaintbooth.app",
     "afterPack": "./scripts/private-beta.cjs",
     "productName": "Liveryhaus",
+    "copyright": "Copyright © 2026 Hank Twichell",
     "artifactName": "Liveryhaus-${version}-${os}-${arch}.${ext}",
     "publish": [
       {
