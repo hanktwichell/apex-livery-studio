@@ -42,6 +42,14 @@ is built like Photoshop, with a live 3D view of the car next to the 2D file bein
   `ui/MoveLiveryDialog.tsx`): the design layers go into the other car's template, carried through the two 3D cars.
   `fitCars` in `uvTransfer.ts` turns (any of 24 axis turns, never a mirror) and stretches the new car over the old one,
   so models from other games (Z up, centimeters, facing the other way) line up. Works for a flat iRacing paint (TGA).
+- Has Seam Check (Layer menu, or Seams in the 3D view; `editor/seamCheck.ts`, `ui/SeamCheckDialog.tsx`): finds the
+  model's UV seams (edges of the car that lie in two places on the template), reads the livery just inside both sides
+  and marks in red on the 3D car where the design breaks (`Viewer.setSeamOverlay`; left out of screenshots and photos).
+  A seam where one side is one color all along and the other differs all along (black trim, a two-tone split) is a
+  panel edge, not a break. Show turns the 3D view to a seam. Fix (one seam or all) wraps flat logos, shapes and type
+  that cross the seam to the car (`setLogoWrap`), then carries plain paint (stripes, color blocks) across through the
+  3D car on a new "Seam fix" layer above the design, only where the two sides differ, fading into the other side over
+  the fix width. Works from the model's triangles alone, so it is the same for LMU, iRacing and ACC.
 - Lets a layer carry a finish that writes LMU's region map or iRacing's spec map where the layer shows.
 - Has a Pen tool (P, `ui/penTool.ts`, `editor/vectorPath.ts`): click for corners, drag for curves, click the first point
   to close. A shape is a placed SVG layer whose markup is only path elements with absolute M, L, C and Z, and the

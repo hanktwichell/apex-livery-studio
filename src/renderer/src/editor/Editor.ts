@@ -22,7 +22,7 @@ import { DECAL_LAYER, blockKind, findTemplateZones, fitToZone, offPaintFraction 
 import { guessGame } from '../io/psdImport'
 import { sinkBelowOverlays } from './overlayParts'
 import { guardTemplate, isTemplatePart, markOf, markTemplate, templateParts, type TemplateMarks } from './templateGuard'
-import { applyRows, carPartsPreview, compareLayouts, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
+import { applyRows, carPartsPreview, compareLayouts, isTemplateItem, islandMaskOf, layersUnder, offsetAt, planRows, remapBounds, remapPixels, remapTable, type LayoutDiff, type UpdateRow } from './templateUpdate'
 import { PointMapper, alignment, buildTransfer, fitCars, texelRatio, surfaceTree, transferBounds, transferLayer, transferPixels, transformSurface, type Transfer, type TriSurface } from './uvTransfer'
 import { runExportChecks, uvCover, type ExportCheck } from './exportCheck'
 import { composeSheet, drawTextTile, nextVersion, sheetLayout, today, type SheetOptions } from './approvalSheet'
@@ -45,6 +45,7 @@ import { keepContentRect, layerBox, pickLayerAt } from './bounds'
 import { canvasTurn, captureDoc, cropToDocument, extendBackground, restoreDoc, stateBytes, transformDocument } from './docOps'
 import { floodMask } from './floodFill'
 import { defaultText, renderText, setLayerText, updateTextLayer } from './text'
+import { buildHeal, checkSeams, findSeams, healLayer, seamRibbons, sidePoints, DEFAULT_TOLERANCE, type SeamInfo, type SeamReport, type Seams } from './seamCheck'
 import { copyLayer, designIndex, designLayers, gameOf, movedName, scaleText, type MoveTarget } from './moveLivery'
 import { runLinkTool } from './aiLivery'
 import { linkedCopySource, fileChanged, newLogoLinkId, sameLogoFile } from './linkedLogos'
@@ -177,6 +178,24 @@ export type DialogId =
   | 'starter-graphics'
   | 'race-numbers'
   | 'command-search'
+  | 'seam-check'
+
+/** Seam Check's window: its settings and the last check. */
+export interface SeamCheckState {
+  report: SeamReport | null
+  /** Color difference (RGB distance) above which the sides of a seam do not match. */
+  tolerance: number
+  /** How far the fix reaches onto the other side, in document pixels. */
+  band: number
+  /** Shows every seam, not only the broken ones. */
+  showAll: boolean
+  /** Keeps the smaller part's paint and changes the larger one. */
+  keepSmaller: boolean
+  /** The seam the 3D view was turned to. */
+  focus: number | null
+  /** What the last fix did. */
+  fixed: string | null
+}
 
 /** What the Race Numbers window places. */
 export interface RaceNumberOptions {
@@ -7083,6 +7102,202 @@ export class Editor {
     return this.newLayer('Panel lines (from model)', c, 0, 0, 'Panel Lines From Model')
   }
 
+  // ---------------------------------------------------------------- seam check
+
+  /** Seam Check: the seams of the loaded car and where the design breaks across them. */
+  seamCheck: SeamCheckState | null = null
+  private seamCache: { surf: Surface; seams: Seams } | null = null
+
+  /** The loaded car's UV seams, found once per model. */
+  private carSeams(): { surf: Surface; seams: Seams } | null {
+    const surf = this.decalSurface()
+    if (!surf || !surf.count) return null
+    if (this.seamCache?.surf === surf) return this.seamCache
+    this.seamCache = { surf, seams: findSeams(surf) }
+    return this.seamCache
+  }
+
+  private seamImage: { doc: LiveryDocument; version: number; img: { data: Uint8ClampedArray; w: number; h: number } } | null = null
+
+  /** The livery as the car shows it, read once per change. */
+  private seamPixels(doc: LiveryDocument): { data: Uint8ClampedArray; w: number; h: number } {
+    this.compositeNow()
+    const c = this.seamImage
+    if (c && c.doc === doc && c.version === doc.version) return c.img
+    const img = { data: ctx2d(this.liveryCanvas, true).getImageData(0, 0, doc.width, doc.height).data, w: doc.width, h: doc.height }
+    this.seamImage = { doc, version: doc.version, img }
+    return img
+  }
+
+  /** Layer > Seam Check: opens the window and checks the livery, or says why it can't. */
+  seamCheckDialog(): void {
+    if (!this.doc) return
+    if (!this.viewer?.modelObject) return this.toast('Load the car model first: Seam Check reads the seams from its 3D shape.', 'error', 5000)
+    this.commitTransform()
+    this.seamCheck = this.seamCheck ?? { report: null, tolerance: DEFAULT_TOLERANCE, band: 0, showAll: false, keepSmaller: false, focus: null, fixed: null }
+    this.dialog = 'seam-check'
+    this.emit()
+    void this.runSeamCheck()
+  }
+
+  /** Checks the livery as it is now against the car's seams and shows the breaks on the car. */
+  async runSeamCheck(): Promise<void> {
+    const st = this.seamCheck
+    const doc = this.doc
+    if (!st || !doc) return
+    await this.run('Checking seams...', async () => {
+      const c = this.carSeams()
+      if (!c) throw new Error('the car model has no livery parts')
+      const img = this.seamPixels(doc)
+      st.report = checkSeams(c.surf, c.seams, img, { tolerance: st.tolerance })
+      if (!st.band) st.band = Math.max(8, Math.round(Math.max(doc.width, doc.height) / 48))
+      if (st.focus !== null && !st.report.broken.some((b) => b.id === st.focus)) st.focus = null
+      this.showSeamOverlay()
+    })
+  }
+
+  /** Changes Seam Check's settings; a new tolerance checks again. */
+  setSeamCheck(patch: Partial<Pick<SeamCheckState, 'tolerance' | 'band' | 'showAll' | 'keepSmaller'>>): void {
+    const st = this.seamCheck
+    if (!st) return
+    const again = patch.tolerance !== undefined && patch.tolerance !== st.tolerance
+    Object.assign(st, patch)
+    if (again) void this.runSeamCheck()
+    else this.showSeamOverlay()
+    this.emit()
+  }
+
+  private showSeamOverlay(): void {
+    const st = this.seamCheck
+    const c = this.seamCache
+    const v = this.viewer
+    if (!v) return
+    if (!st?.report || !c || c.surf !== this.decalSurface()) return v.setSeamOverlay(null)
+    v.setSeamOverlay(seamRibbons(c.surf, c.seams, st.report, { all: st.showAll, focus: st.focus }))
+  }
+
+  /** Turns the 3D view to a broken seam and marks it. */
+  showSeam(info: SeamInfo): void {
+    const st = this.seamCheck
+    const c = this.seamCache
+    const v = this.viewer
+    if (!st || !c || !v) return
+    st.focus = info.id
+    this.showSeamOverlay()
+    const at = new THREE.Vector3(...info.center)
+    const n = new THREE.Vector3(...info.normal)
+    // Some models' normals point in: look from the outside of the car.
+    if (n.dot(at.clone().sub(c.surf.bounds.getCenter(new THREE.Vector3()))) < 0) n.negate()
+    v.lookAtModelPoint(at, n, c.seams.size * 0.3)
+    this.emit()
+  }
+
+  /**
+   * Fixes the broken seams (or one) through the 3D car: a new layer above the design carries the
+   * kept side's paint across each seam onto the other side, fading into that side's own paint.
+   * Logos, text and paint stay as they were, so the fix can be hidden, deleted or made again.
+   */
+  async fixSeams(only?: number): Promise<void> {
+    const st = this.seamCheck
+    const doc = this.doc
+    if (!st?.report || !doc) return
+    const c = this.carSeams()
+    if (!c) return
+    const before = only === undefined ? st.report.broken.length : 1
+    if (!st.report.broken.length) return this.toast('No seams break the design.', 'info', 3000)
+    const mark = this.history.mark
+    let wrapped = 0
+    let made: PixelLayer | null = null
+    await this.run('Fixing seams...', async () => {
+      // Logos, shapes and type laid flat across a seam are drawn again wrapped to the car, so
+      // they carry on across the seam exactly, as if placed on the car.
+      const ids = new Set((only === undefined ? st.report!.broken : st.report!.broken.filter((b) => b.id === only)).map((b) => b.id))
+      for (const l of this.layersOnSeams(c, ids)) {
+        this.setLogoWrap(l, true)
+        if (l.source?.decal) wrapped++
+      }
+      let img = this.seamPixels(doc)
+      if (wrapped) st.report = checkSeams(c.surf, c.seams, img, { tolerance: st.tolerance })
+      const still = st.report!.broken.filter((b) => ids.has(b.id))
+      if (!still.length) return
+      // Paint that breaks at a seam: the kept side's paint carried across on a new layer.
+      img = this.seamPixels(doc)
+      const map = buildHeal(c.surf, c.seams, st.report!, img, { band: st.band, tolerance: st.tolerance, keepSmaller: st.keepSmaller, only: new Set(still.map((b) => b.id)) })
+      const fix = healLayer(map, img)
+      if (!fix) return
+      const canvas = createCanvas(fix.w, fix.h)
+      ctx2d(canvas).putImageData(new ImageData(fix.data, fix.w, fix.h), 0, 0)
+      const layer = makePixelLayer(only === undefined ? 'Seam fix' : 'Seam fix (one seam)', canvas, fix.x, fix.y)
+      this.structural('Fix Seams', () => {
+        // Over the design, under the template's own parts (stickers, Levels, wire, material map).
+        const kids = doc.root.children
+        let at = 0
+        for (let i = 0; i < kids.length; i++) if (!kids[i].role && !isTemplateItem(kids[i])) at = i + 1
+        kids.splice(at, 0, layer)
+        this.activeId = layer.id
+        this.editMask = false
+      })
+      made = layer
+    })
+    this.history.joinSince(mark, 'Fix Seams')
+    await this.runSeamCheck()
+    const after = st.report?.broken.length ?? 0
+    const parts: string[] = []
+    if (wrapped) parts.push(`Wrapped ${wrapped} logo${wrapped === 1 ? '' : 's'} to the car so ${wrapped === 1 ? 'it carries' : 'they carry'} on across the seam.`)
+    if (made) parts.push(`Carried the paint across ${only === undefined ? `the seams` : 'the seam'} on a new layer, "${(made as PixelLayer).name}". Hide or delete it to take the fix off.`)
+    if (!wrapped && !made) parts.push('Nothing could be carried across.')
+    parts.push(after ? `${after} seam${after === 1 ? '' : 's'} still break${after === 1 ? 's' : ''} the design.` : 'No seams break the design now.')
+    void before
+    st.fixed = parts.join(' ')
+    this.emit()
+  }
+
+  /** Flat logos, shapes and type (not wrapped to the car) with paint on either side of these seams. */
+  private layersOnSeams(c: { surf: Surface; seams: Seams }, ids: Set<number>): PixelLayer[] {
+    const doc = this.doc
+    if (!doc) return []
+    const edges = c.seams.edges.filter((e) => ids.has(e.seam))
+    const out: PixelLayer[] = []
+    for (const { layer: l } of doc.walk()) {
+      if (l.kind !== 'pixel' || !l.visible || l.role || this.isTemplatePart(l) || l.locked) continue
+      if (!(l.source || l.textData) || l.source?.decal) continue
+      const cw = l.canvas.width
+      const ch = l.canvas.height
+      if (!cw || !ch) continue
+      let data: Uint8ClampedArray | null = null
+      const alphaAt = (x: number, y: number): number => {
+        const px = Math.floor(x - l.x)
+        const py = Math.floor(y - l.y)
+        if (px < 0 || py < 0 || px >= cw || py >= ch) return 0
+        data ??= ctx2d(l.canvas, true).getImageData(0, 0, cw, ch).data
+        return data[(py * cw + px) * 4 + 3]
+      }
+      let hits = 0
+      for (const e of edges) {
+        for (let k = 0; k < 4 && hits < 3; k++) {
+          const [ax, ay, bx, by] = sidePoints(c.surf, e, (k + 0.5) / 4, 2)
+          if (alphaAt(ax, ay) > 64 || alphaAt(bx, by) > 64) hits++
+        }
+        if (hits >= 3) break
+      }
+      if (hits >= 3) out.push(l)
+    }
+    return out
+  }
+
+  /** Closes Seam Check and takes its marks off the car. */
+  closeSeamCheck(): void {
+    this.viewer?.setSeamOverlay(null)
+    if (this.seamCheck) {
+      this.seamCheck.report = null
+      this.seamCheck.focus = null
+      this.seamCheck.fixed = null
+    }
+    this.seamImage = null
+    if (this.dialog === 'seam-check') this.dialog = null
+    this.emit()
+  }
+
   // ---------------------------------------------------------------- template updates
 
   /** A newer template read for File > Update Template, with what would change. */
@@ -10444,6 +10659,8 @@ export class Editor {
         return this.generateGuides()
       case 'panel-lines':
         return this.panelLinesDialog()
+      case 'seam-check':
+        return this.seamCheckDialog()
       case 'deselect':
         return this.deselect()
       case 'invert-selection':

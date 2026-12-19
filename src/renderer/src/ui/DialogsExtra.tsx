@@ -26,6 +26,7 @@ import { MoveLiveryDialog } from './MoveLiveryDialog'
 import { PhotoModeDialog } from './PhotoMode'
 import { LogoLibraryDialog } from './LogoLibraryDialog'
 import { RaceNumbersDialog } from './RaceNumbersDialog'
+import { SeamCheckDialog } from './SeamCheckDialog'
 import { TeamSetDialog } from './TeamSetDialog'
 import { BRAND_CATEGORIES, BRAND_SERIES, SERIES_LABEL, SOURCE_LABEL, brandSources, colorTitle, findBrands } from '../editor/brandColors'
 
@@ -1956,6 +1957,8 @@ export function ExtraDialogs() {
       return <LogoLibraryDialog />
     case 'race-numbers':
       return <RaceNumbersDialog />
+    case 'seam-check':
+      return <SeamCheckDialog />
     case 'stripes':
       return <StripesDialog />
     case 'presets':

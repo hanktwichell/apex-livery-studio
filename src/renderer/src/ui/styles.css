@@ -3087,3 +3087,21 @@ input.team-cell-color {
   padding: 1px 6px;
   font-size: 11px;
 }
+
+/* Seam Check */
+.seam-list {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  border: 1px solid var(--bg4);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.seam-row {
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.seam-row.on {
+  background: var(--bg4);
+}

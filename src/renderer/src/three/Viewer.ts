@@ -518,6 +518,7 @@ export class Viewer {
   }
 
   setModel(object: THREE.Object3D, opts: ViewerModelOptions): PartInfo[] {
+    this.setSeamOverlay(null)
     if (this.model) {
       this.modelRoot.remove(this.model)
       this.model.traverse((o) => {
@@ -589,6 +590,7 @@ export class Viewer {
     const m = this.model
     if (!m) return null
     this.highlightPart(null)
+    this.setSeamOverlay(null)
     const roles: Record<string, PartRole> = {}
     for (const p of this.parts) {
       roles[p.key] = p.role
@@ -600,6 +602,66 @@ export class Viewer {
     this.parts = []
     this.modelVersion++
     return { object: m, roles }
+  }
+
+  private seamOverlay: THREE.Mesh | null = null
+
+  /**
+   * Seam Check's ribbons along the template's seams, in the model's own space (null takes them
+   * away). They are drawn over the paint and left out of screenshots and photos.
+   */
+  setSeamOverlay(r: { position: Float32Array; color: Float32Array } | null): void {
+    const old = this.seamOverlay
+    if (old) {
+      old.removeFromParent()
+      old.geometry.dispose()
+      ;(old.material as THREE.Material).dispose()
+      this.seamOverlay = null
+    }
+    if (r && r.position.length && this.model) {
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.BufferAttribute(r.position, 3))
+      g.setAttribute('color', new THREE.BufferAttribute(r.color, 3))
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+      const mesh = new THREE.Mesh(g, m)
+      mesh.name = 'Seam Check'
+      mesh.renderOrder = 10
+      mesh.castShadow = mesh.receiveShadow = false
+      mesh.raycast = () => undefined
+      this.model.add(mesh)
+      this.seamOverlay = mesh
+    }
+    this.requestRender()
+  }
+
+  private hideSeams(): boolean {
+    const o = this.seamOverlay
+    if (!o || !o.visible) return false
+    o.visible = false
+    return true
+  }
+
+  private showSeams(was: boolean): void {
+    if (was && this.seamOverlay) this.seamOverlay.visible = true
+  }
+
+  /** Turns the camera to look straight at a point of the model (its own space) along its normal. */
+  lookAtModelPoint(point: THREE.Vector3, normal: THREE.Vector3, distance: number): void {
+    if (!this.model) return
+    this.model.updateMatrixWorld(true)
+    const m = this.model.matrixWorld
+    const p = point.clone().applyMatrix4(m)
+    const n = normal.clone().transformDirection(m)
+    // A little from above, so the camera is not under the floor for a seam under the car.
+    if (n.y < 0.15) n.y = 0.15
+    n.normalize()
+    const scale = new THREE.Vector3().setFromMatrixScale(m).x || 1
+    this.turntable = false
+    this.presetView = null
+    this.controls.target.copy(p)
+    this.camera.position.copy(p).addScaledVector(n, Math.max(this.controls.minDistance, distance * scale))
+    this.controls.update()
+    this.requestRender()
   }
 
   /** The camera and turntable, to carry over to another view. */
@@ -909,6 +971,7 @@ export class Viewer {
   /** Renders at the given size and returns a PNG data URL. */
   /** Renders the car from each preset view at width x height; the user's camera is left as it was. */
   renderViews(views: CameraView[], width: number, height: number): HTMLCanvasElement[] {
+    const seams = this.hideSeams()
     const oldSize = this.renderer.getSize(new THREE.Vector2())
     const oldRatio = this.renderer.getPixelRatio()
     const oldAspect = this.camera.aspect
@@ -957,6 +1020,7 @@ export class Viewer {
       u.selOn.value = oldSel
       this.requestRender()
     }
+    this.showSeams(seams)
     return out
   }
 
@@ -1012,6 +1076,7 @@ export class Viewer {
    * The user's camera and view are left as they were.
    */
   renderPhoto(shots: PhotoShot[], width: number, height: number): HTMLCanvasElement[] {
+    const seams = this.hideSeams()
     const max = this.maxPhotoSize()
     if (width > max || height > max) throw new Error(`This graphics card draws pictures up to ${max} pixels across. Pick a smaller size.`)
     const oldSize = this.renderer.getSize(new THREE.Vector2())
@@ -1084,6 +1149,7 @@ export class Viewer {
       u.selOn.value = oldSel
       this.requestRender()
     }
+    this.showSeams(seams)
     return out
   }
 
@@ -1109,6 +1175,7 @@ export class Viewer {
   }
 
   screenshot(width = 2560, height = 1440): string {
+    const seams = this.hideSeams()
     const oldSize = this.renderer.getSize(new THREE.Vector2())
     const oldRatio = this.renderer.getPixelRatio()
     const oldAspect = this.camera.aspect
@@ -1132,6 +1199,7 @@ export class Viewer {
     this.camera.aspect = oldAspect
     this.camera.updateProjectionMatrix()
     this.requestRender()
+    this.showSeams(seams)
     return url
   }
 }

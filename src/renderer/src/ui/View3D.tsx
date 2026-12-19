@@ -339,6 +339,13 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
               Place on car
               {!editor.license.pro && <span className="pro-tag">Pro</span>}
             </button>
+            <button
+              className={editor.dialog === 'seam-check' ? 'on' : ''}
+              onClick={() => (editor.dialog === 'seam-check' ? editor.closeSeamCheck() : editor.seamCheckDialog())}
+              title="Mark where the design breaks across the template's seams, and fix them"
+            >
+              Seams
+            </button>
             {editor.canMirrorToOtherSide(editor.activeLayer) && (
               <button
                 onClick={(e) => editor.mirrorToOtherSide(editor.activeLayer, e.shiftKey)}
