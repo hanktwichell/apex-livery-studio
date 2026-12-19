@@ -279,8 +279,7 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
       ) : (
         <>
           <TraceLayer />
-          <div className="pane-tag">
-            <span className="chip">{m.name}</span>
+          <div className="pane-tag" style={{ bottom: 8 + (editor.place3D ? 32 : 0) + (tr.open ? 32 : 0) }}>
             {editor.regionView3D && <span className="chip warn">Region map</span>}
             {editor.sharpnessView && <span className="chip warn">Texture sharpness</span>}
             {editor.followPath && <span className="chip live">Following file</span>}
@@ -288,6 +287,9 @@ export default function View3D({ popped = false }: { popped?: boolean }) {
             {editor.settings.symmetry === 'car' && <span className="chip">Mirror</span>}
             {editor.place3D && editor.placePending && <span className="chip live">Placing {editor.placePending.name}</span>}
             {tr.photo && !tr.hidden && <span className="chip">Photo: {tr.photo.name}</span>}
+            <span className="chip car-name" title={m.name}>
+              {m.name}
+            </span>
           </div>
           <div className="toolbar3d">
             {VIEWS.map(([id, label]) => (
