@@ -72,6 +72,9 @@ const METER_SPACING_MS = 150
 // does outdoors.
 const SUN_SCALE = 260
 
+/** How far the sun's shadow map reaches around the car in a scene photo, in car radii. */
+export const SCAPE_SHADOW_REACH = 2.4
+
 // Sun strength by elevation, the same falloff three's Sky shader uses for the sky itself
 // (Preetham), so sun and sky dim together toward the horizon.
 function sunStrength(elevation: number): number {
@@ -157,6 +160,8 @@ export class Lighting {
   private pending = false
   /** Photo Mode's studio look, in place of the plain studio while it is set. */
   private look: StudioLook | null = null
+  /** Scene Photos: the sun's direction in the car's frame, and the background to draw the car over. */
+  private scape: { sun: THREE.Vector3; background: THREE.Color } | null = null
   private lookBackdrop: THREE.CanvasTexture | null = null
   private readonly envs = new Map<StudioLook['env'], THREE.Texture>()
 
@@ -264,6 +269,31 @@ export class Lighting {
     this.apply()
   }
 
+  /**
+   * Scene Photos: outdoor light with the sun from `sun` (in the car's frame) instead of from
+   * the clock, and no sky or track drawn, only `background`, so the car can be laid over a
+   * photo. null goes back to the normal view.
+   */
+  setScape(sun: THREE.Vector3 | null, background = new THREE.Color(0x000000)): void {
+    this.scape = sun ? { sun: sun.clone().normalize(), background } : null
+    // A wider shadow map, so the car's shadow on the photo's ground is not cut short.
+    const cam = this.sun.shadow.camera
+    const reach = this.radius * (sun ? SCAPE_SHADOW_REACH : 1.4)
+    cam.left = cam.bottom = -reach
+    cam.right = cam.top = reach
+    cam.far = this.radius * (sun ? 14 : 10)
+    cam.updateProjectionMatrix()
+    this.pending = false
+    this.apply()
+  }
+
+  /** The Scene Photos background, changed between the two passes of a render. */
+  setScapeBackground(color: THREE.Color): void {
+    if (!this.scape) return
+    this.scape.background.copy(color)
+    this.scene.background = this.scape.background
+  }
+
   /** Applies a change from update() now instead of on the next frame (for renders). */
   flush(): void {
     if (!this.pending) return
@@ -324,8 +354,13 @@ export class Lighting {
   }
 
   private apply(): void {
-    if (this.settings.mode === 'track') this.applyTrack()
+    if (this.settings.mode === 'track' || this.scape) this.applyTrack()
     else this.applyStudio()
+    if (this.scape) {
+      this.mainSky.visible = false
+      this.track.visible = false
+      this.scene.background = this.scape.background
+    }
     // A dark floodlight casts no shadow, but three.js would still draw the car into its
     // shadow map on every frame.
     this.floods.forEach((spot, i) => (spot.castShadow = i < 2 && spot.intensity > 0))
@@ -369,13 +404,18 @@ export class Lighting {
 
   private applyTrack(): void {
     const { scene, settings, radius: r } = this
-    const weather = WEATHER.find((w) => w.id === settings.weather) ?? WEATHER[1]
+    const weather = this.scape ? WEATHER[0] : (WEATHER.find((w) => w.id === settings.weather) ?? WEATHER[1])
     const { clouds, wet } = weather
-    const { elevation, azimuth } = sunPosition(settings.time)
+    const sun = sunPosition(settings.time)
+    let elevation = sun.elevation
     // Scene north is -Z. Heading is the car's compass heading, so turning the car to the
     // east moves the sun the other way around it.
-    const az = azimuth - degToRad(settings.heading)
+    const az = sun.azimuth - degToRad(settings.heading)
     this.sunDir.set(Math.sin(az) * Math.cos(elevation), Math.sin(elevation), -Math.cos(az) * Math.cos(elevation))
+    if (this.scape) {
+      this.sunDir.copy(this.scape.sun)
+      elevation = Math.asin(clamp(this.sunDir.y, -1, 1))
+    }
 
     const u = this.sky.material.uniforms
     u.sunPosition.value.copy(this.sunDir)

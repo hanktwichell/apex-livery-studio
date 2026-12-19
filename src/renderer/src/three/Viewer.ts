@@ -2,12 +2,13 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { createLiveryMaterial, liveryUniforms, setRegionFinishes, finishById, type Finish } from './liveryMaterial'
-import { Lighting } from './lighting'
+import { Lighting, SCAPE_SHADOW_REACH } from './lighting'
 import { liveryMetersPerUv, carbonRepeatFor } from './carbonScale'
 import { cmPerUnitForLength, triangleDensity } from './texelDensity'
 import { whenLmuCarbonReady, lmuCarbonImage, CARBON_TILE_METERS } from '../editor/lmuCarbon'
 import { dollyDistance } from '../ui/photoTrace'
 import { angleDirection, DepthOfField, type StudioLook } from './photo'
+import { composeScape, scapeInCarFrame, scapeShadowMaterial, type CarNose, type ScapeScene } from './scape'
 import type { Lighting3D, PartRole } from '../../../shared/ipc'
 
 export type CameraView = 'front34' | 'rear34' | 'left' | 'right' | 'front' | 'rear' | 'top'
@@ -1153,6 +1154,114 @@ export class Viewer {
     }
     this.showSeams(seams)
     return out
+  }
+
+  /** The model's nose axis: along its longer level side, toward +z or +x (LMU's cars face +z). */
+  carNose(): CarNose {
+    const s = this.bounds.getSize(new THREE.Vector3())
+    return s.x > s.z ? '+x' : '+z'
+  }
+
+  /**
+   * Scene Photos: draws the car into a photo at width x height. The camera, the ground (a
+   * banked turn leans the car with it) and the sun come from the scene; the car and its sun
+   * shadow are drawn twice, over black and over white, and laid over the photo
+   * (composeScape). The user's camera and view are left as they were.
+   */
+  renderScape(scene: ScapeScene, spotIndex: number, photo: CanvasImageSource, width: number, height: number, exposure = 0, nose: CarNose = this.carNose()): HTMLCanvasElement {
+    const spot = scene.spots[Math.max(0, Math.min(scene.spots.length - 1, spotIndex))]
+    const max = this.maxPhotoSize()
+    if (width > max || height > max) throw new Error(`This graphics card draws pictures up to ${max} pixels across. Pick a smaller size.`)
+    const seams = this.hideSeams()
+    const oldSize = this.renderer.getSize(new THREE.Vector2())
+    const oldRatio = this.renderer.getPixelRatio()
+    const oldAspect = this.camera.aspect
+    const oldFov = this.camera.fov
+    const oldNear = this.camera.near
+    const oldFar = this.camera.far
+    const oldPos = this.camera.position.clone()
+    const oldQuat = this.camera.quaternion.clone()
+    const oldSpin = this.modelRoot.rotation.y
+    const oldComp = this.lighting.compensation
+    const u = liveryUniforms(this.liveryMaterial)
+    const old = { region: u.showRegion.value, sharp: u.sharpOn.value, cursor: u.cursorOn.value, sel: u.selOn.value }
+    u.showRegion.value = 0
+    u.sharpOn.value = 0
+    u.cursorOn.value = 0
+    u.selOn.value = 0
+    this.modelRoot.rotation.y = 0
+    this.modelRoot.updateMatrixWorld(true)
+
+    const view = scapeInCarFrame(scene.camera, spot, scene.sun, width / height, nose)
+    // The ground around the car, invisible except for the car's shadow on it.
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), scapeShadowMaterial(scene.shadow))
+    catcher.rotation.x = -Math.PI / 2
+    // As far as the sun's shadow map reaches, fading out before its edge.
+    catcher.scale.setScalar(this.radius * SCAPE_SHADOW_REACH * 2)
+    catcher.position.y = this.radius * 0.001
+    catcher.receiveShadow = true
+    catcher.renderOrder = -1
+    this.modelRoot.add(catcher)
+    const contactOpacity = this.lighting.contact.material.opacity
+    this.lighting.setScape(view.sun)
+    this.lighting.contact.material.opacity = contactOpacity * scene.shadow
+    this.lighting.compensation = 2 ** (scene.exposure + exposure)
+    const losses = this.contextLosses
+    try {
+      this.renderer.setPixelRatio(1)
+      this.renderer.setSize(width, height, false)
+      this.camera.aspect = width / height
+      this.camera.fov = scene.camera.fov
+      this.camera.near = Math.max(0.05, spot.distance * 0.02)
+      this.camera.far = spot.distance * 10 + this.radius * 20
+      this.camera.updateProjectionMatrix()
+      this.camera.position.copy(view.position)
+      this.camera.quaternion.copy(view.quaternion)
+      this.camera.updateMatrixWorld()
+      this.lighting.settle(this.camera)
+      const blur = scene.softness * height
+      const pass = (color: number): ImageData => {
+        this.lighting.setScapeBackground(new THREE.Color(color))
+        this.renderer.render(this.scene, this.camera)
+        const c = document.createElement('canvas')
+        c.width = width
+        c.height = height
+        const g = c.getContext('2d', { willReadFrequently: true })!
+        if (blur > 0.05) g.filter = `blur(${blur.toFixed(2)}px)`
+        // Blur pulls in the edge; draw the background color first so it does not darken.
+        g.fillStyle = color ? '#fff' : '#000'
+        g.fillRect(0, 0, width, height)
+        g.drawImage(this.renderer.domElement, 0, 0)
+        return g.getImageData(0, 0, width, height)
+      }
+      const black = pass(0x000000)
+      const white = pass(0xffffff)
+      if (this.renderer.getContext().isContextLost() || this.contextLosses !== losses) throw new Error('The graphics card stopped while drawing the picture. Try a smaller size.')
+      return composeScape(photo, black, white, width, height)
+    } finally {
+      this.modelRoot.remove(catcher)
+      catcher.geometry.dispose()
+      catcher.material.dispose()
+      this.lighting.contact.material.opacity = contactOpacity
+      this.lighting.compensation = oldComp
+      this.lighting.setScape(null)
+      this.renderer.setPixelRatio(oldRatio)
+      this.renderer.setSize(oldSize.x, oldSize.y, false)
+      this.camera.fov = oldFov
+      this.camera.aspect = oldAspect
+      this.camera.near = oldNear
+      this.camera.far = oldFar
+      this.camera.updateProjectionMatrix()
+      this.camera.position.copy(oldPos)
+      this.camera.quaternion.copy(oldQuat)
+      this.modelRoot.rotation.y = oldSpin
+      u.showRegion.value = old.region
+      u.sharpOn.value = old.sharp
+      u.cursorOn.value = old.cursor
+      u.selOn.value = old.sel
+      this.showSeams(seams)
+      this.requestRender()
+    }
   }
 
   // ---------------------------------------------------------------- video
