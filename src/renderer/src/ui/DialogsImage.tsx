@@ -250,6 +250,7 @@ const HEX = /^#?[0-9a-f]{6}$/i
 function LiveryColorsDialog() {
   const [colors] = useState(() => editor.liveryColorList)
   const [counts] = useState(() => editor.liveryColorLayers)
+  const [area] = useState(() => editor.liveryColorArea)
   const same = (): Record<string, string> => Object.fromEntries(colors.map((c) => [c.hex, c.hex]))
   const [map, setMap] = useState<Record<string, string>>(same)
   const [range, setRange] = useState(48)
@@ -296,6 +297,15 @@ function LiveryColorsDialog() {
         {counts.used === 1 ? '' : 's'}
         {counts.skipped ? `; ${counts.skipped} locked or template layer${counts.skipped === 1 ? '' : 's'} skipped` : ''}.
       </p>
+      {area.on && (
+        <p className="small livery-area" style={{ marginTop: 0 }}>
+          <b>Only inside the selection.</b> The colors listed are the ones in the selected area, and nothing outside it changes.
+          {area.left
+            ? ` ${area.left} layer${area.left === 1 ? ' is' : 's are'} left as ${area.left === 1 ? 'it is' : 'they are'}: fill layers, and logos or text only partly selected.`
+            : ''}{' '}
+          Use Select {'>'} Deselect to change the whole livery.
+        </p>
+      )}
       <div className="livery-keep" role="radiogroup" aria-label="What changes">
         <label className="row small">
           <input type="radio" name="livery-keep" checked={keepLogos} onChange={() => setKeepLogos(true)} />

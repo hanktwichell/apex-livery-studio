@@ -137,3 +137,80 @@ test('a layer with nothing like a logo gives no mask', () => {
   }
   assert.equal(detailMask([hexToRgb('#bf111e'), hexToRgb('#d2d2d2')], data, w, h), null)
 })
+
+// The stock WTR Cadillac's blue fades to black by way of a grayer blue (r = g all along), so the
+// middle of the fade is nearer the livery's other navy than the blue or black.
+const wtrFade = (t: number): [number, number, number] => {
+  const k = 1 - t
+  const gray = t < 0.5 ? 60 * t : 30 - 40 * (t - 0.5)
+  return [20 * k + gray * (1 - k), 20 * k + gray * (1 - k), 110 * k + gray * (1 - k)].map(Math.round) as [number, number, number]
+}
+
+test('a fade of a swapped color toward black or gray swaps all the way along', () => {
+  const colors = ['#0a0a0a', '#14146e', '#cccccc', '#243b72']
+  const m = makeColorMap(colors, { '#14146e': '#d81f9c' })
+  for (let t = 0.05; t < 0.86; t += 0.05) {
+    const [r, g, b] = wtrFade(t)
+    const [nr, ng, nb] = mapColor(m, r, g, b)
+    assert.ok(nr > ng + 4 && nr > b - 40, `shade ${[r, g, b]} (t ${t.toFixed(2)}) turns pinkish, got ${[nr, ng, nb]}`)
+    // The blue's part of it (1 - t) moves all the way to pink: no band of blue is left.
+    assert.ok(nr - r > 196 * (1 - t) * 0.7, `shade ${[r, g, b]} moves fully, got ${[nr, ng, nb]}`)
+  }
+  // The fade to white too.
+  for (const k of [0.3, 0.6]) {
+    const p = [20, 20, 110].map((v) => Math.round(v * k + 230 * (1 - k))) as [number, number, number]
+    const n = mapColor(m, ...p)
+    assert.ok(n[0] > n[2] && n[0] > n[1] + 20, `tint ${p} turns pink, got ${n}`)
+  }
+})
+
+test('grays with a trace of the swapped color and other blues stay as they are', () => {
+  const colors = ['#0a0a0a', '#14146e', '#cccccc', '#243b72']
+  const m = makeColorMap(colors, { '#14146e': '#d81f9c' })
+  // A cool gray stripe and a sponsor's (Michelin) blue that is not a fade of the paint.
+  for (const p of [[115, 123, 125], [54, 58, 62], [52, 83, 139], [36, 59, 114]] as [number, number, number][]) {
+    const n = mapColor(m, ...p)
+    assert.ok(Math.abs(n[0] - p[0]) + Math.abs(n[1] - p[1]) + Math.abs(n[2] - p[2]) <= 6, `${p} stays, got ${n}`)
+  }
+})
+
+test('a gradient that passes near another livery color is paint, not a logo', () => {
+  // Blue body, fading to black across the right half; the fade's middle is nearest the navy.
+  const w = 400
+  const h = 200
+  const data = new Uint8ClampedArray(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = x < 150 ? [20, 20, 110] : x > 350 ? [10, 10, 10] : wtrFade((x - 150) / 200)
+      data.set([...c, 255], (y * w + x) * 4)
+    }
+  }
+  const from = ['#0a0a0a', '#14146e', '#243b72'].map(hexToRgb)
+  const m = makeColorMap(['#0a0a0a', '#14146e', '#243b72'], { '#14146e': '#d81f9c' })
+  const held = detailMask(from, data, w, h, 40)
+  const out = new Uint8ClampedArray(data.length)
+  mapPixelsHeld(m, data, out, held)
+  for (let x = 160; x < 330; x += 10) {
+    const i = (100 * w + x) * 4
+    assert.ok(out[i] > out[i + 2] - 30 && out[i] > out[i + 1] + 4, `x ${x}: ${[...data.slice(i, i + 3)]} became ${[...out.slice(i, i + 3)]}`)
+  }
+})
+
+test('a selected area: only it changes, soft edges part way, colors counted inside it', async () => {
+  const { onlyInArea, allInArea, anyInArea, keepOutsideArea } = await import('../src/renderer/src/editor/liveryColors.ts')
+  // A 4x1 layer at x 1 of a 6x1 document; the selection is document pixels 2 (full) and 3 (half).
+  const area = { a: new Uint8Array([0, 0, 255, 128, 0, 0]), w: 6, h: 1 }
+  const src = px([20, 20, 110, 255], [20, 20, 110, 255], [20, 20, 110, 255], [20, 20, 110, 255])
+  const m = makeColorMap(['#14146e'], { '#14146e': '#d81f9c' })
+  const out = new Uint8ClampedArray(src.length)
+  mapPixels(m, src, out)
+  keepOutsideArea(src, out, 4, 1, 1, 0, area)
+  assert.deepEqual([...out.slice(0, 3)], [20, 20, 110], 'outside stays')
+  assert.deepEqual([...out.slice(4, 7)], [216, 31, 156], 'inside changes')
+  assert.ok(out[8] > 100 && out[8] < 140, 'a half selected pixel changes half way')
+  assert.deepEqual([...out.slice(12, 15)], [20, 20, 110])
+  assert.deepEqual([...onlyInArea(src, 4, 1, 1, 0, area)].filter((_, i) => i % 4 === 3), [0, 255, 255, 0])
+  assert.equal(anyInArea(src, 4, 1, 1, 0, area), true)
+  assert.equal(allInArea(src, 4, 1, 1, 0, area), false)
+  assert.equal(allInArea(px([0, 0, 0, 0], [9, 9, 9, 255], [9, 9, 9, 255], [0, 0, 0, 0]), 4, 1, 1, 0, area), true)
+})

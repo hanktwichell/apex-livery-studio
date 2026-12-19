@@ -133,7 +133,10 @@ export class ColorTally {
     // are not colors of their own: they change with those two.
     const kept: typeof out = []
     for (const o of out) {
-      const host = o.n / this.total < 0.02 ? blendOf(o.c, kept.map((k) => k.c)) : -1
+      const small = o.n / this.total < 0.02
+      let host = small ? blendOf(o.c, kept.map((k) => k.c)) : -1
+      // So are the shades of a gradient of one color fading toward black, white or a gray.
+      if (small && host < 0) host = fadeOf(o.c, kept.map((k) => k.c))
       if (host < 0) kept.push(o)
       else {
         kept[host].n += o.n
@@ -166,6 +169,32 @@ function blendOf(c: RGB, cs: RGB[]): number {
   return -1
 }
 
+/**
+ * The color that `c` is a fade of toward some gray (k parts of the color, the rest gray), when
+ * it is a clear one (between a fifth and nine tenths of the color, within a few levels), else -1.
+ */
+function fadeOf(c: RGB, cs: RGB[]): number {
+  const pm = (c[0] + c[1] + c[2]) / 3
+  const px = c[0] - pm
+  const py = c[1] - pm
+  const pz = c[2] - pm
+  for (let i = 0; i < cs.length; i++) {
+    const F = cs[i]
+    const fm = (F[0] + F[1] + F[2]) / 3
+    const fx = F[0] - fm
+    const fy = F[1] - fm
+    const fz = F[2] - fm
+    const fl = fx * fx + fy * fy + fz * fz
+    if (fl < 30 * 30) continue
+    const k = (px * fx + py * fy + pz * fz) / fl
+    if (k < 0.2 || k > 0.9) continue
+    const gray = (pm - k * fm) / (1 - k)
+    if (gray < -8 || gray > 263) continue
+    if (Math.hypot(px - k * fx, py - k * fy, pz - k * fz) < 6) return i
+  }
+  return -1
+}
+
 // ---------------------------------------------------------------- swapping
 
 /** Each livery color with the color it becomes (the same for colors left as they are). */
@@ -187,6 +216,9 @@ export function makeColorMap(colors: string[], targets: Record<string, string>, 
 export function mapChanges(m: ColorMap): boolean {
   return m.from.some((f, i) => f[0] !== m.to[i][0] || f[1] !== m.to[i][1] || f[2] !== m.to[i][2])
 }
+
+/** How far (RGB distance) a pixel may be from a fade or blend of a changed color and still count as one. */
+export const GRADIENT_TOLERANCE = 8
 
 const clamp = (v: number): number => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v))
 
@@ -256,9 +288,61 @@ export function mapColor(m: ColorMap, r: number, g: number, b: number): RGB {
       bt = t
     }
   }
+  // Gradients and fades: a pixel that is a changed color faded toward any gray (black, white or
+  // in between, the way a fade to black or a soft white edge is painted). Gradient shades are
+  // often nearer some other color of the livery (a dark blue fading to black sits near a logo's
+  // navy) or lift toward a gray on the way, so without this they keep the old color and leave a
+  // band of it behind. Grays with only a trace of the color (k near 0) are left alone.
+  let gi = -1
+  let gk = 0
+  const gtol = Math.min(m.tolerance, GRADIENT_TOLERANCE)
+  const gmax = 4 * gtol * gtol
+  const pm = (r + g + b) / 3
+  for (let i = 0; i < n; i++) {
+    const F = from[i]
+    const T = to[i]
+    if (F[0] === T[0] && F[1] === T[1] && F[2] === T[2]) continue
+    // Faded toward a gray: P = k F + u (1, 1, 1).
+    const fm = (F[0] + F[1] + F[2]) / 3
+    const fx = F[0] - fm
+    const fy = F[1] - fm
+    const fz = F[2] - fm
+    const fl = fx * fx + fy * fy + fz * fz
+    if (fl >= 20 * 20) {
+      const px = r - pm
+      const py = g - pm
+      const pz = b - pm
+      const k = (px * fx + py * fy + pz * fz) / fl
+      if (k > 0.03 && k <= 1.02) {
+        const u = pm - k * fm
+        const gray = k < 0.995 ? u / (1 - k) : 128
+        if (gray > -12 && gray < 267) {
+          const d = (px - k * fx) ** 2 + (py - k * fy) ** 2 + (pz - k * fz) ** 2
+          if (d < best * 0.5 && d <= gmax) {
+            best = d
+            gi = i
+            gk = Math.min(1, k)
+          }
+        }
+      }
+    }
+  }
   let nr: number
   let ng: number
   let nb: number
+  if (gi >= 0) {
+    // The changed color's part of the pixel moves; the gray it fades into stays.
+    const f = from[gi]
+    const t = to[gi]
+    nr = r + (t[0] - f[0]) * gk
+    ng = g + (t[1] - f[1]) * gk
+    nb = b + (t[2] - f[2]) * gk
+    const dist = Math.sqrt(best)
+    const fit = dist <= gtol ? 1 : dist >= gtol * 2 ? 0 : 1 - (dist - gtol) / gtol
+    // A trace of the color in a gray (k under 0.05) is not a fade of it; fully one from 0.15.
+    const w = fit * Math.max(0, Math.min(1, (gk - 0.05) / 0.1))
+    return [clamp(r + (nr - r) * w), clamp(g + (ng - g) * w), clamp(b + (nb - b) * w)]
+  }
   if (bb < 0) {
     const f = from[ba]
     const t = to[ba]
@@ -442,8 +526,10 @@ export function detailMask(
           }
           const q = yy * w + xx
           // One shape is one shade: a logo's red next to the body's red is a shape of its own.
-          // Neighbors only a step apart join, so shading and gradients stay one shape.
-          if (label[q] !== k || Math.abs(data[q * 4] - data[p * 4]) + Math.abs(data[q * 4 + 1] - data[p * 4 + 1]) + Math.abs(data[q * 4 + 2] - data[p * 4 + 2]) > 12) {
+          // Neighbors only a step apart join, so shading and gradients stay one shape, also where
+          // a gradient passes nearer another livery color on its way (a blue fading to black
+          // passes a navy): a gradient is paint, not a small logo in that other color.
+          if (label[q] < 0 || Math.abs(data[q * 4] - data[p * 4]) + Math.abs(data[q * 4 + 1] - data[p * 4 + 1]) + Math.abs(data[q * 4 + 2] - data[p * 4 + 2]) > 12) {
             if (dx === 0 || dy === 0) border = true
             continue
           }
@@ -464,7 +550,7 @@ export function detailMask(
     }
     if (big) {
       const bit = 1 << k
-      for (let j = 0; j < count; j++) bigBits[members[j]] = bit
+      for (let j = 0; j < count; j++) bigBits[members[j]] = bit | (1 << label[members[j]])
       if (core) bigShades[k].push([sr / core, sg / core, sb / core])
       continue
     }
@@ -523,8 +609,9 @@ export function detailMask(
     for (const p of c.px) {
       const x = p % w
       const y = (p - x) / w
+      const pb = bit | (1 << label[p])
       for (let yy = Math.max(0, y - 2); yy <= Math.min(h - 1, y + 2); yy++) {
-        for (let xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) held[yy * w + xx] |= bit
+        for (let xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) held[yy * w + xx] |= pb
       }
     }
   }
@@ -570,4 +657,61 @@ export function mapPixelsHeld(m: ColorMap, src: Uint8ClampedArray, dst: Uint8Cla
     dst[i + 2] = v & 255
   }
   return changed
+}
+
+// ---------------------------------------------------------------- a selected area
+
+/** A selection as one byte a pixel over the document (255 selected, between at feathered edges). */
+export interface Area {
+  a: Uint8Array
+  w: number
+  h: number
+}
+
+/** How much of the pixel at (x, y) of a layer placed at (ox, oy) is selected, 0..255. */
+const areaAt = (area: Area, x: number, y: number): number => (x < 0 || y < 0 || x >= area.w || y >= area.h ? 0 : area.a[y * area.w + x])
+
+/** A copy of a layer's pixels with everything outside the area made clear, for counting its colors. */
+export function onlyInArea(data: Uint8ClampedArray | Uint8Array, w: number, h: number, ox: number, oy: number, area: Area): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(data)
+  for (let y = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) if (areaAt(area, x + ox, y + oy) < 128) out[i + 3] = 0
+  }
+  return out
+}
+
+/** True when every solid pixel of a layer is in the area (it can change whole, logos and text staying editable). */
+export function allInArea(data: Uint8ClampedArray | Uint8Array, w: number, h: number, ox: number, oy: number, area: Area): boolean {
+  for (let y = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) if (data[i + 3] >= 16 && areaAt(area, x + ox, y + oy) < 128) return false
+  }
+  return true
+}
+
+/** True when any solid pixel of a layer is in the area. */
+export function anyInArea(data: Uint8ClampedArray | Uint8Array, w: number, h: number, ox: number, oy: number, area: Area): boolean {
+  for (let y = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) if (data[i + 3] >= 16 && areaAt(area, x + ox, y + oy) >= 128) return true
+  }
+  return false
+}
+
+/** Puts the swapped pixels (`out`) back to the original (`src`) outside the area, and part way at its soft edges. */
+export function keepOutsideArea(src: Uint8ClampedArray, out: Uint8ClampedArray, w: number, h: number, ox: number, oy: number, area: Area): void {
+  for (let y = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) {
+      const a = areaAt(area, x + ox, y + oy)
+      if (a === 255) continue
+      if (a === 0) {
+        out[i] = src[i]
+        out[i + 1] = src[i + 1]
+        out[i + 2] = src[i + 2]
+        continue
+      }
+      const k = a / 255
+      out[i] = Math.round(src[i] + (out[i] - src[i]) * k)
+      out[i + 1] = Math.round(src[i + 1] + (out[i + 1] - src[i + 1]) * k)
+      out[i + 2] = Math.round(src[i + 2] + (out[i + 2] - src[i + 2]) * k)
+    }
+  }
 }
