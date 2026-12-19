@@ -14,7 +14,7 @@ export const TIRE_COMPOUNDS: Record<TireCompound, { label: string; ink: string }
   soft: { label: 'Soft (white)', ink: '#ecece8' },
   medium: { label: 'Medium (yellow)', ink: '#f4c20d' },
   hard: { label: 'Hard (red)', ink: '#e1262d' },
-  wet: { label: 'Wet (blue)', ink: '#1f80d8' }
+  wet: { label: 'Wet (light blue)', ink: '#a9dcee' }
 }
 
 /** What the tires show: the brand, and a compound color (null for the brand's own lettering). */

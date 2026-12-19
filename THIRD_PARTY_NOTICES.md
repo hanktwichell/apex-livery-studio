@@ -47,7 +47,8 @@ and license recorded for each logo file is in `resources/brand-logos/index.json`
 
 The tire lettering in the 3D view (`src/renderer/src/assets/tires`) uses copies of the Michelin,
 Goodyear, Pirelli, Bridgestone, Hankook, Yokohama, and Continental logos from that library
-(Goodyear's without its "Corporate" line, Pirelli's without its yellow box). They are trademarks
+(Goodyear's without its "Corporate" line, Pirelli's without its yellow box), and the Michelin Man
+(Bibendum) from the logo on michelin.com. They are trademarks
 of their owners and are shown only to preview how the car looks on the game's tires.
 
 ## Le Mans Ultimate livery templates

@@ -6,6 +6,7 @@ import bridgestoneUrl from '../assets/tires/bridgestone.svg?url'
 import hankookUrl from '../assets/tires/hankook.svg?url'
 import yokohamaUrl from '../assets/tires/yokohama.svg?url'
 import continentalUrl from '../assets/tires/continental.svg?url'
+import bibendumUrl from '../assets/tires/bibendum.svg?url'
 import sairaBlack from '../assets/fonts/SairaCondensed-Black.ttf?url'
 import { MAX_WHEELS, type TireBrand, type TireCompound, type WheelFrame } from './tireFit'
 
@@ -47,6 +48,8 @@ const TILE_W = 2048
 const TILE_H = 256
 /** Tile length over sidewall height, so the letters keep their shape on any tire. */
 const TILE_ASPECT = TILE_W / TILE_H / 0.78
+/** Michelin's Hypercar tiles: two repeats round the tire, each about this long over the band's height. */
+const HYPERCAR_W = Math.round(TILE_H * 10.8)
 
 const textures = new Map<string, Promise<THREE.CanvasTexture>>()
 let fontReady: Promise<void> | null = null
@@ -114,12 +117,12 @@ async function logoMask(url: string, height: number): Promise<HTMLCanvasElement>
 const MICHELIN_BLUE = '#27509b'
 const MICHELIN_YELLOW = '#fce500'
 
-/** The compound band's color on Michelin's Hypercar tires, and the color of the type on it. */
-const COMPOUND_BAND: Record<TireCompound, { band: string; text: string }> = {
-  soft: { band: '#f1f1ee', text: MICHELIN_BLUE },
-  medium: { band: MICHELIN_YELLOW, text: MICHELIN_BLUE },
-  hard: { band: '#e1262d', text: '#ffffff' },
-  wet: { band: '#5fb4ea', text: MICHELIN_BLUE }
+/** The compound band on Michelin's Hypercar tires: its color, the type on it, and its letter. */
+const COMPOUND_BAND: Record<TireCompound, { band: string; text: string; letter: string }> = {
+  soft: { band: '#f2f2ef', text: '#151515', letter: 'S' },
+  medium: { band: MICHELIN_YELLOW, text: '#151515', letter: 'M' },
+  hard: { band: '#e0262c', text: '#151515', letter: 'H' },
+  wet: { band: '#a9dcee', text: '#151515', letter: 'W' }
 }
 
 function tintedLogo(logo: HTMLCanvasElement, color: string): HTMLCanvasElement {
@@ -138,48 +141,75 @@ function lineFont(size: number): string {
   return `${Math.round(size)}px LiveryhausTireLine, "Arial Narrow", sans-serif`
 }
 
+/** A band with slanted ends, as on Michelin's sidewalls: x0 to x1 along the bottom edge. */
+function slantedBand(g: CanvasRenderingContext2D, x0: number, x1: number, top: number, h: number, lean: number, color: string): void {
+  g.fillStyle = color
+  g.beginPath()
+  g.moveTo(x0 + lean, top)
+  g.lineTo(x1 + lean, top)
+  g.lineTo(x1, top + h)
+  g.lineTo(x0, top + h)
+  g.closePath()
+  g.fill()
+}
+
 /**
- * Michelin's Hypercar sidewall, as LMU draws it: a blue band with MICHELIN in white, then a band
- * in the compound's color (yellow for medium) with PILOT SPORT, each closed off by a small square
- * in the other color. The bands fill the sidewall from rim to shoulder.
+ * Michelin's Hypercar sidewall, as on the real tires and in LMU: a blue band with MICHELIN in
+ * white that starts with the Michelin Man on a yellow and blue tab, then a band in the compound's
+ * color with PILOT SPORT and the compound's letter (S, M, H, or W) at its end, split off by
+ * slanted black lines, then bare rubber before the next repeat.
  */
-function drawMichelinHypercar(g: CanvasRenderingContext2D, logo: HTMLCanvasElement, compound: TireCompound): void {
-  const W = TILE_W
+function drawMichelinHypercar(g: CanvasRenderingContext2D, logo: HTMLCanvasElement, bib: HTMLImageElement | null, compound: TireCompound): void {
+  const W = g.canvas.width
   const H = TILE_H
-  const top = H * 0.04
-  const h = H * 0.92
+  const top = 0
+  const h = H
+  const lean = h * 0.32
+  const cut = W * 0.006
   const band = COMPOUND_BAND[compound]
-  const gap = W * 0.02
-  const blueW = W * 0.56
-  const colorW = W - blueW - 2 * gap
-  const tab = h * 0.62
-  // Blue band, a compound colored square at its start.
-  const x0 = gap / 2
-  g.fillStyle = MICHELIN_BLUE
-  g.fillRect(x0, top, blueW, h)
-  g.fillStyle = band.band
-  g.fillRect(x0 + h * 0.12, top + (h - tab) / 2, tab, tab)
-  let lh = h * 0.5
+  const xTab = W * 0.02
+  const xBlue = W * 0.1
+  const xColor = W * 0.49
+  const xLetter = W * 0.76
+  const xEnd = W * 0.83
+  // The Michelin Man's tab: yellow on the leading side, blue behind it.
+  slantedBand(g, xTab, xBlue + W * 0.01, top, h, lean, MICHELIN_BLUE)
+  g.fillStyle = MICHELIN_YELLOW
+  g.beginPath()
+  g.moveTo(xTab + lean, top)
+  g.lineTo(xTab + lean + h * 0.55, top)
+  g.lineTo(xTab + h * 0.15, top + h)
+  g.lineTo(xTab, top + h)
+  g.closePath()
+  g.fill()
+  slantedBand(g, xBlue, xColor - cut, top, h, lean, MICHELIN_BLUE)
+  if (bib) {
+    const bw = (xBlue - xTab) * 1.5
+    const bh = Math.min(h * 0.9, (bib.naturalHeight / bib.naturalWidth) * bw)
+    g.drawImage(bib, xTab + lean / 2 + (xBlue - xTab - bw) / 2, top + (h - bh) / 2, (bib.naturalWidth / bib.naturalHeight) * bh, bh)
+  }
+  let lh = h * 0.52
   let lw = (logo.width / logo.height) * lh
-  if (lw > blueW * 0.72) {
-    lw = blueW * 0.72
+  if (lw > (xColor - xBlue - lean) * 0.86) {
+    lw = (xColor - xBlue - lean) * 0.86
     lh = (logo.height / logo.width) * lw
   }
-  g.drawImage(tintedLogo(logo, '#ffffff'), x0 + h * 0.12 + tab + (blueW - h * 0.12 - tab - lw) / 2, top + (h - lh) / 2, lw, lh)
-  // Compound band, a blue square at its end.
-  const x1 = x0 + blueW + gap
-  g.fillStyle = band.band
-  g.fillRect(x1, top, colorW, h)
-  g.fillStyle = MICHELIN_BLUE
-  g.fillRect(x1 + colorW - h * 0.12 - tab, top + (h - tab) / 2, tab, tab)
+  g.drawImage(tintedLogo(logo, '#ffffff'), xBlue + lean / 2 + (xColor - xBlue - lw) / 2, top + (h - lh) / 2, lw, lh)
+  // The compound band and its letter, each after a slanted black cut.
+  slantedBand(g, xColor, xLetter - cut, top, h, lean, band.band)
+  slantedBand(g, xLetter, xEnd, top, h, lean, band.band)
   g.fillStyle = band.text
-  g.font = lineFont(h * 0.36)
+  g.font = `600 ${Math.round(h * 0.4)}px "Helvetica Neue", Helvetica, Arial, sans-serif`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillText('PILOT SPORT', x1 + (colorW - tab - h * 0.12) / 2, top + h / 2 + h * 0.02)
-  g.fillStyle = band.band === '#ffffff' ? MICHELIN_BLUE : '#ffffff'
-  g.font = lineFont(tab * 0.8)
-  g.fillText('M', x1 + colorW - h * 0.12 - tab / 2, top + h / 2 + h * 0.02)
+  const spaced = 'PILOT SPORT'.split('').join(String.fromCharCode(8202))
+  const room = (xLetter - xColor - lean) * 0.8
+  const tw = g.measureText(spaced).width
+  if (tw > room) g.font = `600 ${Math.round(h * 0.4 * (room / tw))}px "Helvetica Neue", Helvetica, Arial, sans-serif`
+  g.fillText(spaced, xColor + lean / 2 + (xLetter - xColor) / 2, top + h / 2 + h * 0.03)
+  g.fillStyle = '#151515'
+  g.font = `900 ${Math.round(h * 0.78)}px "Helvetica Neue", Helvetica, Arial, sans-serif`
+  g.fillText(band.letter, xLetter + lean / 2 + (xEnd - xLetter) / 2, top + h / 2 + h * 0.05)
 }
 
 /**
@@ -194,12 +224,12 @@ export function tireTexture(brand: TireBrand, compound: TireCompound | null = nu
       const spec = TIRE_BRANDS[brand]
       await loadFont()
       const c = document.createElement('canvas')
-      c.width = TILE_W
+      c.width = brand === 'michelin' && compound ? HYPERCAR_W : TILE_W
       c.height = TILE_H
       const g = c.getContext('2d')!
       const logo = await logoMask(spec.logo, TILE_H)
       if (brand === 'michelin' && compound) {
-        drawMichelinHypercar(g, logo, compound)
+        drawMichelinHypercar(g, logo, await loadImage(bibendumUrl).catch(() => null), compound)
       } else {
         const ink = compound ? COMPOUND_BAND[compound].band : spec.ink
         // The logo fills a little under half the sidewall's height, as on a race tire.
@@ -268,10 +298,10 @@ export function brandedTireMaterial(base: THREE.Material, wheels: WheelFrame[], 
           const h = w.rOut - w.rIn
           // The lettering sits on the flat of the sidewall, clear of the rim and the shoulder.
           // Michelin's Hypercar bands reach further toward the rim and the shoulder.
-          const a = w.rIn + (wide ? 0.12 : 0.14) * h
-          const b = w.rOut - (wide ? 0.18 : 0.2) * h
+          const a = w.rIn + (wide ? 0.2 : 0.14) * h
+          const b = w.rOut - (wide ? 0.13 : 0.2) * h
           const mean = (a + b) / 2
-          const reps = Math.max(1, Math.round((2 * Math.PI * mean) / ((b - a) * TILE_ASPECT)))
+          const reps = wide ? 2 : Math.max(1, Math.round((2 * Math.PI * mean) / ((b - a) * TILE_ASPECT)))
           return new THREE.Vector3(a, b, reps)
         }),
         () => new THREE.Vector3(0, 0, 1)
