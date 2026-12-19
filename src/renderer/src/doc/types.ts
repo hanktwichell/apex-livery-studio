@@ -180,6 +180,19 @@ export interface PixelLayer extends LayerBase {
   source?: LayerSource
   /** Present on layers made with Stripes and Two-Tone: editing draws them again from the car. */
   stripes?: StripeData
+  /**
+   * Team Set: the drivers (or lineups) this field layer is unlinked for, by profile id, each with
+   * its own placement there once moved (null until then). Other profiles follow the design's.
+   */
+  teamPlacement?: Record<string, TeamPlacement | null>
+}
+
+/** Where an unlinked Team Set layer sits for one driver or lineup. */
+export interface TeamPlacement {
+  x: number
+  y: number
+  xf?: XForm
+  decal?: Decal
 }
 
 export interface GroupLayer extends LayerBase {
